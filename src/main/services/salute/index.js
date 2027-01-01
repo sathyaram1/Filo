@@ -211,12 +211,17 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
   const scelte = S().normalizza(impostazioni.salute);
   if (S().INTERRUTTORI[gruppo]) scelte[S().INTERRUTTORI[gruppo]] = true; // chiesto apposta: vale per questa volta
   const delSistema = !avvii && !richiesti && !nome && (!gruppo || SS().DEL_SISTEMA.has(gruppo));
-  const [letta, o] = await Promise.all([lettura || guarda({ chiesto }), offerte({ chiesto, aspetta: delSistema, entro: chiesto || lettura ? ATTESA_OFFERTE_MS : 0 })]);
-  const l = mostrabile({ ...letta, offerte: o });
+  // Chi chiede degli aggiornamenti aspetta la ricerca; chi chiede del computer ha subito una risposta.
+  const aggiornamenti = ['windows', 'driver', 'bios'].includes(gruppo);
+  const veloce = chiesto && !aggiornamenti;
+  const [letta, o] = await Promise.all([lettura || guarda({ chiesto }), offerte({ chiesto, aspetta: delSistema, driver: scelte.driver, vanno: veloce, entro: veloce ? ATTESA_BREVE_MS : chiesto || lettura ? ATTESA_OFFERTE_MS : 0 })]);
+  const l = mostrabile({ ...letta, offerte: o, ricerca: delSistema && gruppo !== 'programma' && o && !lette(o) ? (o.cerco ? 'cerco' : 'muto') : '' });
   const suoi = nome ? nominati(nome, l) : [];
   if (nome && !suoi.length) return { esito: 'niente', testo: 'Fra i programmi installati non trovo quello che dici.' };
-  const guardaPassi = (aggressivi) => Passi.prepara(l, { dip: _dip, scelte, aggressivi, nominati: suoi });
+  const guardaPassi = (aggressivi) => Passi.prepara(l, { dip: _dip, scelte, aggressivi, nominati: suoi, ...giaDeciso(gruppo === 'driver') });
   await guardaPassi([]);
+  const resta = nome && !l.nonAdmin && !l.passi.some((v) => v.tipo === 'programma') && l.lasciati.find((v) => v.tipo === 'programma');
+  if (resta) return { esito: 'niente', testo: `Quello non lo tolgo: ${resta.motivo}.` };
   if (gruppo === 'bios') return l.bios ? proponiBios(l.bios) : { esito: 'niente', testo: SS().niente('bios', o, { nonAdmin: !!o && o.admin === false }) };
   const firma = S().firma(l, { avvii: l.avvii.filter((v) => !S().protetto(v)).length });
   if (!chiesto) {
