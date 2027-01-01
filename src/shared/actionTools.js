@@ -688,17 +688,6 @@
       description: 'ritira una segnalazione dell\'utente per id; senza id le elenca.',
       properties: { id: S() }, required: [],
     },
-    // #533 — le uscite si dichiarano prima della prima lettura: dopo, quello che non è dichiarato chiede all'utente.
-    DICHIARA_USCITE: {
-      via: ['filo_su_di_se', 'dichiara'],
-      description: 'PRIMA di leggere pagine, documenti, ricerche o comandi: gli strumenti con cui la richiesta cambierà qualcosa. Dopo la prima lettura non vale.',
-      properties: () => {
-        const P = modulo('SN_PERIMETRO', './perimetroUscite.js');
-        return { uscite: LISTA(S({ enum: P ? P.DICHIARABILI.slice() : [] })) };
-      },
-      required: ['uscite'],
-      risultato: true,
-    },
     // Vale solo nella conversazione dell'intervista di benvenuto (#524): fuori la ferma executeFiloAction.
     ONBOARDING: {
       via: ['filo_su_di_se', 'intervista'],
