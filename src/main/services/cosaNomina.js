@@ -4,7 +4,7 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
-const { programmiDi, classeDi, codiceScritto, mandaDoveSta } = require('./programmiCheRestano');
+const { programmiDi, classeDi, codiceScritto, trasforma, leggeTutto, mandaDoveSta } = require('./programmiCheRestano');
 
 // Un pezzo di testo che si sa solo eseguendo il comando: `$(…)`, una variabile. Vale come un jolly.
 const CALCOLATO = '\uE000';
