@@ -124,7 +124,7 @@
       fonte: (a, out) => ((out.nomi || []).length
         ? { classe: 3, campo: null, chiave: 'sistema:finestre', motivo: 'ho letto i nomi dei programmi aperti, che non hai scritto tu' } : null),
       describe: (a) => ({
-        riavvia: 'Preparare il riavvio del PC', quando: 'Riavviare il PC più tardi, quando è libero', ricorda: 'Riproporti più tardi il riavvio del PC', annulla: 'Non riavviare il PC', perche: 'Guardare se il PC aspetta un riavvio',
+        riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: 'Non riavviare il PC', perche: 'Guardare se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
       describeDone: (a) => ({
         riavvia: 'Riavvio pronto nella home', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: 'Non riavvio il PC', perche: 'Guardato se il PC aspetta un riavvio',
