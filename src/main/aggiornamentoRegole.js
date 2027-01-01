@@ -150,7 +150,31 @@ function normalizza(p) {
     amministratore: p.amministratore === true,
     tentativi: intero(p.tentativi),
     falliti: Math.min(intero(p.falliti), intero(p.tentativi)),
+    // Da quando è pronta, e se a computer fermo si è già provato a installarla (#4296).
+    ...(intero(p.dal) ? { dal: intero(p.dal) } : {}),
+    ...(p.daFermo === true ? { daFermo: true } : {}),
   };
+}
+
+// ── A computer fermo (#4296): Filo si installa da sé e si riapre com'era, una volta sola per versione ──
+const CARTA_DOPO_MS = 24 * 3600 * 1000;
+
+function minutiFermo(impostazioni) {
+  if (!globalThis.SN_CONST) require('../shared/constants.js');
+  return globalThis.SN_CONST.minutiFermoAggiornamenti(impostazioni);
+}
+
+// Chi vuole i permessi di amministratore fa comparire una richiesta di Windows: a computer fermo resterebbe lì.
+function daFermo({ pronto, piattaforma, appImageScrivibile = false, automatici = true } = {}) {
+  const p = normalizza(pronto);
+  return !!p && automatici !== false && !p.daFermo && !p.amministratore && haPulsante(piattaforma, { appImageScrivibile });
+}
+
+// La carta «Riavvia e aggiorna» serve quando il momento non è arrivato in un giorno, o non arriverà più.
+function cartaDovuta({ ora, ...di } = {}) {
+  if (!daFermo(di)) return true;
+  const dal = normalizza(di.pronto).dal;
+  return !!dal && ora - dal >= CARTA_DOPO_MS;
 }
 
 // La stessa versione con lo stesso file tiene il conto dei tentativi; una versione nuova riparte da zero.
