@@ -3,6 +3,7 @@
 // Regole: patterns/i-poteri-di-amministratore-hanno-un-elenco-chiuso.md. Prove: tests/unit/salutePoteri.test.mjs.
 'use strict';
 
+const { spawn } = require('node:child_process');
 const crypto = require('node:crypto');
 const fsp = require('node:fs/promises');
 const net = require('node:net');
