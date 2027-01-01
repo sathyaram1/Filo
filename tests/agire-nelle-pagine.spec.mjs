@@ -158,6 +158,7 @@ test('un dato che compare solo dopo un clic arriva al modello', async ({ app }) 
       { toolCalls: [chiamata('a', 'ELEMENTI_PAGINA', { url, cerca: 'codice:' })] },
       { text: 'Il codice è ZETA-42.' },
     ]);
+    await guardianoPassa(app, { ignota: 'due' });
     const t0 = Date.now();
     await chiedi(page, 'qual è il codice nella scheda tecnica?');
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Il codice è' })).toBeVisible({ timeout: 20_000 });
