@@ -170,8 +170,8 @@
     r.el.title = r.aperta ? '' : r.fermati.map(motivoDi).join('\n');
     r.el.draggable = true;
     r.el.replaceChildren(...fatta.childNodes);
-    // Di uno solo il perché è già nella riga.
-    apribile(r, r.el.children[1], () => r.fermati.flatMap((a) => [voceDi('', a._output.url), ...(uno ? [] : [elemento('div', 'dash-fermo-motivo', motivoDi(a))])]));
+    // Di un indirizzo solo il perché è già nella riga.
+    apribile(r, r.el.children[1], () => r.fermati.flatMap((a) => [voceDi('', testoFermato(a)), ...(uno && !r.azione ? [] : [elemento('div', 'dash-fermo-motivo', motivoDi(a))])]));
   }
 
   // ── La scatola sotto la risposta ───────────────────────────────────────────
