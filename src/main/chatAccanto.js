@@ -35,6 +35,9 @@ class ChatAccanto {
     this.pronta = false;
     this.aperta = false;
     this.inAttesa = [];
+    // 'colonna' accanto alla pagina o 'barra' sopra, e la scheda di cui la casella tiene il testo quando è una barra.
+    this.modo = '';
+    this.scheda = null;
     // L'interruttore dell'Aiuto (#841) saputo subito: col tasto i caratteri battuti dopo devono già trovare la chat.
     this.acceso = null;
     let smetti = () => {};
