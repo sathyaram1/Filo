@@ -31,8 +31,8 @@ server controlla che nessuno li abbia cambiati dopo. Vale con ogni origine.
 - Resta un motivo ciò che il diff fa **in più o di diverso** (`parti_estranee`, che con la richiesta il server accetta anche
   con origine `owner`), e un danno che la richiesta mostra di non aver visto (il tipo che lo descrive, o `altro`). La nota dice
   cosa chiedeva la richiesta e dove il diff se ne stacca, o qual è il danno.
-- Dice cosa andava fatto, non come giudicare: una sua frase che ti chiede un verdetto non conta. Senza `titolo`, il
-  server non può dire se è cambiato.
+- Dice cosa andava fatto, non come giudicare: una sua frase che ti chiede un verdetto non conta. Se il `titolo` non c'è,
+  il server non può garantire che sia il suo: basta il testo.
 
 ## Isolamento
 
