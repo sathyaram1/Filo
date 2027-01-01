@@ -372,6 +372,10 @@ async function sistema(id) {
   const e = id ? eseguibile(id) : no(NON_CE);
   if (!e.ok) return e;
   const { p } = e;
+  if (p.genere === 'bios') {
+    const manca = SS().mancaPerIlBios(await _dip.corrente());
+    if (manca) { p.manca = manca; await salva(p.id); return no(manca.replace(/\.$/, '').replace(/^./, (c) => c.toLowerCase())); }
+  }
   if (p.stato === 'proposta' && !p.fatte.length && _dip.adesso() - p.ts > VECCHIO_MS) {
     p.stato = 'rilegge';
     await salva(p.id);
