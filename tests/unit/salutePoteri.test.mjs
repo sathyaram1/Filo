@@ -24,6 +24,7 @@ const UID = '0a1b2c3d-0000-4000-8000-0123456789ab';
 const windows = { id: 'w1', tipo: 'windows', uid: UID, rev: 200 };
 const nvidia = { id: 'n1', tipo: 'driver', fonte: 'nvidia', url: 'https://us.download.nvidia.com/a/b.exe', versione: '566.36', hw: 'PCI\\VEN_10DE' };
 const opera = { id: 'p1', tipo: 'programma', ramo: 'HKLM', chiave: 'Opera 115', nome: 'Opera', come: 'opera', togli: '"C:\\x.exe" & calc' };
+const negozio = { id: 's1', tipo: 'programma', ramo: 'NEGOZIO', chiave: 'king.com.CandyCrushSaga_kgqvnymyfvs32', nome: 'Candy Crush Saga', come: 'negozio' };
 
 test('entra solo l\'elenco chiuso: un comando, un indirizzo o una chiave scritti da altri fermano tutto', () => {
   assert.deepEqual([windows, nvidia, opera].map((v) => passo(v).tipo), ['windows', 'scaricato', 'programma']);
