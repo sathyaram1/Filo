@@ -42,7 +42,7 @@ In chiaro esce solo aperto o chiuso. Un attacco risulta aperto: chi l'ha mandato
 
 **Verificato e vuoto.** Un lavoro con la verifica passata i cui rami non cambiano più niente rispetto a main si chiude da sé con le sue unite, senza controllo di sicurezza né fusione. Il server lo guarda quando la verifica passa, quando un riallineamento finisce, prima di dare il controllo di sicurezza e nel giro dei lavori fermi. Un confronto fallito non vale come vuoto: il lavoro aspetta e si riprova. Senza il ramo del server in un lavoro server, o con una scelta ancora da avere, resta aperto.
 
-**Controllo di sicurezza non richiesto** (#2508). Un lavoro fidato (feedback, biglietto e registro del ramo) che non tocca zone delicate va dritto alla fusione: il server scrive `non_richiesto` in `livelli.l4`. Sono delicati i file che fermano anche un fidato, le zone dell'irreparabile e la classe `irreparabile`. Il cancello ricontrolla alla fusione, e se la regola non vale più rimanda al controllo. `perche` dice il motivo; un esito vuoto col `perche` è un controllo chiesto e non ancora fatto.
+**Controllo di sicurezza non richiesto** (#2508). Un lavoro fidato (feedback, biglietto e registro del ramo) che non tocca zone delicate va dritto alla fusione: il server scrive `non_richiesto` in `livelli.l4`. Sono delicati, fra i file protetti, quelli che girano sul PC dell'owner o con le sue credenziali, poi le zone dell'irreparabile e la classe `irreparabile`. Il cancello ricontrolla alla fusione, e se la regola non vale più rimanda al controllo. `perche` dice il motivo; un esito vuoto col `perche` è un controllo chiesto e non ancora fatto.
 
 **Piano.** Un lavoro grosso lo consegna prima del codice, per chi riprende.
 
