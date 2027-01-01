@@ -7,8 +7,8 @@
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   const { cit, costoIndirizzo, questoComputer, restaSulComputer, destinatari } = global.SN_LIVELLI_COMUNI;
 
-  // Se un comando si collega a un altro computer lo decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato senza, un indirizzo o l'elenco dei
-  // programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
+  // Se un comando si collega a un altro computer lo decide urlExfil, la stessa regola del controllo delle uscite (#2293); caricato
+  // senza, un indirizzo o l'elenco dei programmi di cmdClassify, e senza neanche quello ogni comando conta come uno di rete.
   function scaricaDallaRete(cmd, perimetro) {
     const X = global.SN_URL_EXFIL;
     if (X && typeof X.comandoInRete === 'function') return X.comandoInRete({ comando: cmd, _perimetro: perimetro });
