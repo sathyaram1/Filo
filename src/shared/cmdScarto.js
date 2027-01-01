@@ -119,7 +119,7 @@
         k = j;
       } else {
         out += ch;
-        parola = /[\s;|(]/.test(ch) || (ch === '{' && !parola.endsWith('$')) ? '' : parola + ch;
+        parola = /[\s;|({]/.test(ch) ? '' : parola + ch;
       }
     }
     return out;
