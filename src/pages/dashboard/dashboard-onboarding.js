@@ -704,6 +704,7 @@
     isActive: () => onboardingActive,
     fetchOnboarding,
     openOnboarding,
+    posaSalute,
     onboardingUpdated,
     onboardingClosing,
     onboardingDone,
