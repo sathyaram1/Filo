@@ -86,7 +86,7 @@
     if (vuole('propostaEmail.attiva')) $('propostaEmailAttiva').checked = !(settings.propostaEmail && settings.propostaEmail.attiva === false);
     if (vuole('propostaEmail.incognito')) $('propostaEmailIncognito').checked = !!(settings.propostaEmail && settings.propostaEmail.incognito === true);
     $('propostaEmailIncognito').disabled = !$('propostaEmailAttiva').checked;
-    for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva']]) {
+    for (const [id, k] of [['compilaPassword', 'password'], ['compilaIndirizzi', 'indirizzi'], ['compilaCarte', 'carte'], ['compilaSalva', 'salva'], ['compilaPorta', 'porta']]) {
       if (vuole(`compilazione.${k}`)) $(id).checked = !(settings.compilazione && settings.compilazione[k] === false);
     }
     const testoCampi = window.SN_TESTO_CAMPI.opzioni(settings);
