@@ -171,6 +171,7 @@ function avviaBarra() {
 
   barra = {
     dillo,
+    vuota: () => barraAccesa && vuoto(),
     inviata() { lasciato = ''; manda('inviata'); },
     // Un comando fatto qui («/youtube.com») non ha una risposta da leggere, tranne quando scrive nella chat.
     localeFatto(bolle) { manda(bubblesEl.childElementCount > bolle || inputEl.value.trim() ? 'inviata' : 'chiudi'); },
