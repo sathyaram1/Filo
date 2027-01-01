@@ -486,7 +486,11 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     app: async () => { await _dip.apri('ms-settings:appsfeatures'); return { ok: true }; },
     password: async () => { _dip.apriPagina('accessi'); return { ok: true }; },
     importa: async (_s, t) => { _dip.apriPagina(`importa=${t.id}`); return { ok: true }; },
-    mostra: async () => ({ ok: true }), // la apre il canale, che il percorso lo chiede a `dove`
+    async mostra(_s, t) {
+      if (!await esiste(t.percorso)) return no('non c\'è più');
+      _dip.mostra(t.percorso);
+      return { ok: true };
+    },
   };
   /** Dopo una pulizia i pesi di prima non valgono più: se no ciò che ricresce sembrerebbe lo stesso. */
   function pulito(s) { if (s.disco.fatta && !s.disco.cammino) s.disco.cammino = 'pesi'; }
