@@ -502,6 +502,8 @@
       gitLancia: typeof x.gitLancia === 'function' ? x.gitLancia : null,
       gitLanciaScrivendo: typeof x.gitLanciaScrivendo === 'function' ? x.gitLanciaScrivendo : null,
       conTrattino: typeof x.conTrattino === 'function' ? x.conTrattino : null,
+      // I nomi delle variabili che i comandi trovano già nell'ambiente, null se il main non li ha detti.
+      ambiente: Array.isArray(x.ambiente) ? new Set(x.ambiente.map((n) => (x.win ? String(n).toUpperCase() : String(n)))) : null,
       documenti: null,
       // #1313 — per il costo: cosa è arrivato da fuori (cloni, scaricati), di chi l'utente si fida, se un file ha un segreto.
       segretoIn: typeof x.segretoIn === 'function' ? x.segretoIn : null,
