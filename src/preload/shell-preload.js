@@ -125,6 +125,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     // #950 — rimette il nome con cui il file era arrivato (l'«Annulla» dell'avviso «Nome dato»).
     rimetti: (id) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti', id }),
     rimettiNome: (id, luogo) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti_nome', id, luogo }),
+    riprovaNome: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova_nome', id }),
     riprova: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova', id }),
     riscarica: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riscarica', id }),
     trascina: (id) => ipcRenderer.invoke('filo:message', { type: 'download_trascina', id }),

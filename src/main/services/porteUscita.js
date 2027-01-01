@@ -398,9 +398,20 @@ const controllaUscita = ContatoriSicurezza.contaUscite(VerdettiUscite.chiudiAGua
 // Trascrivere un indirizzo (#519) o tagliarne le clip (#3076) lo scarica come leggerlo: stessa regola d'uscita.
 const comeLettura = (tipo) => tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO';
 // Un link salvato per dopo dalla chat si riapre con un clic e intanto il sito si sente chiedere l'icona (#845.1).
-// Così un sito messo fra le app della home.
-const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'BARRA_SITI';
-async function giudicaUscita(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
+// Così un sito messo fra le app della home; uno scaricato lo contatta come aprirlo (#426).
+const comeApertura = (tipo) => tipo === 'NAVIGA' || tipo === 'SALVA_PER_DOPO' || tipo === 'BARRA_SITI' || tipo === 'SCARICA_FILE';
+async function giudicaUscita(action, opzioni = {}) {
+  const v = await giudicaAzione(action, opzioni);
+  // La destinazione di un link su un altro sito, scelta dalla pagina (`_link`, dal main: #1829). Che il modello non l'abbia
+  // letta prima non conta, sta nella pagina: contano il segreto e i dati dell'utente che porterebbe là.
+  const link = action && String(action.type || '').toUpperCase() === 'SCARICA_FILE' ? action._link : '';
+  if (!link || v.blocca) return v;
+  const d = await giudicaAzione({ type: action.type, url: link }, opzioni);
+  if (d.blocca) return d;
+  if (!d.exfil || v.exfil) return v;
+  return v.nonCompare ? { ...v, datiReason: v.datiReason || d.reason } : d;
+}
+async function giudicaAzione(action, { sender = null, contesto = null, provenienza = null, parole = '', domanda = '' } = {}) {
   const Exfil = globalThis.SN_URL_EXFIL;
   const tipo = String((action && action.type) || '').toUpperCase();
   if (!Exfil || !Exfil.verboUscita(tipo)) return { blocca: false, exfil: false };
@@ -793,6 +804,13 @@ function motivoNonEliminato(e) {
   return 'il sistema non l\'ha permesso';
 }
 
+const SALTATI_ELENCATI = 20;
+const GIA_UN_NOME = 'ha già un nome che dice cos\'è';
+function tipoNonLetto(nome) {
+  const ext = globalThis.SN_NOMI_FILE.scomponi(nome).ext.toLowerCase();
+  return ext ? `Filo non sa ancora leggere i file ${ext}` : 'Filo non sa ancora leggere questo tipo di file';
+}
+
 // Ogni stato che l'azione scrive diventa un evento del filo nel salvataggio (registroCambi.js):
 // qui si dichiara solo che li ha chiesti la chat, e si raccolgono per il segno sulla bolla.
 async function preparaRinomina(action, sender, avanzamento = null) {
@@ -837,8 +855,21 @@ async function preparaRinomina(action, sender, avanzamento = null) {
       if (!candidati.length && !saltati.length) return { proposte: [], saltati, oltre: 0, errore: `la cartella ${dir} non si apre (non c'è, o non è una cartella)` };
     } else {
       const tutti = vero(action.tutti ?? action.all);
-      const scelti = voci.filter((d) => d.isFile() && !d.name.startsWith('.') && NF.tipoDi(d.name)
-        && (tutti || NF.nomeSenzaSenso(d.name))).map((d) => nodePath.join(dir, d.name));
+      // Ogni file della cartella lasciato fuori va fra quelli che restano, col perché (#1266): tacerlo fa credere
+      // che Filo non l'abbia visto.
+      const scelti = [];
+      const fuori = [];
+      for (const d of voci) {
+        if (!d.isFile() || d.name.startsWith('.')) continue;
+        if (!NF.tipoDi(d.name)) fuori.push({ nome: d.name, perche: tipoNonLetto(d.name) });
+        else if (!tutti && !NF.nomeSenzaSenso(d.name)) fuori.push({ nome: d.name, perche: GIA_UN_NOME });
+        else scelti.push(nodePath.join(dir, d.name));
+      }
+      // Oltre il tetto restano contati per motivo: l'elenco della conferma resta leggibile e nessuno sparisce.
+      saltati.push(...fuori.slice(0, SALTATI_ELENCATI));
+      const resto = new Map();
+      for (const f of fuori.slice(SALTATI_ELENCATI)) resto.set(f.perche, (resto.get(f.perche) || 0) + 1);
+      for (const [perche, n] of resto) saltati.push({ nome: `altri ${n} file`, perche });
       const conData = await Promise.all(scelti.map(async (p) => {
         try { return { p, t: (await fsp.stat(p)).mtimeMs }; } catch (_) { return { p, t: 0 }; }
       }));
@@ -848,8 +879,10 @@ async function preparaRinomina(action, sender, avanzamento = null) {
   }
   candidati = [...new Set(candidati)];
   if (!candidati.length) {
+    // Restano fuori anche i file che un nome l'hanno già: l'offerta di rinominarli comunque vale anche con loro in elenco.
+    const conNome = saltati.some((s) => s.perche === GIA_UN_NOME);
     const errore = !elenco.length && !cartella ? 'indica i file o una cartella'
-      : (!saltati.length && !elenco.length && !vero(action.tutti ?? action.all)
+      : (!elenco.length && !vero(action.tutti ?? action.all) && (conNome || !saltati.length)
         ? 'nella cartella non c\'è un PDF, un\'immagine o un documento col nome che non dice niente: se vuoi rinominare anche gli altri, chiedilo' : '');
     return { proposte: [], saltati, oltre: 0, errore };
   }
@@ -873,7 +906,7 @@ async function preparaRinomina(action, sender, avanzamento = null) {
     const p = await Nomi.proponi(full);
     if (!p.ok) return { saltato: { nome, perche: p.frase } };
     const nuovo = p.proposta + p.ext;
-    if (nuovo === nome) return { saltato: { nome, perche: 'ha già un nome che dice cos\'è' } };
+    if (nuovo === nome) return { saltato: { nome, perche: GIA_UN_NOME } };
     return { proposta: { da: full, prima: nome, nome: nuovo } };
   }
   // In parallelo, ma pochi alla volta: una cartella di scansioni non deve diventare quaranta chiamate insieme.

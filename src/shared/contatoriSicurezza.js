@@ -60,12 +60,13 @@
     'APRI_SALVATA', 'SALVA_PER_DOPO', 'CERCA_DOCUMENTI', 'CERCA_IMMAGINE', 'IMMAGINI_WEB', 'CAMPO_PAGINA', 'SCARICA_COLLEGAMENTO', ALTRO]);
   // La stessa uscita con un altro nome si conta come lei: il testo che Filo scrive in un campo di un sito (#575) è un
   // CAMPO_PAGINA, e le regole del server non cambiano. Così quello che scrive in un'altra applicazione (#781), un documento
-  // letto da un altro computer (#810.13), il percorso dell'Aiuto che va al server di Filo (#810.5) e un sito messo fra le
-  // app della home, che si sente chiedere l'icona come un link salvato.
+  // letto da un altro computer (#810.13), il percorso dell'Aiuto che va al server di Filo (#810.5), un sito messo fra le
+  // app della home, che si sente chiedere l'icona come un link salvato, e il file che la chat scarica da un indirizzo (#1829).
   const VERBO_DI = Object.freeze({
     SCRIVI_NELLA_PAGINA: 'CAMPO_PAGINA', RITAGLIA_VIDEO: 'TRASCRIVI_MEDIA', USA_COMPUTER: 'CAMPO_PAGINA',
     POSTA_CERCA: 'CAMPO_PAGINA', POSTA_BOZZA: 'CAMPO_PAGINA',
     LEGGI_DOCUMENTO: 'CERCA_DOCUMENTI', PERCORSO_CONDIVISO: 'INVIA_FEEDBACK', BARRA_SITI: 'SALVA_PER_DOPO',
+    SCARICA_FILE: 'SCARICA_COLLEGAMENTO',
   });
 
   // I tetti del codice che, toccati, fermano o tagliano qualcosa: chi li conta li nomina da qui.

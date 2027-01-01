@@ -96,6 +96,14 @@ function shouldBlockNavigation(targetUrl) {
   return res;
 }
 
+// Il motivo come lo sente il modello. Le liste pubbliche non sono la lista dell'utente: se il modello dice «la tua lista»,
+// lui la cerca in Preferenze e non lo trova.
+function motivoPerModello(reason) {
+  if (reason === 'lists') return 'è fra i siti di pubblicità e tracciamento che Filo blocca da sé (non è nella lista dell\'utente)';
+  if (reason === 'categoria') return 'è in una categoria di siti che l\'utente ha scelto di bloccare (Sicurezza, «Categorie bloccate»)';
+  return 'è nella lista dei siti bloccati dell\'utente';
+}
+
 function configureFromSettings(settings) {
   const sb = (settings && settings.security && settings.security.siteBlock) || {};
   enabled = sb.enabled !== false;
@@ -139,6 +147,7 @@ module.exports = {
   sitoDellHost,
   configureFromSettings,
   shouldBlockNavigation,
+  motivoPerModello,
   isBlacklistedHost,
   vociCheBloccano,
   matchesSuffix,

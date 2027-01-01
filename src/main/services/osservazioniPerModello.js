@@ -1555,6 +1555,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const busta = E.imbusta({ tipo: 'DATI_PAGINA', testo: `${E.neutralizza(o.titolo || '(senza titolo)', { unaRiga: true })}${o.url ? `\n${o.url}` : ''}` });
     return `Salvata in «Aperti per dopo»${o.link ? ', senza aprirla' : ', e la sua scheda si chiude'}:\n${busta}`;
   }
+  if (type === 'SCARICA_FILE' && !res.needsConfirm && res.output && typeof res.output.avviato === 'boolean') {
+    return require('./scaricaPerLaChat').esitoPerModello(res.output);
+  }
   // #950 — i nomi vengono dal disco e da un modello che ha letto i file: tornano recintati.
   if (type === 'RINOMINA_FILE') {
     const E = globalThis.SN_ESTERNO;
@@ -1612,12 +1615,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'site') {
     const sito = res.output.host || 'quel sito';
-    // Le liste pubbliche non sono la lista dell'utente: se il modello dice «la tua lista», lui lo cerca in Preferenze e non lo trova.
-    const chi = res.output.reason === 'lists'
-      ? 'è fra i siti di pubblicità e tracciamento che Filo blocca da sé (non è nella lista dell\'utente)'
-      : res.output.reason === 'categoria'
-        ? 'è in una categoria di siti che l\'utente ha scelto di bloccare (Sicurezza, «Categorie bloccate»)'
-        : 'è nella lista dei siti bloccati dell\'utente';
+    const chi = require('./siteBlock').motivoPerModello(res.output.reason);
     return `Pagina NON aperta: ${sito} ${chi}. Diglielo in una riga: se vuole aprirla lo stesso, sotto la tua risposta c'è «Apri comunque». Non riprovare e non cercare un altro indirizzo per arrivarci.`;
   }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'scheme') {

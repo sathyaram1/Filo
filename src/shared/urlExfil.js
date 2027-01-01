@@ -758,6 +758,8 @@
     SALVA_PER_DOPO: 'non ho salvato il link',
     // Un sito messo fra le app della home si sente chiedere l'icona come un link salvato.
     BARRA_SITI: 'non ho messo il sito nella home',
+    // Scaricare un indirizzo lo contatta come aprirlo (#426): stesse regole di NAVIGA.
+    SCARICA_FILE: 'non ho scaricato il file',
     CERCA_DOCUMENTI: 'non ho cercato fra i documenti',
     // #810.13 — un documento su un altro computer: il suo nome lo legge quel computer, prima ancora del testo.
     LEGGI_DOCUMENTO: 'non ho letto il documento',
@@ -1043,7 +1045,7 @@
   const comandoInRete = (action) => global.SN_INDIRIZZI_COMANDO.comandoInRete(action);
   // Il resto del verdetto è l'anti-esfiltrazione di #587: un OK in più, non un blocco.
   function valutaAvvisi(tipo, action, { memoria, azioni, daPagina, parole = '', domanda = '', letto = null }, niente) {
-    if (tipo === 'NAVIGA' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || TIENE_L_INDIRIZZO.has(tipo)) {
+    if (tipo === 'NAVIGA' || tipo === 'SCARICA_FILE' || tipo === 'LEGGI_PAGINA' || tipo === 'TRASCRIVI_MEDIA' || tipo === 'RITAGLIA_VIDEO' || TIENE_L_INDIRIZZO.has(tipo)) {
       const url = indirizzoInUscita(action);
       const v = url ? valutaNaviga(url, { memoria, azioni, daPagina, parole, domanda }) : null;
       if (v && v.exfil) return { ...niente, exfil: true, reason: v.reason };

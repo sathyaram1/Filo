@@ -515,6 +515,12 @@
       description: 'clip 9:16 di un video nei Download; pezzi «1:20-2:05 titolo»; originale: non verticali.',
       properties: { url: S(), scheda: I(), pezzi: LISTA(), originale: B() }, required: ['pezzi'],
     },
+    // #426 — passa dal gestore degli scaricamenti come un clic sul link: elenco, avvisi, domanda sui programmi.
+    SCARICA_FILE: {
+      via: ['web', 'scarica'],
+      description: 'nei Download: url del file; o url della pagina aperta e pulsante (la sua scritta).',
+      properties: { url: S(), pulsante: S() }, required: ['url'],
+    },
     // #3491 — il lettore dei file video aperto nella finestra (lettoreVideo.js).
     COMANDA_VIDEO: {
       via: ['web', 'video'], risultato: true,

@@ -9,7 +9,9 @@
   // andata storta, e tagliando lo si dice a chi guarda (la casella mostra il nome intero, modificabile).
   const MAX_BASE = 120;
 
-  const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif']);
+  const IMMAGINI = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.heic', '.heif', '.tif', '.tiff']);
+  // Di un video si guarda un fotogramma (#1266).
+  const VIDEO = new Set(['.mp4', '.mov', '.m4v', '.3gp', '.webm', '.mkv', '.avi']);
   // I documenti di testo di Word e LibreOffice: chi li apre, li legge, li cerca o ne fa una copia usa questo elenco.
   const SCRITTI = new Set(['.docx', '.docm', '.dotx', '.odt', '.ott']);
   const DOCUMENTI = new Set([...SCRITTI, '.pptx', '.odp', '.xlsx', '.ods']);
@@ -29,7 +31,7 @@
     return e && SCRITTI.has(e[0].toLowerCase()) ? e[0].toLowerCase() : '';
   }
 
-  // 'pdf' | 'immagine' | 'documento' | 'testo' | null (Filo non sa leggerlo).
+  // 'pdf' | 'immagine' | 'video' | 'documento' | 'testo' | null (Filo non sa leggerlo).
   function tipoDi(nome) {
     const s = String(nome == null ? '' : nome);
     const base = s.split(/[\\/]/).pop();
@@ -37,6 +39,7 @@
     const ext = scomponi(base).ext.toLowerCase();
     if (ext === '.pdf') return 'pdf';
     if (IMMAGINI.has(ext)) return 'immagine';
+    if (VIDEO.has(ext)) return 'video';
     if (DOCUMENTI.has(ext)) return 'documento';
     if (TESTO.has(ext)) return 'testo';
     return null;
@@ -48,7 +51,7 @@
   // I nomi che Windows dà ai suoi dispositivi, con qualunque estensione: un file «NUL.txt» non si crea, o scrive altrove.
   const RISERVATI_WIN = /^(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\$|conout\$)(?=\.|$)/i;
   const nonRiservato = (nome) => String(nome == null ? '' : nome).replace(RISERVATI_WIN, '$1 (file)');
-  const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
+  const ESTENSIONI_NOTE = new RegExp(`\\.(${['pdf', 'doc', 'ppt', 'xls', ...[...IMMAGINI, ...VIDEO, ...DOCUMENTI, ...TESTO].map((e) => e.slice(1))].join('|')})$`, 'i');
   const NESSUN_NOME = /^nessun\s+nome\b/i;
 
   function nomeVisibile(nome) {
@@ -106,16 +109,41 @@
     'aug', 'sep', 'oct', 'dec', 'gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto',
     'settembre', 'ottobre', 'novembre', 'dicembre', 'january', 'february', 'march', 'april', 'june', 'july',
     'august', 'september', 'october', 'november', 'december',
+    'vid', 'video', 'mov', 'movie', 'clip', 'rec', 'recording', 'registrazione', 'schermo', 'heic', 'tif', 'tiff', 'mp4',
   ]);
+
+  // I nomi di serie delle app e dei sistemi (#1266): il prefisso non dice niente, quello che segue si giudica come
+  // sempre («CamScanner 03-01-2026 10.12» sì, «CamScanner contratto affitto» no).
+  // La fine del prefisso è un separatore qualunque, anche «_» («GeniusScan_20260301»).
+  const SERIE = [
+    'cam\\s?scanner', 'adobe\\s+scan', '(?:microsoft|office)\\s+lens', 'genius\\s?scan',
+    'nuov[oa]\\s+(?:documento\\s+di\\s+testo|documento\\s+di\\s+microsoft\\s+word|foglio\\s+di\\s+lavoro\\s+di\\s+microsoft\\s+excel'
+      + '|presentazione\\s+di\\s+microsoft\\s+powerpoint|immagine\\s+bitmap|documento\\s+rtf)',
+    'new\\s+(?:text\\s+document|microsoft\\s+word\\s+document|microsoft\\s+excel\\s+worksheet'
+      + '|microsoft\\s+powerpoint\\s+presentation|bitmap\\s+image|rich\\s+text\\s+document)',
+    'senza\\s+nome', '(?:documento|presentazione|foglio(?:\\s+di\\s+lavoro)?|disegno|modulo)\\s+senza\\s+titolo',
+    'untitled\\s+(?:document|presentation|spreadsheet|drawing|form)',
+  ].map((s) => new RegExp(`^${s}(?![\\p{L}\\p{N}])`, 'iu'));
+  // Gli screenshot di Android finiscono col nome dell'app che si vedeva: «Screenshot_20260301-101233_Chrome», su Samsung
+  // anche in più parole («…_Google Play Store»), su Xiaomi data coi trattini e pacchetto («…-12-33-123_com.android.chrome»).
+  // Le parole dell'app hanno la maiuscola: «…_Chrome ricevuta» l'ha scritto qualcuno, e resta.
+  // Senza la «i»: con lei \p{Lu} prenderebbe anche le minuscole.
+  const SCREENSHOT_ANDROID = /^(?:[Ss]creenshot|SCREENSHOT)[_-](?:\d{8}[-_]\d{6}|\d{4}(?:-\d{2}){5}(?:-\d{1,3})?)(?:_[^_\s]+(?: [\p{Lu}\p{N}][^_\s]*)*)?$/u;
 
   // Vero se il nome non dice niente del contenuto: «scan_00231», «IMG_20260301_1012», «document (3)», un codice.
   // Decide quali scaricamenti rinominare da soli e quali file di una cartella proporre: un nome scelto da
   // qualcuno non si tocca senza che l'utente lo chieda.
   function nomeSenzaSenso(nome) {
     const { base } = scomponi(nomeVisibile(nome).trim());
-    const b = base.trim();
+    let b = base.trim();
     if (!b) return true;
     if (/^[0-9a-f-]{8,}$/i.test(b)) return true;
+    // «… (1)»: la copia che Windows numera quando lo stesso file arriva due volte.
+    if (SCREENSHOT_ANDROID.test(b.replace(/ ?\(\d{1,3}\)$/, ''))) return true;
+    // Molti siti riscrivono gli spazi: «Adobe_Scan_1_mar_2026», «New-Text-Document».
+    b = b.replace(/[\s_-]+/g, ' ');
+    const serie = SERIE.find((r) => r.test(b));
+    if (serie) b = b.replace(serie, '');
     const pezzi = b.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
     for (const p of pezzi) {
       const lettere = p.replace(/\p{N}+/gu, '');

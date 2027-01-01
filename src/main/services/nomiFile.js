@@ -146,16 +146,175 @@ function dataUrlJpeg(img, lato) {
   return `data:image/jpeg;base64,${im.toJPEG(75).toString('base64')}`;
 }
 
+// La miniatura che il sistema sa fare dei suoi tipi (#1266: HEIC, TIFF, video). Linux non ne ha una da chiedere.
+async function miniaturaDelSistema(percorso, lato) {
+  if (process.platform === 'win32' || process.platform === 'darwin') {
+    try {
+      const img = await entro(electron().nativeImage.createThumbnailFromPath(percorso, { width: lato, height: lato }), ATTESA_MS);
+      return img && !img.isEmpty() ? dataUrlJpeg(img, lato) : '';
+    } catch (_) { return ''; }
+  } else {
+    return '';
+  }
+}
+
+function entro(promessa, ms) {
+  let timer;
+  const scadenza = new Promise((_, no) => { timer = setTimeout(() => no(new Error('tempo scaduto')), ms); });
+  return Promise.race([promessa, scadenza]).finally(() => clearTimeout(timer));
+}
+
+const ATTESA_MS = 15000;
+const HEIC = new Set(['.heic', '.heif']);
+const TIFF = new Set(['.tif', '.tiff']);
+
+// Una HEIC la apre Filo stesso, su ogni sistema (D-368); la miniatura del sistema resta per le varianti che libheif
+// non conosce.
+async function miniaturaHeic(percorso, st) {
+  if (st.size <= LETTURA_MAX) {
+    try { return dataUrlDaPixel(await require('./immagineHeic').decodifica(await fsp.readFile(percorso), LATO_FOTO), LATO_FOTO); } catch (_) { /* sotto */ }
+  }
+  return miniaturaDelSistema(percorso, LATO_FOTO);
+}
+
+// { immagine } | { errore, dettaglio }
 async function miniatura(percorso) {
   const { nativeImage } = electron();
   const img = nativeImage.createFromPath(percorso);
-  if (!img.isEmpty()) return dataUrlJpeg(img, LATO_FOTO);
+  if (!img.isEmpty()) return { immagine: dataUrlJpeg(img, LATO_FOTO) };
   // WebP e GIF non tutti i sistemi li aprono: i modelli che vedono sì, e si mandano come sono se non pesano troppo.
   const ext = path.extname(percorso).toLowerCase();
   const mime = { '.webp': 'image/webp', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' }[ext];
   const st = await fsp.stat(percorso);
-  if (!mime || st.size > IMMAGINE_GREZZA_MAX) return '';
-  return `data:${mime};base64,${(await fsp.readFile(percorso)).toString('base64')}`;
+  if (mime && st.size <= IMMAGINE_GREZZA_MAX) return { immagine: `data:${mime};base64,${(await fsp.readFile(percorso)).toString('base64')}` };
+  if (HEIC.has(ext)) {
+    const immagine = await miniaturaHeic(percorso, st);
+    return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questa foto HEIC: forse è rovinata. Scrivi tu il nome' };
+  }
+  // Una TIFF è quasi sempre una scansione: si legge in grande, come la pagina di un PDF.
+  const lato = TIFF.has(ext) ? LATO_PAGINA : LATO_FOTO;
+  const dalSistema = await miniaturaDelSistema(percorso, lato);
+  if (dalSistema) return { immagine: dalSistema };
+  if (TIFF.has(ext)) {
+    if (st.size > LETTURA_MAX) return { errore: 'grande', dettaglio: `pesa ${Math.round(st.size / (1024 * 1024))} MB: per dare un nome Filo apre file fino a ${LETTURA_MAX / (1024 * 1024)} MB, scrivilo tu` };
+    // Il doppio di ciò che si manda: l'ultima riduzione la fa nativeImage, che sfuma meglio le scritte.
+    const px = await require('./tiffIsolato').leggi(await fsp.readFile(percorso), LATO_PAGINA * 2);
+    const immagine = px.jpeg ? jpegDelTiff(px.jpeg) : px.errore ? '' : dataUrlDaPixel(px, LATO_PAGINA);
+    return immagine ? { immagine } : { errore: 'illeggibile', dettaglio: `Filo non riesce ad aprire questa immagine TIFF: ${px.errore || 'è rovinata'}. Scrivi tu il nome` };
+  }
+  return { errore: 'tipo' };
+}
+
+// Le strisce JPEG di un TIFF, aperte una per una e rimesse in fila in un'immagine sola (#1829). '' se una non si apre.
+function jpegDelTiff({ width, height, righePerStriscia, strisce }) {
+  const { nativeImage } = electron();
+  const bgra = Buffer.alloc(width * height * 4, 255);
+  let y = 0;
+  for (const s of strisce) {
+    if (y >= height) break;
+    // Dal thread tornano come Uint8Array, che nativeImage rifiuta.
+    const img = nativeImage.createFromBuffer(Buffer.from(s.buffer, s.byteOffset, s.byteLength));
+    if (img.isEmpty()) return '';
+    const { width: w, height: h } = img.getSize();
+    const px = img.toBitmap();
+    const righe = Math.min(h, righePerStriscia, height - y);
+    const larga = Math.min(w, width);
+    for (let r = 0; r < righe; r++) px.copy(bgra, ((y + r) * width) * 4, (r * w) * 4, (r * w + larga) * 4);
+    y += righe;
+  }
+  return dataUrlJpeg(nativeImage.createFromBitmap(bgra, { width, height }), LATO_PAGINA);
+}
+
+// Un fotogramma di un video (#1266): la miniatura del sistema, se no Chromium in una finestra nascosta, che decodifica
+// i video comuni (H.264, VP9). Niente audio, niente rete; la finestra si chiude sempre.
+async function fotogramma(percorso) {
+  const dalSistema = await miniaturaDelSistema(percorso, LATO_FOTO);
+  if (dalSistema) return { immagine: dalSistema };
+  const { BrowserWindow } = electron();
+  const { pathToFileURL } = require('node:url');
+  let win = null;
+  try {
+    win = new BrowserWindow({
+      show: false, width: 64, height: 64, skipTaskbar: true, focusable: false,
+      webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, partition: 'filo-fotogrammi', backgroundThrottling: false },
+    });
+    win.webContents.setAudioMuted(true);
+    win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+    win.webContents.on('will-navigate', (e) => e.preventDefault());
+    await entro(win.loadFile(path.join(__dirname, 'fotogramma.html')), ATTESA_MS);
+    // Un video da file:// sporca la tela (toDataURL rifiutato): si mostra a finestra piena e si fotografa la finestra.
+    const misure = await entro(win.webContents.executeJavaScript(`(async () => {
+      const v = document.createElement('video');
+      v.muted = true; v.preload = 'auto'; v.src = ${JSON.stringify(pathToFileURL(percorso).href)};
+      v.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000';
+      document.body.style.margin = '0';
+      document.body.appendChild(v);
+      const evento = (nome) => new Promise((ok, no) => {
+        v.addEventListener(nome, ok, { once: true });
+        v.addEventListener('error', () => no(new Error('video')), { once: true });
+      });
+      if (v.readyState < 2) await evento('loadeddata');
+      if (!v.videoWidth) return null;
+      // Il primo fotogramma è spesso nero: un secondo dentro, o un decimo dei video corti. Senza durata (le
+      // registrazioni dello schermo) si resta al primo.
+      const d = Number(v.duration);
+      if (Number.isFinite(d) && d > 0.2) { v.currentTime = Math.min(1, d * 0.1); await evento('seeked'); }
+      return { w: v.videoWidth, h: v.videoHeight };
+    })()`), ATTESA_MS);
+    if (misure && misure.w > 0 && misure.h > 0) {
+      const k = Math.min(1, LATO_FOTO / Math.max(misure.w, misure.h));
+      win.setContentSize(Math.max(16, Math.round(misure.w * k)), Math.max(16, Math.round(misure.h * k)));
+      await entro(win.webContents.executeJavaScript('new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(() => ok(1))))'), ATTESA_MS);
+      const img = await entro(win.webContents.capturePage(), ATTESA_MS);
+      if (img && !img.isEmpty()) return { immagine: dataUrlJpeg(img, LATO_FOTO) };
+    }
+  } catch (_) { /* codifica che Chromium non conosce, file rovinato o tempo scaduto: il perché sotto */ } finally {
+    if (win && !win.isDestroyed()) {
+      try { await new Promise((ok) => { win.once('closed', ok); win.close(); }); } catch (_) { try { win.destroy(); } catch (__) {} }
+    }
+  }
+  // L'HEVC dei telefoni, che Chromium su Linux (e su Windows senza la sua estensione) non apre: il primo fotogramma lo
+  // apre libheif come una foto HEIC (D-368).
+  try {
+    const px = await require('./immagineHeic').fotogrammaHevc(percorso, LATO_FOTO);
+    const immagine = px ? dataUrlDaPixel(px, LATO_FOTO) : '';
+    if (immagine) return { immagine };
+  } catch (_) { /* rovinato: restano i dati del file */ }
+  // Un formato che nessuno qui decodifica: restano data e durata scritte nel file, che bastano a un nome come
+  // «Video 1 marzo 2026 ore 10.12» (#1829).
+  const dati = await datiDelVideo(percorso).catch(() => null);
+  if (dati) return { testo: dati };
+  return { errore: 'illeggibile', dettaglio: 'Filo non riesce ad aprire questo video su questo computer: scrivi tu il nome' };
+}
+
+// Data e durata dall'intestazione «mvhd» di un MP4 o MOV.
+const SECONDI_1904 = 2082844800;
+async function datiDelVideo(percorso) {
+  const fh = await fsp.open(percorso, 'r');
+  try {
+    const moov = await require('./immagineHeic').leggiMoov(fh);
+    if (!moov) return '';
+    const i = moov.indexOf('mvhd', 0, 'latin1');
+    if (i < 4) return '';
+    const v = moov[i + 4];
+    const o = i + 8;
+    const creato = v === 1 ? Number(moov.readBigUInt64BE(o)) : moov.readUInt32BE(o);
+    const scala = v === 1 ? moov.readUInt32BE(o + 16) : moov.readUInt32BE(o + 8);
+    const durata = v === 1 ? Number(moov.readBigUInt64BE(o + 20)) : moov.readUInt32BE(o + 12);
+    const righe = [];
+    // Prima del 2001 è quasi sempre un orologio non impostato: meglio nessuna data che una falsa. Senza data, la sola
+    // durata non fa un nome.
+    const quando = creato > SECONDI_1904 ? new Date((creato - SECONDI_1904) * 1000) : null;
+    if (!quando || quando.getUTCFullYear() <= 2000) return '';
+    {
+      righe.push(`Girato il ${quando.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })} alle ${quando.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`);
+    }
+    if (scala > 0 && durata > 0) {
+      const s = Math.round(durata / scala);
+      righe.push(`Durata ${s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`}`);
+    }
+    return righe.join('\n');
+  } finally { await fh.close(); }
 }
 
 // L'immagine più grande della pagina, in pixel grezzi { width, height, channels, data }. Le scansioni in bianco
@@ -200,19 +359,25 @@ async function immagineDellaPagina(pdf, n = 1) {
 async function primaPaginaScansionata(pdf) {
   try {
     const grande = await immagineDellaPagina(pdf, 1);
-    if (!grande) return '';
-    const { width, height, channels } = grande;
-    const sorgente = grande.data;
+    return grande ? dataUrlDaPixel(grande, LATO_PAGINA) : '';
+  } catch (_) {
+    return '';
+  }
+}
+
+// Pixel grezzi { width, height, channels: 1|3|4, data } → JPEG in data URL ('' se non si fa).
+function dataUrlDaPixel({ width, height, channels, data }, lato) {
+  try {
     const bgra = Buffer.alloc(width * height * 4);
     for (let i = 0, j = 0; i < width * height; i++, j += 4) {
       const k = i * channels;
-      const r = sorgente[k];
-      const g = channels >= 3 ? sorgente[k + 1] : r;
-      const b = channels >= 3 ? sorgente[k + 2] : r;
+      const r = data[k];
+      const g = channels >= 3 ? data[k + 1] : r;
+      const b = channels >= 3 ? data[k + 2] : r;
       bgra[j] = b; bgra[j + 1] = g; bgra[j + 2] = r; bgra[j + 3] = 255;
     }
     const img = electron().nativeImage.createFromBitmap(bgra, { width, height });
-    return img.isEmpty() ? '' : dataUrlJpeg(img, LATO_PAGINA);
+    return img.isEmpty() ? '' : dataUrlJpeg(img, lato);
   } catch (_) {
     return '';
   }
@@ -276,10 +441,9 @@ function inizioDelTesto(t) {
 async function contenuto(percorso) {
   const tipo = N().tipoDi(percorso);
   if (!tipo) return { errore: 'tipo' };
-  if (tipo === 'immagine') {
-    const immagine = await miniatura(percorso);
-    return immagine ? { immagine } : { errore: 'tipo' };
-  }
+  if (tipo === 'immagine') return miniatura(percorso);
+  // Un video non si legge: se ne guarda un fotogramma, e il peso non conta.
+  if (tipo === 'video') return fotogramma(percorso);
   const DR = require('./documentRead');
   const st = await fsp.stat(percorso);
   if (tipo === 'testo' && st.size > DR.MAX_FILE_BYTES) return testaDelTesto(percorso);
@@ -301,7 +465,7 @@ async function contenuto(percorso) {
 
 // ── proposta ────────────────────────────────────────────────────────────────
 
-function messaggi({ nome, lingua, testo, immagine }) {
+function messaggi({ nome, lingua, testo, immagine, video = false }) {
   const E = globalThis.SN_ESTERNO;
   const sistema = `Dai un nome a un file a partire dal suo contenuto. Rispondi con il nome e basta: niente estensione, `
     + `niente virgolette, niente spiegazioni. Scrivilo in ${lingua || 'italiano'}, in 3-8 parole, come lo scriverebbe `
@@ -315,11 +479,17 @@ function messaggi({ nome, lingua, testo, immagine }) {
     campi: { 'Nome attuale': nome },
     corpo: testo || '',
   });
+  if (!immagine && video) {
+    return [{ role: 'system', content: sistema }, { role: 'user', content: `${busta}\nIl video non si apre su questo computer: `
+      + 'di lui ci sono solo i dati qui sopra. Il nome dice che è un video e quando è stato girato, per esempio «Video 1 marzo 2026 ore 10.12».' }];
+  }
   if (!immagine) return [{ role: 'system', content: sistema }, { role: 'user', content: busta }];
   return [
     { role: 'system', content: sistema },
     { role: 'user', content: [
-      { type: 'text', text: `${busta}\nIl contenuto del file è l'immagine qui sotto (per un PDF scansionato, la prima pagina).` },
+      { type: 'text', text: video
+        ? `${busta}\nIl file è un video: l'immagine qui sotto è un suo fotogramma. Il nome dice che è un video.`
+        : `${busta}\nIl contenuto del file è l'immagine qui sotto (per un PDF scansionato, la prima pagina).` },
       { type: 'image_url', image_url: { url: immagine } },
     ] },
   ];
@@ -346,7 +516,7 @@ async function proponi(percorso) {
   if (typeof deps.chiamaModello !== 'function') return { ok: false, errore: 'modello', frase: frase('non_riuscito'), ...fondo };
   let grezzo = '';
   try {
-    grezzo = await deps.chiamaModello(messaggi({ nome, lingua: deps.lingua(), testo: c.testo, immagine: c.immagine }));
+    grezzo = await deps.chiamaModello(messaggi({ nome, lingua: deps.lingua(), testo: c.testo, immagine: c.immagine, video: N().tipoDi(nome) === 'video' }));
   } catch (e) {
     // Una frase per l'utente, mai il messaggio grezzo del fornitore (quello resta nei log).
     console.warn('[Filo nomi] proposta non riuscita:', (e && e.message) || e);
@@ -359,7 +529,10 @@ async function proponi(percorso) {
   }
   const proposta = N().pulisci(grezzo, { ext });
   if (!proposta) return { ok: false, errore: 'nessun_nome', frase: frase('nessun_nome'), ...fondo };
-  return { ok: true, ...fondo, proposta };
+  // Di un video che non si apre il nome dice solo che è un video e quando (#1829): «senza senso» per nomeSenzaSenso, ma è
+  // tutto quello che se ne sa, e chi lo applica da solo lo accetta.
+  const soloData = N().tipoDi(nome) === 'video' && !c.immagine && /\d/.test(proposta);
+  return { ok: true, ...fondo, proposta, ...(soloData ? { soloData } : {}) };
 }
 
 // ── rinomina ────────────────────────────────────────────────────────────────
@@ -491,5 +664,5 @@ module.exports = {
   // il testo dei documenti di Office e LibreOffice lo legge anche l'indice dei documenti
   testoDocumento,
   // per gli unit test
-  vociZip, testoDaXml, TESTO_MAX, immagineDellaPagina, apriPdf, LETTURA_MAX,
+  vociZip, testoDaXml, TESTO_MAX, immagineDellaPagina, apriPdf, LETTURA_MAX, datiDelVideo,
 };

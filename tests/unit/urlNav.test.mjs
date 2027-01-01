@@ -260,3 +260,11 @@ test('#591 la rete di casa: nomi senza punto, forma locale, e nomi che hanno ris
   assert.equal(isLanAddress('::ffff:10.0.0.1'), true);
   assert.equal(isLanAddress('fe80::1'), true);
 });
+
+// #1829: aprire, salvare per dopo e scaricare la stessa scritta portano allo stesso indirizzo, da un conto solo.
+test('aprire, salvare e scaricare chiedono lo stesso indirizzo, e una scritta che non lo è non diventa una ricerca', () => {
+  const { indirizzoChiesto } = globalThis.SN_URL_NAV;
+  assert.equal(indirizzoChiesto('sito.com/file.csv'), 'https://sito.com/file.csv');
+  assert.equal(indirizzoChiesto('archidekt.com/decks/1.'), 'https://archidekt.com/decks/1');
+  assert.equal(indirizzoChiesto('esportazione del mazzo'), '');
+});

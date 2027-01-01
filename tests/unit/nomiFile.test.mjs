@@ -77,3 +77,62 @@ test('nomi senza senso: scanner, fotocamere, codici, «documento (3)»', () => {
     assert.equal(N.nomeSenzaSenso(n), false, n);
   }
 });
+
+test('#1266 nomi di serie delle app di scansione, dei sistemi e dei telefoni: non dicono niente', () => {
+  for (const n of ['CamScanner 03-01-2026 10.12.pdf', 'Adobe Scan 1 mar 2026.pdf', 'Microsoft Lens 20260301-101233.pdf',
+    'Office Lens 20260301-101233.jpg', 'Genius Scan 20260301.pdf', 'GeniusScan_20260301.pdf', 'Nuovo documento di testo.txt',
+    'Nuovo documento di testo (2).txt', 'New Text Document.txt', 'New Text Document - Copy.txt', 'Senza nome.png',
+    'Nuovo documento di Microsoft Word.docx', 'Documento senza titolo.docx', 'Untitled document.docx',
+    'Screenshot_20260301-101233_Chrome.jpg', 'Screenshot_20260301_101233_WhatsApp.jpg', 'VID_20260301_101233.mp4',
+    'VID-20260301-WA0001.mp4', 'IMG_1234.HEIC', 'IMG_0007.MOV', 'Screen Recording 2026-03-01 at 10.00.00.mov',
+    'scan0001.tif', 'Screenshot_20260301-101233_Samsung Internet.jpg', 'Screenshot_20260301-101233_Google Play Store.jpg',
+    'Screenshot_2026-03-01-10-12-33-123_com.android.chrome.jpg', 'Screenshot_20260301-101233_Chrome (1).jpg',
+    'Screenshot_20260301-101233_Samsung Internet (2).jpg', 'Screenshot_20260301-101233_Chrome(1).jpg',
+    // Gli spazi riscritti dal sito che riceve il file.
+    'Adobe_Scan_1_mar_2026.pdf', 'Adobe-Scan-1-mar-2026.pdf', 'Microsoft_Lens_20260301-101233.pdf', 'Genius_Scan_20260301.pdf',
+    'Nuovo_documento_di_testo.txt', 'New_Text_Document.txt', 'Senza_nome.png']) {
+    assert.equal(N.nomeSenzaSenso(n), true, n);
+  }
+  for (const n of ['Contratto affitto 2026.pdf', 'CamScanner contratto affitto.pdf', 'Adobe Scan bolletta gas.pdf',
+    'Screenshot_20260301-101233_Chrome ricevuta bonifico.jpg', 'Screenshot_20260301-101233_Chrome ricevuta (1).jpg',
+    'Nuovo regolamento condominio.pdf', 'Video matrimonio Anna.mp4', 'Screenshot ricevuta bonifico.png',
+    'Microsoft fattura marzo.pdf', 'Testo canzone.txt', 'Nome e cognome.txt', 'Adobe_Scan_Bolletta_luce.pdf', 'Contratto_affitto_2026.pdf']) {
+    assert.equal(N.nomeSenzaSenso(n), false, n);
+  }
+});
+
+test('#1266 foto HEIC, TIFF e video sono tipi che Filo legge', () => {
+  assert.equal(N.tipoDi('IMG_1234.HEIC'), 'immagine');
+  assert.equal(N.tipoDi('foto.heif'), 'immagine');
+  assert.equal(N.tipoDi('scan0001.tif'), 'immagine');
+  assert.equal(N.tipoDi('scan0001.TIFF'), 'immagine');
+  for (const n of ['VID_1.mp4', 'IMG_0007.MOV', 'a.m4v', 'a.3gp', 'a.webm', 'a.mkv', 'a.avi']) assert.equal(N.tipoDi(n), 'video', n);
+  assert.equal(N.pulisci('Gatto sul divano.heic', { ext: '.HEIC' }), 'Gatto sul divano');
+  assert.equal(N.pulisci('Compleanno Luca.mp4'), 'Compleanno Luca');
+});
+
+// #1829 — un video che nessuno qui decodifica (l'HEVC dei telefoni): data e durata dal «moov», anche in fondo al file.
+test('#1829 data e durata di un MOV dal suo mvhd, col moov dopo i dati; senza data niente', async () => {
+  const { writeFileSync } = await import('node:fs');
+  const { cartellaTemporanea, togliCartella } = await import('../helpers/percorsi.mjs');
+  const Nomi = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'nomiFile.js'));
+  const scatola = (tipo, corpo) => { const h = Buffer.alloc(8); h.writeUInt32BE(8 + corpo.length, 0); h.write(tipo, 4, 'latin1'); return Buffer.concat([h, corpo]); };
+  const mov = (secondi1904) => {
+    const mvhd = Buffer.alloc(100);
+    mvhd.writeUInt32BE(0, 0); // versione 0, niente flag
+    mvhd.writeUInt32BE(secondi1904, 4); mvhd.writeUInt32BE(secondi1904, 8);
+    mvhd.writeUInt32BE(600, 12); mvhd.writeUInt32BE(600 * 83, 16);
+    return Buffer.concat([scatola('ftyp', Buffer.from('qt  \0\0\0\0qt  ', 'latin1')), scatola('mdat', Buffer.alloc(5000, 7)),
+      scatola('moov', scatola('mvhd', mvhd))]);
+  };
+  const dir = cartellaTemporanea('filo-mov-');
+  try {
+    const p = join(dir, 'IMG_4521.MOV');
+    writeFileSync(p, mov(Date.UTC(2026, 2, 1, 12, 0, 0) / 1000 + 2082844800));
+    const dati = await Nomi.datiDelVideo(p);
+    assert.match(dati, /Girato il 1 marzo 2026 alle/);
+    assert.match(dati, /Durata 1 min 23 s/);
+    writeFileSync(p, mov(0));
+    assert.equal(await Nomi.datiDelVideo(p), '');
+  } finally { togliCartella(dir); }
+});

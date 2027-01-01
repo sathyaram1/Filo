@@ -224,12 +224,13 @@ function trovaScheda(url, schede) {
 
 // Il parere del rilevatore di siti pericolosi. `analizza` è la porta della finestra di chi chiede (sa dell'incognito) e
 // avvia anche le verifiche di rete: la seconda domanda, a download finito, trova le risposte arrivate nel frattempo.
+const testoDelVerdetto = (m) => (m && typeof m === 'object' ? m.body || m.title : m) || '';
 function verdetto(url, analizza = null) {
   const SB = globalThis.SN_SAFEBROWSE;
   if (!SB) return null;
   try {
     const v = typeof analizza === 'function' ? analizza(url, { senzaApprofondire: true }) : SB.checkSync(url, {});
-    return v && v.level ? { livello: v.level, messaggio: v.message || '' } : null;
+    return v && v.level ? { livello: v.level, messaggio: testoDelVerdetto(v.message) } : null;
   } catch (_) { return null; }
 }
 
@@ -982,6 +983,7 @@ const api = {
   trovaScheda,
   pericoloso,
   sospettoDi,
+  testoDelVerdetto,
   normalizzaUrl,
   chiaveConfronto,
   porzione,

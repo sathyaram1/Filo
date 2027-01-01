@@ -12,6 +12,11 @@
   const fonteFidata = (out) => (out && out.sitoFidato
     ? { classe: 3, campo: 'web', chiave: `web:${out.sitoFidato}`, motivo: `ho letto ${out.sitoFidato}, sito fidato` } : null);
   const fonteAgita = (a, out) => (out && out.paginaAgita && testoAgito(a, out) ? fonteFidata(out) || { ...PAGINA_AGITA } : null);
+  function fonteScaricamento(a) {
+    if (!global.SN_AGIRE_PAGINA && typeof require === 'function') require('./agirePagina.js');
+    return global.SN_AGIRE_PAGINA.testiDelloScaricamento(a).length
+      ? { ...PAGINA_AGITA, motivo: 'ho letto nomi e scritte di un sito mentre scaricavo un file' } : null;
+  }
 
   // Pagine viste o schede chiuse (#884, #2293): i titoli li scrivono i siti, classe 3; un riassunto l'ha scritto un
   // modello col testo della pagina, classe 5. Una regola sola per CERCA_CHAT, SCHEDE_CHIUSE e RIAPRI_SCHEDA.
@@ -104,7 +109,7 @@
   });
 
   global.SN_LIVELLI_FONTI = {
-    fonteAgita, fonteFidata, fonteDiPagine, MOTIVI_VISITATE, fonteSchedeChiuse, fonteDocumento, fonteDiAccaduto,
+    fonteAgita, fonteFidata, fonteScaricamento, fonteDiPagine, MOTIVI_VISITATE, fonteSchedeChiuse, fonteDocumento, fonteDiAccaduto,
     fonteDellaConversazione, NOMI_SCARICATI, chiaveDiFile, nomiDiSistema,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -10,7 +10,7 @@
     cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteAgita, fonteFidata } = global.SN_LIVELLI_FONTI;
+  const { fonteAgita, fonteFidata, fonteScaricamento } =global.SN_LIVELLI_FONTI;
 
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
   function righeScontrino(s) {
@@ -248,6 +248,36 @@
       describeDone: (a) => {
         const n = Array.isArray(a && a._output && a._output.clip) ? a._output.clip.length : 0;
         return n === 1 ? 'Salvata una clip nei Download' : n ? `Salvate ${n} clip nei Download` : 'Nessuna clip salvata';
+      },
+    },
+    // #426 — scaricare un indirizzo lo contatta come aprirlo: la porta delle uscite lo giudica come NAVIGA
+    // (porteUscita.js), e il file passa dal gestore degli scaricamenti, con la sua domanda sui programmi.
+    SCARICA_FILE: {
+      costo: (a) => costoIndirizzo(a, 1),
+      campo: 'web',
+      fonte: fonteScaricamento,
+      uscita: indirizzoCheEsce,
+      describe: (a) => {
+        const url = indirizzoDi(a);
+        // Un link della pagina che porta a un altro sito (`_link`, dal main): chi dice sì deve vedere dove (#1829).
+        const altrove = a && a._link ? ['\n\nIl file sta su un altro sito:\n', cit(a._link, true)] : [];
+        if (a && a._nonCompare) {
+          return ['Scaricare un file da un indirizzo scritto a memoria da Filo:\n', cit(url, true), ...altrove, `\n\n${RISCHIO_INVENTATO}`];
+        }
+        if (a && a._exfil) {
+          const why = a._exfilReason ? ` che ${a._exfilReason}` : '';
+          return [`Scaricare un file da un link${why}:\n`, cit(url, true), ...altrove,
+            '\n\nPotrebbe inviare tuoi dati a un sito esterno. Scarica solo se l\'hai chiesto tu.'];
+        }
+        // La scritta vera del pulsante, letta nella pagina (`_pulsante`, dal main): quella del modello può esserne un pezzo.
+        const pulsante = String((a && (a._pulsante || a.pulsante)) || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+        if (url && pulsante) return ['Premere ', cit(pulsante), ' per scaricare il file della pagina ', cit(url, true), ...altrove];
+        return url ? ['Scaricare il file ', cit(url, true)] : 'Scaricare un file';
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        if (!o.avviato && o.premuto) return 'Pulsante premuto, file non ancora partito';
+        return o.avviato ? `${o.domanda ? 'Aspetta la tua risposta' : 'Scaricamento partito'}: ${String(o.nome || 'il file').slice(0, 80)}` : 'File non scaricato';
       },
     },
     // #3491 — muovere il lettore aperto non cambia niente dell'utente: costo 0, così parte anche se la domanda porta con

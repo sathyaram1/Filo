@@ -6,8 +6,8 @@ const PageRead = require('./pageRead');
 
 // Contattano l'indirizzo e basta: passato il guardiano non resta niente da chiedere.
 const LETTURE = new Set(['LEGGI_PAGINA', 'NAVIGA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO']);
-// Lo tengono da parte e ne chiedono l'icona: dopo il guardiano vale la decisione di sempre.
-const ALTRE = new Set(['SALVA_PER_DOPO', 'BARRA_SITI']);
+// Lo tengono da parte e ne chiedono l'icona, o lasciano un file: dopo il guardiano vale la decisione di sempre.
+const ALTRE = new Set(['SALVA_PER_DOPO', 'BARRA_SITI', 'SCARICA_FILE']);
 
 // → null (non lo riguarda), { libero }, { muto } o { fermo: l'esito dell'azione, che non parte }.
 async function giudica(action, { type, chatId = '', parole = '', azioni = null, provenienza = null, segnale = null } = {}) {
@@ -17,6 +17,8 @@ async function giudica(action, { type, chatId = '', parole = '', azioni = null, 
   if (!indirizzo || globalThis.SN_URL_NAV.fileDiQuestoComputer(indirizzo) || /^(?!https?:)[a-z][a-z0-9+-]*:/i.test(indirizzo)) return null;
   const libero = LETTURE.has(type);
   if (!action._nonCompare && !action._exfil) return libero ? { libero } : null;
+  // Il file sta su un altro sito (#1829) e il guardiano vede solo la pagina: la domanda all'utente mostra tutti e due.
+  if (action._link) return null;
   const fatti = [
     ...(action._nonCompare ? ['L\'indirizzo l\'ha scritto il modello a memoria: non compare nelle parole dell\'utente, nei risultati, nelle pagine lette, nei loro link, nelle schede né nella cronologia.'] : []),
     ...(action._exfilReason ? [`L'indirizzo ${action._exfilReason}.`] : []),

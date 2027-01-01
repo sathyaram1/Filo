@@ -161,6 +161,8 @@ test('scelte, categorie, lavori, tipi, regole, verbi e tetti sono quelli del cod
   assert.deepEqual(S.VERBI.filter((v) => v !== S.ALTRO).sort(), uscitePerNome.filter((u) => !S.VERBO_DI[u]).sort());
   for (const [u, v] of Object.entries(S.VERBO_DI)) assert.ok(uscitePerNome.includes(u) && S.VERBI.includes(v), `${u} si conta come ${v}`);
   assert.equal(S.chiaveUscita('custodito', 'chiave', 'SCRIVI_NELLA_PAGINA'), 'custodito:chiave:CAMPO_PAGINA');
+  // Il file che la chat scarica da un indirizzo si conta come uno scaricamento, non come «altro» (#1829).
+  assert.equal(S.chiaveUscita('iban', '', 'SCARICA_FILE'), 'iban:SCARICA_COLLEGAMENTO');
 
   const automatiche = [...new Set(Object.values(Tetto.GRUPPI))].map((g) => `automatiche_${g}`);
   assert.deepEqual(S.TETTI_CODICE.filter((t) => t.startsWith('automatiche_')).sort(), automatiche.sort());

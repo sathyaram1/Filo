@@ -41,6 +41,7 @@ const { safeName, shortName } = require('./nomiScaricamento');
 const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
 const schedaDellaPagina = require('../schedaDellaPagina');
+const { rimandiDi, chiestoPer, daFermare, fermatoPrima, rispondiAllaChat } = require('./scaricaPerLaChat');
 
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
 const HISTORY_LIMIT = 200;
@@ -742,16 +743,30 @@ async function nominaDaSolo(rec) {
   // Il modello ha risposto: il prossimo «senza modello» torna a dirsi.
   avvisatoSenzaNome = false;
   const { ext } = NF.scomponi(path.basename(letto));
-  if (NF.nomeSenzaSenso(`${p.proposta}${ext}`)) { senzaNome(rec, { errore: 'nessun_nome', frase: 'Dal contenuto non si capisce cosa sia: scrivi tu il nome' }); return; }
-  let r = await Nomi.rinomina(letto, p.proposta, { daSola: 'automazione' });
+  if (!p.soloData && NF.nomeSenzaSenso(`${p.proposta}${ext}`)) { senzaNome(rec, { errore: 'nessun_nome', frase: 'Dal contenuto non si capisce cosa sia: scrivi tu il nome' }); return; }
+  await daiIlNome(rec, p.proposta, superata);
+}
+
+// Il nome letto resta col file finché il disco non lo accetta: «Riprova» (#1266) non richiama il modello.
+async function daiIlNome(rec, proposta, superata) {
+  const Nomi = require('./nomiFile');
+  const letto = rec.savePath;
+  let r = await Nomi.rinomina(letto, proposta, { daSola: 'automazione' });
   for (const attesa of RITENTA_OCCUPATO_MS) {
     if (r.ok || r.errore !== 'in_uso') break;
     await new Promise((ok) => setTimeout(ok, attesa));
-    if (superata()) return;
-    r = await Nomi.rinomina(letto, p.proposta, { daSola: 'automazione' });
+    if (superata()) return r;
+    r = await Nomi.rinomina(letto, proposta, { daSola: 'automazione' });
   }
-  if (!r.ok) { if (!superata()) senzaNome(rec, r); return; }
-  if (r.invariato) return;
+  if (!r.ok) {
+    if (!superata()) {
+      if (RIFIUTI_DEL_DISCO.has(r.errore)) rec._nomePronto = { proposta, percorso: letto };
+      senzaNome(rec, r);
+    }
+    return r;
+  }
+  delete rec._nomePronto;
+  if (r.invariato) return r;
   require('./contatoriFinestra').misura('rinominato');
   shellToast(`Nome dato: ${shortName(r.nome)}`, {
     durationSec: 10,
@@ -786,15 +801,37 @@ function senzaNome(rec, esito) {
   // Una frase che nomina Crediti o Opzioni porta il tasto per andarci, in evidenza (#1344.2).
   let pagina = null;
   try { pagina = esito.rimedio ? globalThis.SN_CHAT_ERRORS.rimedioPagina(esito.rimedio) : null; } catch (_) {}
+  // Il disco che rifiuta (il file aperto in un lettore) si risolve quando l'utente torna: l'avviso lo aspetta.
+  const riprova = !!rec._nomePronto && RIFIUTI_DEL_DISCO.has(esito.errore);
   shellToast(`Nessun nome dato a ${shortName(rec.filename)}. ${esito.frase || 'Rinomina non riuscita'}`, {
-    durationSec: pagina ? 15 : 10,
+    durationSec: riprova ? 0 : (pagina ? 15 : 10),
     tipo: 'download_senza_nome',
     indirizzo: rec.url,
     actions: [
       ...(pagina ? [{ label: pagina.label, apriFilo: pagina.url }] : []),
+      ...(riprova ? [{ label: 'Riprova', verbo: 'reload', riprovaNomeDownloadId: rec.id }] : []),
       { label: 'Dai un nome', rinominaDownloadId: rec.id },
     ],
   }, '');
+}
+
+const RIFIUTI_DEL_DISCO = new Set(['in_uso', 'permesso', 'non_riuscito']);
+
+// «Riprova» dell'avviso: col nome già letto se c'è, se no rilegge il file. L'esito lo dice l'avviso che ne nasce.
+async function riprovaNome(id, scope = '') {
+  const rec = recordIn(id, scope);
+  if (!rec || rec.state !== 'completed' || !rec.savePath) return { ok: false, frase: 'Questo scaricamento non è più nell’elenco' };
+  const pronto = rec._nomePronto;
+  // Un nome dato a mano dopo l'avviso vince: «Riprova» non lo sovrascrive.
+  if (pronto && pronto.percorso !== rec.savePath) {
+    shellToast(`${shortName(rec.filename)} ha già un nome nuovo`, { durationSec: 6, tipo: 'download_senza_nome', indirizzo: rec.url }, '');
+    return { ok: false };
+  }
+  if (!pronto) { await nominaDaSolo(rec); return { ok: true }; }
+  const letto = rec.savePath;
+  const superata = () => !records.has(rec.id) || rec.state !== 'completed' || rec.savePath !== letto;
+  const r = await daiIlNome(rec, pronto.proposta, superata);
+  return { ok: !!(r && r.ok) };
 }
 
 // #950 — un file dell'elenco cambiato di nome da Filo (da qualunque strada): la voce lo segue, invece di
@@ -851,9 +888,15 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const url = item.getURL();
   // La fiducia si lega al PRIMO indirizzo della catena di rimandi, quello
   // cliccato; chi ha servito il file davvero va comunque nominato (#588.3).
-  let primo = url;
-  let chain = [];
-  try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) { chain = c; primo = c[0]; } } catch (_) {}
+  const chain = rimandiDi(item);
+  const primo = chain[0];
+  const chiesto = chiestoPer(item, webContents);
+  const no = chiesto && daFermare(chiesto, item);
+  if (no) {
+    try { item.cancel(); } catch (_) {}
+    chiesto.voce.risolvi(no);
+    return;
+  }
   // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
   // Una copia di «Ri-scarica» nasce nuova, ma prende pagina e paese dalla voce da cui è rifatta.
   const rifatto = prendiRiprova(scope, primo);
@@ -939,6 +982,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   liveItems.set(id, item);
   persist();
   broadcast('start', rec);
+  if (chiesto) {
+    const dati = { id, nome: rec.filename };
+    if (attesaExe || perPiuFile) chiesto.voce.risolvi({ avviato: true, ...dati, domanda: attesaExe ? 'programma' : 'piu_file' });
+    else rispondiAllaChat(chiesto.voce, item, dati);
+  }
   if (attesaExe) chiediNellaFinestra(webContents || chiediSu, rec);
   else if (perPiuFile) chiediPiuFile(webContents || chiediSu, rec, webContents ? null : perPiuFile);
   // #412 — chiudi la scheda "vuota" aperta apposta da un link Scarica
@@ -1312,9 +1360,10 @@ function attachSession(ses, { scope = '' } = {}) {
   const decidi = (item, webContents, sospeso = null) => {
     const viva = webContents && !(sospeso && webContents.isDestroyed()) ? webContents : null;
     const altra = viva || !sospeso ? null : sospeso.altraPagina();
+    const ferma = (causa) => { fermatoPrima(item, webContents, causa); return false; };
     // #965 — un file da avviso chiesto da una pagina (link con «download», nome dato dal sito) si ferma all'avviso
     // della sua scheda prima di scendere, come il clic sul link: confermato, riparte da capo.
-    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, viva || altra) === true) return false; } catch (_) {}
+    try { if (typeof globalThis.SN_SB_SCARICAMENTO === 'function' && globalThis.SN_SB_SCARICAMENTO(item, viva || altra) === true) return ferma('avviso'); } catch (_) {}
     if (sospeso && !viva && sospeso.daAvviso) {
       shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12, tipo: 'download_failed' }, scope);
       return false;
@@ -1324,7 +1373,8 @@ function attachSession(ses, { scope = '' } = {}) {
     try {
       piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, sospeso ? sospeso.gesto : gestoDi(item, webContents), undefined, sospeso && sospeso.chi);
     } catch (_) {}
-    if (piu.esito === 'no' || (piu.esito === 'chiedi' && !postoPerPiuFile(scope))) return false;
+    if (piu.esito === 'no') return ferma('negato');
+    if (piu.esito === 'chiedi' && !postoPerPiuFile(scope)) return ferma('non_partito');
     onWillDownload(item, viva, scope, ses, piu.esito === 'chiedi' ? piu.origine : '', sospeso && sospeso.fermo, altra);
     return true;
   };
@@ -1942,6 +1992,7 @@ module.exports = {
   chiedeConferma,
   scaricamentoDi,
   rimettiNome,
+  riprovaNome,
   attachSession,
   forgetScope,
   scopeOfWindow,

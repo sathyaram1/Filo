@@ -78,6 +78,10 @@ due note originali viaggiano nel pacchetto (`License.txt`, `unRarLicense.txt`).
 Per usare un'altra versione di 7-Zip si sostituisce `7z-wasm` in
 `node_modules` e si ricostruisce Filo.
 
+Le foto HEIC le apre [libheif](https://github.com/catdad-experiments/libheif-js),
+di altri, sotto licenza LGPL 3: nell'app installata resta in una cartella a
+parte (`app.asar.unpacked/node_modules/libheif-js`), dove si può sostituire.
+
 ## Per chi sviluppa
 
 ### Avvio

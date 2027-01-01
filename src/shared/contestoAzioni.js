@@ -90,6 +90,12 @@
           daFuori(nomi.join('\n'), "dall'inizio dei file da rinominare");
         }
       }
+      // Prima dell'esito: la scritta del pulsante arriva al modello già con la domanda (#1829).
+      if (type === 'SCARICA_FILE') {
+        if (!global.SN_AGIRE_PAGINA && typeof require === 'function') require('./agirePagina.js');
+        const t = global.SN_AGIRE_PAGINA.testiDelloScaricamento(a).join('\n');
+        if (t) { nonFidato = true; daFuori(t, fonteDallaPagina(a.url ? hostDi(a.url) : '', FONTI_DI_PAGINA.letta)); }
+      }
       const out = a && a._output;
       if (!out || typeof out !== 'object') continue;
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.

@@ -13,6 +13,7 @@
       features: [
         { testo: 'Filo guarda come sta il computer e, se il disco è quasi pieno o troppi programmi partono all\'accensione, te lo dice in due frasi: premi «Sistema tutto» e ci pensa lui. Foto e documenti non li tocca, i file che toglie dagli scaricati di solito li tiene da parte 30 giorni, e «Annulla» li rimette. Se li elimina subito per farti spazio, te lo dice prima. Puoi anche chiederglielo: «fammi spazio».', segnalazione: 4268, apri: 'filo://preferences/preferences.html#sec-salute' },
         { testo: 'Mentre il computer è fermo e in carica, Filo legge tutto il disco e cerca file doppi e resti di programmi tolti. Poi, ogni pochi giorni, controlla chi si è preso spazio, gli aggiornamenti che falliscono, i programmi nuovi che partono da soli e i file con password lasciati in giro. Ti scrive solo se c\'è qualcosa, una cosa al giorno, e ciò che gli dici di lasciare non lo richiede più. Puoi anche chiedere: «chi si è preso lo spazio?».', segnalazione: 4270, apri: 'filo://preferences/preferences.html#sec-salute' },
+        { testo: '«Dai un nome sensato» funziona anche con le foto dell\'iPhone, le scansioni TIFF, i video e i file di CamScanner, Adobe Scan e simili; se un file resta com\'è ti dice perché, e se il nome non si può dare ti avvisa con «Riprova». In chat Filo scarica un file quando glielo chiedi, anche quando il sito lo crea con un pulsante «Esporta».', segnalazione: [1266, 426] },
       ],
     },
     {

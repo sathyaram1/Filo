@@ -344,6 +344,10 @@
       const o = a._output || {};
       return aPezzi(['Salvata per dopo ', fra(o.titolo || a._titolo) || '«la pagina»']);
     },
+    SCARICA_FILE: (a) => {
+      const o = a._output || {};
+      return aPezzi([o.domanda ? 'Aspetta la tua risposta: ' : 'Scaricamento partito: ', fra(o.nome) || '«il file»']);
+    },
     CERCA_IMMAGINE: (a) => {
       const o = a._output || {};
       return { text: o.numero ? `Cercata con Google Lens l'immagine ${o.numero}` : 'Cercata con Google Lens l\'immagine della pagina' };
@@ -772,7 +776,7 @@
     PAUSA_AUDIO: 'Niente messo in pausa', MOSTRA_SCHEDA: 'Scheda non trovata',
     BLOCCA_SCHEDA: 'Scheda non bloccata', SBLOCCA_SCHEDA: 'Scheda non sbloccata',
     OSSERVA_SCHEDA: 'Osservazione non cambiata',
-    SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
+    SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata', SCARICA_FILE: 'File non scaricato',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
     LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata',
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
@@ -898,7 +902,7 @@
     return testo ? { ...r, title: testo } : r;
   }
   // Un indirizzo fermato dal guardiano (#4500): sito e perché in una riga, l'indirizzo intero sotto il puntatore.
-  const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI'];
+  const TENUTO_DA_PARTE = ['SALVA_PER_DOPO', 'BARRA_SITI', 'SCARICA_FILE'];
   function rigaIndirizzoFermato(a, type) {
     const url = pulito(a._output.url);
     let sito = '';

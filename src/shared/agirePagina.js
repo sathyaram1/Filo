@@ -109,6 +109,10 @@
   // «I miei ordini», «Mes commandes»: lo storico è il possessivo col plurale; «Payer mes billets» e «Valider ma commande» comprano.
   const NON_ACQUISTO = /\b(annulla|cancel|stornieren|annuler|cancelar|traccia|tracking|track|stato|status|storico|history|cronologia|dettagli|dettaglio|details|metodi|metodo|method|methods|modifica|edit|change|cambia|riepilogo|summary|ricevuta|receipt|fattura|invoice|reso|resi|return|returns|rimborso|refund|sessione|session|logout|esci|aiuto|help|faq|condizioni|termini|terms|policy|privacy|(i miei|le mie|my|mes|mis|meine) (ordini|acquisti|pagamenti|orders|purchases|payments|commandes|achats|paiements|pedidos|compras|pagos|bestellungen|kaufe|einkaufe|zahlungen))\b/;
 
+  // Le scritte che lo scaricamento chiesto in chat può premere (#1829). È un limite in più, non un permesso: «Acquista e
+  // scarica» sta qui dentro, e a dire che compra è `classifica`.
+  const ESPORTA_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as/;
+
   // Le pagine di pagamento dei negozi grandi, dall'indirizzo: lì ogni pulsante può pagare. L'ultima vale per ogni sito,
   // anche con la lingua o la sezione davanti («/it/checkout»).
   const PAGAMENTO = Object.freeze([
@@ -386,10 +390,19 @@
     return Number.isFinite(n) && n >= 0 ? Math.min(TETTO_MAX, n) : null;
   }
 
+  // Quello che uno scaricamento chiesto in chat fa leggere al modello e che ha scritto il sito: il nome del file e le scritte
+  // dei pulsanti, anche mentre aspetta il sì (la domanda nomina `_pulsante`). Una regola per le uscite e per l'autonomia (#1829).
+  function testiDelloScaricamento(a) {
+    const o = a && a._output && typeof a._output === 'object' ? a._output : {};
+    const lista = (l) => (Array.isArray(l) ? l : []);
+    return [a && a._pulsante, ...(o.avviato ? [o.nome, o.pulsante] : []), o.premuto, ...lista(o.simili), ...lista(o.colSi).map((x) => x && x.testo)]
+      .filter((t) => typeof t === 'string' && t.trim());
+  }
+
   global.SN_AGIRE_PAGINA = {
-    COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
+    testiDelloScaricamento, COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
     TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta,
-    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
+    soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE, ESPORTA_FILE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

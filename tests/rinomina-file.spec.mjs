@@ -266,7 +266,8 @@ test('in chat: «rinomina i file in Download» mostra vecchio → nuovo, rinomin
     await expect.poll(() => confirmText(page), { timeout: 20000 }).toContain('«scan_00231.pdf» → «Bolletta luce Enel Marzo 2026.pdf»');
     const testo = await confirmText(page);
     expect(testo).toContain('«scan_00232.pdf» → «Contratto affitto Via Roma 12.pdf»');
-    expect(testo).not.toContain('Contratto vecchio');
+    // #1266 — il file lasciato com'è si vede, col perché.
+    expect(testo).toContain('«Contratto vecchio.pdf»: ha già un nome che dice cos\'è');
     expect(readdirSync(dir).sort()).toEqual(['Contratto vecchio.pdf', 'scan_00231.pdf', 'scan_00232.pdf']);
     await page.screenshot({ path: join(SHOTS, 'rinomina-chat-conferma.png') });
 
@@ -356,7 +357,41 @@ test('in chat, una cartella dove ogni file ha già un nome: niente da confermare
     expect(await confirmText(page)).toBe('');
     const consegnato = (await app.evaluate(() => globalThis.__chatFinta_calls)).map((m) => JSON.stringify(m)).join('\n');
     expect(consegnato).toContain('Nessun file rinominato');
+    // #1829 — l'elenco di chi resta non toglie al modello l'offerta di rinominarli comunque.
+    expect(consegnato).toContain('se vuoi rinominare anche gli altri, chiedilo');
+    expect(consegnato).toContain('Contratto vecchio.pdf');
     expect(readdirSync(dir)).toEqual(['Contratto vecchio.pdf']);
+  } finally {
+    await ripristina(app);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// #1829 — una cartella grande: oltre i primi venti, chi resta fuori si conta per motivo, e nessuno sparisce.
+test('in chat, una cartella con trenta file che restano: venti per nome, gli altri contati per motivo', async ({ app }) => {
+  await livelloAutonomia(app, 'conservativo');
+  test.setTimeout(90_000);
+  const dir = cartellaInCasa('filo-nomi-tanti-');
+  writeFileSync(join(dir, 'scan_00231.pdf'), BOLLETTA);
+  for (let i = 1; i <= 25; i++) writeFileSync(join(dir, `Ricevuta farmacia ${String(i).padStart(2, '0')}.pdf`), BOLLETTA);
+  for (let i = 1; i <= 5; i++) writeFileSync(join(dir, `archivio ${i}.zip`), 'PK');
+  try {
+    await modelloFinto(app, [
+      { toolCalls: [{ id: 'r1', name: 'RINOMINA_FILE', arguments: JSON.stringify({ cartella: dir }) }] },
+      { text: 'Fatto.' },
+    ]);
+    await modelloDeiNomi(app);
+    const page = await home(app);
+    await chiedi(page, 'rinomina i file di quella cartella');
+    await expect.poll(() => confirmText(page), { timeout: 20000 }).toContain('«scan_00231.pdf» → «Bolletta luce Enel Marzo 2026.pdf»');
+    const testo = await confirmText(page);
+    const perNome = testo.split('\n').filter((r) => /^«(Ricevuta farmacia \d\d\.pdf|archivio \d\.zip)»: /.test(r));
+    expect(perNome).toHaveLength(20);
+    // I trenta ci sono tutti: venti col nome, il resto nelle righe che li contano per motivo.
+    const contati = [...testo.matchAll(/«altri (\d+) file»/g)].reduce((n, m) => n + Number(m[1]), 0);
+    expect(perNome.length + contati).toBe(30);
+    expect(testo).toMatch(/«altri \d+ file»: (ha già un nome che dice cos'è|Filo non sa ancora leggere)/);
+    await clickConfirm(page, 'cancel');
   } finally {
     await ripristina(app);
     rmSync(dir, { recursive: true, force: true });
@@ -612,7 +647,7 @@ test('pannello degli scaricamenti: tasto destro → «Dai un nome sensato» port
     await riga.click({ button: 'right' });
     const celle = await aspettaGriglia(app, ['Apri file', 'Rimuovi']);
     // Le stesse voci della riga nella pagina Scaricamenti (#2817.1).
-    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Copia · percorso · C', 'Ri-scarica · S', 'Rimuovi · T']);
+    expect(celle.map((c) => c.detto)).toEqual(['Apri · file · A', 'Apri cartella · F', 'Dai un nome · sensato · N', 'Copia link · P', 'Copia · percorso · C', 'Ri-scarica · S', 'Mostra · negli Scaricamenti · O', 'Rimuovi · T']);
     await fotoDelMenu(app, join(SHOTS, 'rinomina-pannello-menu.png'));
     await app.evaluate(({ BrowserWindow }) => {
       const m = BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w.isVisible() && w.webContents.getURL().startsWith('data:text/html'));
