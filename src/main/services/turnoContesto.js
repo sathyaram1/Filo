@@ -190,34 +190,6 @@ async function preparaContesto(T) {
   // Quello che la chat ha davanti e non ha scritto l'utente entra nel registro dei segreti letti (#810). Anche
   // le frasi di Filo: riaperta dalla Cronologia, la chat non ha più l'esito che aveva portato il codice.
   ricordaLettoInChat(azioniViste, [...vistiDalFilo, ...codaScheda]);
-  const fontiLette = chatId ? await fontiDellaChat(chatId) : [];
-  for (const a of azioniViste) await segnaFonteLetta(chatId, fontiLette, a);
-  // Nel benvenuto il testo di altri (incollato, trascinato, da un sito) sporca il compito: lo stile torna al riquadro (#592.2).
-  if (onbActive && !accoglienza) {
-    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'benvenuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
-  }
-  if (sitoOsservato && (internal || !imageList.length)) {
-    await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
-  } else if (!internal) {
-    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello }));
-  }
-  // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
-  // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
-  // Una scheda osservata è la regola che l'utente ha scritto accendendola: «fai quello che ti chiede» (#2876), e il suo
-  // perimetro è quello che la tabella di #530 già lascia fare a un testo di altri.
-  const compito = ripresa ? ripresa.compito : await PerimetroCompiti.apri({
-    chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
-    ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
-  });
-  // Le letture col nome del sito; le uscite fatte le segna eseguiAzioneFilo, che vede anche quelle dopo un sì.
-  const registraNelCompito = (azione) => {
-    const L = globalThis.SN_ACTION_LEVELS;
-    const f = L.fonteDi(azione);
-    if (!f) return;
-    let sito = '';
-    try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
-    globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
-  };
   // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
   const resiCoda = [];
   for (const m of codaScheda) {
