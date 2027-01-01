@@ -498,11 +498,60 @@
         for (const p of tutte.filter(Boolean)) for (const x of p.pezzi) if (x.tipo === 'sostituzione') scorri(x.lista);
       }
     };
-    try { scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi, zsh: c.shell === 'zsh' })); } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
+    scorri(albero);
     // Una variabile può portare il valore che la riga le ha dato.
-    for (const x of comandi) { if (x.variabile) x.dati = [...x.dati, ...valori]; x.dati.push(...x.davanti); }
+    for (const x of comandi) if (x.variabile) x.dati.push(...valori);
     return { comandi, documenti };
   }
 
-  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti });
+  // La riga coi soli comandi, uno per riga coi suoi tubi, senza commenti, parole della shell e variabili di lingua: cicli e
+  // condizioni valgono ciò che contengono. Una voce per lettura: `cicli`, i valori scritti di ogni variabile di `for`; `aTratti`,
+  // se qualcosa può partire o no. null se una parte si sa solo eseguendo.
+  function righePiatte(cmd, c) {
+    const senza = commentiPosix(cmd, c);
+    const tutte = alberi(senza, c).map((lista) => lista && piatta(lista, senza));
+    return tutte.every(Boolean) ? tutte : null;
+  }
+  function piatta(albero, intera) {
+    const righe = [];
+    const cicli = new Map();
+    let aTratti = false;
+    let diversa = false;
+    let nota = true;
+    const scritta = (p) => { if (p.pezzi.some((x) => x.tipo === 'sostituzione')) nota = false; return p.scritta; };
+    const testoDi = (n) => {
+      if (n.tipo === 'prova') { diversa = true; return `[ ${n.parole.map(scritta).join(' ')} ]`; }
+      if (n.tipo !== 'semplice') return null;
+      if (!n.comando || !n.assegna.length || n.rimandi.length || !n.assegna.every((a) => DI_LINGUA.test(a.nome))) return n.testo;
+      diversa = true;
+      return n.comando;
+    };
+    const scendi = (lista, prima, dopo) => {
+      for (const { tubo } of lista) {
+        const testi = tubo.map(testoDi);
+        if (testi.every((t) => t !== null)) { righe.push([...prima, ...testi, ...dopo].join(' | ')); continue; }
+        aTratti = true;
+        const scritti_ = (da, a) => testi.slice(da, a).filter((t) => t !== null);
+        tubo.forEach((n, i) => { if (testi[i] === null) for (const l of listeDi(n)) scendi(l, [...prima, ...scritti_(0, i)], [...scritti_(i + 1), ...dopo]); });
+      }
+    };
+    scendi(albero, [], []);
+    const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || LEGGONO.some((s) => s.has(programOf(testoDellaParola(n.parole[0]) || '')));
+    const tutti = [...comandiDi(albero)];
+    for (const n of tutti) {
+      for (const r of n.rimandi) {
+        if (r.documento !== undefined) { diversa = true; if (!tutti.every(soloTesto)) righe.push(r.documento); }
+        if (n.tipo !== 'semplice' && r.parola && r.documento === undefined) righe.push(`cat ${r.op} ${scritta(r.parola)}`);
+      }
+      if (n.tipo !== 'per') continue;
+      const voci = (n.valori || []).map((p) => { scritta(p); return p.pezzi.map((x) => (x.tipo === 'variabile' ? `$${x.nome}` : x.v)).join(''); });
+      cicli.set(n.nome, [...(cicli.get(n.nome) || []), ...voci]);
+    }
+    // Il valore di un ciclo passato a un'altra variabile non si segue.
+    const daUnCiclo = (p) => p.pezzi.some((x) => x.tipo === 'variabile' && cicli.has(x.nome));
+    if (tutti.some((n) => [...(n.assegna || []).map((a) => a.parola), ...(n.tipo === 'per' ? n.valori || [] : [])].some(daUnCiclo))) nota = false;
+    return nota && { riga: aTratti || diversa ? righe.join('\n') : intera, cicli, aTratti };
+  }
+
+  Object.assign(P, { misuraPosix, tubiPosix, comandiScritti, commentiPosix, righePiatte });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
