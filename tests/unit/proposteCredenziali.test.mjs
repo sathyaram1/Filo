@@ -91,7 +91,7 @@ test('in chat ognuno dei quattro interruttori si spegne e si riaccende; di serie
   globalThis.self = globalThis;
   for (const m of ['tabColor', 'constants', 'contenutoEsterno', 'preferences']) require(`../../src/shared/${m}.js`);
   const { buildPreferencePartial } = globalThis.SN_PREF;
-  for (const [chiave, k] of [['compilazione_password', 'password'], ['gestore di password', 'password'], ['compilazione_indirizzi', 'indirizzi'], ['compilazione_carte', 'carte'], ['salva le password', 'salva']]) {
+  for (const [chiave, k] of [['compilazione_password', 'password'], ['gestore di password', 'password'], ['compilazione_indirizzi', 'indirizzi'], ['compilazione_carte', 'carte'], ['salva le password', 'salva'], ['proponi di portare le password', 'porta']]) {
     assert.deepEqual(buildPreferencePartial(chiave, 'no').partial, { compilazione: { [k]: false } }, chiave);
     assert.deepEqual(buildPreferencePartial(chiave, 'sì').partial, { compilazione: { [k]: true } }, chiave);
   }
