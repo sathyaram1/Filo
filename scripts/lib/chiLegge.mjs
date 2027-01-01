@@ -305,5 +305,5 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
       }
     }
   }
-  return { lette: [...out.values()], chiavi: [...new Set([...cambiate.values()].flatMap((c) => [...(c.chiavi || [])]))] };
+  return { lette: [...out.values()], chiavi: [...new Set([...cambiate.values()].flatMap((c) => [...(c || [])]))] };
 }
