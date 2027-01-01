@@ -1143,7 +1143,10 @@
     if (!voci.length) return;
     // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
     const I = global.SN_MENU_ICONS;
-    if (I && I.apriVoci && I.apriVoci({ x, y, elemento, spiegazione, voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai || (() => {}), disabled: !!v.spenta, verbo: v.verbo, icona: v.icona })) })) return;
+    if (I && I.apriVoci && I.apriVoci({
+      x, y, elemento, spiegazione, alChiudere: () => { menuIcone = false; d.finito(); },
+      voci: voci.filter(Boolean).map((v) => ({ label: v.etichetta, onClick: v.fai || (() => {}), disabled: !!v.spenta, verbo: v.verbo, icona: v.icona })),
+    })) { menuIcone = true; return; }
     const nodo = el('div', 'dash-menu');
     nodo.setAttribute('role', 'menu');
     for (const v of voci) {
