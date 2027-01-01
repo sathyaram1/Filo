@@ -50,6 +50,12 @@ async function azioneSalute(action) {
     const b = await Salute.inBreve();
     return si({ stato: b.piano ? b.piano.stato : '', nomi: [...new Set([...(b.piano ? b.piano.avvii : []), ...b.avviiSpenti])], spenti: b.avviiSpenti.length, inCustodia: b.inCustodia, daNonToccare: b.daNonToccare });
   }
+  if (op === 'spazio') { const r = await Salute.chiHaPreso(); return si({ esito: r.esito, da: r.da ? S.data(r.da) : '' }); }
+  if (op === 'trovati') {
+    const r = await Salute.dimmi({ argomento: Object.hasOwn(S.ARGOMENTI, String(action.argomento || '')) ? action.argomento : '' });
+    return si({ trovata: r.trovata, altre: r.altre, lettura: r.lettura.stato });
+  }
+  if (op === 'leggi_tutto') return si({ aspetta: !!(await Salute.leggiTutto()).aspetta });
   if (op === 'rimetti') {
     const r = await Salute.rimetti({ nome, gruppo });
     return r.ok ? si({ quanti: r.rimessi.length }) : no(r.error);
