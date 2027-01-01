@@ -487,6 +487,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     if (!fa) return no('questa domanda non c\'è più');
     const offerta = T.pulsanti(t).some((b) => b.risposta === risposta) || (risposta === 'mai' || (risposta === 'tieni' && t.tipo === 'doppi' && APERTI.includes(t.stato)));
     if (!offerta) return no('questa domanda non c\'è più');
+    if (risposta !== 'mai' && await scaduta(t)) return no('sono passati i giorni in cui lo tenevo da parte, e non c\'è più');
     const r = await fa(s, t, voce);
     await salva(t.id);
     return r;
