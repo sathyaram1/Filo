@@ -839,7 +839,8 @@
       scritto(area, basi.has(area) ? basi.get(area) : iniziale(area), campo);
     }
     function onScelta(e) {
-      if (!scelte || !gesto(e)) return;
+      // Un file lo sceglie sempre l'utente, anche quando a metterlo nel campo è la pagina dopo un trascinamento.
+      if (!scelte || !(gesto(e) || String(bersaglio(e).type).toLowerCase() === 'file')) return;
       scelte.onCambio(bersaglio(e));
       cambiati.onCambio(bersaglio(e));
     }
