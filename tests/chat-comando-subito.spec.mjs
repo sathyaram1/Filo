@@ -78,7 +78,7 @@ test('«timer 10 minuti» con conversazioni vecchie e la ricerca dei ricordi len
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, [...VECCHIE, DAL_WEB]);
-  await prepara(app, { giri: [{ text: 'dal modello' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], ritardoMs: 200 }, vettoriMs: 2500 });
+  await prepara(app, { giri: [{ text: 'dal modello' }], corsia: { intenzione: 'timer', ritardoMs: 200 }, vettoriMs: 2500 });
   const t0 = Date.now();
   await chiedi(page, 'timer 10 minuti');
   await expect.poll(() => timer(app), { timeout: 10_000, intervals: [25] }).toBe(1);
@@ -126,14 +126,14 @@ test('quante cose hai chiesto lo dice la corsia: la seconda non resta indietro, 
   test.setTimeout(90_000);
   const page = await home(app);
   const unTimer = { toolCalls: [chiama('t1', 'TIMER', { secondi: 600 })] };
-  await prepara(app, { giri: [unTimer, { text: 'E YouTube non riesco ad aprirlo.' }], corsia: { famiglie: ['promemoria'], cose: 2 } });
+  await prepara(app, { giri: [unTimer, { text: 'E YouTube non riesco ad aprirlo.' }], corsia: { cose: 2 } });
   await chiedi(page, 'set a timer for 10 minutes and open youtube');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'E YouTube non riesco' })).toBeVisible({ timeout: 15_000 });
   const v = await visto(app);
   expect(v.chat).toHaveLength(2);
   expect(v.chat[1]).toContain('Queste azioni sono già riuscite');
 
-  await prepara(app, { giri: [unTimer, { text: 'giro di troppo' }], corsia: { famiglie: ['promemoria'], cose: 1 } });
+  await prepara(app, { giri: [unTimer, { text: 'giro di troppo' }], corsia: { cose: 1 } });
   await chiedi(page, 'timer 10 minuti pasta e fagioli');
   await expect.poll(() => timer(app), { timeout: 15_000 }).toBe(2);
   await finito(page);
@@ -219,7 +219,7 @@ test('un comando che non chiude il turno riparte con la preparazione intera, sen
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, [...VECCHIE, { id: 'recente', oreFa: 3, scambi: [['come si chiama il mio gatto?', 'Briciola.']] }]);
-  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', famiglie: ['promemoria'], cose: 2, parole: true } });
+  await prepara(app, { giri: [{ text: 'Il timer è partito, e il gatto è Briciola.' }], corsia: { intenzione: 'timer', cose: 2, parole: true } });
   // Lo STATO lento tiene ferma la preparazione: la corsia arriva prima che il modello sia chiamato.
   await app.evaluate(() => {
     const S = globalThis.SN_FILO_STATE;
