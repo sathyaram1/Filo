@@ -111,7 +111,7 @@ function finestraFinta({ tasti, suExport = (s) => { s.salva = true; }, suSalva =
   return { s, driver };
 }
 const CHROME = { id: 'chrome', nome: 'Chrome', stessa: true, pagina: 'chrome://password-manager/settings' };
-const TEMPI = { passo: 5, finestra: 200, pagina: 200, assente: 30, rifiuto: 40, conferma: 1500, salvato: 200 };
+const TEMPI = { passo: 5, finestra: 200, pagina: 200, scritto: 200, assente: 30, rifiuto: 40, conferma: 1500, salvato: 200 };
 const esporta = (f, altro = {}) => Chrome.esporta({
   driver: f.driver, browser: CHROME, lancia: async () => { f.s.aperta = true; return true; }, salvaIn: '/privata/p.csv', arrivato: () => !!f.s.arrivato,
   segnale: new AbortController().signal, tempi: TEMPI, ...altro,
