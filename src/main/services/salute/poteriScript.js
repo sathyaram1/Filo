@@ -112,11 +112,15 @@ try {
 `;
 
 // Le cartelle di sistema si chiedono a Windows e non all'ambiente: quello lo può scrivere qualunque programma dell'utente,
-// e con lui un modulo o un eseguibile finto che qui girerebbe da amministratore.
+// e con lui un modulo o un eseguibile finto che qui girerebbe da amministratore. Sta prima di ogni comando: fin qui solo
+// .NET, perché PowerShell cerca un comando, anche dei suoi, nei programmi di PATH e poi nei moduli.
+const PS_RIPARO = String.raw`$sistema = [Environment]::SystemDirectory
+$moduli = [IO.Path]::Combine($PSHOME, 'Modules')
+$env:PATH = [string]::Join(';', [string[]]@($sistema, [Environment]::GetFolderPath('Windows'), [IO.Path]::Combine($sistema, 'Wbem'), $PSHOME))
+$env:PSModulePath = $moduli
+`;
 const PS_CORPO = String.raw`$ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$sistema = [Environment]::SystemDirectory
-$env:PSModulePath = [IO.Path]::Combine($sistema, 'WindowsPowerShell', 'v1.0', 'Modules')
 $programmi = @([Environment]::GetFolderPath('ProgramFiles'), [Environment]::GetFolderPath('ProgramFilesX86')) | Where-Object { $_ } | Select-Object -Unique
 $mio = [bool]$lavoro.mio
 if ($mio) { $programmi = @([IO.Path]::Combine([Environment]::GetFolderPath('LocalApplicationData'), 'Programs')) }
