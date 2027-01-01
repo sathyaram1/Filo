@@ -24,6 +24,7 @@ const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
 for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
 const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
 const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
+const Riavvio = require(join(SERVIZI, 'riavvioPc', 'sistema.js'));
 const Schermo = require(join(SERVIZI, 'schermoIntero.js'));
 const Rimasti = require(join(SERVIZI, 'processiRimasti.js'));
 const Guardiano = require(join(ROOT, 'src', 'main', 'guardianoAggiornamento.js'));
