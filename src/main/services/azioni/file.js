@@ -259,7 +259,6 @@ async function azioneRinominaFile(action, { sender }) {
     kept: true,
     output: {
       rinominati, falliti, saltati: Array.isArray(action._saltati) ? action._saltati : [],
-      ...(rinominati.some((r) => fileScaricato(r.da)) ? { scaricati: true } : {}),
     },
   };
 }
