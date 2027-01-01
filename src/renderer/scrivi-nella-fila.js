@@ -32,7 +32,9 @@
   icona.className = 'scrivi-icona';
   const nome = document.createElement('span');
   nome.className = 'scrivi-nome';
-  dove.append(icona, nome);
+  const host = document.createElement('span');
+  host.className = 'scrivi-host';
+  dove.append(icona, nome, host);
   zona.append(campo, dove);
   spazio.append(zona);
 
