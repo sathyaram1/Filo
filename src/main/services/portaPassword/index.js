@@ -275,31 +275,40 @@ class Giro {
       if (esito.esito === 'fatto') preso = await file;
       else if (esito.esito === 'guidata') preso = await this._guidata({ b, p, file, esito });
       if (this.fermato) return 'fermato';
-      if (!preso) return { esito: esito.esito === 'guidata' ? 'tempo' : esito.esito, restati: await r.spazza() };
+      if (!preso) return { esito: esito.esito === 'guidata' ? 'tempo' : esito.esito };
       fine.abort();
-      const detto = this._importa(b, preso);
-      const restati = await r.spazza([preso.file]);
+      const nato = await r.nato(preso.file);
+      if (!nato && !this.tenuti.includes(preso.file)) this.tenuti.push(preso.file);
+      const detto = this._importa(chi, preso);
+      this._restati(await r.spazza(nato ? [preso.file] : []));
       premuto = false;
-      if (restati.length) this.restati = [...(this.restati || []), ...restati];
       return detto;
     } finally {
       this.guida = null;
       fine.abort();
       this.ac.signal.removeEventListener('abort', via);
-      const restati = await r.spazza();
-      await r.chiudi({ restati: [...new Set([...restati, ...(this.restati || [])])], inArrivo: premuto });
-      if (premuto) seguiStrascico(r);
+      this._restati(await r.spazza());
+      await r.chiudi({ restati: this.restati });
+      if (premuto) seguiStrascico();
     }
   }
 
-  _importa(b, { testo }) {
+  _restati(l) {
+    this.restati = [...new Set([...(this.restati || []), ...l])];
+  }
+
+  _importa(chi, { testo }) {
     const l = CSV.leggi(testo);
-    if (!l.ok) return { testo: `Il file di ${b.nome} non si legge.` };
+    if (!l.ok) return { testo: `Il file di ${chi} non si legge.` };
     this.passo(`Importo ${quante(l.voci.length, 'password', 'password')}`);
     if (!l.voci.length && !l.scartate.senzaSito && !l.scartate.senzaPassword) return { esito: 'vuoto' };
-    const r = cassaforte().porta(l.voci, { da: b.nome });
+    const r = cassaforte().porta(l.voci, { da: chi });
     if (!r.ok) return { testo: r.error || 'Non sono riuscito a salvarle.' };
-    for (const k of ['nuove', 'uguali', 'diverse']) for (const id of r[k]) if (!['nuove', 'uguali', 'diverse'].some((t) => this.tot[t].includes(id))) this.tot[k].push(id);
+    // Una voce entrata da un profilo può averne una diversa nell'altro: conta in tutti e due i numeri.
+    const contata = (k, id) => this.tot[k].includes(id);
+    for (const id of r.nuove) if (!contata('nuove', id)) this.tot.nuove.push(id);
+    for (const id of r.diverse) if (!contata('diverse', id)) this.tot.diverse.push(id);
+    for (const id of r.uguali) if (!['nuove', 'uguali', 'diverse'].some((k) => contata(k, id))) this.tot.uguali.push(id);
     this.tot.senzaSito += l.scartate.senzaSito;
     this.tot.senzaPassword += l.scartate.senzaPassword;
     this.tot.altre += r.scartate;
