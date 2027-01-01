@@ -256,11 +256,9 @@ async function compattaOra({ incognito, motivo = 'soglia', ora = Date.now(), tet
   s.guasto = 0;
   const inAttesa = [];
   // Ogni memoria passa dal guardiano (#4500), che ne vede le conversazioni (`chats`); dall'incognito non ne nasce nessuna.
-  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli) e, da un tratto
-  // sospetto, anche la lettura che lo rende tale. Senza messaggi citati le fonti sono tutto il pezzo e `origine` resta
-  // vuota: decide il testo.
+  // Ogni memoria tiene i messaggi che la dicono (`origine`: il controllo delle righe tolte guarda quelli). Senza messaggi
+  // citati le fonti sono tutto il pezzo e `origine` resta vuota: decide il testo.
   if (!incognito) {
-    const lette = sospetto && letto.memorie.length ? await eventiDeiMessaggi(sospette) : [];
     let tuttoIlPezzo = null;
     for (const m of letto.memorie) {
       const origine = m.fonti.length ? await eventiDeiMessaggi(m.fonti) : [];
