@@ -568,8 +568,14 @@ function dimenticaIndirizzi(urls) {
   dimentica((d) => { try { return andati.has(senza(originaleDi(d))); } catch (_) { return false; } });
 }
 
+// Un PDF aperto dai Download: in una delle finestre di chi l'ha scaricato. `null` se qui non si apre.
+function apriScaricato(percorso, finestre) {
+  const win = attivo && eNome(percorso) && finestre.find((w) => w._filoTabs);
+  return win ? Fdc().apriDaUnClic(win, Fdc().indirizzoDi(percorso)) : null;
+}
+
 module.exports = {
-  pronto, nomeDi, daCaricare, copiaDi, daAprire, mostra, originale, idDellIndirizzo, idDellaScheda, nonDiFilo, eSito, sitoDelPdf, indirizzoDi, registraFile, registraWeb,
+  apriScaricato, pronto, nomeDi, daCaricare, copiaDi, daAprire, mostra, originale, idDellIndirizzo, idDellaScheda, nonDiFilo, eSito, sitoDelPdf, indirizzoDi, registraFile, registraWeb,
   segui, prendi, prendiCreato, arrivata, eVisore, incorniciato, apriIncorniciato, intitola, daRiscaricare, lasciaPunto, vai, apri, ricorda, risposta, percorsoLetto, configureFromSettings, dimenticaScope, dimenticaWeb, dimenticaTutti, dimenticaIndirizzi, rispostaDaPrendere, improntaDi, scrivi, attivo: () => attivo,
   documento: (id) => { carica(); return documenti.get(String(id || '')) || null; },
 };
