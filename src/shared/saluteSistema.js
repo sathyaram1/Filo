@@ -178,10 +178,16 @@
     [/mcafee|norton|avast|\bavg\b|avira|360 total security|webadvisor|trend ?micro|bullguard/, 'un antivirus di prova', true],
     [/wildtangent|booking ?com|candy ?crush|dropbox promotion/, 'pubblicità messa da chi ha venduto il computer'],
   ];
-  const ANTIVIRUS = /mcafee|norton|avast|\bavg\b|avira|360 total|trend micro|bullguard|segurazo|santivirus|\brav\b|reasonlabs|total ?av|scanguard|pc ?protect|kaspersky|bitdefender|eset|malwarebytes|sophos|panda|antivirus|anti virus|webroot/;
+  // Gli altri antivirus. Con quelli qui sopra è l'elenco intero: chi ne ha bisogno chiede `eAntivirus`.
+  const ALTRI_ANTIVIRUS = /anti ?virus|anti ?malware|kaspersky|bitdefender|\beset\b|malwarebytes|sophos|\bpanda\b|webroot|f secure|\bwithsecure\b|g data|k7 (?:total|internet|ultimate)|quick heal|comodo|zonealarm|ad ?aware|bkav|dr web|vipre|emsisoft|secureage|crowdstrike|sentinelone/;
+  const GENERICHE = new Set(['antivirus', 'anti', 'virus', 'malware', 'security', 'internet', 'total', 'free', 'premium', 'protection', 'plus', 'the', 'and', 'for', 'windows', 'endpoint', 'pro', 'home', 'suite', 'software', 'center', 'safe', 'smart']);
   const nomePiatto = (p) => S().piatto(p.nome);
   const noto = (p) => { const t = nomePiatto(p); return AGGRESSIVI.find(([re]) => re.test(t)) || null; };
-  const eAntivirus = (p) => ANTIVIRUS.test(`${nomePiatto(p)} ${S().piatto(p.editore)}`);
+  /** `dichiarati`: gli antivirus che Windows stesso elenca, per quelli che nessun elenco conosce. */
+  const eAntivirus = (p, dichiarati = []) => {
+    const t = `${nomePiatto(p)} ${S().piatto(p.editore)}`;
+    return AGGRESSIVI.some(([re, , av]) => av && re.test(t)) || ALTRI_ANTIVIRUS.test(t) || dichiarati.some((x) => S().piatto(x.nome).split(' ').some((w) => w.length > 2 && !GENERICHE.has(w) && ` ${t} `.includes(` ${w} `)));
+  };
   // Un programma che protegge o serve al computer resta, anche se il modello lo chiama pubblicità.
   const candidato = (p, dalModello) => !!p.nome && p.chiave && (noto(p) ? true : dalModello.includes(p.id) && !S().protetto({ nome: p.nome, editore: p.editore }));
 
