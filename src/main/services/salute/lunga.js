@@ -262,7 +262,8 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     if (!cfg.ricerca || !m.mappa || typeof _dip.chiama !== 'function' || globalThis.SN_LIVELLI_PRIVACY.regola(tutte).livello === 'sempre') return fine(null);
     const L = _dip.luoghi({});
     const programmi = await _dip.programmi().catch(() => []);
-    const voci = D.vociProgrammi(m, L).filter((v) => !m.giudicati[v.p] && !File.sonoCache(v.p)).slice(0, VOCI_MAX)
+    const cache = await File.cartelleCache();
+    const voci = D.vociProgrammi(m, L).filter((v) => !m.giudicati[v.p] && !cache.some((c) => dentro(c, v.p))).slice(0, VOCI_MAX)
       .map((v, i) => { const nome = D.nomeProgramma(L, v.p); return { id: `v${i + 1}`, p: v.p, nome, peso: v.d, file: v.n, tipi: v.t, m: v.m, installato: programmi.length ? S().combaciano(nome, programmi.map((x, n) => ({ id: String(n), nome: x.nome }))).length > 0 : null }; });
     if (!voci.length) return fine(null);
     s.cerca.tentativi = (s.cerca.tentativi || 0) + 1;
