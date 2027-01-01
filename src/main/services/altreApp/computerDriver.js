@@ -230,7 +230,7 @@ function creaComputerDriver({ disponibile, log = () => {}, nonParte = () => {} }
       return conMotore(async (m) => {
         const r = await m.albero(w, { maxNodi, cerca: typeof opzioni.cerca === 'string' ? opzioni.cerca.slice(0, 200) : undefined });
         if (!r || !r.ok) return { ok: false, disponibile: true, codice: (r && r.codice) || 'guasto', motivo: (r && r.motivo) || 'albero non leggibile' };
-        const nodi = (Array.isArray(r.nodi) ? r.nodi : []).map(nodoNormale);
+        const nodi = (Array.isArray(r.nodi) ? r.nodi : []).map((n) => nodoNormale(n, { conId }));
         return {
           ok: true,
           finestra: {
