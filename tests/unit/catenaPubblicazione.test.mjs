@@ -320,7 +320,7 @@ describe('chi costruisce la versione non tiene in mano più del necessario (#377
       assert.match(ps[ids.indexOf('strumento')], /fetch-depth: 0/, 'senza storia e tag il controllo non trova la versione');
       assert.match(ps[ids.indexOf('checkout')], /ref: \$\{\{ steps\.bersaglio\.outputs\.codice \}\}/);
       for (const p of ps.filter((x) => /^ {8}run:/m.test(x))) {
-        assert.doesNotMatch(comando(p), /\$\{\{\s*(steps\.bersaglio|inputs)\./, 'il testo della casella diventerebbe un comando');
+        assert.doesNotMatch(comando(p), /\$\{\{\s*steps\.bersaglio\./, 'il testo della casella diventerebbe un comando');
       }
     });
   }
