@@ -709,11 +709,12 @@ async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   const tolte = stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.nome);
   lunga.riammessa(stato, stato.daNonToccare.filter((_, n) => via.has(n)).map((x) => x.chiave).filter(Boolean));
   stato.daNonToccare = stato.daNonToccare.filter((_, n) => !via.has(n));
-  if (p) {
-    const nomi = new Set(p.piano.lasciati.filter((x) => tolte.includes(x.nome)).map((x) => x.id));
-    p.fuori = p.fuori.filter((x) => x !== gruppo && !nomi.has(x));
-    await aggiorna(p);
-  } else await salva();
+  if (!p) await salva();
+  for (const q of p ? [p, ...stato.piani.filter((x) => x !== p && [...ATTIVI, 'vuota'].includes(x.stato))] : []) {
+    const nomi = new Set(q.piano.lasciati.filter((x) => tolte.includes(x.nome)).map((x) => x.id));
+    q.fuori = q.fuori.filter((x) => x !== gruppo && !nomi.has(x));
+    await aggiorna(q);
+  }
   return tolte.length || gruppo ? { ok: true, testo: p ? p.testo : '' } : no('fra le cose da non toccare non c\'è');
 }
 async function aggiorna(p) {
