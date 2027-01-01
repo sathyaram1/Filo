@@ -272,7 +272,7 @@
           for (const p of punti) {
             const r = relazioneVera(p, dati, cc, sonda);
             if (r === 'dentro' && !totale) return 'percorso';
-            if (r === 'antenato') sopra = sopra || (p === c0.cwd ? 'sotto' : 'percorso');
+            if (r === 'antenato' && !cc.soloDentro) sopra = sopra || (p === c0.cwd ? 'sotto' : 'percorso');
           }
           if (sopra && (scendeNellAlbero(pezzo, prog, parole, cc) || !tubo.slice(k + 1).every((f) => filtro(f, cc)))) return sopra;
           if (SPOSTAMENTI.has(prog)) {
