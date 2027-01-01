@@ -247,7 +247,7 @@
   function segmentIsRead(seg, inPipeline, c = SENZA_CONTESTO) {
     // `%{...}` e `?{...}` senza spazio sono PowerShell normale: le graffe si isolano come
     // token a sé prima di guardare programma e blocco. In sh, bash e zsh una graffa lì sono più parole (`ls {a,b}`).
-    const blocchi = !P.shellPosix(c);
+    const blocchi = c === SENZA_CONTESTO || !P.shellPosix(c);
     const norm = blocchi ? String(seg).replace(/\{/g, ' { ').replace(/\}/g, ' } ') : String(seg);
     // Il primo token dev'essere il comando NUDO: senza `isBareName` un file su disco chiamato
     // come il cmdlet fidato verrebbe scambiato per lui.
