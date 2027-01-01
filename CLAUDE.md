@@ -129,7 +129,7 @@ tutte. La chat della home usa Opus a ragionamento alto e funziona. Non so perch�
 Dopo: «L'errore: Filo provava a usare Opus 5.5 senza ragionamento, ma Anthropic rifiuta la richiesta. Succedeva anche per
 la spiegazione dei link e le traduzioni. L'errore l'abbiamo introdotto il 27/11, non so perché sia comparso solo ora.»
 
-I testi di una consegna sono TRE:
+I testi sono TRE:
 
 1. **Report per l'owner** (cifrato): conferma in una riga, scelte diverse dal chiesto col perché, aggiunte, scelte tecniche
    che ricadono su di lui. Niente nomi di file.
