@@ -49,6 +49,7 @@ function pronta({ cartella = null, ...opzioni } = {}) {
       registro.ora += MIN / 2;
       registro.fermoDa = fermo ? registro.fermoDa + MIN / 2 : 0;
       esito = await registro.giro();
+      ora = registro.ora;
       if (esito === 'installa') break;
     }
     return esito;
