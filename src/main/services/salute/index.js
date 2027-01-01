@@ -555,11 +555,15 @@ function avvia() {
   if (primo.unref) primo.unref();
 }
 
-// Prima di «Cancella tutti i dati»: i file in custodia sono dell'utente, e tornano al loro posto.
+// Prima di «Cancella tutti i dati»: i file in custodia sono dell'utente, e con lo stato se ne andrebbe anche il ricordo
+// dei programmi spenti. Tornano tutti com'erano.
 async function rimettiTutto() {
-  let n = 0;
+  await carica();
+  const n = { file: 0, avvii: 0 };
   const dir = _dip.cartella();
-  for (const c of await File.custoditi(dir)) if ((await File.rimetti(dir, c.id)).ok) n += 1;
+  for (const c of await File.custoditi(dir)) if ((await File.rimetti(dir, c.id)).ok) n.file += 1;
+  for (const v of Object.values(stato.spenti)) if (await riaccendi(v).catch(() => false)) n.avvii += 1;
+  await salva();
   return n;
 }
 
