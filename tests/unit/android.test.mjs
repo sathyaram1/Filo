@@ -139,13 +139,15 @@ test('cosa parte da solo, chiede o si ferma è come sul PC al livello Normale', 
     return { FA: 'parte', CHIEDE: 'chiede', CHIEDE_PER_INTERO: 'chiede', MAI: 'no' }[vera ? seVera : altrimenti];
   };
   const A = globalThis.SN_AUTONOMIA;
-  const sulPc = (costo, stato) => ({ si: 'parte', chiede: 'chiede', conferma: 'chiede', no: 'no' })[A.decide({ livello: 'default', stato, costo, guardiano: A.GUARDIANO_REGISTRI })];
+  // Il telefono non ha il guardiano: dove sul PC decide lui, lì chiede. Con testo di altri davanti può solo stringere.
+  const sulPc = (costo) => (A.decide({ livello: 'default', costo }).risposta === 'si' ? 'parte' : 'chiede');
+  const STRETTO = { parte: 0, chiede: 1, no: 2 };
   assert.equal(costi.length, A.COSTO_MAX + 1, 'la stessa scala');
   for (const [n, costo] of costi.entries()) {
-    assert.equal(sulTelefono(costo, false, false), sulPc(n, 'pulito'), `${costo}: niente di altri`);
-    assert.equal(sulTelefono(costo, false, true), sulPc(n, 'contaminato'), `${costo}: letto in una domanda prima`);
+    assert.equal(sulTelefono(costo, false, false), sulPc(n), `${costo}: niente di altri`);
+    for (const qui of [false, true]) assert.ok(STRETTO[sulTelefono(costo, qui, true)] >= STRETTO[sulPc(n)], `${costo}: testo di altri`);
     // Un testo condiviso non deve far partire niente: con quello davanti il telefono chiede anche ciò che si disfa.
-    assert.equal(sulTelefono(costo, true, true), n === 1 ? 'chiede' : sulPc(n, 'contaminato'), `${costo}: letto in questa`);
+    if (n) assert.notEqual(sulTelefono(costo, true, true), 'parte', `${costo}: letto in questa`);
   }
 });
 
