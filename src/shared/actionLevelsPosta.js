@@ -56,13 +56,11 @@
     },
     ELENCA_FIDATI: {
       costo: 0,
-      campo: null,
       describe: () => 'Rileggere l\'elenco dei mittenti e dei siti fidati',
     },
     // Alzare la fiducia in una fonte toglie un freno: vuole «conferma» a ogni livello (#530).
     SEGNA_FIDATO: {
       costo: 1,
-      campo: null,
       difesa: true,
       describe: (a) => [
         `Segnare come fidato ${eSito(a) ? 'il sito' : 'il mittente'} `, cit(voceDi(a).slice(0, 260)), '.\n',
@@ -75,7 +73,6 @@
     },
     TOGLI_FIDATO: {
       costo: 1,
-      campo: null,
       describe: (a) => ['Togliere dai fidati ', cit(voceDi(a).slice(0, 260))],
       describeDone: (a) => ['Tolto dai fidati: ', cit(voceDi(a).slice(0, 260))],
     },
