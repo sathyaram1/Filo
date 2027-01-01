@@ -122,7 +122,7 @@ function programmaDiRete(s) {
   return D.programmaDiPosta(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
 }
 
-const assegna = (p, nome) => new RegExp(p.fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.testo);
+const assegna = (p, nome) => new RegExp(p.fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.scritto);
 
 // Tutti i pezzi la cui uscita arriva a `p`, anche passando da una variabile.
 function monte(p, pezzi) {
