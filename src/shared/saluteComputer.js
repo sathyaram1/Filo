@@ -94,13 +94,14 @@
 
   /**
    * `lettura`: { disco, file: [voci], avvii: [voci accese] }. `giudizio`: quello accettato da `leggiRisposta`, o null.
-   * `daNonToccare`: [nomi], `fuori`: [id o gruppi tolti da questo piano], `richiesti`: i byte che servono all'utente.
+   * `daNonToccare`: [nomi], `fuori`: [id o gruppi tolti da questo piano], `richiesti`: i byte che servono all'utente,
+   * `eliminabili`: [id] che un sì già dato ha letto come da eliminare, null prima del sì.
    */
-  function componi({ lettura, giudizio = null, daNonToccare = [], fuori = [], richiesti = 0 }) {
+  function componi({ lettura, giudizio = null, daNonToccare = [], fuori = [], richiesti = 0, eliminabili = null }) {
     const disco = lettura.disco || null;
     const serveSpazio = stretto(disco) || richiesti > 0;
     const lasciati = [];
-    const lascia = (v, motivo) => lasciati.push({ id: v.id, tipo: v.tipo, nome: v.nome, peso: v.peso == null ? null : v.peso, motivo });
+    const lascia = (v, motivo, altro) => lasciati.push({ id: v.id, tipo: v.tipo, nome: v.nome, peso: v.peso == null ? null : v.peso, motivo, ...altro });
     const tutte = [...(lettura.file || []), ...(lettura.avvii || [])].filter((v) => v && TIPI[v.tipo]);
     const intoccabili = new Set(daNonToccare.flatMap((n) => combaciano(n, tutte).map((v) => v.id)));
     const rari = new Set((giudizio && giudizio.rari) || []);
