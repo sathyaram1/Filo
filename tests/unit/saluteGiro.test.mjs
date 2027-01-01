@@ -115,6 +115,17 @@ test('durante l\'intervista si guarda soltanto; a intervista chiusa arriva una p
   for (const mai of ['jre.exe', 'Blender-setup.exe', c.dir]) assert.equal(scritto.includes(mai), false, mai);
 });
 
+test('Filo chiuso a metà intervista: la proposta arriva alla fine, da una lettura nuova', async () => {
+  c.finita = false;
+  await Salute.controlla();
+  Salute._azzera();
+  assert.equal(await Salute.controlla(), 'intervista');
+  c.finita = true;
+  assert.equal(await Salute.controlla(), 'detto');
+  assert.equal(c.letture, 2);
+  assert.equal(await Salute.controlla(), 'attesa');
+});
+
 test('un computer in ordine non scrive niente da solo, e a chi lo chiede si risponde', async () => {
   computer({ liberi: 300 * S.GB, file: [], avvii: [] });
   assert.equal((await Salute.proponi()).esito, 'niente');
