@@ -96,5 +96,83 @@
     return { onCambio, daInviare, contaNel, spegni };
   }
 
-  global.SN_SCELTE_MODULO = { crea, MINIMO, RISULTATI_MS };
+  // Ogni campo non di testo cambiato a mano, anche uno solo e fuori da un modulo: chiuso Filo, nessuno lo rimette (#4296).
+  // Più largo delle scelte qui sopra apposta: aspettare ad aggiornarsi costa poco, tenere aperta una scheda no.
+  const DI_VALORE = /^(date|time|month|week|datetime-local|color|file)$/;
+  const A_SEGNO = '[role="radio" i], [role="checkbox" i]';
+  function creaCambiati({ diFilo = () => false } = {}) {
+    const primaDi = new WeakMap();
+    // Controllo → { base, form, pagina, tolto }: `tolto` dice se, sparito dalla pagina, era ancora da mandare.
+    const cambiati = new Map();
+
+    const tipo = (el) => (el.tagName.toUpperCase() === 'SELECT' ? 'select' : el.tagName.toUpperCase() === 'INPUT' ? String(el.type).toLowerCase() : 'segno');
+    const gruppo = (el) => [...(el.form ? el.form.elements : el.getRootNode().querySelectorAll('input[type=radio i]'))]
+      .filter((x) => String(x.type).toLowerCase() === 'radio' && x.name === el.name && x.form === el.form);
+    const pagina = (el) => { try { return el.ownerDocument.defaultView.location.pathname; } catch (_) { return ''; } };
+    const scelti = (el, come) => [...el.options].flatMap((o, i) => (o[come] ? [i] : []));
+
+    // Il controllo che fa da chiave: dei pallini con lo stesso nome, il primo.
+    function controllo(t) {
+      const el = t && t.nodeType === 1 ? t.closest('label')?.control || t : null;
+      if (!el || diFilo(el)) return null;
+      const k = tipo(el);
+      // Fuori da un modulo un cursore è il volume o l'avanzamento di un lettore.
+      if (k === 'select' || k === 'checkbox' || DI_VALORE.test(k) || (k === 'range' && el.form)) return el;
+      if (k === 'radio') return (el.name && gruppo(el)[0]) || el;
+      return k === 'segno' ? el.closest(A_SEGNO) : null;
+    }
+    function valore(el) {
+      const k = tipo(el);
+      if (k === 'select') return scelti(el, 'selected').join();
+      if (k === 'radio' && el.name) return String(gruppo(el).findIndex((r) => r.checked));
+      if (k === 'radio' || k === 'checkbox') return String(el.checked);
+      return k === 'segno' ? String(el.getAttribute('aria-checked') === 'true') : el.value;
+    }
+    function diPartenza(el) {
+      const k = tipo(el);
+      if (k === 'select') {
+        const s = scelti(el, 'defaultSelected');
+        return String(el.multiple ? s.join() : s.length ? s[s.length - 1] : Math.max(0, [...el.options].findIndex((o) => !o.disabled)));
+      }
+      if (k === 'radio' && el.name) return String(gruppo(el).findLastIndex((r) => r.defaultChecked));
+      if (k === 'radio' || k === 'checkbox') return String(el.defaultChecked);
+      return k === 'segno' ? 'false' : el.defaultValue;
+    }
+
+    // Prima del gesto: certe pagine cambiano anche il valore di partenza insieme a quello scelto.
+    function onTocco(t) {
+      const el = controllo(t);
+      if (el && !primaDi.has(el)) primaDi.set(el, valore(el));
+    }
+    function onCambio(t) {
+      const el = controllo(t);
+      if (!el) return;
+      const base = primaDi.has(el) ? primaDi.get(el) : diPartenza(el);
+      cambiati.set(el, { base, form: el.form || null, pagina: pagina(el), tolto: !/^(checkbox|segno)$/.test(tipo(el)) && valore(el) !== base });
+    }
+    // Un segno disegnato dalla pagina (i moduli di Google) non manda «change»: si rilegge dopo il clic.
+    function onClic(t) {
+      const el = controllo(t);
+      if (el && tipo(el) === 'segno') setTimeout(() => onCambio(el), 0);
+    }
+    // Un riquadro in cui Filo arriva dopo il primo tocco, o una pagina ritrovata con Indietro.
+    function adotta(elenco) {
+      for (const t of elenco) { const el = controllo(t); if (el && tipo(el) !== 'segno' && valore(el) !== diPartenza(el)) onCambio(el); }
+    }
+
+    function daPerdere() {
+      for (const [el, s] of cambiati) {
+        if (el.isConnected && el.ownerDocument.defaultView) { if (valore(el) !== s.base) return true; } else if (s.tolto && pagina(el) === s.pagina) return true;
+        else cambiati.delete(el);
+      }
+      return false;
+    }
+    // Un modulo mandato: sparito quello, le sue scelte sono arrivate. Partito davvero, non si aspetta che sparisca.
+    function inviato(form, partito) {
+      for (const [el, s] of cambiati) if (s.form === form) { if (partito) cambiati.delete(el); else s.tolto = false; }
+    }
+    return { onTocco, onCambio, onClic, adotta, daPerdere, inviato };
+  }
+
+  global.SN_SCELTE_MODULO = { crea, creaCambiati, MINIMO, RISULTATI_MS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
