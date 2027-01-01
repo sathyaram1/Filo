@@ -620,6 +620,7 @@
   function azioneRiaperta(v) {
     if (!v || typeof v !== 'object' || !TIPO.test(String(v.type || ''))) return null;
     const type = v.type;
+    if (v.fermata) return { type, _executed: false, _output: { blocked: 'guardiano', azione: v.fermata.azione, motivo: v.fermata.motivo, riga: v.parti || [v.riga] } };
     const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
     // Dopo un no il bottone torna come in diretta: chi ci ripensa non deve richiederlo a Filo (#1685.2).
     const rifiutata = soloNo(v) ? { _rifiutata: true } : {};
