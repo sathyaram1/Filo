@@ -158,11 +158,12 @@ class ChatAccanto {
   // { riferimento: { titolo, testo }, spiega, invia }: la selezione entra come riferimento, testo di altri; `spiega` la
   // manda, `invia` manda una domanda che l'utente ha scritto altrove (la casella del lettore video), intera come dalla
   // chat: la decide il main.
-  apri({ riferimento = null, spiega = false, invia = '' } = {}) {
+  apri({ riferimento = null, spiega = false, invia = '', fuoco = true } = {}) {
     const vista = this._vista();
     if (!vista) return { ok: false };
     const prima = this.aperta;
     this.aperta = true;
+    if (this.tm.scriviOvunque) this.tm.scriviOvunque.allaColonna();
     this.tm.layout();
     const r = riferimento && typeof riferimento === 'object' && testo(riferimento.testo, 1).trim()
       ? { titolo: testo(riferimento.titolo, TITOLO_MAX) || 'Selezione', testo: testo(riferimento.testo, 90000), carta: testo(riferimento.carta, 200) } : null;
