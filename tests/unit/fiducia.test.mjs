@@ -1,4 +1,4 @@
-// Mittenti e siti fidati (#534): la classe di una fonte si decide dall'indirizzo, mai dal nome mostrato;
+// Mittenti e siti fidati (#534): conta l'indirizzo, mai il nome mostrato;
 // ciò che l'utente toglie resta tolto; un sito di molti autori si sconsiglia senza vietarlo.
 
 import { test } from 'node:test';
