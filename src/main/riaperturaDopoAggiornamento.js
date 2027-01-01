@@ -61,6 +61,12 @@ function segno() {
   return preso;
 }
 
+// L'utente ha chiesto Filo mentre si chiudeva per aggiornarsi: riaperto, passa davanti.
+function richiesta() {
+  const s = leggiFile();
+  return s ? scrivi({ ...s, richiesta: true }) : false;
+}
+
 // Un clic sull'icona mentre l'installatore lavora: si ricorda (Filo passerà davanti appena pronto) e questa copia si chiude.
 function clicDuranteInstallazione({ piattaforma = process.platform, argv = process.argv, ora = Date.now() } = {}) {
   if (piattaforma !== 'win32' || diUnAggiornamento(argv)) return false;
