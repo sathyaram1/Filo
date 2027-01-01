@@ -5,7 +5,6 @@
   'use strict';
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
   const {
     cit, elenco, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, targetList, targetCount, indirizzoDi,
   } = global.SN_LIVELLI_COMUNI;
