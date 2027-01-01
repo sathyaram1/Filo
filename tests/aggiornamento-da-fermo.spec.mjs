@@ -420,6 +420,16 @@ test.describe('microfono', () => {
     await p.evaluate(() => window.copia.getTracks().forEach((t) => t.stop()));
     await expect.poll(() => impedimento(app), { timeout: 15_000 }).toBe(null);
   });
+
+  test('una registrazione dello schermo ferma l\'aggiornamento', async ({ app }) => {
+    await home(app);
+    await premiNellaBarra(app, 'registra');
+    let r = null;
+    await expect.poll(() => { r = app.windows().find((w) => w.url().startsWith('filo://registra/')) || null; return !!r; }, { timeout: 15_000 }).toBe(true);
+    await r.locator('#fonti .fonte[data-tipo="schermo"]').first().click({ timeout: 15_000 });
+    await expect(r.locator('#pillola')).toBeVisible({ timeout: 15_000 });
+    expect(await impedimento(app)).toBe('registrazione');
+  });
 });
 
 test('un file grande in partenza ferma l\'aggiornamento; arrivato, o chiusa la sua scheda, no', async ({ app, openTab }) => {
