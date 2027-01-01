@@ -170,8 +170,8 @@ function cosaNomina(comando, perimetro) {
     const ignote = new Set();
     const testo = espandi(p.testo, p.fam, valori, ignote).replace(/\{[^{}\s]*(?:,|\.\.)[^{}\s]*\}/g, '*');
     const parole = P.argomenti(testo.replace(/[;|<>()\n]/g, ' '), c).map((x) => x.testo);
-    Object.assign(p, { testo, ignote, argomenti: parole, parole: [], rete: false, stanze: prima });
     const programmi = programmiDi(parole);
+    Object.assign(p, { scritto: p.testo, testo, ignote, argomenti: parole, programmi, parole: [], rete: false, stanze: prima });
     const primo = programmi.length ? programmi[0].nome : '';
     let dopo = prima;
     if (/^(?:cd|chdir|pushd|sl|set-location|push-location|popd|pop-location)$/.test(primo)) {
