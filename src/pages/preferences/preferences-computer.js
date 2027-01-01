@@ -152,7 +152,7 @@
   }
 
   window.SN_PREF_COMPUTER = {
-    init(deps) { ({ $, persist } = deps); },
+    init(deps) { ({ $, persist, salvaERiscrivi } = deps); },
     opzioniOreAggiornamenti, preparaTendine, valoreDelCampo, valoreSalvato, riempi, ascolta,
   };
 })();
