@@ -159,7 +159,7 @@
       }
       b.textContent = nome;
       b.title = hover;
-      b.disabled = cosa === 'scegli' && !scelti(st).length;
+      b.disabled = (cosa === 'scegli' && !scelti(st).length) || Date.now() < (b._attende || 0);
       b._fa = [cosa, altro];
     });
     for (const b of ci.slice(voluti.length)) b.remove();
