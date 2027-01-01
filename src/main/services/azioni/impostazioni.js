@@ -531,7 +531,8 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const perChiave = sx.find((v) => v.chiave === String(action.carta ?? '').trim());
     if (perChiave || !CH.risolvi(action.carta, { esatto: true })) {
       const trovate = perChiave ? { voci: [perChiave], perTipo: false, tipo: perChiave.tipo } : CH.trovaSinistra(action.carta, sx);
-      if (trovate.voci.length || trovate.tipo || !CH.risolvi(action.carta)) return cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender });
+      if (tipo === 'misura') { if (trovate.voci.length) return { executed: false, kept: false, output: { error: 'le carte a sinistra hanno una misura sola' } }; }
+      else if (trovate.voci.length || trovate.tipo || !CH.risolvi(action.carta)) return cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender });
     }
   }
   // Il Deck builder in pausa (#1592) non ha una carta da rimettere o spostare: per chi chiede non esiste.
