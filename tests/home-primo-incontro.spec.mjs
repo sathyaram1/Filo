@@ -76,11 +76,9 @@ test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette
   await menuDi(page).scegli('Togli dalla home');
   await expect(crediti(page)).toHaveCount(0);
   await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible();
-  const rimetti = page.locator('#altro .dash-altro-app[data-id="crediti"][data-tolta="1"] + .dash-altro-rimetti');
-  // Quello che è fuori vista sta nel «+» (#2372).
   await page.locator('#altroPiu').click();
-  await expect(rimetti).toBeVisible();
-  await rimetti.click();
+  await page.locator('#altroFuori .dash-altro-app[data-id="crediti"]').click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti nella home');
   await expect(crediti(page)).toBeVisible();
   await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
