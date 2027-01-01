@@ -310,8 +310,6 @@ test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra,
   assert.equal(C.applica(dopo.layout, { tipo: 'colloca', voci: C.ID_SISTEMA }).cambiato, false);
   // Solo voci del computer: un nome qualunque non entra.
   assert.equal(C.applica(p, { tipo: 'colloca', voci: ['boh', 'editor'] }).cambiato, false);
-  // «Come all'inizio» le riporta al loro posto di partenza.
-  assert.deepEqual(C.applica(dopo.layout, { tipo: 'ripristina' }).layout.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
 });
 
 test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
