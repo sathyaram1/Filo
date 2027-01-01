@@ -147,7 +147,7 @@
     const altre = c.cose.length > MAX_COSE ? `, e altre ${c.cose.slice(MAX_COSE).reduce((n, x) => n + x.n, 0)}` : '';
     const effetto = c.tolte === 1 ? 'una di queste non te la chiederei più' : `${c.tolte} di queste non te le chiederei più`;
     return `${quandoDetto(c.soglie.giorni)} hai confermato ${c.approvate} richieste su ${c.risposte}, ${quasi} in meno di `
-      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${effetti.join(' e ')}: ${cose.join('; ')}${altre}. `
+      + `${secondiDetti(c.soglie.secondi)}. Con il livello ${c.nome} ${effetto}: ${cose.join('; ')}${altre}. `
       + 'Il livello lo scegli tu, in Preferenze o scrivendomelo con la parola «conferma»: da solo non lo cambio.';
   }
 
