@@ -65,7 +65,7 @@ I comandi li elenca `npm run manutentore`. Un rifiuto del server dice il perché
   un gesto suo, un «da fare» coi `passi`. Il resto lo decidi tu.
 - **Dare il sì a una libreria nuova.** Se una domanda o un dubbio di processo chiede di aggiungere una libreria di altri
   (D-468: per chi lavora la tua nota non vale come sì), aprila tu all'owner. Una fusione che aggiunge una libreria di
-  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria (D-468): se manca, chiediglielo. Alzarne
+  altri la approvi solo se nel feedback c'è il sì dell'owner a quella libreria: se manca, chiediglielo. Alzarne
   la versione resta tuo.
 
 Il segnale `approvazione` è un lavoro dell'owner bocciato tre volte: letta la nota, `l4 rimanda` per un difetto nel
