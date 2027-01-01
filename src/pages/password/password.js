@@ -617,7 +617,7 @@
       const n = metti(t, t, l, rigaVoce(t));
       const s = sezioni.get(t);
       s.vuota.hidden = !!n;
-      s.el.hidden = !n && (!!filtro || !scrive);
+      s.el.hidden = !n && (!!filtro || !!solo || !scrive);
       for (const b of s.bottoni) b.hidden = !scrive;
       tot += n;
     }
