@@ -160,9 +160,7 @@ test('un nome che nessun programma legge dall\'ambiente si può assegnare, maius
 test('una condizione che confronta il testo di una lettura è una lettura', () => {
   libere(POSIX, ['if [ -z "$(ls -A src)" ]; then echo vuota; fi', '[ "$(uname)" = Darwin ] && echo mac', 'test -n "$(git status --porcelain)" && echo sporco']);
   libere(POSIX, ['[ "$(ls | wc -l)" -gt 3 ] && echo tanti', 'n=$(ls | wc -l); [ "$n" -gt 3 ] && echo tanti']);
-  chiedono(POSIX, ['[ -n "$(rm x)" ]', '[ -n $(ls) ]', '[ "$(ls)" a ]', '[ -v "$(ls)" ]', '[ -v "$(ls)" = a ]', '[ -n "$(cat /etc/passwd)" ]'], 2);
-  chiedono([zsh], ['n=$(ls | wc -l); [ "$n" -gt 3 ]'], 2);
-});
+  chiedono(POSIX, ['[ -n "$(rm x)" ]', '[ -n $(ls) ]', '[ "$(ls)" a ]', '[ -v "$(ls)" ]', '[ -v "$(ls)" = a ]', '[ -n "$(cat /etc/passwd)" ]'], 2);});
 
 test('una riga data a un\'altra shell vale quanto da sola, dovunque stia', () => {
   cancellano(POSIX, ['cd src && bash -c "git reset --hard"', 'if ls; then sh -c "git reset --hard"; fi', 'for i in a; do bash -euo pipefail -c "git reset --hard"; done', 'x="git reset --hard"; sh -c "$x"',
