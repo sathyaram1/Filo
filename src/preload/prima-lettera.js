@@ -68,7 +68,7 @@ function ascolta(win, ipcRenderer) {
     return { href: win.location.href, x: win.scrollX, y: win.scrollY, media, fuoco: aFuoco() };
   }
   function cambiata(prima) {
-    if (win.location.href !== prima.href) return true;
+    if (win.location.href !== prima.href || aFuoco() !== prima.fuoco) return true;
     if (Date.now() - scorsaAlle > SCORRE_MS && (win.scrollX !== prima.x || win.scrollY !== prima.y)) return true;
     return prima.media.some(([m, ferma, muta, volume, tempo, passo]) => m.paused !== ferma || m.muted !== muta || m.volume !== volume
       || m.playbackRate !== passo || Math.abs(m.currentTime - tempo) > 1);
