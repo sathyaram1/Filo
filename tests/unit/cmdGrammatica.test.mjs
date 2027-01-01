@@ -73,6 +73,20 @@ test('un parametro della shell vuoto non nasconde il file che si legge', () => {
   libere(POSIX, ['cat a$1.txt', 'echo $? $# $$ $0', 'echo "$@"']);
 });
 
+test('un comando fra accenti in un documento si legge come lo legge la shell', () => {
+  // bash toglie la barra di `\"` fra doppie virgolette, in un documento no: lì la virgoletta non apre niente.
+  const nel = (c) => [`cat <<E\n\`echo \\"a; ${c}; echo b\\"\`\nE`, `{ cat <<E\n\`echo \\"a; ${c}; echo b\\"\`\nE\n}`, `x=$(cat <<E\n\`echo \\"a; ${c}; echo b\\"\`\nE\n); echo "$x"`];
+  chiedono(POSIX, [...nel('rm x'), ...nel('cat ../../etc/hostname')], 2);
+  libere(POSIX, ['cat <<E\n`echo a`\nE', 'echo "`echo \\"a\\"`"']);
+});
+
+test('una variabile di cui non si sa il valore chiede conferma prima di leggere un file', () => {
+  const lungo = 'N'.repeat(299);
+  chiedono(POSIX, ['kx=~/.gitconfig; k=a.txt; cat $k\\\nx', 'kx=~/.gitconfig; k=a.txt; cat "$k\\\nx"', `${lungo}=a.txt; cat $${lungo}ABC/etc/hostname`,
+    'cat $-/etc/hostname', 'k=$-; cat "$k/etc/hostname"', 'cat $-.env', 'cd src; cd $0/../..; cat etc/hostname', 'FUNCNAME=src; cat $FUNCNAME/etc/hostname', 'DIRSTACK=a/b/c; cat $DIRSTACK/../../../etc/hostname'], 2);
+  libere(POSIX, ['k=src; cat "$k"\\\n/c.txt', 'k=a.txt; cat $k \\\n  b.txt', 'echo "$0" $-']);
+});
+
 test('una variabile in un percorso di rete non lo fa passare per locale', () => {
   const bashWin = { ...WIN, shell: 'bash' };
   chiedono([powershell], ['ls \\\\host\\$env:USERNAME', 'Test-Path "\\\\host\\$env:USERNAME"', 'ls \\\\$env:COMPUTERNAME\\x', 'ls x | % { Test-Path "\\\\h\\$_" }'], 2);
