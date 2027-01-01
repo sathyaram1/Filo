@@ -304,6 +304,7 @@ class SessioneSchede {
         nata.paginaDal = nata._arrivo.dal;
         nata.paginaIgnota = nata._arrivo.ignota;
         nata.bloccata = bloccate[i];
+        nata.restoreVideo = (comeEra && comeEra.video && comeEra.video[ids[i]]) || null;
         nate.push(nata);
         return nata;
       });
