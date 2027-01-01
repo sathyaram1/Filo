@@ -49,7 +49,7 @@ test('la segnalazione confermata in chat dall’owner parte col suo nome e la su
   await accesso(app, { admin: true });
   await confermaDallaChat(openTab, 'A schermo intero resta la barra in alto');
   await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+    { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
   const voci = await mie(app);
   expect(voci.map((v) => [v.stato, v.num, v.titolo])).toEqual([['inviata', '953', 'Schermo intero']]);
@@ -75,7 +75,7 @@ test('chat della home: la proposta confermata dall’owner parte con la sua prov
   await accesso(app, { admin: true });
   await confermaLaProposta(app, await home(app));
   await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+    { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
 });
 
@@ -128,7 +128,7 @@ test('l’owner senza accesso: la segnalazione dalla chat aspetta il suo rientro
   }, TOKEN);
   expect(rientro.ok, JSON.stringify(rientro)).toBe(true);
   await expect.poll(() => inviati(app)).toEqual([
-    { clientId: 'owner:filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
+    { clientId: 'filo:chat', name: 'Schermo intero', opts: { idToken: TOKEN, soloAdmin: true } },
   ]);
   await expect.poll(async () => (await mie(app)).map((v) => [v.stato, v.num, v.titolo])).toEqual([['inviata', '953', 'Schermo intero']]);
 });
