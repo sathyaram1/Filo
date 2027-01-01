@@ -52,17 +52,3 @@ test('r8 la conferma di «riavvia stanotte» dice da che ora', async ({ app }) =
   await casa.screenshot({ path: 'tests/.shots/v-conferma.png' });
   await expect(ferma).toContainText(/Riavviare il PC[^.]*(\d\d:\d\d|5 ore)/);
 });
-
-test('esplora: testo a metà nella casella della home', async ({ app }) => {
-  await homeIntera(app);
-  const casa = await home(app);
-  await windowsFinto(app);
-  await casa.locator('#input').click();
-  await casa.keyboard.type('domani ricordami di');
-  await casa.waitForTimeout(1500);
-  const r = await app.evaluate(async () => { const R = globalThis.SN_RIAVVIO_PC_MAIN; await R.chiedi(); const v = R.vista().righe.map((x) => x.testo); await R.conferma(); return v; });
-  await expect.poll(() => pc(app, 'riavvii')).toBe(1);
-  await casa.reload();
-  await casa.waitForTimeout(2500);
-  console.log('HOME', JSON.stringify(r), JSON.stringify(await casa.locator('#input').inputValue()));
-});
