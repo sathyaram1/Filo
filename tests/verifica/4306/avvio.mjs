@@ -21,6 +21,7 @@ export async function avvia(app, { windows = false } = {}) {
 }
 // Chi è collegato adesso, come lo direbbe una lettura del sistema.
 export const collegati = (app, elenco) => app.evaluate((_, e) => { globalThis.__coll = e; return globalThis.SN_AVVISI_CENTRO_MAIN.collegati(); }, elenco);
-export const mostrati = (app) => app.evaluate(() => globalThis.__mostrati);
+// I soli dispositivi: la batteria della macchina che prova può dire la sua.
+export const mostrati = (app) => app.evaluate(() => globalThis.__mostrati.filter((t) => t === 'collegato' || t === 'staccato'));
 export const ferma = (app) => app.evaluate(() => { globalThis.SN_AVVISI_CENTRO_MAIN._perProve.ferma(); }).catch(() => {});
 export const CUFFIE = { indirizzo: 'A', nome: 'Cuffie', icona: 'cuffie' };
