@@ -47,16 +47,21 @@
     return c.win && nomeCorto(s, nome);
   }
 
-  // Dove sta il punto `p` rispetto alla cartella `d`: 'dentro' (o lei), 'antenato' (la contiene), '' altrove.
+  // Dove sta il punto `p` rispetto alla cartella `d`: 'dentro' (o lei), 'antenato' (la contiene), '' altrove. Un pezzo ignoto vale
+  // niente, o i nomi che la riga scrive altrove (`c.nominati`). Da una cartella solo immaginata (`c.soloDentro`) un jolly prende ciò
+  // che prende la shell, e da solo non basta: un nome della cartella sotto quella personale dev'essere scritto.
   function relazione(p, d, c) {
     if (!p || typeof p !== 'object' || !d || String(p.radice).toLowerCase() !== String(d.radice).toLowerCase()) return '';
-    for (let i = 0; i < d.segs.length; i++) {
+    const casa = c.home && d.segs.length > c.home.segs.length ? c.home.segs.length : 0;
+    const da = (i, j, scritto) => {
       const s = p.segs[i];
+      if (j === d.segs.length || (s && s.includes('**'))) return scritto ? 'dentro' : '';
       if (s === undefined) return 'antenato';
-      if (s.includes('**')) return 'dentro';
-      if (!stessoNome(s, d.segs[i], c)) return '';
-    }
-    return 'dentro';
+      if (s === IGNOTO) return peggiore(da(i + 1, j, scritto), c.nominati && c.nominati.has(d.segs[j]) ? da(i, j + 1, true) : '');
+      if (!stessoNome(s, d.segs[j], c) || (c.soloDentro && /^[*?[]/.test(s) && d.segs[j].startsWith('.'))) return '';
+      return da(i + 1, j + 1, scritto || (j >= casa && /[\p{L}\p{N}]/u.test(s)));
+    };
+    return da(0, 0, !c.soloDentro);
   }
 
   const peggiore = (a, b) => (a === 'dentro' || b === 'dentro' ? 'dentro' : a || b);
