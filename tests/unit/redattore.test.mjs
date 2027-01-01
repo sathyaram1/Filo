@@ -45,7 +45,7 @@ async function lancia(argv, { dir, verde, raccontate = { da: '0.2.256', mese: '0
   try {
     const esito = await R.main(argv, {
       root: dir, verde: async () => ({ sha: verde }),
-      mese: async () => { throw new Error('il mese lo chiede solo una minor'); },
+      mese: async () => ({ outcome: 'ok', body: { ok: true, giorni: [], ...(raccontate ? { raccontate } : {}) } }),
       consegna: async (n, ticket) => { consegnate.push({ novita: n, ticket }); return server(n); },
     });
     return { esito, out: out.join('\n'), err: err.join('\n'), consegnate };
