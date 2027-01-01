@@ -234,6 +234,7 @@ class AttivazioneSchede {
     this.schermoPieno.posa();
     if (this.filaSchermoIntero) this.filaSchermoIntero.posa();
     this.propostaEmail.posa();
+    SchedaPorta.posa(this.win);
     this.conferme.posa();
     this.barraIndirizzo.posa();
     this.barra.posa();
