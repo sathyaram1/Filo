@@ -18,7 +18,10 @@ const SCHEDA = { id: 7, title: 'Modulo PA', url: 'https://esempio.it' };
 function finestra(extra = {}, schede = {}) {
   return {
     isVisible: () => true, isFullScreen: () => false,
-    _filoTabs: { tabs: [SCHEDA], schedaCheSuona: () => null, schedaInRipresa: () => null, schedaConTestoDaPerdere: async () => null, ...schede },
+    _filoTabs: {
+      tabs: [SCHEDA], schedaCheSuona: () => null, schedaInRipresa: () => null, schedaConAiutoAperto: () => null,
+      schedaConTestoDaPerdere: async () => null, schedaCheAvvisa: async () => null, ...schede,
+    },
     ...extra,
   };
 }
