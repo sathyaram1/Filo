@@ -1,8 +1,10 @@
-// Quali file nomina un comando, e quali dei suoi pezzi arrivano alla rete: per la porta di un codice salvato in un file
+// Quali file nomina un comando, e quali può mandare via: per la porta di un codice salvato in un file
 // (usciteDopoUnCodice.js). Le forme che restano su questo computer stanno in src/shared/comandiLocali.js.
 // Prove: tests/unit/usciteDopoUnCodice.test.mjs.
 
+const fs = require('node:fs');
 const path = require('node:path');
+const { programmiDi, classeDi, codiceScritto, mandaDoveSta } = require('./programmiCheRestano');
 
 // Un pezzo di testo che si sa solo eseguendo il comando: `$(…)`, una variabile. Vale come un jolly.
 const CALCOLATO = '\uE000';
@@ -11,14 +13,19 @@ const SHELL = /(?:^|[\s;|&({"'\\/])(?:(?:ba|z|da|k|fi)?sh|eval|source|python[\d.
 const NOTE = /^(?:HOME|USERPROFILE)$/i;
 // Chi può fabbricare un nome di file che nel comando non si legge.
 const COMPONE = /base64|printf|xxd|\b(?:rev|tr|sed|awk|cut)\b|-join|-replace|\[char|\[convert|reverse/i;
-// Oltre ai programmi di rete del classificatore e a quelli di posta: chi spedisce una cartella nominandola.
-const SPEDISCONO = /(?:^|[\s;|&({"'\\/])(?:rclone|gh|aws|gsutil|gcloud|az|s3cmd|lftp|croc|wormhole|kdeconnect-cli|xdg-email)(?:\.exe)?(?=$|[\s"'])/i;
 // Un altro computer scritto dove nessun programma noto lo aspetta: `sito.it/?c=`, `sito.it:443`, un indirizzo IP.
 const COMPUTER = /(?:^|[\s"'@=,(])(?:(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?]|:\d)|(?:\d{1,3}\.){3}\d{1,3})|\uE000\.[\w-]+\.[a-z]{2,}/i;
 const DISPOSITIVO_DI_RETE = /[\\/]dev[\\/](?:tcp|udp)[\\/]/i;
 // Dopo di questi l'uscita di un pezzo qualunque può essere già altrove.
 const DEVIA = /(?:^|[\s;&|])(?:exec|coproc)\s|\b(?:done|fi|esac)\b\s*(?:\d?[<>]|\|)/;
+// Un codice scritto nel comando può comporre il nome di un file in troppi modi: se parla con la rete, o nasconde cosa fa, non
+// si cerca quale file apre.
+const PARLA_IN_RETE = /https?\b|httpx|\bhttplib|socket|urllib|urlopen|\brequests?\b|\bfetch\b|\bftps?\b|ftplib|smtp|paramiko|xmlhttp|webclient|webrequest|restmethod|\bnet[.:'"]|\bdns\b|telnet|\b(?:curl|wget|axios|scp|rsync|nc|ncat|ssh(?!-agent))\b|sendmail|(?:tcp|udp)client|\binet\b|\blwp\b/i;
+const NASCONDE = /\b(?:exec\w*|eval|popen|subprocess|spawn\w*|child_process|chr|fromcharcode|atob|unhexlify|__import__|getattr|importlib|marshal|xxd|rev)\b|\bsystem\b|do shell script|b(?:ase)?64|\bdecode\b|\[char\]|buffer\.from|\\x[0-9a-f]{2}|pack\s*\(/i;
 const APPUNTI_LETTI = /(?:^|[^\w-])(?:pbpaste|get-clipboard|gcb|wl-paste|xclip(?=[^|;&]*\s-o)|xsel(?![^|;&]*\s-(?:[bps]*i|-input)))(?![\w-])/i;
+// Gli appunti nominati in qualunque modo (`the clipboard`, `copyq`, `gpaste-client`, klipper, un Ctrl+V mandato da tastiera).
+const APPUNTI_NOMINATI = /clip|paste|xsel|copyq|parcellite|diodon|keystroke|ctrl\s*\+\s*v|\^v\b/i;
+const SCRIVE_APPUNTI = /^(?:pbcopy|wl-copy|set-clipboard|scb|clip)$/;
 const SENZA_INDIRIZZI = (s) => s.replace(/\bhttps?:\/\/[^\s"'`$<>|()\uE000]*/gi, ' ');
 const perRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -26,6 +33,7 @@ const dentro = (cartella, file, maiuscole) => {
   const [a, b] = maiuscole ? [cartella.toLowerCase(), file.toLowerCase()] : [cartella, file];
   return a === b || b.startsWith(/[\\/]$/.test(a) ? a : `${a}${path.sep}`);
 };
+const eCartella = (p) => { try { return fs.statSync(p).isDirectory(); } catch (_) { return false; } };
 
 const famigliaDi = (c) => (c.shell === 'cmd' || c.shell === 'powershell' ? c.shell : c.win && !globalThis.SN_CMD_PARTI.shellPosix(c) ? 'powershell' : 'posix');
 
@@ -53,60 +61,17 @@ function combacia(nome, vero) {
   return n.slice(i).every((x) => x === '*' || x === CALCOLATO);
 }
 
-// Il comando nei suoi pezzi, `{ testo, va }`: `va` è il pezzo che ne riceve l'uscita, il vicino nel tubo o chi contiene `$(…)`.
-function scomponi(s, fam) {
-  const pezzi = [];
-  const apri = (va) => pezzi.push({ testo: '', va }) - 1;
-  const leggi = (da, chiude, chi) => {
-    let k = apri(chi);
-    let q = '';
-    let tonde = 0;
-    let graffe = 0;
-    let i = da;
-    const sotto = (salto, fine) => { const mio = k; i = leggi(i + salto, fine, mio); pezzi[mio].testo += CALCOLATO; };
-    for (; i < s.length; i++) {
-      const ch = s[i];
-      const due = s.slice(i, i + 2);
-      if (fam === 'posix' && ch === '\\' && q !== '\'') { pezzi[k].testo += due; i += 1; continue; }
-      if (q !== '\'') {
-        if (fam !== 'cmd' && (due === '$(' || (!q && due === '<('))) { sotto(2, ')'); continue; }
-        if (fam === 'posix' && ch === '`') {
-          if (chiude === '`') return i;
-          sotto(1, '`');
-          continue;
-        }
-      }
-      if (q) { if (ch === q) q = ''; pezzi[k].testo += ch; continue; }
-      if (ch === '"' || (ch === '\'' && fam !== 'cmd')) q = ch;
-      else if (ch === '{') graffe += 1;
-      else if (ch === '}') graffe -= 1;
-      else if (ch === '(') {
-        if (!pezzi[k].testo.trim()) { sotto(1, ')'); continue; }
-        tonde += 1;
-      } else if (ch === ')') {
-        if (tonde) tonde -= 1;
-        else if (chiude === ')') return i;
-      } else if (graffe <= 0 && !tonde) {
-        if (ch === '|' && due !== '||') {
-          const dopo = apri(chi);
-          pezzi[k].va = dopo;
-          k = dopo;
-          if (s[i + 1] === '&') i += 1;
-          continue;
-        }
-        const ecommerciale = ch === '&' && !/[<>]$/.test(pezzi[k].testo) && s[i + 1] !== '>';
-        if (ch === '|' || ch === '\n' || (ch === ';' && fam !== 'cmd') || ecommerciale) {
-          if (due === '||' || due === '&&') i += 1;
-          k = apri(chi);
-          continue;
-        }
-      }
-      pezzi[k].testo += ch;
-    }
-    return i;
-  };
-  leggi(0, '', -1);
-  return pezzi;
+// I pezzi del comando, con quelli scritti dentro un `bash -c "…"` prima del pezzo che li lancia.
+function pezziDi(comando, c, prof = 0) {
+  const P = globalThis.SN_CMD_PARTI;
+  return P.pezziDelComando(comando, c).map((l) => l.pezzi.flatMap((p) => {
+    const mio = Object.assign(p, { testo: [p.testo, ...p.file].join(' ').replace(/\$_SOTTO/g, CALCOLATO), fam: famigliaDi(l.c) });
+    const codice = codiceScritto(P.argomenti(mio.testo, l.c).map((x) => x.testo));
+    if (!codice || !codice.shell || !codice.testo || prof > 4) return [mio];
+    const suoi = pezziDi(codice.testo, { ...l.c, shell: codice.shell }, prof + 1).flat();
+    for (const q of suoi) if (!q.verso.length) q.verso.push(mio);
+    return [...suoi, mio];
+  }));
 }
 
 // Le variabili a cui il comando dà un valore scritto per intero; un valore calcolato, o dato due volte, resta ignoto.
@@ -154,41 +119,91 @@ function programmaDiRete(s) {
   const D = globalThis.SN_DESTINATARI;
   if (!C || !C.PROGRAMMI_RETE || !D) return true;
   // Un programma lanciato, non una sua omonima dentro un nome (`cat links.txt`).
-  return SPEDISCONO.test(s) || D.programmaDiPosta(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
+  return D.programmaDiPosta(s) || new RegExp(`(?:^|[\\s;|&({"'\\\\/])${C.PROGRAMMI_RETE.source}(?:\\.exe)?(?=$|[\\s"'])`, 'i').test(s);
 }
 
-// `percorsi`: i file e le cartelle nominati; `arrivi`: dove il comando scrive ciò che scarica; `rete`: se esce qualcosa.
+// Tutti i pezzi la cui uscita arriva a `p`.
+function monte(p, pezzi) {
+  const su = new Set([p]);
+  for (let prima = 0; prima !== su.size;) {
+    prima = su.size;
+    for (const q of pezzi) if (!su.has(q) && q.verso.some((v) => su.has(v))) su.add(q);
+  }
+  su.delete(p);
+  return [...su];
+}
+
+// Il codice scritto nel comando che questo pezzo esegue può mandare via un file senza farsi leggere?
+function sospetto(p, pezzi) {
+  if (p.fam === 'powershell' && /::|new-object/i.test(p.testo) && PARLA_IN_RETE.test(p.testo)) return true;
+  const codice = codiceScritto(p.argomenti);
+  if (!codice) return false;
+  // Quello che arriva dal tubo è il programma solo se nel comando non ce n'è un altro. Uno script scaricato non è scritto qui.
+  const altri = codice.testo && !codice.testo.includes(CALCOLATO) ? [] : monte(p, pezzi).filter((q) => !(q.rete && q.classe === 'sta'));
+  const testo = [codice.testo, ...altri.map((q) => q.testo)].join('\n');
+  // Di una shell i comandi si leggono uno per uno, salvo quelli che le stampa un altro pezzo.
+  return NASCONDE.test(testo) || ((!codice.shell || p.tubo) && PARLA_IN_RETE.test(testo));
+}
+
+// `percorsi`: i file e le cartelle nominati; `arrivi`: dove il comando scrive ciò che scarica; `rete`: se può uscire qualcosa.
 // Di un file dove è finito un codice: `diretto` se il comando lo nomina, `esce` se arriva alla rete dentro una cartella o un
-// nome coi jolly, `tocca` se sta lì dentro e basta.
+// nome coi jolly, o se chi riceve la cartella o ci sta dentro può mandarla via; `tocca` se sta lì dentro e basta.
 function cosaNomina(comando, perimetro) {
   const P = globalThis.SN_CMD_PARTI;
   const I = globalThis.SN_INDIRIZZI_COMANDO;
   const c = P.contesto(perimetro);
   const s = String(comando || '').replace(/[\\`]\r?\n/g, ' ');
   const fam = famigliaDi(c);
-  const grezzi = scomponi(s, fam);
-  const valori = assegnate(grezzi.map((p) => p.testo).join('\n'), fam);
+  const partenza = c.cwd;
+  const casa = c.home ? P.assolutoDi(c.home, c) : '';
+  const letture = pezziDi(s, c);
+  const pezzi = letture.flat();
+  const valori = assegnate(pezzi.map((p) => p.testo).join('\n'), fam);
   const maiuscole = perimetro.maiuscole ? 'iu' : 'u';
   const arrivi = new Set();
-  let qui = c.cwd;
+  // Un `cd` in un sotto-processo, o in una cartella che non c'è, lascia il comando dov'era.
+  const inUnAltro = fam === 'posix' && /\(|\bcd\b[^;&|\n]*(?:\|(?!\|)|&(?!&))|\b(?:ba|z|da|k)?sh\b/.test(s);
+  const luogo = (t, da) => { c.cwd = da; const r = P.dove(t === '-' ? CALCOLATO : t.replace(/^\$\{HOME\}/i, '~'), c); return r && typeof r === 'object' ? r : null; };
+  const uniche = (l) => [...new Map(l.map((r) => [P.assolutoDi(r, c), r])).values()].slice(-20);
 
-  const pezzi = grezzi.map(({ testo: grezzo, va }) => {
+  const leggi = (p, prima) => {
     const ignote = new Set();
-    const testo = espandi(grezzo, fam, valori, ignote).replace(/\{[^{}\s]*(?:,|\.\.)[^{}\s]*\}/g, '*');
-    const p = { grezzo, testo, va, ignote, parole: [], rete: false };
-    c.cwd = qui;
+    const testo = espandi(p.testo, p.fam, valori, ignote).replace(/\{[^{}\s]*(?:,|\.\.)[^{}\s]*\}/g, '*');
     const parole = P.argomenti(testo.replace(/[;|<>()\n]/g, ' '), c).map((x) => x.testo);
-    const primo = (parole[0] || '').toLowerCase().split(/[\\/]/).pop().replace(/\.exe$/, '');
+    Object.assign(p, { testo, ignote, argomenti: parole, parole: [], rete: false, stanze: prima });
+    const programmi = programmiDi(parole);
+    const primo = programmi.length ? programmi[0].nome : '';
+    let dopo = prima;
+    if (/^(?:cd|chdir|pushd|sl|set-location|push-location|popd|pop-location)$/.test(primo)) {
+      const dove = parole.slice(programmi[0].i + 1).find((t) => t === '-' || !/^(?:-|\/d$)/i.test(t));
+      const nuove = /^pop/.test(primo) ? [luogo(CALCOLATO, partenza)] : dove == null ? [c.home] : prima.map((q) => luogo(dove, q));
+      const buone = nuove.filter(Boolean);
+      const certo = !inUnAltro && buone.length === nuove.length && buone.every((r) => eCartella(P.assolutoDi(r, c)));
+      dopo = uniche([...(certo ? [] : prima), ...buone]);
+    }
+    if (primo === 'git') {
+      const { cartelle, progetti } = P.gitParti(parole.slice(programmi[0].i));
+      for (const t of cartelle) p.stanze = p.stanze.map((q) => luogo(String(t || ''), q)).filter(Boolean);
+      p.stanze = [...p.stanze, ...progetti.flatMap((t) => p.stanze.map((q) => luogo(t, q)).filter(Boolean))];
+    }
+    for (const t of parole) {
+      const g = /^GIT_(?:DIR|WORK_TREE)=(.*)$/.exec(t);
+      if (g) p.stanze = [...p.stanze, ...prima.map((q) => luogo(g[1].replace(/[\\/]?\.git[\\/]*$/, '') || '.', q)).filter(Boolean)];
+    }
+
     const metti = (t, scritta) => {
       if (!t || t.length > 4096) return;
-      const r = P.dove(t.replace(/^\$\{HOME\}/i, '~'), c);
-      if (r === P.MOTIVI.rete) p.rete = true;
-      if (!r || typeof r !== 'object') return;
-      const k = r.segs.findIndex((x) => JOLLY.test(x));
-      const cartella = P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c);
-      // Il nome, coi jolly, se il jolly è lì; '' se sta in una cartella più su.
-      p.parole.push({ cartella, nome: k < 0 ? null : k === r.segs.length - 1 ? r.segs[k] : '', scritta, ultimo: t.split(/[\\/]/).pop() });
-      if (!p.rete && /[\\/]/.test(t) && globalThis.SN_COMANDI_LOCALI.sincronizzata(r, c, perimetro)) p.rete = true;
+      for (const q of p.stanze) {
+        c.cwd = q;
+        const r = P.dove(t.replace(/^\$\{HOME\}/i, '~'), c);
+        if (r === P.MOTIVI.rete) p.rete = true;
+        if (!r || typeof r !== 'object') continue;
+        const k = r.segs.findIndex((x) => JOLLY.test(x));
+        const cartella = P.assolutoDi(k < 0 ? r : { radice: r.radice, segs: r.segs.slice(0, k) }, c);
+        // Il nome, coi jolly, se il jolly è lì; '' se sta in una cartella più su.
+        p.parole.push({ cartella, nome: k < 0 ? null : k === r.segs.length - 1 ? r.segs[k] : '', scritta, ultimo: t.split(/[\\/]/).pop() });
+        if (!p.rete && /[\\/]/.test(t) && globalThis.SN_COMANDI_LOCALI.sincronizzata(r, c, perimetro)) p.rete = true;
+      }
     };
     // `@file`, `--opzione=file`, `campo=@file`, `-Tfile`.
     const conLeForme = (t, scritta = false) => {
@@ -210,16 +225,11 @@ function cosaNomina(comando, perimetro) {
     // Copiando da un altro computer (`scp host:x ~/Documenti`) l'ultima parola è dove arriva, non cosa parte.
     const arriva = /^(?:scp|rsync|sftp)$/.test(primo) && parole.slice(1, -1).some((t) => /^[^\s/\\:]{2,}:/.test(t)) ? parole.length - 1 : -1;
     parole.forEach((t, i) => {
-      const prima = parole[i - 1] || '';
-      // Dove il comando si sposta non è ciò che manda, ma i nomi dopo si leggono da lì.
-      if (/^(?:cd|chdir|pushd|sl|set-location)$/i.test(prima) || (prima === '-C' && /^git$/i.test(parole[i - 2] || ''))) {
-        const r = P.dove(t, c);
-        if (r && typeof r === 'object') { c.cwd = r; if (prima !== '-C') qui = r; }
-        return;
-      }
-      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(prima)) {
-        const r = P.dove(t, c);
-        if (r && typeof r === 'object') arrivi.add(P.assolutoDi(r, c));
+      const precedente = parole[i - 1] || '';
+      // Dove il comando si sposta non è ciò che manda.
+      if (dopo !== prima || (precedente === '-C' && primo === 'git')) return;
+      if (i === arriva || /^(?:-o|-O|-P|--output|--output-document|--output-dir|--directory-prefix|-[Oo]ut[Ff]ile)$/.test(precedente)) {
+        for (const q of p.stanze) { const r = luogo(t, q); if (r) arrivi.add(P.assolutoDi(r, c)); }
         return;
       }
       // Il punto di `jq .` e `grep .` è un filtro.
@@ -227,24 +237,38 @@ function cosaNomina(comando, perimetro) {
       conLeForme(t, true);
       dentroLeVirgolette(t);
     });
-    // Chi elenca o spinge la cartella in cui sta, senza nominarla.
+    // Chi elenca la cartella in cui sta, senza nominarla, a beneficio di chi riceve.
     const nomi = parole.slice(1).filter((t) => !t.startsWith('-'));
-    if (/^git\b.*\bpush\b/i.test(parole.join(' ')) || (/^(?:ls|dir|gci|get-childitem|find|tree|du)$/.test(primo) && !nomi.length)
-      || (/^(?:rg|fd|fdfind|grep|egrep)$/.test(primo) && nomi.length < 2 && va >= 0)) metti('.', false);
+    if ((/^(?:ls|dir|gci|get-childitem|find|tree|du)$/.test(primo) && !nomi.length) || (p.verso.length && (primo === 'git' || (/^(?:rg|fd|fdfind|grep|egrep)$/.test(primo) && nomi.length < 2)))) metti('.', false);
+    // Una riga di testo che nessuna shell esegue, o un valore di PowerShell, non è un programma.
+    const testoEBasta = (p.documento && !p.verso.some((v) => (codiceScritto(P.argomenti(v.testo, c).map((x) => x.testo)) || {}).shell))
+      || (p.fam === 'powershell' && /^\s*(?:["'$\d@-]|\[[\w.]+\](?!::))/.test(p.testo.replace(/\uE000/g, '$')));
+    p.classe = testoEBasta ? 'qui' : classeDi(parole);
+    p.verso2 = programmi;
     p.rete = p.rete || !I || COMPUTER.test(testo) || programmaDiRete(testo) || I.indirizziDelComando({ comando: testo }).length > 0;
-    return p;
-  });
+    return dopo;
+  };
+  for (const l of letture) { let qui = partenza ? [partenza] : []; for (const p of l) qui = leggi(p, qui); }
+  const inRete = new Set(pezzi.filter((p) => p.rete));
+  const ignoti = pezzi.filter((p) => p.classe === '');
+  const sospetti = pezzi.filter((p) => sospetto(p, pezzi));
+  for (const p of pezzi) {
+    const codice = codiceScritto(p.argomenti);
+    if (codice && codice.testo && p.classe === 'sta' && !sospetti.includes(p)) p.classe = 'qui';
+    // Un comando che la shell riceve da un altro pezzo del comando non si legge: può spedire la cartella in cui sta.
+    else if (codice && codice.shell && !codice.testo && p.tubo && monte(p, pezzi).some((q) => !q.rete)) p.classe = '';
+  }
 
   // Chi arriva alla rete: il programma che ci va, chi gli passa qualcosa nel tubo, chi riempie una variabile o un file che usa.
-  const assegna = (p, nome) => new RegExp(fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.grezzo);
+  const assegna = (p, nome) => new RegExp(p.fam === 'powershell' ? `\\$${nome}\\s*(?:\\+?=|in\\b)` : `(?<![\\w$%{-])${nome}(?=\\+?=|\\s|$)`, 'i').test(p.testo);
   const stesso = (a, b) => b.parole.some((y) => y.nome == null && a.parole.some((x) => x.nome == null && (y.cartella === x.cartella || y.cartella.startsWith(`${x.cartella}.`))));
-  const fuori = new Set(pezzi.filter((p) => p.rete));
+  const fuori = new Set([...inRete, ...ignoti]);
   // Oltre qualche centinaio di pezzi non vale la pena di seguirli: nel dubbio escono tutti.
   if (DISPOSITIVO_DI_RETE.test(s) || DEVIA.test(s) || pezzi.length > 300) for (const p of pezzi) fuori.add(p);
   for (let prima = -1; prima !== fuori.size;) {
     prima = fuori.size;
     for (const p of pezzi) {
-      if (!fuori.has(p) && [...fuori].some((f) => pezzi[p.va] === f || [...f.ignote].some((n) => assegna(p, n)) || stesso(p, f))) fuori.add(p);
+      if (!fuori.has(p) && (p.verso.some((v) => fuori.has(v)) || [...fuori].some((f) => [...f.ignote].some((n) => assegna(p, n)) || stesso(p, f)))) fuori.add(p);
     }
   }
 
@@ -254,11 +278,27 @@ function cosaNomina(comando, perimetro) {
   const senzaVirgolette = (t) => SENZA_INDIRIZZI(t).replace(fam === 'posix' ? /["'\\]/g : /["']/g, '');
   const testi = [SENZA_INDIRIZZI(s), ...pezzi.map((p) => senzaVirgolette(p.testo))];
   const tutte = pezzi.flatMap((p) => p.parole);
+  // Il progetto git è tutta la cartella che lo contiene, non solo quella in cui ci si trova.
+  const radiceGit = (r) => {
+    for (let n = r.segs.length; n > 0; n--) if (fs.existsSync(path.join(P.assolutoDi({ radice: r.radice, segs: r.segs.slice(0, n) }, c), '.git'))) return { radice: r.radice, segs: r.segs.slice(0, n) };
+    return r;
+  };
+  // La cartella personale intera, se il comando parte da lì e non la nomina, conta solo per chi dice di mandare dove si trova:
+  // se no si fermerebbe quasi tutto.
+  const staDentro = (p, f) => p.classe === '' && p.stanze.some((q0) => {
+    const q = p.verso2.some((x) => x.nome === 'git') ? radiceGit(q0) : q0;
+    const k = q.segs.findIndex((x) => JOLLY.test(x));
+    const cartella = P.assolutoDi(k < 0 ? q : { radice: q.radice, segs: q.segs.slice(0, k) }, c);
+    if (!dentro(cartella, f, perimetro.maiuscole)) return false;
+    if (k >= 0) return q.segs[k].includes(CALCOLATO) || combacia(q.segs[k], f.slice(cartella.length).split(/[\\/]/).filter(Boolean)[0] || '');
+    return !casa || !dentro(cartella, casa, perimetro.maiuscole) || mandaDoveSta(p.argomenti);
+  });
+  const nomina = (p) => (!SCRIVE_APPUNTI.test((p.verso2[0] || {}).nome) && !(/^xclip$/.test((p.verso2[0] || {}).nome) && !/\s-o/.test(p.testo)) && !/\bxsel\b.*\s-(?:[bps]*i|-input)/.test(p.testo) && APPUNTI_NOMINATI.test(p.testo));
   return {
     rete: fuori.size > 0,
     percorsi: [...new Set(tutte.map((w) => w.cartella))],
     arrivi: [...arrivi],
-    appunti: APPUNTI_LETTI.test(s),
+    appunti: APPUNTI_LETTI.test(s) || sospetti.length > 0 || pezzi.some((p) => nomina(p) && [...inRete, ...ignoti].some((q) => q !== p || p.rete)),
     diretto: (f) => {
       const nome = path.basename(f);
       // Un nome senza estensione è anche una parola qualunque: conta come percorso.
@@ -267,7 +307,7 @@ function cosaNomina(comando, perimetro) {
         || tutte.some((w) => (w.nome == null ? dentro(f, w.cartella, perimetro.maiuscole) : lettere(w.nome) > 2 && puoEssere(w.nome, f))
           || (JOLLY.test(w.ultimo) && lettere(w.ultimo) > 2 && puoEssere(w.ultimo, f)));
     },
-    esce: (f) => [...fuori].some((p) => p.parole.some((w) => prende(w, f))),
+    esce: (f) => sospetti.length > 0 || pezzi.some((p) => staDentro(p, f) || ((fuori.has(p) || p.classe !== 'qui') && p.parole.some((w) => prende(w, f)))),
     tocca: (f) => tutte.some((w) => prende(w, f)),
   };
 }
