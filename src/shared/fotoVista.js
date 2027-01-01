@@ -20,12 +20,11 @@
     } catch (_) { return ''; }
   }
 
-  // opts: { radice, avviso?, chiudi?() (la home: Esc e la × della colonna), sfoglia?(verso) → frecce, vero se ha cambiato foto,
-  //         voci?(voce) → [{ nome, icona, fa }] in più nel tasto destro di Copia }
+  // opts: { radice, avviso?, chiudi?() (la home: Esc e la × nell'angolo), sfoglia?(verso) → frecce, vero se ha cambiato foto,
+  //         file?() → { sostituisci(), mostra() } se la foto è un file del computer }
   function crea(opts) {
     const FR = global.SN_FOTO_RITOCCO;
     const { radice } = opts;
-    const LARGA = global.SN_FOTO_COLONNA.LARGHEZZA;
     const sessioni = new Map();
     let corrente = null;
     let forma = { w: 1, h: 1 };
