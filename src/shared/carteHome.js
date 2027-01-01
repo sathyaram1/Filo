@@ -254,7 +254,11 @@
   // salvata ma non si vedono e non lasciano un buco (#2781.2): lo chiudono solo le app che le seguono fino al primo
   // posto vuoto, che diventa doppio, così un'app messa dopo un vuoto non si muove (#2781.3). La home, le mosse e Filo
   // contano i posti di questa. `rientri`: [posto, voce] nell'ordine in cui escono, per rifare la salvata.
+  // Nella griglia unica, e in quella dove l'utente ha dato una misura a un'app (`fissa`), nessuna app scala: il posto
+  // della voce resta vuoto, e lei ci torna se è ancora libero.
+  const ferma = (l) => !!(l.unica || l.fissa);
   function senzaAssenti(l) {
+    if (ferma(l)) return { griglia: l.griglia.map((id) => (l.assenti.includes(id) ? null : id)), rientri: [] };
     const g = l.griglia.slice();
     const rientri = [];
     for (let p = 0; p < g.length;) {
