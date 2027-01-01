@@ -924,6 +924,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     const host = root && root.querySelector('.sn-sidebar-allegati');
     if (!host) return;
     host.hidden = !allegati.immagini.length && !allegati.riferimenti.length;
+    cambiato();
     const o = ombraDi(host, CSS_ALLEGATI);
     for (const n of Array.from(o.childNodes)) if (n.localName !== 'style') n.remove();
     const riga = document.createElement('div');
