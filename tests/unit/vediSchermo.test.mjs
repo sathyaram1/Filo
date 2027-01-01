@@ -96,7 +96,7 @@ test('la finestra di Filo parte da sola a ogni livello', () => {
   ogniCaso((c) => assert.equal(decisione(a, c).risposta, 'si', JSON.stringify(c)));
 });
 
-test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello (livello 2), con il suo nome nel popup', () => {
+test('la finestra di un\'altra app chiede alla prima occhiata, a ogni livello, con il suo nome nel popup', () => {
   const a = { type: 'VEDI_SCHERMO', finestra: 'Word', _finestra: { id: 'window:101:0', nome: 'Documento1 - Word', tipo: 'finestra', filo: false } };
   ogniCaso((c) => {
     const d = decisione(a, c);
