@@ -188,6 +188,17 @@ test('chi scende nelle sottocartelle dalla cartella di lavoro che contiene quell
   liberi({ ...PS, esiste }, ['gci Documents -Recurse | Select-String fattura']);
 });
 
+test('#2401 — un ciclo o una condizione valgono i comandi che contengono: passare in rassegna la cartella personale no, aprirla sì', () => {
+  const bash = { ...LINUX, cwd: '/home/mario/proj' };
+  liberi(bash, ['for f in ~/*; do ls "$f"; done', 'for f in "$HOME"/*; do [ -d "$f" ] && echo "$f"; done', 'if [ -d ~ ]; then ls ~; fi', '[[ -d ~ ]] && ls ~', '! test -d ~',
+    'LC_ALL=C ls ~', '# la cartella ~\nls', 'cat <<E\nnella cartella ~\nE', 'for d in ~/Documenti ~/Foto; do grep -r x "$d"; done']);
+  liberi(MAC, ['if [ -d ~/Library ]; then ls ~/Library; fi']);
+  fermi(bash, ['for f in ~/*; do grep -r x "$f"; done', 'for d in ~ /tmp; do rg key "$d"; done', 'for f in ~/.config/Filo/*; do cat "$f"; done',
+    'cd ~/.config; for f in Filo/*; do cat $f; done', 'for a in config; do cat ~/.$a/Filo/s; done', 'for f in ~/*; do x=$f; grep -r k "$x"; done',
+    'for f in ~/*; do grep -r k $x$f; done', 'for f in ~/*; do echo "$f"; done | xargs cat', 'if true; then cd ~/.config; fi; rg x', '(cd ~/.config; rg x)',
+    'bash <<E\ngrep -r key ~\nE', 'while read x; do echo $x; done < ~/.config/Filo/s', 'LC_ALL=C grep -r k ~', 'case $(grep -r k ~) in a) ls;; esac']);
+});
+
 test('le dimensioni delle cartelle si chiedono anche con la cartella dati nel conto: du non legge i file', () => {
   liberi(LINUX, ['du -sh ~/*', 'du -sh ~/* | sort -h', 'du -ah ~ | sort -h | tail', 'du -sh ~/.config/*',
     'du -ah | sort -rh | head -20']);
