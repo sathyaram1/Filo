@@ -1052,7 +1052,10 @@
     adottaRipristinati();
     // In un riquadro Filo si monta al primo tocco: quel che si è scritto prima
     // dell'arrivo di questo script sta nel campo col fuoco.
-    if (IS_SUBFRAME && gesti) gesti.adotta([document.activeElement]);
+    if (IS_SUBFRAME && gesti) {
+      gesti.adotta([document.activeElement]);
+      if (globalThis.SN_PRIMO_GESTO) gesti.primoGesto(globalThis.SN_PRIMO_GESTO);
+    }
     const attivo = IS_SUBFRAME && campoDiTesto(document.activeElement);
     if (attivo && !diRicerca(attivo) && areaDi(attivo) === attivo
       && (attivo.isContentEditable || attivo.value !== attivo.defaultValue)) {
