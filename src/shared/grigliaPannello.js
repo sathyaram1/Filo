@@ -127,9 +127,6 @@
     // ── le mosse ──
     const copiaPosti = () => posti.map((p) => ({ ...p }));
     function mossa(m) { return opts.mossa(m); }
-    function annullabile(testo, etichetta, prima) {
-      opts.avviso(testo, { azione: { etichetta, fa: () => mossa({ op: 'disponi', griglia: prima }) } });
-    }
     async function togli(id) {
       const prima = copiaPosti();
       const r = await mossa({ op: 'togli', id });
