@@ -159,13 +159,14 @@
     r.el.append(...bottoni());
   }
 
-  // ── Gli indirizzi non aperti ───────────────────────────────────────────────
+  // ── Ciò che il guardiano ha fermato: gli indirizzi in una riga sola, ogni azione nella sua ───────────────────────────
   const motivoDi = (a) => a._output.motivo || '';
-  function disegnaIndirizzi(r) {
+  const testoFermato = (a) => a._output.url || a._output.azione || global.SN_ACTION_LEVELS.describe(a);
+  function disegnaFermati(r) {
     const uno = r.fermati.length === 1 ? RA.riga(r.fermati[0]) : null;
-    const fatta = makeActivityRow('LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
+    const fatta = makeActivityRow(r.azione ? uno.icona : 'LEGGI_PAGINA', uno ? uno.parti || uno.text : `Non ho aperto ${r.fermati.length} pagine`);
     r.el.className = 'dash-action-step dash-activity-row dash-imparato';
-    r.el.dataset.stato = 'indirizzo';
+    r.el.dataset.stato = r.azione ? 'azione' : 'indirizzo';
     r.el.title = r.aperta ? '' : r.fermati.map(motivoDi).join('\n');
     r.el.draggable = true;
     r.el.replaceChildren(...fatta.childNodes);
