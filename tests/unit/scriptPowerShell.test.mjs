@@ -103,7 +103,7 @@ test('nessun C# degli script sfugge alla compilazione', () => {
 });
 
 test('ogni file con uno script PowerShell è fra quelli provati, e cambiarlo accende la prova su Windows', () => {
-  const conScript = readdirSync(SERVIZI, { recursive: true }).map(String).filter((f) => f.endsWith('.js'))
+  const conScript = readdirSync(SERVIZI, { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.js'))
     .filter((f) => /\bPS_INIZIO\b|\$ErrorActionPreference|\bAdd-Type\b/.test(readFileSync(join(SERVIZI, f), 'utf8'))).sort();
   assert.deepEqual(conScript, FILE, 'un file nuovo si aggiunge a FILE, i suoi script a SCRIPT, il percorso a verifica-powershell.yml');
 
