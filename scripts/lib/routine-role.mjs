@@ -61,8 +61,7 @@ export function isFresh(marker, nowMs = Date.now(), maxAgeMs = MAX_AGE_MS) {
   return nowMs - t <= maxAgeMs && nowMs - t >= -60 * 1000; // tolleranza di un minuto sull'orologio
 }
 
-// `dal`: in un giro di riallineamento, il commit che aveva passato la verifica. finish:check
-// sceglie gli spec anche dai file del lavoro che il riallineamento ha toccato: i conflitti.
+// `dal`: in un giro di riallineamento, il commit da cui la consegna confronta cosa è cambiato.
 // `main`: origin/main alla presa in carico, il minimo che la punta riallineata deve contenere (#2236).
 export function writeRole(root, role, { dal = '', main = '' } = {}) {
   const r = normalizeRole(role);

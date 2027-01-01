@@ -877,7 +877,7 @@ export function emit(bucket, ctx) {
   // Un server di prima del #1203 non manda il caso: lì una ripresa riallinea solo se lo dice `ripresa.riallinea` (#4341).
   const inRipresa = ctx && ctx.ripresa && typeof ctx.ripresa === 'object' ? ctx.ripresa : null;
   const riallinea = bucket.role === 'fixer' && (ctx?.caso ? ctx.caso !== 'correzione' : !inRipresa || inRipresa.riallinea === true);
-  // Un commit «verificato» che è già la punta darebbe a finish:check e a chi verifica un confronto vuoto (#1968).
+  // Un commit «verificato» che è già la punta darebbe a chi verifica un confronto vuoto (#1968).
   const verificato = ambito.scope === 'riallineamento' ? String(ctx?.perimetro?.shaVerificato || '') : '';
   const scartato = verificato ? esaminaShaVerificato(verificato) : '';
   const mancante = ambito.scope === 'riallineamento' ? riallineamentoMancante(ctx?.perimetro?.reportRebase) : [];
@@ -887,7 +887,7 @@ export function emit(bucket, ctx) {
   const invariato = scartato === 'punta' && !mancante.length && !baseVecchia && riallineamentoInvariato(ctx?.perimetro?.reportRebase, verificato);
   if (scartato) {
     const perche = scartato === 'punta' ? 'è la punta del ramo' : 'qui non c\'è';
-    process.stderr.write(`[dispatch] il commit verificato del perimetro (${unaRiga(verificato).slice(0, 12)}) ${perche}: ${invariato ? 'nell\'app il riallineamento non ha cambiato niente, restano gli unit' : 'chi verifica il riallineamento non ha il confronto'}\n`);
+    process.stderr.write(`[dispatch] il commit verificato del perimetro (${unaRiga(verificato).slice(0, 12)}) ${perche}: ${invariato ? 'nell\'app il riallineamento non ha cambiato niente' : 'chi verifica il riallineamento non ha il confronto'}\n`);
   }
   if (baseVecchia) process.stderr.write('[dispatch] la punta verificata poggia su un main già superato quando è stata scritta: il rebase non è arrivato su origin\n');
   // Dopo un salto il server rimanda a chi riallinea il commit approvato, che un rebase ha già tolto dai rami: si scarica

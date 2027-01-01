@@ -616,10 +616,8 @@ describe('quale ramo NON si spedisce mai', () => {
 import { splitKnownRed, esitoVerificaPerCheck, specDaRilanciare, esitoUnitDelRamo } from '../../scripts/finish-local.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 
-// `--check` promette solo i controlli: chi verifica lo lancia al posto della
-// suite intera (decisione owner 2026-09-10) e per lui la verifica è per forza
-// «avviata senza esito» — è la sua. Finire in rosso con «Non pubblico» dopo
-// controlli verdi era un esito falso (verifica locale di suite-locale, giro 1).
+// `--check` promette solo i controlli: chi lo lancia prima di consegnare la verifica non ce l'ha ancora. Finire in rosso
+// con «Non pubblico» dopo controlli verdi sarebbe un esito falso.
 test('--check non boccia per la verifica mancante: la stampa e prosegue', () => {
   const r = esitoVerificaPerCheck({ checkOnly: true, ok: false, reason: 'verifica avviata ma senza esito' });
   assert.equal(r.ferma, false);
@@ -633,14 +631,12 @@ test('senza --check la verifica mancante ferma la chiusura, come sempre', () => 
   assert.deepEqual(esitoVerificaPerCheck({ checkOnly: true, ok: true }), { ferma: false, nota: '' });
 });
 
-// Gli spec delle aree toccate sono la parte lunga della chiusura, e chi
-// verifica li lancia in partenza per obbligo del suo ruolo: rifarli qui, sullo
-// stesso commit, è la stessa ora pagata due volte (regola del 23/09/2026). Si
-// salta solo con un verdetto valido in mano; senza, non cambia niente.
+// Gli spec delle aree toccate sono la parte lunga della chiusura: li corre chi consegna, e la suite su main dopo (#4553).
+// Si saltano solo con un verdetto valido in mano; senza, non cambia niente.
 test('con la verifica superata gli spec delle aree non si rifanno, e si dice perché', () => {
   const r = specDaRilanciare({ checkOnly: false, ok: true, sha: 'a'.repeat(40) });
   assert.equal(r.rilancia, false);
-  assert.match(r.nota, /aaaaaaaa/, 'si dice su quale contenuto li ha corsi');
+  assert.match(r.nota, /aaaaaaaa/, 'si dice quale contenuto ha passato la verifica');
   assert.match(r.nota, /logica pura/, 'e che gli unit test girano comunque');
   // Il verdetto che regge su un commit successivo (prove del giro tolte) dice
   // anche questo: un cancello che si apre in silenzio non si distingue da uno
@@ -650,14 +646,12 @@ test('con la verifica superata gli spec delle aree non si rifanno, e si dice per
 
 test('senza verifica superata, o con --check, gli spec si rifanno come sempre', () => {
   assert.deepEqual(specDaRilanciare({ checkOnly: false, ok: false, sha: 'a'.repeat(40) }), { rilancia: true, nota: '' });
-  // `--check` è il comando che lancia chi verifica: per lui la verifica è la
-  // sua, ancora senza esito, e deve fare i controlli davvero.
+  // `--check` promette i controlli: li fa davvero, con o senza verifica.
   assert.deepEqual(specDaRilanciare({ checkOnly: true, ok: true, sha: 'a'.repeat(40) }), { rilancia: true, nota: '' });
   assert.deepEqual(specDaRilanciare({ checkOnly: true, ok: false }), { rilancia: true, nota: '' });
 });
 
-// Chi verifica lancia `--check` per avere gli spec delle aree: un unit rosso, anche uno rosso uguale su main, li
-// saltava tutti e il controllo finiva prima di correrli (#874.1).
+// `--check` serve ad avere gli spec delle aree: un unit rosso, anche uno rosso uguale su main, li saltava tutti e il controllo finiva prima di correrli (#874.1).
 test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito finale resta rosso', () => {
   const delRamo = { esito: 'rosso_sulla_fusione', mainSha: 'b'.repeat(40), rossi: ['tests/unit/x.test.mjs › rotto'], rossiMain: 0 };
   const check = esitoUnitDelRamo({ checkOnly: true, prova: delRamo });

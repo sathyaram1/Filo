@@ -54,7 +54,7 @@ function scena() {
   };
   // La catena di main(): file del ramo, spec scelti, motivo stampato.
   const scegli = () => {
-    const { changed } = cambiatiPerLaScelta({ base: 'main', marker: null, root: dir });
+    const changed = cambiatiPerLaScelta({ base: 'main', root: dir });
     const { specs, soloCommenti } = specDellaScelta({ changed, base: 'main', root: dir });
     return { changed, specs, motivo: motivoDellaScelta({ changed, soloCommenti, specs: specs.length }) };
   };
