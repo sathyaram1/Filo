@@ -11,6 +11,8 @@
     constructor(motivo) { super(motivo); this.motivo = motivo; }
   }
   const no = (motivo = MOTIVI.forma) => { throw new NonSiLegge(motivo); };
+  // Le virgolette non si chiudono: su una riga sola la shell la rifiuta intera, e non parte niente.
+  const aperte = (l) => { const e = new NonSiLegge(MOTIVI.forma); e.nonParte = l.prof === 0 && !l.s.includes('\n'); throw e; };
 
   const FINE_PAROLA = /[ \t\n;&|<>()]/;
   // Uno spazio che non è della shell (U+00A0, il ritorno a capo di Windows) sta in mezzo alle parole senza dividerle: chi le
