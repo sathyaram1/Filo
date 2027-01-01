@@ -77,8 +77,9 @@ function delLink(url, testi) {
     if (!/https?:\/\//i.test(x.testo)) continue;
     const trovati = P.trova(x.testo);
     if (!trovati.length) continue;
-    const vero = globalThis.SN_LINK_DEL_MITTENTE.riempito(url.trim(), x.testo, trovati.map((t) => String(t.valore)), P.SEGNAPOSTO);
-    if (vero) return { testo: vero, dati: [], fonte: x.fonte };
+    const valori = trovati.map((t) => String(t.valore));
+    const vero = globalThis.SN_LINK_DEL_MITTENTE.riempito(url.trim(), x.testo, valori, P.SEGNAPOSTO);
+    if (vero) return { testo: vero, dati: [], fonte: x.fonte, nelLink: valori.filter((v) => vero.includes(v)) };
   }
   return { errore: NON_SO.link };
 }
