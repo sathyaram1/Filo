@@ -24,6 +24,7 @@ const GIORNO = 24 * 60 * 60 * 1000;
 const PIANI_TENUTI = 20;
 const ATTESA_MODELLO_MS = 60 * 1000;
 const ATTESA_OFFERTE_MS = 80 * 1000;
+const ATTESA_BREVE_MS = 3 * 1000;
 const RIPROVA_MS = 10 * 60 * 1000;
 
 const _dip = {
