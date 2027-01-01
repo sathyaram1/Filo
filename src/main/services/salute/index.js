@@ -209,7 +209,7 @@ const giaDeciso = (driverChiesti) => ({ decisi: stato.programmiChiesti, tornati:
  * →{ esito, testo?, piano? }: senza niente da sistemare il testo lo dice chi ha chiesto (la chat, le Preferenze), e nel
  * filo non si scrive un messaggio.
  */
-async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null, gruppo = '', nome = '', minuti = 0, promesso = false } = {}) {
+async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null, gruppo = '', nome = '', minuti = 0, promesso = false, conCalma = false } = {}) {
   const s = await carica();
   const impostazioni = await normale(() => Storage().getSettings());
   const scelte = S().normalizza(impostazioni.salute);
