@@ -33,6 +33,7 @@
     const box = el('div', 'dash-salute-dettagli');
     Object.assign(box.dataset, { salute: v.id, tipo: v.tipo });
     if (v.tipo === 'dubbio') box.append(rigaDettaglio(v.id, { id: v.voce, tipo: 'installatore', nome: v.nome, peso: v.peso }, { menu: '' }));
+    box.append(...(v.righe || []).map((x) => rigaDettaglio(v.id, x, { menu: x.menu })));
     for (const g of v.gruppi || []) {
       const t = el('div', 'dash-salute-gruppo');
       t.append(el('span', 'dash-salute-nome', g.titolo), el('span', 'dash-salute-motivo', g.sorte), el('span', 'dash-salute-peso', g.peso == null ? '' : S().peso(g.peso)));
