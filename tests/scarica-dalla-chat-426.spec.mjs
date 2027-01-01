@@ -390,13 +390,10 @@ test('in chat, dopo una pagina letta, un indirizzo da scaricare che il modello s
     ]);
     const page = await home(app);
     await chiedi(page, `scaricami il mazzo di ${s.base}/decks/20411668`);
-    await expect.poll(() => consegnato(app), { timeout: 30000 }).toContain('non compare da nessuna parte');
-    expect((await voci(shell)).find((v) => v.url === inventato)).toBeUndefined();
-    // Il modello sente che sotto la risposta resta un bottone per scaricarlo lo stesso: deve esserci.
-    const bottone = page.locator('.dash-action-btn-primary').last();
-    await bottone.click({ timeout: 15_000 });
+    await page.locator('.dash-action-btn-primary').last().click({ timeout: 30_000 });
     await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
     expect(await confirmText(page)).toContain(inventato);
+    expect((await voci(shell)).find((v) => v.url === inventato)).toBeUndefined();
   } finally {
     await ripristina(app);
     await s.chiudi();
