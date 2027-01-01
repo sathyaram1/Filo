@@ -442,6 +442,14 @@ async function apri(win) {
   return g.promessa;
 }
 
-const ripulisci = () => raccolta().ripulisci();
+/** All'avvio. Un file sparito dalle cartelle dell'utente si dice: poteva averlo esportato lui. */
+async function ripulisci() {
+  const { tolti } = await raccolta().ripulisci();
+  if (!tolti.length) return;
+  require('../avvisoFinestra').avvisoQuandoPronta(
+    `Ho eliminato ${nomiDei(tolti)}, rimasto da un’importazione interrotta: dentro le password erano in chiaro.`,
+    { chiave: 'porta-password-resti', tipo: 'dati_salvati' },
+  );
+}
 
 module.exports = { apri, offerta, daProporre, ripulisci, ultimoGiro: () => ultimo, _test: { Giro, parti, usaRaccolta: (r) => { unica = r; } } };
