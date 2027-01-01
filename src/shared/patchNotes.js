@@ -3141,21 +3141,6 @@
     return 0;
   }
 
-  // Note delle versioni successive a `lastSeen` (escluso) fino a `current` incluso, dalla più
-  // recente. `lastSeen` assente → tutte, e sta al chiamante non mostrarle al primo avvio.
-  function since(lastSeen, current = latestVersion()) {
-    return NOTES
-      .filter((n) => cmpVersion(n.version, current) <= 0
-        && (!lastSeen || cmpVersion(n.version, lastSeen) > 0))
-      .sort((x, y) => cmpVersion(y.version, x.version))
-      .map(soloTesto);
-  }
-
-  // Quante "patch" (versioni con note) separano lastSeen da current.
-  function countBehind(lastSeen, current = latestVersion()) {
-    return since(lastSeen, current).length;
-  }
-
   function latestVersion() {
     return NOTES.length ? NOTES[0].version : '0.0.0';
   }
