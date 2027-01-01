@@ -178,7 +178,7 @@ test('Modifica e Salva mandano i campi ripuliti, solo i toccati cambiano, e la r
   });
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione serale');
   await expect(r).toContainText('lunedì, martedì, mercoledì, giovedì, venerdì e sabato alle 21:15');
-  await expect(r).toContainText('ambito coda');
+  await expect(r).toContainText('ambito rami');
   await expect(r).toContainText('sonnet · xhigh');
   await expect(r.locator('.mg-rc-esito')).toHaveText('Salvato.');
   await expect(r.getByRole('button', { name: 'Modifica' })).toBeFocused();
