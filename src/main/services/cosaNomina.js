@@ -76,7 +76,7 @@ function scomponi(s, fam) {
     }
     return i;
   };
-  for (let i = 0; i <= s.length; i++) i = leggi(i, '', -1);
+  leggi(0, '', -1);
   return pezzi;
 }
 
