@@ -187,12 +187,16 @@
   window.SN_PREF_SALUTE = {
     valoreDelCampo, valoreSalvato,
     riempi(settings, vuole) {
-      for (const [k, id] of Object.entries(CASELLE)) if (vuole(k)) $(id).checked = valoreSalvato(settings, k);
-      if (vuole('salute.ogniGiorni')) $('saluteGiorni').value = valoreSalvato(settings, 'salute.ogniGiorni');
+      const v = S().normalizza(settings.salute);
+      for (const [c, id] of Object.entries(CASELLE)) if (vuole(`salute.${c}`)) $(id).checked = v[c];
+      for (const [c, id] of Object.entries(NUMERI)) if (vuole(`salute.${c}`)) $(id).value = String(v[c]);
+      disegnaLettura();
     },
     ascolta() {
-      for (const id of Object.values(CASELLE)) $(id).addEventListener('change', persist);
-      salvaERiscrivi(['saluteGiorni']);
+      for (const id of Object.values(CASELLE)) $(id).addEventListener('change', () => { disegnaLettura(); persist(); });
+      salvaERiscrivi(Object.values(NUMERI));
+      $('saluteSpesa').addEventListener('input', scriviStima);
+      $('saluteLeggi').addEventListener('click', premiLettura);
       $('saluteGuarda').addEventListener('click', guarda);
       chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.SALUTE_CAMBIATA) leggi(); });
     },
