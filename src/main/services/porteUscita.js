@@ -418,7 +418,7 @@ async function giudicaUscita(action, { sender = null, contesto = null, provenien
     daPagina,
     letto,
   });
-  if (v.blocca || !provenienza) return v;
+  if ((v.blocca && !v.letto) || !provenienza) return v;
   // Un comando che va in rete: la stessa regola per ogni indirizzo che contatta (#2293). Il peggiore decide.
   if (tipo === 'ESEGUI_COMANDO') {
     const lista = Array.isArray(v.indirizzi) ? v.indirizzi : [];
