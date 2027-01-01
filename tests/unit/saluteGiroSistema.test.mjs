@@ -324,6 +324,9 @@ test('in chat: «togli Opera», «non toccare i driver», «fallo stasera»', as
   const r = await chiedi({ operazione: 'guarda', nome: 'Opera' });
   assert.deepEqual([r.output.disinstalla, r.output.installa], [1, 0]);
   assert.equal(JSON.stringify(r.output).includes('Opera'), false, 'il nome scritto da altri non torna al modello');
+  const detta = await ultimo('proposta');
+  assert.match((await Salute.vista({ id: detta.salute.id, tipo: 'proposta' })).testo, /tolgo «Opera»/, 'chi dà il sì vede quale programma');
+  assert.doesNotMatch(detta.text, /Opera/, 'il messaggio salvato torna al modello');
   assert.match((await chiedi({ operazione: 'guarda', nome: 'Photoshop' })).output.testo, /non trovo/);
   const tutto = await chiedi({ operazione: 'guarda' });
   assert.equal(tutto.output.installa, 2);
