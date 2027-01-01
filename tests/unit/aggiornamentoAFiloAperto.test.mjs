@@ -136,6 +136,8 @@ test('passato l\'intervallo il controllo riparte da solo, prima no', async () =>
   assert.equal(u.controlli, 3, 'il giro non si ripete: dopo il primo Filo non controlla più');
 });
 
+const pronta = async () => { const s = await U.statoAggiornamento(); return s.riavvio ? s.versione : null; };
+
 test('il controllo a Filo aperto trova la versione nuova e la scarica come all\'avvio', async () => {
   const u = aggiornatoreFinto(null);
   await avvia(u);
