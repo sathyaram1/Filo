@@ -182,7 +182,7 @@
     const { id, voce: dubbio } = st.salute;
     const dopo = (p) => p.then(() => rileggi(bolla));
     if (st.salute.tipo === 'proposta' && st.vista.stato === 'proposta') {
-      return [voce('close', 'Non adesso', () => dopo(manda('no', { id }))), voce('bellOff', 'Non propormelo più', () => dopo(manda('no', { id, sempre: true })))];
+      return [voce('close', 'Non adesso', () => dopo(manda('no', { id }))), voce('blocked', 'Non propormelo più', () => dopo(manda('no', { id, sempre: true })))];
     }
     if (st.salute.tipo === 'dubbio' && st.vista.stato === 'attesa') return [voce('bellOff', 'Non chiedermelo più', () => dopo(manda('dubbio', { id, voce: dubbio, risposta: 'mai' })))];
     return [];
