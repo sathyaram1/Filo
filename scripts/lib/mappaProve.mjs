@@ -67,6 +67,7 @@ export function durateDaRapporto(rapporto) {
  * scrivono una volta. Le registrazioni senza prova si contano e basta.
  */
 export function costruisciMappa({ registrazioni, sorgente, root, durate = new Map(), commit = '', corsa = '' }) {
+  const traduci = traduttore(root);
   const prove = [];
   const indiceProva = new Map();
   const perFile = new Map();
