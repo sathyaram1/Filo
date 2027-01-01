@@ -106,10 +106,10 @@ test('la consegna arriva al server coi punti e le impronte delle righe lette, an
   const r = await lancia(['consegna', file, '--ticket', 'B-1'], { dir, verde: 'f'.repeat(40) });
   assert.equal(r.esito, 0, r.err);
   const righe = ['Riga uno.', 'Riga due.'].map(impronta);
-  assert.deepEqual(r.consegnate, [{ novita: { versione: '0.2.256', punti: [PUNTO.testo], fonti: [{ righe }], originali: righe }, ticket: 'B-1' }]);
-  assert.match(r.out, /Punti della 0\.2\.256 accettati dal server \(1\)/);
+  assert.deepEqual(r.consegnate, [{ novita: { versione: '0.2.256', punti: [PUNTO.testo], fonti: [{ righe }], importanza: [4], originali: righe }, ticket: 'B-1' }]);
+  assert.match(r.out, /Punti accettati dal server \(1\)/);
   writeFileSync(file, JSON.stringify({ versione: '0.2.256', commit: verde, punti: [] }));
-  assert.match((await lancia(['consegna', file], { dir, verde })).out, /il riquadro delle novità non compare/);
+  assert.match((await lancia(['consegna', file], { dir, verde })).out, /niente da raccontare/);
 });
 
 test('una consegna storta non parte, e un no del server o il server giù si vedono dall\'uscita', async (t) => {
