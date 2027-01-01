@@ -387,6 +387,45 @@
     return contiene.length === 1 ? contiene[0].id : null;
   }
 
+  // Una mossa detta a parole (la chat, l'Aiuto, la casella della foto) → { op } per chi la conserva, o { errore }.
+  // m: { operazione, elemento, dove: cima | fondo | prima | dopo, accanto: l'elemento di cui prendere il posto }
+  function aParole(app, stato, m) {
+    const s = normalizza(app, stato);
+    const fai = piano(m && m.operazione);
+    if (!s) return { errore: 'app sconosciuta' };
+    if (fai === 'rimetti') return { op: { op: 'rimetti' } };
+    if (fai === 'annulla') return { op: { op: 'annulla' } };
+    const id = risolvi(app, m && m.elemento);
+    if (!id) return { errore: 'elemento sconosciuto', disponibili: catalogo(app).elementi.map((e) => e.nome) };
+    const dentro = s.elementi.includes(id);
+    if (fai === 'togli') return { id, op: { op: 'togli', id } };
+    if (fai === 'riduci' || fai === 'ingrandisci') {
+      const qui = s.griglia && s.griglia.find((p) => p.id === id);
+      const tutte = misure(app, id).slice().sort((a, b) => a[0] * a[1] - b[0] * b[1]);
+      if (!s.griglia || tutte.length < 2) return { id, errore: 'questo elemento ha una misura sola' };
+      if (!qui) return { id, errore: 'questo elemento non è nella barra: prima va aggiunto' };
+      return { id, op: { op: 'misura', id, misura: [...(fai === 'riduci' ? tutte[0] : tutte[tutte.length - 1])] } };
+    }
+    if (fai !== 'aggiungi' && fai !== 'sposta') return { errore: 'operazione sconosciuta' };
+    if (fai === 'sposta' && !dentro) return { id, errore: 'questo elemento non è nella barra: prima va aggiunto' };
+    const accanto = m.accanto ? risolvi(app, m.accanto) : null;
+    const dove = piano(m.dove);
+    const verso = dove === 'prima' || dove === 'dopo' ? dove : '';
+    if (accanto && accanto !== id) return { id, op: { op: 'posa', id, primaDi: accanto } };
+    const altri = s.griglia ? s.griglia.filter((p) => p.id !== id) : s.elementi.filter((x) => x !== id);
+    if (s.griglia) {
+      if (verso && dentro) return { id, op: { op: 'sposta', id, verso } };
+      if (dove.includes('cima')) return { id, op: { op: 'posa', id, cella: 0 } };
+      if (dove.includes('fondo')) return { id, op: { op: 'posa', id, cella: G().inFondo(altri, (s.griglia.find((p) => p.id === id) || { w: misure(app, id)[0][0] }).w) } };
+      return fai === 'sposta' ? { id, errore: 'manca dove spostarlo' } : { id, op: { op: 'posa', id } };
+    }
+    if (verso && dentro) {
+      const i = s.elementi.indexOf(id);
+      return { id, op: { op: 'posa', id, primaDi: verso === 'prima' ? s.elementi[Math.max(0, i - 1)] : s.elementi[i + 2] || null } };
+    }
+    return { id, op: { op: 'posa', id, primaDi: dove.includes('cima') ? altri[0] || null : null } };
+  }
+
   // Il nome di uno strumento detto a parole, quando chi racconta la mossa non sa quale app aveva davanti.
   function nomeDetto(detto, app) {
     for (const a of catalogo(app) ? [app] : ['editor', 'codice', 'foto']) {
