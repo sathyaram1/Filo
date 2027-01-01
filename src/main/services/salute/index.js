@@ -458,6 +458,8 @@ async function lavora(p, s) {
       else r = await Passi.conTempo(_dip.togli(v, { dir, programmi, processi: await _dip.processi(), adesso: _dip.adesso() }), SS().massimo(v));
       if (r.ok) p.fatte.push({ ...v, peso: r.peso == null ? v.peso : r.peso, custodia: r.custodia || '', quando: _dip.adesso(), ...(r.riavvio ? { riavvio: true } : {}), ...(r.ora ? { ora: r.ora } : {}), ...('difesa' in r ? { difesa: r.difesa } : {}) });
       else p.saltate.push({ id: v.id, tipo: v.tipo, nome: v.nome, programma: v.programma || '', causa: r.causa, ...(r.manca ? { manca: r.manca } : {}) });
+      // Tolto da Filo e ritrovato: l'ha rimesso l'utente.
+      if (r.ok && v.tipo === 'programma' && !s.programmiChiesti.includes(v.id)) s.programmiChiesti.push(v.id);
     }
   } finally {
     p.ora = null;
