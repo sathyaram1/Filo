@@ -204,7 +204,7 @@ class RiordinoSchede {
   // La pulizia decide da cosa c'è nei campi adesso, non da cosa c'era: ogni scheda
   // lo riconferma frame per frame (un campo svuotato dopo l'invio, un riquadro
   // sparito, un editor che ha messo il testo dopo l'ultimo segnale).
-  // `testi`: la pagina dice anche quali testi ha, in impronta.
+  // `testi`: la pagina dice anche cosa si perderebbe chiudendo Filo (primaDiAggiornare.js).
   async _ricontrollaModuli({ testi = false } = {}) {
     let chiesto = false;
     for (const tab of this.tabs) {
