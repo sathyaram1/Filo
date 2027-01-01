@@ -759,6 +759,17 @@
 
   // Le redirezioni scrivono dove dice il testo dopo `>`: una porta d'ingresso vale 4, un file che c'è già va nel cestino.
   const REDIREZIONE = /(?:^|[^<>&\d])(?:\d|&)?(>>?)\|?\s*("[^"]*"|'[^']*'|[^\s;&|<>()]+)/g;
+  // Il comando senza le sue scritture su file, quando di ognuna si sa il posto (#4501): scrivere un file costa 2, e il
+  // resto si misura da solo. '' se non ce ne sono o se una meta non si legge.
+  function senzaScritture(cmd, c) {
+    let note = true;
+    const resto = String(cmd).replace(REDIREZIONE, (m, segno, meta) => {
+      const t = meta.replace(/^["']|["']$/g, '');
+      if (!t || t.startsWith('&') || /[$`%*?{]/.test(t) || (!P.eDispositivo(t, c) && !posto(t, c))) note = false;
+      return /^[^<>&\d]/.test(m) ? m[0] : ' ';
+    }).trim();
+    return note && resto !== String(cmd).trim() ? resto : '';
+  }
   function redirezioni(cmd, c, note) {
     let costo = 0;
     let motivo = '';
