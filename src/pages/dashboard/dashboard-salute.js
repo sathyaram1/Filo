@@ -176,7 +176,7 @@
         ...(menu === 'lascia' ? [voce('pin', 'Lascia questo', () => fai('lascia'), riga)] : []),
         ...(menu === 'rimetti' ? [voce('undo', 'Rimetti', () => fai('annulla'), riga)] : []),
         ...(tipo !== 'avvio' ? [voce('folder', 'Mostra nella cartella', () => fai('mostra'), riga)] : []),
-        ...(tipo === 'avvio' || tipo === 'cache' ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
+        ...(['avvio', 'cache', 'resto'].includes(tipo) ? [voce('help', 'Cos\'è?', () => d.chiedi(`Cos'è «${nome}» e a cosa mi serve?`), riga)] : []),
       ];
     }
     const bolla = e.closest('.dash-salute');
