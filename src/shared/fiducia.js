@@ -1,4 +1,4 @@
-// Mittenti e siti fidati (#534): chi alza una fonte dalla classe 5 (autore ignoto) alla 3 (autore fidato, #530).
+// Mittenti e siti fidati (#534): accanto a ciò che legge da loro, Filo sa che l'utente se ne fida.
 // Logica pura sullo stato salvato; chi lo salva è src/main/services/fiduciaStore.js. Non decide se un'azione parte.
 // Regole: tests/unit/fiducia.test.mjs.
 
