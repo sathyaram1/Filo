@@ -46,6 +46,8 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
         .filter((r) => r.conclusion !== 'cancelled').slice(0, CORSE_GUARDATE);
   } catch (e) { return { errore: `le corse della suite non si leggono: ${String(e.stderr || e.message).trim().split('\n')[0]}` }; }
   const conserva = (nome, testo) => { try { mkdirSync(copie, { recursive: true }); writeFileSync(join(copie, nome), testo); } catch (_) {} };
+  // Un registro che non si scarica è un guasto della lettura, non una corsa senza mappa: si dice quale.
+  let guasto = '';
   for (const { id } of corse) {
     const copia = join(copie, `${id}.json`);
     if (existsSync(copia)) {
