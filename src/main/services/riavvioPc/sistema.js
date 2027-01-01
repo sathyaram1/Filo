@@ -70,7 +70,6 @@ ${CS_VISTA}    [StructLayout(LayoutKind.Sequential)] struct Sessione { public in
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll", SetLastError = true)] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern void SwitchToThisWindow(IntPtr h, bool tasti);
-    [DllImport("dwmapi.dll")] static extern int DwmGetWindowAttribute(IntPtr h, int cosa, out int v, int n);
     [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint come, bool eredita, uint pid);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, uint come, StringBuilder t, ref uint n);
