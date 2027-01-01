@@ -848,6 +848,7 @@
       c.voci.forEach((v, i) => {
         const li = voceLista(v, art, i);
         if (v.piano) li.firstChild.classList.add('piano');
+        if (v.foglio) li.classList.add('foglio');
         ul.appendChild(li);
       });
       art.appendChild(ul);
