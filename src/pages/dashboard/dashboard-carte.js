@@ -1215,7 +1215,11 @@
     };
   }
   function agganciaAnnulla() {
-    document.addEventListener('input', (e) => { if (global.SN_CAMPO_TESTO.campoDiTesto(e.target)) annullabili = []; }, true);
+    document.addEventListener('input', (e) => {
+      if (global.SN_CAMPO_TESTO.campoDiTesto(e.target)) annullabili = [];
+      // L'elenco delle app copre il campo della chat: chi ci scrive lo deve vedere.
+      if (e.target.id === 'input') Griglia().apriElenco(false);
+    }, true);
     document.addEventListener('keydown', (e) => {
       if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili.length) return;
       e.preventDefault();
