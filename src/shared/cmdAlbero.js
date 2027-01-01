@@ -191,7 +191,11 @@
       else if (op === '<') {
         if (r.ignoto || usaUltimo(r.testo)) det = peggiore(det, due(MOTIVI.ignoto));
         else for (const c of st.cands) det = peggiore(det, P.classifyOneDet(`cat ${r.testo.replace(/^-/, './-')}`, c));
-      } else if (file === null || !P.eDispositivo(file, st.cands[0])) det = peggiore(det, tre(MOTIVI.scriveFile));
+      } else if (file === null || !P.eDispositivo(file, st.cands[0])) {
+        // Scrivere un file costa 2 quando si sa dove, e quando non è git a leggerlo (#4501).
+        const nota = file !== null && st.cands.every((c) => P.metaNota(file, c) && !P.toccaIlCuoreDiGit(`cat ${parola.scritta}`, c));
+        det = peggiore(det, { ...tre(MOTIVI.scriveFile), ...(nota ? { costo: 2, motivoCosto: MOTIVI.scriveFile } : {}) });
+      }
     }
     return det;
   }
