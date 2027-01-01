@@ -209,6 +209,12 @@ function eseguibile(id) {
 }
 // Ciò che la conferma mostra, e con cui si riconosce se intanto il piano è cambiato.
 async function daConfermare() {
+  const t = await inBallo();
+  if (t) {
+    const v = await lunga.vista(t.id);
+    // Il primo pulsante è la proposta: ciò che apre una pagina o la cartella non ha bisogno di un sì.
+    return { id: t.id, testo: `${v.testo} (${v.pulsanti[0].nome})`.replace(/\*/g, ''), impronta: crypto.createHash('sha1').update(JSON.stringify([v.pulsanti[0], v.righe.map((x) => [x.id, x.nome, x.peso])])).digest('hex') };
+  }
   await carica();
   const { p, error } = eseguibile('');
   if (!p) return { error };
