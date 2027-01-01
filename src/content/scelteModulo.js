@@ -246,7 +246,7 @@
       const tasto = String(e.key);
       const el = bersaglio(e);
       if (!gesto(e) || e.ctrlKey || e.metaKey || e.altKey || NON_CAMBIA.test(tasto) || !el || el.nodeType !== 1 || nostro(el)) return;
-      if (tasto !== 'Enter' && campoDiTesto(el)) return;
+      if (tasto !== 'Enter' && campoDiTesto(el)) { if (giro) confronta(giro); return; }
       if (/^(body|html)$/i.test(el.tagName) && /^( |Arrow\w+)$/.test(tasto)) return;
       comincia(el, 'tasto');
     }
