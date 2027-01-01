@@ -113,6 +113,12 @@
   // scarica» sta qui dentro, e a dire che compra è `classifica`.
   const ESPORTA_FILE = /export|esport|download|scaric|\.?(csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)\b|salva (come|file|in)|save as/;
 
+  // Chi chiede il file ha già chiesto questo clic: «Export CSV» vale come «Scarica CSV» fra gli innocui, «Esporta e
+  // condividi» e «Export to Drive» no. Solo per lo scaricamento: nel clic normale resta un pulsante non riconosciuto.
+  const FORMATO = '\\.?(?:csv|txt|tsv|json|xlsx?|pdf|dek|dec|mtga?)';
+  const SOLO_ESPORTA = new RegExp(`^(?:(?:esporta|esportazione|export|exportieren|exporter|exportar)${CON_COSA}(?: (?:to|a) ${FORMATO})?|${FORMATO})$`);
+  const soloEsporta = (scritta) => SOLO_ESPORTA.test(norma(scritta));
+
   // Le pagine di pagamento dei negozi grandi, dall'indirizzo: lì ogni pulsante può pagare. L'ultima vale per ogni sito,
   // anche con la lingua o la sezione davanti («/it/checkout»).
   const PAGAMENTO = Object.freeze([
