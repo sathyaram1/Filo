@@ -146,9 +146,10 @@ async function delComando(action, base, shell, { appunti = async () => await req
   // Segnato e mai fatto: quello che Filo ci scrive adesso non viene da lì.
   if (locale && derivati.has(locale.file) && !natoDa(locale.file, derivati.get(locale.file).quando)) derivati.delete(locale.file);
   for (const comando of L.comandoDi(action)) {
-    const n = L.nominati(comando, perimetro, { scritti: scritti.size > 0 });
-    if (!locale) allegati.push(...await allegatiDi(n, perimetro, negliAppunti));
-    if (!locale || locale.file) await segnaDerivati(n, perimetro, negliAppunti);
+    const n = cosaNomina(comando, perimetro);
+    const resta = locale ? (locale.file ? [{ da: '', a: locale.file }] : []) : L.restaQui(comando, perimetro);
+    if (!resta) allegati.push(...await allegatiDi(n, perimetro, negliAppunti));
+    await segnaDerivati(n, resta, perimetro, negliAppunti);
   }
   if (locale && locale.file) annota(scritti, locale.file, `${leggiFile(locale.file)}\n${locale.testo}`);
   return { perimetro, allegati };
