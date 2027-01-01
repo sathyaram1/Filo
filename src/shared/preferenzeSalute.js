@@ -6,7 +6,7 @@
 
   if (!global.SN_SALUTE && typeof require === 'function') require('./saluteComputer.js');
 
-  function setters({ parsePrefBool, parseItalianNumber }) {
+  function setters({ parsePrefBool, durataDetta }) {
     return [
       {
         scrive: ['salute.acceso'],
