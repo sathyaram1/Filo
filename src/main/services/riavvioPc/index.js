@@ -172,7 +172,7 @@ async function unGiro() {
   st.acceso = ora;
   if (!a.aspetta && !st.permesso) {
     tieniSveglio(false);
-    visto = { perche: [], aperti: [], scade: null };
+    visto = NIENTE_VISTO;
     if (st.aspettaDa) { st.aspettaDa = null; st.quali = []; st.detti = {}; await salva(); if (!vivo.fase) await togliAvviso(CARTA); _dip.annuncia(); }
     await unaVolta(false);
     return GIRO_LENTO_MS;
