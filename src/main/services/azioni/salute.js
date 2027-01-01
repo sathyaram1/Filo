@@ -35,10 +35,17 @@ async function azioneSalute(action) {
   if (!OPERAZIONI.includes(op)) return no(`operazione: una fra ${OPERAZIONI.join(', ')}`);
   if (inIncognito()) return no(IN_INCOGNITO);
   const nome = String(action.nome || '').trim().slice(0, 200);
-  const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) ? String(action.gruppo) : '';
+  const gruppo = Object.hasOwn(S.TIPI, String(action.gruppo || '')) || SS.DEL_SISTEMA.has(String(action.gruppo || '')) ? String(action.gruppo) : '';
+  const minuti = Math.round(Number(action.minuti)) || 0;
+  if (op === 'rimanda') {
+    if (!(minuti > 0 && minuti <= MAX_MINUTI)) return no(`minuti: fra quanti minuti riproporlo, da 1 a ${MAX_MINUTI}`);
+    const r = await Salute.rimanda(minuti);
+    return r.ok ? si({ quando: r.quando }) : no(r.error);
+  }
   if (op === 'guarda') {
     const gb = Number(action.gb);
-    const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0 });
+    const r = await Salute.proponi({ chiesto: true, avvii: action.avvii === true, richiesti: gb > 0 ? Math.min(gb, MAX_GB) * S.GB : 0, gruppo: gruppo === 'programma' && nome ? '' : gruppo, nome, minuti: Math.max(0, minuti) });
+    if (r.aParte) return si({ proposta: true, aParte: r.aParte, quanti: r.quanti || 1 });
     const p = r.piano;
     const restano = p ? p.lasciati.filter((v) => v.tipo === 'avvio') : [];
     return si({
