@@ -166,7 +166,8 @@
     TAB_ACTIVITY: 'tab_activity',
     // Main → ogni frame: «rimanda adesso se hai testo da inviare» (la pulizia sta
     // per decidere, #824). { impronte: del documento di prima, testi? } → TAB_ACTIVITY con formDirty,
-    // o con `testi` (prima di aggiornarsi da fermo, #4296) { daInviare: { testi in impronta, incerto } }.
+    // o con `testi` (prima di aggiornarsi da fermo, #4296) { daInviare: { testi in impronta, incerto,
+    // gesti: [{ t, come, nome, volte, mandato?, nellIndirizzo }], testo e intorno: della pagina } }.
     FORM_RECHECK: 'form_recheck',
     // Main → frame dello stesso sito: una richiesta della scheda ha portato fuori questo testo
     // (senza spazi, in più forme). Le righe dell'utente che ci stanno dentro sono partite.
