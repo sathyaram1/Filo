@@ -5,8 +5,10 @@ const Salute = require('../salute');
 const { bersagliMostrati } = require('../porteUscita');
 
 const S = globalThis.SN_SALUTE;
-const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'];
+const SS = globalThis.SN_SALUTE_SISTEMA;
+const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'rimanda', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
 const MAX_GB = 100000;
+const MAX_MINUTI = 30 * 24 * 60; // oltre un mese la proposta rinasce comunque da sé
 
 const rifiuto = (operazione, error) => ({ executed: false, kept: false, error, output: { operazione, error } });
 const IN_INCOGNITO = 'in incognito non si guarda né si cambia il computer: si fa da una finestra normale';
