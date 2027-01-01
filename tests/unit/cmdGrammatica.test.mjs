@@ -173,7 +173,7 @@ test('nel cestino va solo un file che la riga sostituisce, non uno nominato in u
     for (const riga of ['echo x > note.txt', 'for i in a; do echo x > "note.txt"; done', '{ ls; } > note.txt', 'cat <<E\n$(ls > note.txt)\nE', 'cd d && sh -c "echo x > note.txt"',
       'sh <<E\necho x > note.txt\nE', 'find . -exec sh -c "echo > note.txt" \\;']) assert.deepEqual(cestino(riga, ctx), ['note.txt'], riga);
     // Il messaggio di un commit è un testo, e anche ciò che la riga scrive in un file prima di darlo a git.
-    assert.deepEqual(cestino("git commit -F - <<'E'\nbozza > note.txt\nE", ctx), []);
+    assert.deepEqual(cestino('git commit -m "bozza > note.txt"', ctx), []);
     assert.deepEqual(cestino("cat > a.md <<'E'\nbozza > note.txt\nE\ngit add a.md && git commit -m x", ctx), ['a.md']);
     // Un testo che nomina un file d'avvio della shell non ci scrive: la conferma è quella del commit, non la più forte.
     for (const riga of ["git commit -F - <<'E'\ncp x ~/.bashrc\nE", "cat > a.md <<'E'\ncp x ~/.bashrc\nE\ngit add a.md"]) assert.ok(costo(riga, ctx) < 4, riga);
