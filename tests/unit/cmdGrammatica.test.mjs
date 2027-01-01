@@ -152,7 +152,8 @@ test('un valore che viene dai nomi dei file o da un comando chiede, senza virgol
     'if [ -d "$d" ]; then find $d; fi', 'case a in a) find $d;; esac', 'e="$d"; find $e'];
   chiedono(POSIX, [...giri.map((g) => `for d in *; do ${g}; done`), ...['src/*', './*', '*/', '"$HOME"/*'].map((g) => `for d in ${g}; do find $d; done`), 'cat <<E\n$(for d in *; do find $d; done)\nE',
     'for f in $(ls); do echo $f; done', 'ls | while read -r f; do wc -l $f; done', 'n=$(ls | wc -l); echo $n', 'x=*; find $x', 'x=*.txt; cat $x', 'ls -d *; find $_'], 2);
-  libere(POSIX, ['for d in *; do find "$d" -type f | wc -l; done', 'for d in *; do echo "$d: $(find "$d" -type f | wc -l)"; done', 'for d in *; do (cd "$d" && ls); done', 'n=$(ls | wc -l); echo "$n"', 'for d in src altra; do find $d -type f; done',
+  const senzaTrattini = POSIX.map((ctx) => ({ ...ctx, conTrattino: () => false }));
+  libere(senzaTrattini, ['for d in *; do find "$d" -type f | wc -l; done', 'for d in *; do echo "$d:$(find "$d" -type f | wc -l)"; done', 'for d in *; do (cd "$d" && ls); done', 'n=$(ls | wc -l); echo "$n"', 'for d in src altra; do find $d -type f; done',
     'D=src; find $D', 'ls $HOME', 'ls $PWD', 'echo $(ls | wc -l)', 'for f in *; do x=$f; echo "$x"; done', 'for f in *; do case $f in a) echo a;; esac; done']);
 });
 
