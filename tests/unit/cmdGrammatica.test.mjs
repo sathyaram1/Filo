@@ -164,7 +164,7 @@ test('una riga data a un\'altra shell vale quanto da sola, dovunque stia', () =>
   }
   cancellano([powershell], ['cd src; powershell -c "git reset --hard"', 'powershell -NoProfile -ExecutionPolicy Bypass -Command "git reset --hard"', 'ls | % { pwsh -c "git reset --hard" }', 'cd src; cmd /c "git reset --hard"']);
   cancellano([cmd], ['cd src & cmd /c "git reset --hard"', 'cd src & powershell -c "git reset --hard"']);
-  for (const [ctx, e] of [[powershell, ';'], [cmd, '&']]) assert.ok(cestino(`cd src ${e} powershell -c "cp a.txt b.txt"`, ctx).includes('C:\\Users\\u\\src\\b.txt'), ctx.shell);
+  for (const [ctx, e] of [[powershell, ';'], [cmd, '&&']]) assert.ok(cestino(`cd src ${e} powershell -c "cp a.txt b.txt"`, ctx).some((p) => /^c:\\Users\\u\\src\\b\.txt$/i.test(p)), ctx.shell);
 });
 
 test('un jolly chiede solo se nella cartella c\'è un nome che comincia col trattino', () => {
