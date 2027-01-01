@@ -205,7 +205,6 @@
         const r = a && a._richiestaSistema;
         return !r || r.errore || r.chiudi ? 2 : 1;
       },
-      fonte: (a, out) => nomiDiSistema(a, out, 'batteria'),
       describe: (a) => {
         const r = (a && a._richiestaSistema) || {};
         const nome = (a && a._nomeSistema) || r.nome || '';
