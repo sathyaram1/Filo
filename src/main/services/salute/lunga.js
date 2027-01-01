@@ -492,6 +492,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     return r;
   }
   const CAUSE = { in_uso: 'è aperto in un altro programma: chiudilo e riprova', aperto: 'il programma è aperto: chiudilo e riprova', permesso: 'il computer non me lo lascia toccare', cambiato: 'nel frattempo è cambiato, e lo lascio' };
+  const guardaci = (argomento, si) => require('../../shim/storage').runNormale(() => globalThis.SN_STORAGE.updateSettings({ salute: { [argomento]: si } }));
+  // Dopo i 30 giorni non c'è più niente da rimettere né da eliminare.
+  const scaduta = async (t) => t.stato === 'tolto' && !(await File.custoditi(_dip.cartella())).some((c) => c.id === t.custodia);
   const RISPOSTE = {
     async togli(s, t) {
       if (inLavoro()) return no('sto ancora finendo un altro lavoro sul computer');
