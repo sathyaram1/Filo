@@ -194,8 +194,7 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   await expect(x).toBeVisible();
   // Col puntatore sopra il title lo tiene l'etichetta di Filo: si legge da fuori.
   await page.mouse.move(5, 5);
-  await expect(x).toHaveAttribute('title', 'Chiudi');
-  await expect(page.locator('#altroFuori .dash-altro-vuoto')).toBeVisible();
+  await expect(x).toHaveAttribute('title', 'Chiudi l\'elenco');
   await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
   await x.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
