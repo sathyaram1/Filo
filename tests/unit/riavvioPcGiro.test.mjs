@@ -95,7 +95,8 @@ const FERMANO = {
   'una finestra in incognito': () => { c.schede = { incognito: 1 }; },
   'un testo che non tornerebbe': () => { c.schede = { testi: ['Banca'] }; },
   'un dato che non si legge': () => { c.stato = { stampa: null }; },
-  'il PC fermo da poco': () => { c.fermoS = 20 * 60; },
+  'un BIOS che aspetta': () => { c.bios = true; },
+  'il PC fermo da poco':() => { c.fermoS = 20 * 60; },
 };
 for (const [cosa, metti] of Object.entries(FERMANO)) {
   test(`${cosa}: non riavvia`, async () => {
