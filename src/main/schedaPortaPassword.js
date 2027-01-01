@@ -65,7 +65,7 @@ class Scheda {
     const t = this._tab();
     if (!t) { this._persa(); return; }
     if (!this.pronta || !this.altezza) return;
-    const a = this.tabs.activeId === this.idScheda && t.view ? t.view.getBounds() : null;
+    const a = this.tabs.activeId === this.idScheda && t.view && !this.tabs._attivaNascosta ? t.view.getBounds() : null;
     if (!a || a.width < 120 || a.height < 80) { this.vista.setVisible(false); this.vistaDa = 0; return; }
     const width = Math.min(LARGHEZZA, a.width - 2 * STACCO);
     this.vista.setBounds({ x: Math.round(a.x + (a.width - width) / 2), y: a.y + STACCO, width, height: Math.min(this.altezza, a.height - 2 * STACCO) });
