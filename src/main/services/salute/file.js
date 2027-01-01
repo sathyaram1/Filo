@@ -163,7 +163,8 @@ async function pesa(p, vale = () => true, conto = { n: 0 }) {
   }
   return tot;
 }
-const avanzo = (adesso) => (nome, s) => adesso - Math.max(s.mtimeMs, s.ctimeMs > adesso ? 0 : s.atimeMs || 0) > ETA_TEMPORANEI
+// La data di modifica un installatore la copia dall'archivio: quella del cambiamento dice da quando il file è qui.
+const avanzo = (adesso) => (nome, s) => adesso - Math.max(s.mtimeMs, s.ctimeMs) > ETA_TEMPORANEI
   && AVANZI.has(path.extname(nome).toLowerCase()) && !/^(~w|~\$|filo)/i.test(nome)
   && (typeof process.getuid !== 'function' || s.uid === process.getuid());
 
