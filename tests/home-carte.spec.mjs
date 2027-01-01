@@ -247,6 +247,7 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
   await expect(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]')).toHaveCount(0);
   await fuoriVista(page);
   await expect(page.locator('#altro .dash-altro-app[data-id="suggerimenti"]')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await prima.locator('.dash-carta-az.principale').click();
   await finestraCon(app, 'filo://credits/credits.html');
