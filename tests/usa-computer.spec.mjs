@@ -119,7 +119,7 @@ test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver 
   await guardianoPassa(app, { ignota: 'quattro' }); // quanto è grave un «Elimina» lo dice il guardiano
   await contaPopup(page);
   await chiedi(page, 'premi elimina nel blocco note');
-  // Il livello 3 resta a clic esplicito, come i comandi: il bottone nella chat apre il riquadro da digitare.
+  // Ciò che vuole la parola resta a clic esplicito: il bottone nella chat apre il riquadro da digitare.
   await apriDalBottone(page);
   const s = await confirmState(page);
   expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
