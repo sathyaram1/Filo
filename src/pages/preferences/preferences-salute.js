@@ -160,27 +160,29 @@
     return [voce('undo', 'Rimetti', () => rimetti(r.dataset.ref)), ...(r.dataset.tipo === 'avvio' ? [] : [mostra({ ref: r.dataset.ref })])];
   }
 
+  const CASELLE = { acceso: 'saluteAccesa', spazio: 'saluteSpazio', programmi: 'saluteProgrammi', aggiornamenti: 'saluteAggiornamenti', password: 'salutePassword', ricerca: 'saluteRicerca' };
+  const NUMERI = { ogniGiorni: 'saluteGiorni', spesaMax: 'saluteSpesa' };
+  const campoDi = (k) => (k.startsWith('salute.') ? k.slice('salute.'.length) : '');
   function valoreDelCampo(k) {
-    switch (k) {
-      case 'salute.acceso': return $('saluteAccesa').checked;
-      case 'salute.ogniGiorni': return S().normalizza({ ogniGiorni: $('saluteGiorni').value }).ogniGiorni;
-      default: return undefined;
-    }
+    const c = campoDi(k);
+    if (CASELLE[c]) return $(CASELLE[c]).checked;
+    return NUMERI[c] ? S().normalizza({ [c]: parseFloat($(NUMERI[c]).value) })[c] : undefined;
   }
-  function valoreSalvato(s, k) {
-    const v = S().normalizza(s.salute);
-    return k === 'salute.acceso' ? v.acceso : k === 'salute.ogniGiorni' ? v.ogniGiorni : undefined;
-  }
+  const valoreSalvato = (s, k) => (campoDi(k) ? S().normalizza(s.salute)[campoDi(k)] : undefined);
 
   window.SN_PREF_SALUTE = {
     valoreDelCampo, valoreSalvato,
     riempi(settings, vuole) {
-      if (vuole('salute.acceso')) $('saluteAccesa').checked = valoreSalvato(settings, 'salute.acceso');
-      if (vuole('salute.ogniGiorni')) $('saluteGiorni').value = valoreSalvato(settings, 'salute.ogniGiorni');
+      const v = S().normalizza(settings.salute);
+      for (const [c, id] of Object.entries(CASELLE)) if (vuole(`salute.${c}`)) $(id).checked = v[c];
+      for (const [c, id] of Object.entries(NUMERI)) if (vuole(`salute.${c}`)) $(id).value = String(v[c]);
+      disegnaLettura();
     },
     ascolta() {
-      $('saluteAccesa').addEventListener('change', persist);
-      salvaERiscrivi(['saluteGiorni']);
+      for (const id of Object.values(CASELLE)) $(id).addEventListener('change', () => { disegnaLettura(); persist(); });
+      salvaERiscrivi(Object.values(NUMERI));
+      $('saluteSpesa').addEventListener('input', scriviStima);
+      $('saluteLeggi').addEventListener('click', premiLettura);
       $('saluteGuarda').addEventListener('click', guarda);
       chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.SALUTE_CAMBIATA) leggi(); });
     },
