@@ -154,7 +154,7 @@
     // #3490: il lettore PDF, e il PDF dentro la pagina di un sito che ci si apre.
     openReader: v('Lettore', 'readPage', '3', 'aprire nel lettore', ['apri nel lettore']),
     print: v('Stampa', 'stampa', 'p', 'stampare', ['stampa']),
-    rotate: v('Gira', 'gira', 'g', 'girare la vista', ['gira']),
+    rotate: v('Gira', 'ruota', 'g', 'girare la vista', ['gira']),
     twoPages: v('Due pagine', 'duePagine', 'd', 'affiancare le pagine', ['due pagine', 'una pagina']),
     thumbs: v('Miniature', 'miniature', 'm', 'vedere le miniature', ['miniature']),
     outline: v('Indice', 'indice', 'i', 'vedere l\'indice', ['indice']),
