@@ -72,7 +72,7 @@ async function ctrlT(shell, page) {
     window.__comparsa = null;
     chrome.runtime.onMessage.addListener((m) => {
       if (!m || m.type !== window.SN_MSG.MSG.TAB_IN_VISTA || !m.inVista || window.__comparsa) return;
-      window.__comparsa = { alle: Date.now(), carte: document.querySelectorAll('#tieni .dash-carta').length, pronta: document.readyState };
+      window.__comparsa = { alle: Date.now(), carte: document.querySelectorAll('#right .dash-carta').length, pronta: document.readyState };
     });
   });
   const t0 = Date.now();
@@ -110,7 +110,7 @@ test('dopo l\'avvio una home caricata aspetta nascosta, fuori da schede, barra e
   expect(r.visibile).toBe(false);
   const page = await paginaDi(app, r.wcId);
   expect(await inVista(page)).toBe(false);
-  await expect(page.locator('#tieni .dash-carta').first()).toBeAttached();
+  await expect(page.locator('#right .dash-carta').first()).toBeAttached();
 
   const s = await schede(app);
   expect(s.n).toBe(1);
@@ -231,7 +231,7 @@ test('due Ctrl+T di fila aprono due home intere, e una riserva morta rinasce', a
   expect(ids).toContain(r.wcId);
   for (const id of ids.slice(1)) {
     const p = await paginaDi(app, id);
-    await expect(p.locator('#tieni .dash-carta').first()).toBeAttached({ timeout: 10_000 });
+    await expect(p.locator('#right .dash-carta').first()).toBeAttached({ timeout: 10_000 });
   }
 
   const viva = await aspettaRiserva(app, { diversaDa: r.wcId });
