@@ -113,8 +113,8 @@
   function puntiDi(parola, c) {
     const out = [];
     for (const f of formeDi(parola, c)) {
-      const r = dove(f, c);
-      if (r && typeof r === 'object') out.push(r);
+      const r = postiPossibili(f, c);
+      if (typeof r !== 'string') out.push(...r);
     }
     return out;
   }
