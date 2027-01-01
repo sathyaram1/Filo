@@ -195,7 +195,7 @@
     }
 
     // Un `$…` o un comando fra accenti, dal carattere che lo apre.
-    espansione(p, citato, testo = (v, scritta) => { p.pezzi.push({ tipo: 'testo', v, citato }); p.scritta += scritta; }) {
+    espansione(p, citato, testo = (v, scritta) => { p.pezzi.push({ tipo: 'testo', v, citato }); p.scritta += scritta; }, documento = false) {
       const s = this.s;
       const sostituzione = (lista) => { p.pezzi.push({ tipo: 'sostituzione', lista, citato }); p.scritta += SEGNAPOSTO; };
       if (s[this.i] === '`') {
