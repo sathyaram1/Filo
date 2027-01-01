@@ -204,6 +204,7 @@ function leggiFile(testo, nomeFile, ts) {
   };
 
   return {
+    testi,
     globali,
     esporta,
     compare,
