@@ -66,7 +66,11 @@ test('Preferenze: tolto il modello del guardiano, una riga dice che Filo chieder
   const page = await openTab(PREFS);
   await expect(page.locator('#autonomia-default')).toBeChecked();
   await expect(page.locator('#autonomiaSpento')).toBeHidden();
-  await metti(app, { openWeightsOnly: true });
+  await app.evaluate(async () => {
+    const S = globalThis.SN_STORAGE;
+    await S.updateSettings({ models: { ...(await S.getSettings()).models, [globalThis.SN_CONST.ACTIONS.GUARDIANO]: '' } });
+  });
+  await page.reload();
   const riga = page.locator('#autonomiaSpento');
   await expect(riga).toBeVisible({ timeout: 10_000 });
   await expect(riga).toContainText('Il guardiano è spento: Filo ti chiederà più spesso.');
