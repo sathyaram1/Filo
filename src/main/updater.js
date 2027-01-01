@@ -848,8 +848,9 @@ function initAutoUpdater(impostazioni) {
     const chiesta = await richiestaValida(versioneInUso());
     const avviato = avviaAggiornatore(autoUpdater, {
       automatici: automaticiDa(settings), chiesta, annuncia: annunciaHome, modo: R.modoScelto(settings),
-      canale: R.canaleScelto(settings), ogniOre: R.oreScelte(settings),
+      canale: R.canaleScelto(settings), ogniOre: R.oreScelte(settings), fermoMinuti: R.minutiFermo(settings),
     });
+    aspetta.avvia();
     // Un computer che va solo in sospensione riaprirebbe Filo di rado: il risveglio vale un controllo (#3013).
     try { require('electron').powerMonitor.on('resume', alRisveglio); } catch (e) {
       console.error('[updater] risveglio non ascoltato:', e?.message || e);
