@@ -37,6 +37,12 @@ test('Windows: gli spenti non contano, quelli di sistema si contano soltanto, un
   assert.deepEqual(voci.map((v) => [v.chiave, v.mio, v.conosciuto, v.ultimoUso]), [['Spotify', true, true, 1000], ['SecurityHealth', false, false, null], ['password banca.txt', true, false, null]]);
 });
 
+test('Windows: chi parte dal suo aggiornatore porta il suo nome, e chi è lanciato da un altro comando non si riconosce', () => {
+  const riga = (chiave, file) => ({ dove: 'registro', chiave, mio: 1, spento: 0, file, prodotto: '', editore: '' });
+  const voci = A.daWindows([riga('Discord', 'Update.exe'), riga('com.squirrel.slack.slack', 'Update.exe'), riga('Scansione', 'rundll32.exe')], [{ nome: 'Discord.exe', quando: 1000 }]);
+  assert.deepEqual(voci.map((v) => [v.nome, v.conosciuto, v.ultimoUso]), [['Discord', true, 1000], ['slack', true, null], ['Scansione', false, null]]);
+});
+
 test('Mac: si spengono e si riaccendono gli agenti dell\'utente, e quelli già spenti non si contano', { skip: typeof process.getuid !== 'function' }, async () => {
   const dir = cartellaTemporanea('filo-salute-agenti-');
   for (const n of ['a', 'b']) writeFileSync(join(dir, `${n}.plist`), n);
