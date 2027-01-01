@@ -688,7 +688,7 @@ function registerIpcHandlers() {
     };
     const key = event.sender.id;
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
-    const daFuoriAllaDomanda = !!gettone && comandiDaConfermare.get(gettone)?.daFuori === true;
+    const daFuoriAllaDomanda = !!gettone && DaConfermare.leggi(gettone)?.daFuori === true;
     const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
     if (v.risposta !== 'si') {
       const c = gettone ? comandiDaConfermare.get(gettone) : null;
