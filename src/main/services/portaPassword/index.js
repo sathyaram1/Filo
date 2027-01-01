@@ -266,7 +266,7 @@ class Giro {
       if (c && c.ok) {
         esito = await Chrome.esporta({
           driver: c.driver, browser: b, lancia: () => Browser.lancia(b, p.cartella), salvaIn: r.privato, arrivato: () => !!arrivato, segnale: fine.signal,
-          passo: (x) => this.passo(x === 'apro' ? `Apro ${b.nome}` : 'Conferma nella finestra di Windows'), tempi: b.tempi,
+          passo: (x) => this.passo(x === 'apro' ? `Apro ${chi}` : `Conferma nella finestra di Windows${chi === b.nome ? '' : `: ${chi}`}`), tempi: b.tempi,
         });
         premuto = esito.premuto;
       }
