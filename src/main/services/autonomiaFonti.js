@@ -79,63 +79,39 @@ function fileScaricato(p) {
   } catch (_) { return false; }
 }
 
-// L'unico punto del main che chiede a SN_AUTONOMIA se un'azione parte (#530). Il guardiano di uscita non
-// esiste ancora: i «sì» da costo 2 in su chiedono. `perche` è la frase del popup quando non è ovvio cosa fa chiedere.
-// `chiesta` = l'azione viene dalla conversazione, non da una proposta che Filo fa da sé: senza, il costo 4 non parte.
-function decisioneAutonomia(ing, { sender = null, contesto = null, fontiLette = null, assistente = false, origine = 'chat', dentroPerimetro = true, chiesta = true, impostazioni = null } = {}) {
+// L'unico punto del main che chiede a SN_AUTONOMIA come si risponde a un'azione. «guardiano» non è ancora una risposta:
+// la dà azioniGuardate.js, e chi non ha un guardiano da chiamare la tratta da «chiede». `perche` è la frase del popup
+// quando non è ovvio cosa fa chiedere; una protezione tolta la dice già l'`avviso` del box.
+function decisioneAutonomia(ing, { origine = 'chat', impostazioni = null, guardato = false } = {}) {
   const A = globalThis.SN_AUTONOMIA;
-  const aut = (impostazioni && impostazioni.autonomia) || {};
-  const livello = A.livelloAttivo(aut.livello);
-  const costoDi = (c) => A.costoReale({ costo: c, difesa: ing.difesa, campo: ing.campo, manopole: aut.manopole }) ?? 0;
-  const costo = costoDi(ing.costo);
-  const lette = fontiDelCompito(sender, contesto, fontiLette, assistente);
-  const statoPer = (c, fonti = lette) => A.stato({ fonti: A.fontiPerCosto(fonti, c), livello, spostamenti: aut.fonti, manopole: aut.manopole });
-  const st = statoPer(costo);
-  const ingressi = {
-    livello, stato: st.stato, costo: ing.costo, campo: ing.campo, manopole: aut.manopole,
-    difesa: ing.difesa, chiesta: chiesta && ing.chiesta !== false, parola: !!ing.parola, molti: !!ing.molti, origine, dentroPerimetro, guardiano: false,
-  };
-  const d = A.decideDettaglio(ingressi);
-  // L'Aiuto chiuso e riaperto dimentica ciò che ha letto, tranne la pagina su cui sta: quella la rilegge.
-  const nuova = d.risposta === 'no' && assistente
-    && A.decide({ ...ingressi, stato: statoPer(costo, [...fontiDelCompito(sender), ...fontiDellAiuto(sender).filter(dellaPaginaDiFilo)]).stato }) !== 'no';
+  const livello = A.livelloAttivo(impostazioni && impostazioni.autonomia && impostazioni.autonomia.livello);
+  const ingressi = { costo: ing.costo, consenso: !!ing.consenso, origine };
+  const d = A.decide({ ...ingressi, livello, guardato });
   let perche = '';
-  if (d.risposta !== 'si' && d.risposta !== 'no') {
-    // La lettura è il perché quando, a compito pulito e col guardiano, la risposta sarebbe più larga.
-    const daPulito = st.stato === 'contaminato' ? A.decide({ ...ingressi, stato: 'pulito', guardiano: true }) : d.risposta;
-    if (ing.segreto) perche = A.fraseSegreto(ing.segreto);
-    else if (daPulito !== d.risposta) perche = A.frasePerche(st.fonte);
-    else if (d.regola === 'molti') perche = globalThis.SN_DESTINATARI.PERCHE;
-    // Una difesa abbassata vuole sempre la parola: il motivo lo dice già l'`avviso` del box, una volta sola.
-    else if (d.regola === 'perimetro') perche = ing.perchePerimetro || 'Te lo chiedo perché non me l\'hai chiesto tu: è una mia proposta.';
-  }
-  // `ingressi` senza livello né stato, con la classe peggiore letta: il consiglio sul livello (#811) rifà la regola a un altro livello.
-  const { livello: _l, stato: _s, guardiano: _g, ...perAltroLivello } = ingressi;
-  return { ...d, livello, stato: st, perche, nuova, ingressi: { ...perAltroLivello, classe: st.classe }, conCosto:(c) => A.decide({ ...ingressi, costo: c, stato: statoPer(costoDi(c)).stato }) };
+  if (ing.segreto) perche = A.fraseSegreto(ing.segreto);
+  else if (ing.molti) perche = globalThis.SN_DESTINATARI.PERCHE;
+  else if (d.regola === 'consenso') perche = ing.consenso;
+  return { ...d, livello, perche, ingressi };
 }
 
 // Le azioni che l'agente sulla pagina fa da sé nel content script (copia, cerca, condividi) dichiarano solo
-// il costo: la risposta è la stessa del dispatch, con la pagina web come fonte letta.
-async function decisioneAzionePagina({ costo, campo = 'web', sender = null } = {}) {
+// il costo: la risposta è quella della tabella, e dove toccherebbe al guardiano si chiede.
+async function decisioneAzionePagina({ costo } = {}) {
   const A = globalThis.SN_AUTONOMIA;
-  if (!A.costoValido(costo)) return { risposta: 'no', digita: false, perche: '' };
   let impostazioni = {};
   try { impostazioni = await Storage.getSettings(); } catch (_) {}
-  const ing = { costo, campo: A.campoValido(campo) ? campo : null, difesa: false };
-  const d = decisioneAutonomia(ing, { sender, assistente: true, impostazioni });
+  const ing = { costo: A.costoValido(costo) ? costo : A.COSTO_MAX };
+  const d = decisioneAutonomia(ing, { impostazioni });
+  const risposta = d.risposta === 'si' ? 'si' : 'chiede';
   // I contatori (#1461): la risposta calcolata e, quando chiede, quello che sceglie la persona nel box della pagina.
-  const contati = ingressiContati(ing, d, { origine: 'chat', dentroPerimetro: true });
+  const contati = ingressiContati(ing, { ...d, risposta }, { origine: 'chat' });
   let conferma = '';
-  if (d.risposta === 'si') contaSe('confermaDecisa', 'AZIONE_PAGINA', contati, 'automatica');
-  else if (d.risposta === 'no') contaSe('confermaDecisa', 'AZIONE_PAGINA', contati, 'negata');
+  if (risposta === 'si') contaSe('confermaDecisa', 'AZIONE_PAGINA', contati, 'automatica');
   else {
     conferma = `pagina:${require('node:crypto').randomBytes(8).toString('hex')}`;
     contaSe('confermaChiesta', conferma, 'AZIONE_PAGINA', contati);
   }
-  return {
-    risposta: d.risposta, digita: d.digita, perche: d.perche, ...(conferma ? { conferma } : {}),
-    ...(d.risposta === 'no' ? { no: fraseNo(ing, d).breve } : {}),
-  };
+  return { risposta, digita: d.digita, perche: d.perche, ...(conferma ? { conferma } : {}) };
 }
 
 // #892.1 — un comando scritto a mano nella home passa dagli stessi livelli di quelli di Filo, giudicato nella cartella
