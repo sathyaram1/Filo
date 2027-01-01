@@ -249,7 +249,7 @@ export function testoDellaProva(p, etichetta = '') {
   const conto = `${p.casi.length} casi, ${p.verdiSenza} verdi anche senza il lavoro, ${p.nonVerdiCon} non verdi col lavoro`;
   const riprovati = p.casi.some((c) => c.coiModuliDelRamo || c.coiModuliDiMain) && Array.isArray(p.moduli) && p.moduli.length;
   const moduli = riprovati ? `\nModuli di prova cambiati dal ramo, contati come lavoro dove il caso era verde senza: ${p.moduli.join(', ')}` : '';
-  return `${testa}${conto}${moduli}\n${righe.join('\n')}`;
+  return `${testa}${conto}${moduli}\n${righe.join('\n')}${indietro ? `\n${indietro}` : ''}`;
 }
 
 /** Il secondo esito di un caso riprovato coi moduli di prova di main, fra parentesi; '' se non riprovato. PURA. */
