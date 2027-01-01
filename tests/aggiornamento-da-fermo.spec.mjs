@@ -323,6 +323,7 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
   }
   expect(fermi, 'aspettano un comando della pagina').toEqual([]);
   expect((await chiesto(app)).at(-1), 'il modello sa che il salvataggio è arrivato').toContain('invio riuscito');
+  expect((await chiesto(app)).join('\n'), 'al modello va ciò che l\'utente ha fatto, non ciò che ha scritto').not.toContain('scritto a mano');
 });
 
 test.describe('un riquadro di un altro sito dentro la pagina', () => {
