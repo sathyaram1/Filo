@@ -176,12 +176,10 @@ test('dalla chat: aggiungere è togliere un freno, costo 4 con la parola «confe
   assert.equal(Levels.costoFor(azione('togli team.com')), 1);
 
   for (const lv of ['conservativo', 'default', 'automatico']) {
-    for (const stato of ['pulito', 'contaminato']) {
-      const d = A.decideDettaglio({ livello: lv, stato, costo: 4, difesa: true });
-      assert.ok(d.risposta === 'no' || (d.risposta === 'conferma' && d.digita), `${lv}/${stato}: aggiungere senza la parola scritta (${d.risposta})`);
-    }
+    const d = A.decide({ ...Levels.ingressi(azione('aggiungi team.com')), livello: lv });
+    assert.deepEqual([d.risposta, d.digita], ['chiede', true], `${lv}: aggiungere senza la parola scritta`);
+    assert.equal(A.decide({ ...Levels.ingressi(azione('togli team.com')), livello: lv }).risposta, 'si', lv);
   }
-  assert.equal(A.decideDettaglio({ livello: 'default', stato: 'pulito', costo: 1, difesa: false }).risposta, 'si');
 
   // Una pagina ospitata si toglie con la sua voce intera.
   SB.impostaFidati([]);
