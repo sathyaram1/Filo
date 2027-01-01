@@ -73,8 +73,7 @@
         tipo: 'TESTO_IN_PAGINA',
         campi: { 'Testo selezionato': selection || '(vuoto)', 'Frase intera': sentence || '(ignota)' },
       }) +
-      `\n\nFornisci contesto, definizione e dettagli rilevanti. ` +
-      `Limite tassativo: massimo 1000 caratteri totali. ` +
+      `\n\nFornisci contesto, definizione e dettagli rilevanti.` +
       `\n\nCalcolatrice: per qualunque risultato numerico di un'operazione aritmetica (esplicita o implicita dal contesto) NON calcolare a mente. ` +
       `Scrivi al suo posto il marker \`[[calc: <espressione>]]\` (operatori + - * / ^, parentesi, funzioni sqrt/sin/cos/tan/log/ln/exp/abs, costanti pi/e, punto decimale). ` +
       `Il sistema sostituisce il marker col risultato. Esempio: "Il prodotto è [[calc: 347*55]], cioè circa [[calc: 347*55/1000]] migliaia." Dentro il marker ${NUMERI_NEL_MARKER}.` +
