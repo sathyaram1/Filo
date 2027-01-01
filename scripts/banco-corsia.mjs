@@ -21,8 +21,7 @@ const D = globalThis.SN_DOMANDE_TURNO;
 const K = globalThis.SN_CONST;
 
 export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsia.json'), 'utf8'));
-// `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
-// una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
+// `ricordi`: serve (true), non serve (false), va bene tutto (null).
 export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
 // `manca` e `basta`: [messaggio, azioni fatte], secondo che dopo quelle azioni resti o no qualcosa di chiesto (#3760).
 // `domande`: chiedono solo una risposta, e l'azione fatta ha cambiato qualcosa; `mostrate`: l'azione ha mostrato la cosa cercata (#2593.1).
