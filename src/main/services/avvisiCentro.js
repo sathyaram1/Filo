@@ -504,10 +504,10 @@ function allUscita() {
 }
 
 // Ciò che il computer può dare: una voce che non può uscire non compare fra le Preferenze.
-const disponibili = () => ({
-  batteria: !!(st && st.cePila), dispositivi: process.platform !== 'darwin', rete: true, download: true,
-  avvisoWindows: process.platform === 'win32' && !!(st && st.cePila),
-});
+function disponibili() {
+  const pila = !st || st.cePila;
+  return { batteria: pila, dispositivi: process.platform !== 'darwin', rete: true, download: true, avvisoWindows: process.platform === 'win32' && pila };
+}
 /** I simboli usciti da quando Filo è aperto, dal più recente: { ora, testo }. */
 const ultimi = () => (st ? [...st.ultimi].reverse() : []);
 
