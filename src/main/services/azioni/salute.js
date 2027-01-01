@@ -6,7 +6,7 @@ const { bersagliMostrati } = require('../porteUscita');
 
 const S = globalThis.SN_SALUTE;
 const SS = globalThis.SN_SALUTE_SISTEMA;
-const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'rimanda', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'];
+const OPERAZIONI = ['guarda', 'stato', 'lascia', 'riammetti', 'rimanda', 'sistema', 'ferma', 'annulla', 'rimetti', 'no', 'spazio', 'trovati', 'leggi_tutto'];
 const MAX_GB = 100000;
 const MAX_MINUTI = 30 * 24 * 60; // oltre un mese la proposta rinasce comunque da sé
 
