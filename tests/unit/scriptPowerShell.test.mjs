@@ -19,6 +19,7 @@ const SERVIZI = join(ROOT, 'src', 'main', 'services');
 const Sistema = require(join(SERVIZI, 'comandiSistema.js'));
 const Icone = require(join(SERVIZI, 'iconeDesktop.js'));
 const Lettore = require(join(SERVIZI, 'statoSistema.js'));
+const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
@@ -26,11 +27,12 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
-const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'statoSistema.js', 'wifiSistema.js'];
+const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'salute/lettura.js', 'statoSistema.js', 'wifiSistema.js'];
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
   ...Object.fromEntries(Object.entries(Icone.SCRIPT.win32).map(([n, s]) => [`icone ${n}`, s])),
+  ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
 };
 
@@ -101,7 +103,7 @@ test('nessun C# degli script sfugge alla compilazione', () => {
 });
 
 test('ogni file con uno script PowerShell è fra quelli provati, e cambiarlo accende la prova su Windows', () => {
-  const conScript = readdirSync(SERVIZI, { recursive: true }).map(String).filter((f) => f.endsWith('.js'))
+  const conScript = readdirSync(SERVIZI, { recursive: true }).map((f) => String(f).replace(/\\/g, '/')).filter((f) => f.endsWith('.js'))
     .filter((f) => /\bPS_INIZIO\b|\$ErrorActionPreference|\bAdd-Type\b/.test(readFileSync(join(SERVIZI, f), 'utf8'))).sort();
   assert.deepEqual(conScript, FILE, 'un file nuovo si aggiunge a FILE, i suoi script a SCRIPT, il percorso a verifica-powershell.yml');
 

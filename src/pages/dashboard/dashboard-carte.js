@@ -437,6 +437,8 @@
       filo: comando ? `Sto ancora eseguendo il comando «${l.testo}».` : `Sto ancora lavorando a «${l.testo}».`,
     };
     carta.principale = { etichetta: 'Vai', forte: true, fai: () => apriCartaNelFilo(carta) };
+    // La salute del computer (#4268) si ferma anche da qui.
+    if (l.tipo === 'salute') carta.altreVoci = [{ etichetta: 'Ferma', fai: () => d.send({ type: MSG.SALUTE_COMPUTER, cosa: 'ferma' }) }];
     return carta;
   }
 

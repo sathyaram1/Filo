@@ -68,6 +68,7 @@
     [ACTIONS.COMPITO_RICORRENTE]: 'Compiti ricorrenti',
     [ACTIONS.POSTA_GIRO]: 'Posta letta in sottofondo',
     [ACTIONS.BATTERIA_CONSIGLIO]: 'Suggerimento della batteria',
+    [ACTIONS.SALUTE_COMPUTER]: 'Salute del computer',
     [ACTIONS.EMBED_COOKIE_CHECK]: 'Contenuti incorporati — cookie mancanti',
     [ACTIONS.IMAGE_GEN]: 'Immagini create in chat',
     [ACTIONS.PRECARICO_LINK]: 'Pagine pronte prima del clic — link che fanno un\'azione',
@@ -141,6 +142,7 @@
     [ACTIONS.COMPITO_RICORRENTE]: '',
     [ACTIONS.POSTA_GIRO]: '',
     [ACTIONS.BATTERIA_CONSIGLIO]: '',
+    [ACTIONS.SALUTE_COMPUTER]: '',
     [ACTIONS.EMBED_COOKIE_CHECK]: '',
     [ACTIONS.IMAGE_GEN]: '',
     [ACTIONS.PRECARICO_LINK]: '',
@@ -861,7 +863,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE, ACTIONS.SALUTE_COMPUTER];
   // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
   const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {

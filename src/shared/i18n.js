@@ -592,6 +592,7 @@
     options_action_posta_giro: 'Posta letta in sottofondo (di solito una chiamata a mail)',
     options_action_compito_ricorrente: `Compiti ricorrenti e cerca bonus${global.SN_CONST ? ` (circa ${global.SN_CONST.COMPITO_CHIAMATE} chiamate a giro)` : ''}`,
     options_action_battery_advice: 'Suggerimento dell\'app Batteria (ad app aperta, al più ogni 5 minuti)',
+    options_action_salute_computer: 'Salute del computer (di solito meno di una volta al mese)',
     options_action_embed_cookie_check: 'Contenuti incorporati rotti dai cookie (guarda il riquadro)',
     options_action_image_gen: 'Immagini create in chat (un modello che disegna)',
     options_action_prefetch_link_judge: 'Link che fanno un\'azione, da non precaricare (una volta per link)',

@@ -312,15 +312,13 @@
     CATEGORIA_SITI: 'categoria_siti',
     // #985 — una pagina che nessun elenco conosce: da indirizzo e inizio, è di una categoria bloccata?
     CATEGORIA_PAGINA: 'categoria_pagina',
-    // Titolo breve generato all'invio di un feedback.
-    FEEDBACK_TITLE: 'feedback_title',
+    FEEDBACK_TITLE: 'feedback_title', // titolo breve, generato all'invio
     // L0 (#1403): la rilettura del feedback prima dell'invio, il testo e le immagini (servono modelli che le leggono).
     FEEDBACK_L0: 'feedback_l0',
     FEEDBACK_L0_IMMAGINI: 'feedback_l0_immagini',
     // Titolo di un documento: l'editor non usa lo slot di «Spiega», o cambiarne uno cambierebbe l'altro.
     EDITOR_TITLE: 'editor_title',
-    // Riassunto automatico di un documento dell'editor.
-    EDITOR_SUMMARY: 'editor_summary',
+    EDITOR_SUMMARY: 'editor_summary', // riassunto automatico di un documento dell'editor
     // Ricerca «a senso» fra i feedback nella dashboard di gestione.
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
@@ -342,6 +340,7 @@
     POSTA_GIRO: 'posta_giro', // una mail letta in sottofondo (#535)
     // Il suggerimento dell'app Batteria (#2407): fra le mosse che allungano la durata sceglie se e quale proporre.
     BATTERIA_CONSIGLIO: 'battery_advice',
+    SALUTE_COMPUTER: 'salute_computer', // cosa vale la pena sistemare e come dirlo (#4268)
     // Un riquadro di terzi rotto dai cookie che le regole non riconoscono (#760): un modello guarda la sua immagine.
     EMBED_COOKIE_CHECK: 'embed_cookie_check',
     // Un'immagine creata su richiesta in chat (#2272): un modello che restituisce immagini.
@@ -776,6 +775,7 @@
     ricercaFilo: { pausaMs: 500 },
     // La riflessione (#3450), uguale a SN_RIFLESSIONE.DI_SERIE: di `argomenti` si scrivono solo gli spenti (id → false).
     riflessione: { acceso: true, ora: '22:00', pausaMin: 15, batteriaMin: 40, spesaMax: 0.5, argomenti: {} },
+    salute: { acceso: true, ogniGiorni: 7 }, // uguale a SN_SALUTE.PREDEFINITA (#4268)
     // Le parole che la barra della home ha imparato: «parola = a cosa risponde» → peso (src/shared/paroleBarra.js).
     paroleBarra: {},
     // Ora, batteria, rete, Bluetooth e volume nella colonna destra della home (#873, #874): ognuna si toglie da sé

@@ -196,6 +196,7 @@
     [A.COMPITO_RICORRENTE]: 'deepseek, gemma',
     [A.POSTA_GIRO]: 'deepseek, gemma',
     [A.BATTERIA_CONSIGLIO]: 'deepseek-flash, gemma-lite',
+    [A.SALUTE_COMPUTER]: 'deepseek, gemma',
     [A.EMBED_COOKIE_CHECK]: 'gemma, glm',
     [A.IMAGE_GEN]: 'pittore',
     [A.PRECARICO_LINK]: 'claude, deepseek-flash',

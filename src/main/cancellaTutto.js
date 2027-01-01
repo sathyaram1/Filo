@@ -22,6 +22,7 @@ const RESTA = Object.freeze({
   adblock: 'le liste pubbliche contro la pubblicità, uguali per tutti',
   'firmatari-c2pa': 'l\'elenco pubblico dei firmatari delle credenziali sulle immagini, uguale per tutti',
   'aggiornamento-pronto.json': 'la versione nuova di Filo già scaricata che aspetta di installarsi: niente di chi usa l\'app',
+  'custodia-salute': 'file dell\'utente che la salute del computer aveva messo da parte: tornano al loro posto prima della cancellazione, e qui resta solo chi non c\'è riuscito',
   [SEGNO]: 'la richiesta stessa: se ne va per ultima, quando il resto è cancellato',
 });
 
@@ -99,17 +100,19 @@ function allAvvio(app) {
   const rimasti = [...svuota(dir, segno), ...buttaCopie(segno)];
   const tentativi = (Number(segno.tentativi) || 0) + 1;
   if (rimasti.length && tentativi < TENTATIVI_MASSIMI) {
-    try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi }); } catch (_) {}
+    try { scriviSegno(dir, { ancheIdentita: segno.ancheIdentita === true, soli: rimasti, tentativi, rimessi: segno.rimessi, riaccesi: segno.riaccesi }); } catch (_) {}
   } else {
     try { fs.rmSync(path.join(dir, SEGNO), { force: true }); } catch (_) {}
   }
-  esito = { rimasti, riprova: rimasti.length > 0 && tentativi < TENTATIVI_MASSIMI, ancheIdentita: segno.ancheIdentita === true, cartella: dir };
+  esito = { rimasti, riprova: rimasti.length > 0 && tentativi < TENTATIVI_MASSIMI, ancheIdentita: segno.ancheIdentita === true, cartella: dir, ...(segno.rimessi > 0 ? { rimessi: segno.rimessi } : {}), ...(segno.riaccesi > 0 ? { riaccesi: segno.riaccesi } : {}) };
   return esito;
 }
 
 function fraseEsito(e) {
   if (!e) return '';
-  if (!e.rimasti.length) return 'Ho cancellato tutti i dati di Filo da questo computer. Si riparte da zero.';
+  const rimessi = e.rimessi ? ` ${e.rimessi === 1 ? 'Il file che avevo messo da parte è tornato al suo posto' : `I ${e.rimessi} file che avevo messo da parte sono tornati al loro posto`}.` : '';
+  const riaccesi = e.riaccesi ? ` ${e.riaccesi === 1 ? 'Il programma che avevo spento all\'accensione riparte' : `I ${e.riaccesi} programmi che avevo spento all'accensione ripartono`} da ${e.riaccesi === 1 ? 'solo' : 'soli'} come prima.` : '';
+  if (!e.rimasti.length) return `Ho cancellato tutti i dati di Filo da questo computer.${rimessi}${riaccesi} Si riparte da zero.`;
   const uno = e.rimasti.length === 1;
   const quali = e.rimasti.map((n) => `«${n}»`).join(', ');
   const inizio = uno
@@ -129,6 +132,7 @@ function annuncia() {
 const dip = {
   cartella: () => require('electron').app.getPath('userData'),
   copie: () => require('./services/archivi/registro').cartellaCopie(),
+  rimettiCustodia: () => require('./services/salute').rimettiTutto(),
   riapri: () => {
     if (process.env.NODE_ENV === 'test') return;
     const { app } = require('electron');
@@ -155,6 +159,9 @@ async function chiedi({ parola, ancheIdentita = false } = {}) {
   if (String(parola ?? '').trim().toLowerCase() !== PAROLA) return { ok: false, error: 'parola' };
   if (richiesta) return { ok: true, giaChiesto: true };
   richiesta = { ancheIdentita: ancheIdentita === true, at: new Date().toISOString() };
+  const tornati = await Promise.resolve().then(() => dip.rimettiCustodia()).catch(() => null) || {};
+  if (tornati.file) richiesta.rimessi = tornati.file;
+  if (tornati.avvii) richiesta.riaccesi = tornati.avvii;
   try {
     scriviSegno(dip.cartella(), richiesta);
   } catch (e) {

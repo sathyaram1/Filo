@@ -280,6 +280,8 @@
     'riflessione.argomenti.barra': { nome: 'riflessione su «Ricerche della home senza risposta»', valore: (v) => (v === false ? 'spenta' : 'attiva'), livello: 1 },
     'riflessione.argomenti.*': { nome: 'argomento della riflessione', valore: (v) => (v === false ? 'spento' : 'attivo'), livello: 1 },
     'paroleBarra.*': { nome: 'parola imparata per la home', valore: (v) => (v ? `peso ${v}` : 'nessuna'), livello: 1 },
+    'salute.acceso': { nome: 'salute del computer', valore: ATTIVA, livello: 1 },
+    'salute.ogniGiorni': { nome: 'giorni fra un controllo del computer e l\'altro', valore: numero, livello: 1 },
     'riassuntoSchede.enabled': { nome: 'riassunto delle schede chiuse', valore: ATTIVO, livello: 1 },
     'pagineAlModello.enabled': { nome: 'invio delle pagine visitate al modello della chat', valore: ATTIVO, livello: 1 },
     'spiegaAnticipata.enabled': { nome: 'spiegazione preparata alla selezione', valore: ATTIVA, livello: 1 },

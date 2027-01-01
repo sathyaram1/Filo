@@ -14,6 +14,8 @@ on:
       - 'src/main/services/bluetoothNuovi.js'
       - 'src/main/services/comandiSistema.js'
       - 'src/main/services/iconeDesktop.js'
+      - 'src/main/services/salute/avvii.js'
+      - 'src/main/services/salute/lettura.js'
       - 'src/main/services/statoSistema.js'
       - 'src/main/services/uscitaAudio.js'
       - 'src/main/services/wifiSistema.js'

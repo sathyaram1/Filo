@@ -54,6 +54,7 @@ const DOMINI = [
   () => require('./riflessione'), // #3450 — la barra della home nel filo, e le risposte alla riga della riflessione
   () => require('./compitiRicorrenti'), // #3452 — la pagina Ricorrenti e la chat di avvio del cerca bonus
   () => require('./posta'), // #535 — la posta letta in sottofondo: colonna della home e memoria
+  () => require('./salute'), // #4268 — la salute del computer: il messaggio della home e la voce nelle Preferenze
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {

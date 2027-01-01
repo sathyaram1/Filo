@@ -88,9 +88,11 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
     [K.LAST_SEEN_VERSION]: '0.1.0',
     'filo.editor.notesMigrated': true,
     walletUsageQueue: [{ riga: 1 }],
+    filo_salute: { spenti: { a1: { nome: 'Steam' } } },
     [K.FILO_MEMORY]: { PROFILO: 'Anna' },
   };
   const { merged, stats } = mergeImportedData(qui, backup);
+  assert.ok(!('filo_salute' in merged), 'i programmi spenti su un altro computer non si rimettono da qui');
   assert.ok(!('credits' in merged), 'il saldo locale di una versione vecchia non torna');
   assert.deepEqual(merged.segnalazioniAnnunciate, { f1: 'done' });
   assert.deepEqual(merged[K.OPEN_TABS], qui[K.OPEN_TABS]);
@@ -100,7 +102,7 @@ test('schede aperte, segnalazioni annunciate, registro dei cambi, code, avvisi e
     assert.ok(!(k in merged), `${k} non si importa`);
   }
   assert.deepEqual(merged[K.FILO_MEMORY], { PROFILO: 'Anna' }, 'il contenuto si importa come sempre');
-  assert.equal(stats.restano, 10);
+  assert.equal(stats.restano, 11);
   assert.equal(stats.added, 1);
 });
 

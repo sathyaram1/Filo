@@ -649,6 +649,8 @@ const REGOLE_ALTRE_CHIAVI = {
   contatoriGiornalieri: 'stato',
   // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
   sn_documenti_aperti: 'stato',
+  // Ciò che Filo ha tolto, spento e già detto parla di questo computer: su un altro mostrerebbe da rimettere cose mai tolte.
+  filo_salute: 'stato',
   // Le chiavi del motore dei crediti tolto con #3239: un backup di prima non le rimette.
   ...Object.fromEntries(require('./chiaviRitirate').map((k) => [k, 'stato'])),
   avvisoCreditiRimedi: 'stato',

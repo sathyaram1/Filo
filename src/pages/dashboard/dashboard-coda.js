@@ -428,10 +428,11 @@
   const inApertura = () => !d.conversa() && !d.occupata();
 
   function ultimoMessaggio() {
-    for (let n = d.bubblesEl.lastElementChild; n; n = n.previousElementSibling) {
-      if (n.matches('.dash-bubble, .dash-riga-app') && aSchermo(n)) return n;
-    }
-    return null;
+    const sopra = (n) => { while (n && !(n.matches('.dash-bubble, .dash-riga-app') && aSchermo(n))) n = n.previousElementSibling; return n; };
+    const n = sopra(d.bubblesEl.lastElementChild);
+    // Il dubbio arriva insieme al resoconto coi numeri: in cima va quello, o nessuno lo leggerebbe (#4268).
+    const prima = n && n.matches('.dash-salute-dubbio') ? sopra(n.previousElementSibling) : null;
+    return prima && prima.matches('.dash-salute-resoconto') ? prima : n;
   }
 
   function misura() {
@@ -600,6 +601,7 @@
     if (v.k === 'pagine' && n._gruppo) disegnaGruppo(n, v);
     else if (v.k === 'cambio' && n._vista) statoCambio(n, v);
     else if (v.k === 'riflessione') global.SN_DASH_RIFLESSIONE.aggiorna(n, v);
+    else if (v.k === 'msg' && v.salute) global.SN_DASH_SALUTE.aggiorna(n);
     else if (v.k === 'msg' && v.spontaneo && n.classList.contains('dash-bubble')) d.setBubbleText(n, v.text);
   }
 

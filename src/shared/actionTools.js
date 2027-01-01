@@ -452,6 +452,15 @@
       description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
       properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
     },
+    SALUTE_COMPUTER: {
+      via: ['computer', 'salute'], risultato: true,
+      description: 'computer lento, disco pieno, cosa parte da solo. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione); lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo.',
+      properties: {
+        operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'] }),
+        nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio'] }), gb: I(), avvii: B(),
+      },
+      required: ['operazione'],
+    },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
       description: 'mette in ordine le icone del desktop (ordine nome|tipo|data|dimensione, verso righe|colonne).',

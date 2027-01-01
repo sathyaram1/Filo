@@ -32,6 +32,7 @@
   const LettoreAudio = window.SN_PREF_LETTORE_AUDIO;
   const Posta = window.SN_PREF_POSTA;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
+  const Salute = window.SN_PREF_SALUTE;
   const Schede = window.SN_PREF_SCHEDE;
   const Scorciatoie = window.SN_PREF_SCORCIATOIE;
   const Siti = window.SN_PREF_SITI;
@@ -42,7 +43,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
+  const CAMPI = [Aspetto, Schede, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Salute, Terminale, Computer, Documenti, Siti, Suoni, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
@@ -260,6 +261,7 @@
     await Posta.carica();
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
+    Salute.disegna();
     window.SN_PREF_ALTRE_APP.applicazioni(settings);
     Scorciatoie.disegna(settings);
 
