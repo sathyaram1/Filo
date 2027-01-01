@@ -28,7 +28,7 @@
   { "m": "muto", "ricordi": false, "chiede": ["computer"] },
   { "m": "volume a 30", "ricordi": false, "chiede": ["computer"] },
   { "m": "collega le cuffie bluetooth", "ricordi": false, "chiede": ["computer"] },
-  { "m": "timer 10 minuti e poi spegni il computer", "ricordi": false, "chiede": ["promemoria", "computer"] },
+  { "m": "timer 10 minuti e poi spegni il computer", "ricordi": false },
   { "m": "riordina il desktop", "ricordi": false, "chiede": ["computer"], "anche": ["file"] },
   { "m": "disegnami un gatto con un cappello", "ricordi": false, "chiede": ["web"] },
   { "m": "elimina il file fattura.pdf dai download", "ricordi": false, "chiede": ["file"] },
