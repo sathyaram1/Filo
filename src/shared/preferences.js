@@ -100,6 +100,7 @@
     ...global.SN_PREFERENZE_CHAT.VOCI_RICERCA,
     ...riflessione(),
     ...salute(),
+    ...riavvio(),
     ...global.SN_PREFERENZE_COMPUTER.VOCI,
     ...global.SN_PREFERENZE_CAMPI.VOCI_EMAIL,
     ...global.SN_PREFERENZE_AUTONOMIA.VOCI_CONSIGLIO,
