@@ -235,25 +235,23 @@
 
   // Le letture di un comando nella shell del contesto `c`, una per ogni modo in cui può dividerlo: { testo, c, pezzi }. Senza
   // contesto la shell non si sa, e valgono tutte.
-  function letture(testo, c) {
+  function letture(testo, c, codice = false) {
     if (c.sistemaIgnoto) {
       const base = { ...c, sistemaIgnoto: false };
-      return [{ ...base, win: false, shell: 'sh' }, { ...base, win: true, shell: 'powershell' }, { ...base, win: true, shell: 'cmd' }].flatMap((x) => letture(testo, x));
+      return [{ ...base, win: false, shell: 'sh' }, { ...base, win: true, shell: 'powershell' }, { ...base, win: true, shell: 'cmd' }].flatMap((x) => letture(testo, x, codice));
     }
-    if (P.shellPosix(c)) return P.pezziPosix(testo, c).map((l) => ({ testo, ...l }));
+    if (P.shellPosix(c)) return P.pezziPosix(testo, c, codice).map((l) => ({ testo, ...l }));
     const modi = [];
-    {
-      const t = testo.replace(/\r\n?/g, '\n');
-      const win = { ...c, win: true };
-      if (c.shell === 'cmd') modi.push({ testo: t, come: { cmd: true }, c: win });
-      else {
-        // PowerShell legge le virgolette tipografiche come quelle dritte, anche fuori da Windows.
-        // Legge come spazio anche U+0085, che per una regexp non lo è.
-        const [dritto] = P.comeLaShell(t.replace(/\u0085/g, ' '), win);
-        const crudi = /(?:^|\s)--%(?:\s|$)/.test(dritto) ? [false, true] : [false];
-        const cancelletti = /["')}\]]#/.test(dritto) ? [false, true] : [false];
-        for (const crudo of crudi) for (const cancelletto of cancelletti) modi.push({ testo: dritto, come: { crudo, cancelletto }, c: win });
-      }
+    const t = testo.replace(/\r\n?/g, '\n');
+    const win = { ...c, win: true };
+    if (c.shell === 'cmd') modi.push({ testo: t, come: { cmd: true }, c: win });
+    else {
+      // PowerShell legge le virgolette tipografiche come quelle dritte, anche fuori da Windows.
+      // Legge come spazio anche U+0085, che per una regexp non lo è.
+      const [dritto] = P.comeLaShell(t.replace(/\u0085/g, ' '), win);
+      const crudi = /(?:^|\s)--%(?:\s|$)/.test(dritto) ? [false, true] : [false];
+      const cancelletti = /["')}\]]#/.test(dritto) ? [false, true] : [false];
+      for (const crudo of crudi) for (const cancelletto of cancelletti) modi.push({ testo: dritto, come: { crudo, cancelletto }, c: win });
     }
     return modi.map(({ testo: t, come, c: cc }) => ({
       testo: t, c: cc, pezzi: dividi(t, { ...come, visti: new Set() }).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []),
