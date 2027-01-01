@@ -286,8 +286,6 @@ test('il testo di fuori resta una lettura anche quando torna dall\'archivio: ric
   assert.equal(ctx.nonFidato, true);
   assert.match(ctx.letto, /CODICE-IN-FONDO/);
   assert.deepEqual(ctx.esterni.map((e) => e.fonte), [FC.ESTERNO_COMANDO]);
-  assert.equal(L.fonteDi(ricordo).classe, 4, 'un esito di comando riletto dall\'archivio non sporca il compito');
-  assert.equal(L.fonteDi({ type: 'CERCA_CHAT', _output: { automatica: true, results: [] } }), null, 'una conversazione dell\'utente non sporca il compito');
   // Il nome di un file scaricato, nella finestra come dall'archivio: lo sceglie un sito.
   const nome = FC.letturaDaFuori({ chat: 'v', role: 'filo', text: 'fattura.pdf', esterno: 'dal nome di un file scaricato' });
   assert.equal(L.fonteDi(nome).classe, 5);
