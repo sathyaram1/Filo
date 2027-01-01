@@ -48,6 +48,16 @@ const shIn = (cwd) => (cmd, args) => execFileSync(cmd, args, { cwd, encoding: 'u
 const forse = (f) => { try { return f(); } catch { return ''; } };
 
 /**
+ * Il registro del lavoro verdetto di una corsa della suite, o '' se non ce l'ha: dove stanno i rossi e la mappa delle
+ * prove (lib/mappaDelRamo.mjs). `gh` riceve gli argomenti e dà l'uscita; un suo errore passa a chi chiama.
+ */
+export function registroDelVerdetto({ repo, corsa, gh }) {
+  const lavori = JSON.parse(gh(['api', `repos/${repo}/actions/runs/${corsa}/jobs?per_page=100`, '--jq', '[.jobs[] | {id, name}]']));
+  const verdetto = lavori.find((j) => j.name === 'verdetto');
+  return verdetto ? gh(['api', `repos/${repo}/actions/jobs/${verdetto.id}/logs`]) : '';
+}
+
+/**
  * Le corse della suite su main degli ultimi `giorni`, nell'ordine di main, ognuna col suo registro: `{ id, sha, url,
  * quando, registro, chiesta }`, `chiesta` se prova un commit scelto e non la punta. Lancia un errore con `codice` se non
  * si leggono. `sh` sostituisce git e gh nelle prove.
