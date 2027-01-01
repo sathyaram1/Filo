@@ -412,6 +412,7 @@ async function riapriChiusi(programmi) {
 }
 
 // ── Il riavvio ──────────────────────────────────────────────────────────────
+const daRicordare = ({ chiave, nome, exe, app, documenti, senza }) => ({ chiave, nome, exe, app, documenti, senza });
 async function riavvia(mia, { f, rit, programmi, ancora = () => true }) {
   const solo = vivo.da === 'solo';
   const ora = _dip.adesso();
