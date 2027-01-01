@@ -726,7 +726,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
     avanzamento: !conclusa && (p.stato === 'lavoro' || p.stato === 'ferma') ? {
       fatte: p.fatte.length + p.saltate.length, voci: voci.length,
       testo: delSistema || !totale ? (p.stato === 'ferma' ? `Mi sono fermato a ${p.fatte.length} di ${voci.length}` : passo) : totale ? `${p.stato === 'ferma' ? 'Mi sono fermato a' : 'Tolti'} ${fatto ? S().peso(fatto) : '0'} di ${S().peso(totale)}` : `${p.fatte.length} di ${voci.length}`,
-      ora: ora ? (ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
+      ora: p.attende ? 'aspetto il tuo sì nella finestra di Windows' : ora ? (delSistema ? SS().faccio(ora) : ora.tipo === 'avvio' ? `spengo ${ora.nome}` : ora.nome) : '',
     } : null,
   };
 }
