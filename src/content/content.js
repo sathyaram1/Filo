@@ -739,7 +739,13 @@
     // L'interazione la dice il gesto vero (src/preload/presenza.js): il testo scritto dice solo se c'è da inviare.
     function manda(ora) {
       ultimoMandato = ora;
-      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora });
+      ultimoSoloQui = ora && soloQui();
+      invia({ type: MSG.TAB_ACTIVITY, formDirty: ora, soloQui: ultimoSoloQui });
+    }
+    // Ciò che testoDeiCampi.js non conserva mai: spegnendo il computer si perde anche se il testo accanto torna (#4308).
+    function soloQui() {
+      return (!!scelte && scelte.daInviare()) || opachi.size > 0
+        || [...aree.keys()].some((a) => viva(a) && /^input$/i.test(a.tagName) && a.type === 'password' && !!a.value);
     }
     // Le impronte partono a riposo (dopo la rilettura, all'invio, al ricontrollo), mai a ogni tasto.
     function mandaImpronte() {
