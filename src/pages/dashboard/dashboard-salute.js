@@ -136,6 +136,11 @@
       const barra = bolla.querySelector(':scope > .dash-msg-azioni');
       if (barra) barra.before(st.riga); else bolla.append(st.riga);
     }
+    if (v.scelte && !st.scelte) {
+      st.scelte = scelte(v);
+      st.scelte.addEventListener('change', () => { const b = st.riga.querySelector('button'); if (b) b.disabled = !scelti(st).length; });
+      st.riga.before(st.scelte);
+    } else if (!v.scelte && st.scelte) { st.scelte.remove(); st.scelte = null; }
     const voluti = pulsanti(v);
     const ci = [...st.riga.querySelectorAll('button')];
     voluti.forEach(([nome, cosa, hover, altro], i) => {
