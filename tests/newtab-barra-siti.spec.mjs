@@ -389,8 +389,7 @@ test('#1803.2 una mossa a parole che lascia le app com\'erano: né la riga, né 
 test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti nel «+»; Canc lo mette lì; trascinato nel campo scrive l\'indirizzo', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await conCollegamenti(app, Array.from({ length: 40 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://sito${i}.example.org/`, nome: `Sito ${i}`, icona: '' })));
-  const inVista = await collegamenti(page).count();
-  expect(inVista).toBeGreaterThan(0);
+  await expect(collegamenti(page)).not.toHaveCount(0);
   await page.locator('#altroPiu').click();
   await expect(page.locator('#altroFuori .dash-altro-app[data-collegamento]')).toHaveCount(40);
   await expect(page.locator('#altroFuori .dash-altro-app[aria-label="Sito 39"]')).toBeVisible();
