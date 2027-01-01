@@ -31,7 +31,7 @@ function disegniDiversi(icone) {
 }
 
 test('la pastiglia «Tema scuro» e la carta Impostazioni rapide della home: il verbo che fanno, nessuna icona generica', async ({ app }) => {
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   const pastiglia = page.locator('.dash-pastiglia', { hasText: 'Tema scuro' });
   await expect(pastiglia).toBeVisible({ timeout: 8_000 });
   const acceso = await pastiglia.evaluate((b) => b.classList.contains('acceso'));
