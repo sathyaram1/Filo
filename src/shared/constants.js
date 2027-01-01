@@ -848,7 +848,8 @@
     // in silenzio alla chiusura ('chiusura'). Le regole per sistema: src/main/aggiornamentoRegole.js.
     // #3013 — `ogniOre`: a Filo aperto il controllo si ripete; ogni 3 ore, perché un guasto urgente esce appena riparato.
     // `canale`: 'veloce' ogni versione, 'stabile' solo la minor del lunedì (SPEC-DOMANDE.md §4.2).
-    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce' },
+    // #4296 — `fermoMinuti`: da quanto il computer dev'essere fermo perché Filo installi da solo e si riapra.
+    aggiornamenti: { automatici: true, installa: 'avvio', ogniOre: 3, canale: 'veloce', fermoMinuti: 10 },
     // #1124 — l'email dell'account Filo proposta nei campi di accesso dei siti; in incognito solo se l'utente lo chiede.
     propostaEmail: { attiva: true, incognito: false },
     // #1762 — cosa Filo propone nei campi dei siti; `salva`: se chiede di salvare, `porta`: di portarle da un altro browser.
