@@ -611,7 +611,18 @@
   const nomina = (n, elenchi) => { const nome = programOf(testoDellaParola(n.parole[0]) || ''); return elenchi.some((e) => e.has(nome)); };
   // Di un documento in ingresso stampano il testo, o non lo guardano.
   const soloTesto = (n) => n.tipo !== 'semplice' || !n.parole.length || nomina(n, [P.LETTORI, P.STAMPANO, P.SOLO_NOMI]);
-  function piatta(albero) {
+  // Le voci di un `for` com'è scritto, con le graffe aperte; null se sono troppe.
+  function vociScritte(n) {
+    const out = (n.valori || []).map((p) => {
+      const t = p.pezzi.map((x) => (x.tipo === 'variabile' ? `$${x.nome}` : x.v)).join('');
+      return p.pezzi.some((x) => x.tipo === 'testo' && !x.citato && x.v === '{') ? graffe([t]) : [t];
+    });
+    return out.includes(null) ? null : out.flat();
+  }
+  const INTERROMPONO = new Set(['break', 'continue', 'exit', 'return']);
+  const RIGHE_MAX = 4096;
+  // `giri`: quante volte ripetere un ciclo che cambia cartella senza dire quante volte gira; 0, ogni ciclo una volta sola.
+  function piatta(albero, giri = 0) {
     const righe = [];
     const tutti = [];
     const cicli = new Map();
