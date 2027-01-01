@@ -237,7 +237,7 @@
       if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
     }
     const viste = new Set();
-    for (const { comando, ...altrove } of note.interne.length ? note.interne : righeDate(testo)) {
+    for (const { comando, ...altrove } of note.interne) {
       const chiave = JSON.stringify([comando, altrove]);
       if (viste.has(chiave)) continue;
       viste.add(chiave);
