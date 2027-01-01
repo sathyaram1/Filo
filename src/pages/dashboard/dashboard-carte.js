@@ -678,7 +678,7 @@
         filo: `La conversazione «${titolo(c)}» è nella Chat pura${coda ? ` (ultima modifica: ${coda})` : ''}.`,
       };
     });
-    if (conv.length > VOCI_IN_CARTA) voci.push({ testo: `altre ${conv.length - VOCI_IN_CARTA} nella Chat pura`, fai: () => apri(URL_CHAT_PURA), piano: true });
+    if (conv.length > quante) voci.push({ testo: `altre ${conv.length - quante} nella Chat pura`, fai: () => apri(URL_CHAT_PURA), piano: true });
     const nomi = conv.slice(0, 3).map((c) => `«${titolo(c)}»`).join(', ');
     return {
       stato: r ? (conv.length ? plurale(conv.length, 'conversazione', 'conversazioni') : 'nessuna conversazione') : '…',
