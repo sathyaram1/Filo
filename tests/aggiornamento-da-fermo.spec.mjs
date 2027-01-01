@@ -283,9 +283,6 @@ test('su un sito giudica il modello: un comando della pagina (ordine, filtro, te
 test('ciò che il sito ha già ricevuto non ferma l\'aggiornamento, anche senza il modello', async ({ app, openTab, testServer }) => {
   test.setTimeout(120_000);
   const fermi = [];
-  const post = (corpo) => `await fetch(location.href,{method:'POST',body:JSON.stringify(${corpo})})`;
-  const scrivi = async (p) => { await p.locator('#u').click(); await p.keyboard.type('un messaggio abbastanza lungo scritto a mano'); };
-  const manda = (p) => p.locator('#b').click();
   for (const [cosa, html, gesto] of [
     ['modulo mandato in un riquadro', '<form target="altrove"><input type="checkbox" id="x"><button id="b">Invia</button></form><iframe name="altrove"></iframe>',
       async (p) => { await clic(p); await manda(p); }],
