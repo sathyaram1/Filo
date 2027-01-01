@@ -202,7 +202,7 @@ const giaDeciso = (driverChiesti) => ({ decisi: stato.programmiChiesti, tornati:
 /**
  * Guarda, e se c'è qualcosa lo dice. `chiesto`: l'ha chiesto l'utente, quindi la risposta arriva sempre; `avvii`: ha
  * chiesto dei programmi che partono da soli; `richiesti`: i byte che gli servono; `gruppo`: un tipo solo; `nome`: un
- * programma da togliere; `minuti`: il tempo che ha. → { esito, testo?, piano? }: senza niente da sistemare il testo lo
+ * programma da togliere; `minuti`: il tempo che ha; `promesso`: l'ultima risposta diceva «sto ancora cercando». → { esito, testo?, piano? }: senza niente da sistemare il testo lo
  * dice chi ha chiesto (la chat, le Preferenze), e nel filo non si scrive un messaggio.
  */
 async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura = null, gruppo = '', nome = '', minuti = 0 } = {}) {
