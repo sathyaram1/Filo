@@ -183,14 +183,15 @@ function controlloSulManifesto(testo, capacita, manifesto) {
 
 /**
  * I punti del redattore, prima di consegnarli. Le impronte delle righe lette vanno col resto: dicono alla pubblicazione
- * cosa c'era quando ha scelto (release-novita.mjs). `fonti` sono, punto per punto, quelle delle righe da cui nasce: il
- * primo del mese il server rimanda queste, mai i testi. → { ok, novita } | { ok: false, errori }. PURA.
+ * cosa c'era quando ha scelto (release-novita.mjs), e domani quali righe sono già raccontate. `fonti` sono, punto per
+ * punto, quelle delle righe da cui nasce: il primo del mese il server rimanda queste, mai i testi. `minor` è quella di cui
+ * si riassume il mese. → { ok, novita } | { ok: false, errori }. PURA.
  */
-export function controllaNovita(consegna, { blocco, mese = null, manifesto = globalThis.SN_CAPABILITIES }) {
+export function controllaNovita(consegna, { blocco, mese = null, minor = '', manifesto = globalThis.SN_CAPABILITIES }) {
   const c = consegna && typeof consegna === 'object' ? consegna : {};
   const b = blocco || {};
   const errori = [];
-  if (String(c.versione || '') !== String(b.version || '')) errori.push(`versione «${unaRiga(c.versione)}»: il blocco in cima è ${unaRiga(b.version)}`);
+  if (String(c.versione || '') !== String(b.version || '')) errori.push(`versione «${unaRiga(c.versione)}»: la prossima è ${unaRiga(b.version)}`);
   for (const k of ['features', 'fixes', 'promesse']) if (c[k] !== undefined) errori.push(`${k} non si consegna: le righe dei worker restano com'erano nella pagina Novità, tu scegli i punti`);
   if (!Array.isArray(c.punti)) return { ok: false, errori: [...errori, 'punti è la lista dei punti scelti ([] se oggi non c\'è niente da usare)'] };
   if (c.punti.length > PN.PUNTI_MAX) errori.push(`${c.punti.length} punti: il riquadro ne mostra al massimo ${PN.PUNTI_MAX}`);
