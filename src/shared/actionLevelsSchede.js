@@ -8,7 +8,6 @@
   const {
     cit, elenco, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, targetList, targetCount, indirizzoDi,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteSchedeChiuse } = global.SN_LIVELLI_FONTI;
 
   function periodoDetto(action) {
     const vuoto = (v) => v == null || v === '';
