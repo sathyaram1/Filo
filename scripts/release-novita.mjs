@@ -324,12 +324,11 @@ export async function main(argv = process.argv.slice(2), { cwd = process.cwd(), 
     const perche = { no_passphrase: 'manca FILO_BUILD_PASSPHRASE', denied: 'il server non riconosce la parola d’ordine della costruzione', not_deployed: 'il server non espone ancora le novità del redattore' }[r.outcome];
     return guasto(perche || `il server non ha risposto (${r.reason})`);
   }
-  if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano con le righe dei worker.`);
-  const a = applicaNovita(sorgente, r.tutte);
+  if (r.troncato) console.log(`::warning::novità: il server ne ha ${r.troncato}, ne ha mandate ${r.tutte.length}: le versioni più vecchie restano senza punti.`);
+  const a = applicaNovita(sorgente, r.tutte, { versione });
   if (!a.ok) return guasto(a.reason);
-  const blocco = ((leggiNote(sorgente) || {}).note || []).find((b) => b && b.version === versione);
-  if (puntiMancati({ risposta: r, blocco, versione, evento: env.GITHUB_EVENT_NAME })) {
-    await guasto('il redattore è acceso ma per questa versione non ha consegnato niente');
+  if (puntiMancati({ risposta: r, notte, evento: env.GITHUB_EVENT_NAME, stabile: env.STABILE === 'true' })) {
+    await guasto('il redattore è acceso ma non ha consegnato niente prima di questa uscita');
   }
   const sua = a.saltate.find((s) => s.versione === versione && !s.copreAltro);
   if (sua) await guasto(`la sua consegna non si può usare: ${sua.perche}`);
