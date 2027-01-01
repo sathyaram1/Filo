@@ -131,7 +131,8 @@ test('dei temporanei solo gli avanzi vecchi, e delle cache solo quelle note di u
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'data'), Buffer.alloc(21 * 1024 * 1024));
   assert.deepEqual(await File.cache(['/opt/google/chrome/chrome'], { piattaforma: 'linux', R }), [], 'aperto');
-  const [c] = await File.cache([], { piattaforma: 'linux', R });
+  assert.deepEqual(await File.cache([], { piattaforma: 'linux', R }), [], 'non si sa cosa è aperto');
+  const [c] = await File.cache(['bash'], { piattaforma: 'linux', R });
   assert.equal(c.nome, 'Chrome');
   assert.deepEqual(await File.togli(c, { dir: tmp, processi: ['chrome'], R }), { ok: false, causa: 'aperto' });
   if (process.platform !== 'linux') return;
