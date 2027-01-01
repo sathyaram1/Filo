@@ -105,6 +105,7 @@
 
   // ── segreti: le forme stanno in guardianoStatico.js (segretiInUscita), le stesse del registro dei letti ──────
   const TIPO_DI_REGOLA = Object.freeze({ chiave: 'chiave', password: 'password', codice: 'codice', iban: 'banca', carta: 'banca' });
+  const tipoDiSegreto = (regola) => TIPO_DI_REGOLA[regola] || 'chiave';
   function soloAlnum(s) { return String(s || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase(); }
 
   // I segreti che `testo` contiene, uno per uno: { tipo, valore }. Senza il guardiano non si sa: conta come una chiave.
