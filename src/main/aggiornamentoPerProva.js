@@ -53,7 +53,7 @@ function crea({ dip, giro, mandaAvviso, riparti }) {
     Object.assign(registro, { ora: Date.now(), fermoDa: 0, impedimento: null, guardiani: 0, segni: 0, lasciati: 0 });
     dip.ora = () => registro.ora;
     dip.fermoDaMs = () => registro.fermoDa;
-    dip.impedimento = async () => registro.impedimento;
+    dip.impedimento = async (o) => (typeof registro.impedimento === 'function' ? registro.impedimento(o) : registro.impedimento);
     dip.chiudiBene = async (v) => { registro.segni++; registro.alSalvataggio?.(v); return registro.salvaFallisce !== true; };
     dip.lasciaStare = () => { registro.lasciati++; };
     dip.guardiano = async () => { registro.guardiani++; registro.alGuardiano?.(); return registro.lanciaFallisce !== true; };
