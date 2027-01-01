@@ -335,7 +335,7 @@ async function suona() {
 const perFinestre = (voci) => voci.map((w) => `${intero(w.h)}:${intero(w.p)}`).join(' ');
 /** La X di ogni finestra, come la premerebbe l'utente: { 'h:p': 'chiesto' | 'negato' | 'sparita' }. */
 async function chiudi(voci) {
-  const u = await powershell('chiudi', { FILO_SIS_FINESTRE: perFinestre(voci) });
+  const u = await powershell('chiudi', { FILO_SIS_FINESTRE: perFinestre(voci), FILO_SIS_DAVANTI: '' });
   return Object.fromEntries((u ? u.voci : []).filter((v) => v.k === 'finestra').map((v) => v.v.split(' ')));
 }
 const davanti = (voce) => powershell('chiudi', { FILO_SIS_FINESTRE: perFinestre([voce]), FILO_SIS_DAVANTI: '1' });
