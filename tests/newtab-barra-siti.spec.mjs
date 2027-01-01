@@ -210,7 +210,7 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
   // Nel «+» e di nuovo in vista, come ogni app.
   await collegamento(page, 'wikipedia.org').click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await menuDi(page).scegli('Togli dalla griglia');
   await expect(collegamento(page, 'wikipedia.org')).toHaveCount(0);
   await page.locator('#altroPiu').click();
   const fuori = page.locator('#altroFuori .dash-altro-app[aria-label="wikipedia.org"]');
