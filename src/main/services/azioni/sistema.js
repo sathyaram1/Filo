@@ -253,7 +253,7 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente, per
   action._perimetro = perimetroLettura(sender, cartella);
   // Il comando si giudica come lo legge la shell che lo eseguirà, e parte con quella stessa (#1072.1: cmd toglie i `^`).
   action._perimetro.shell = await shellDeiComandi();
-  // I nomi e i file della cartella Download li ha scelti chi li ha fatti: la classe dell'uscita lo sa (#2987).
+  // Un file della cartella Download è codice di altri: eseguirlo costa di più (#2987).
   try { action._perimetro.scaricati = require('../downloads').downloadsDir() || ''; } catch (_) {}
   // #810.14 — la cartella dati di Filo è un confine fisso: qui, prima del gate, a ogni livello e anche alla conferma.
   const DatiFilo = require('../datiFilo');
