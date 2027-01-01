@@ -18,7 +18,7 @@
   // Ben oltre dieci conferme al giorno per novanta giorni: oltre, cadono le più vecchie, che la finestra non guarda più.
   const MAX_VOCI = 2000;
   const MAX_COSA = 80;
-  const CAMPI_INGRESSI = ['costo', 'difesa', 'campo', 'manopole', 'chiesta', 'parola', 'molti', 'origine', 'dentroPerimetro', 'classe'];
+  const CAMPI_INGRESSI = ['costo', 'consenso', 'origine'];
 
   function A() {
     if (!global.SN_AUTONOMIA && typeof require === 'function') { try { require('./autonomia.js'); } catch (_) { /* resta senza */ } }
