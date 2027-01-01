@@ -173,13 +173,35 @@ class ScriviOvunque {
     batti(a.wc, a.trattenuti, { manda: (ev) => { this._rimetto = true; try { a.wc.sendInputEvent(ev); } finally { this._rimetto = false; } } });
   }
 
-  _siScrive(tab, frame, on) {
+  // Una password in un riquadro di un altro sito si vede come le altre, e chi ha ricevuto la lettera non lo sa.
+  _chiediAgliAltri(a, frame) {
+    a.chiesti = new Set();
+    try {
+      for (const f of a.wc.mainFrame.framesInSubtree) {
+        if (f === frame || !riquadroArrivato(f) || (f !== a.wc.mainFrame && !RE_CON_PRELOAD.test(f.url))) continue;
+        f.send('filo:segreto-in-vista');
+        a.chiesti.add(chiaveFrame(f));
+      }
+    } catch (_) {}
+    return a.chiesti.size > 0;
+  }
+
+  _segretoAltrove(wc, frame, si) {
+    const a = this.attesa;
+    if (!a || a.wc !== wc || !a.libera) return;
+    if (si) { this._verdetto({ esito: 'segreto' }); return; }
+    a.chiesti.delete(chiaveFrame(frame));
+    if (!a.chiesti.size) a.libera();
+  }
+
+  // `on`: qui le lettere sono della pagina. `casella`: ci si può anche mettere il testo della barra.
+  _siScrive(tab, frame, { on, casella }) {
     const k = chiaveFrame(frame);
-    if (!on) { tab._siScrive.delete(k); return; }
+    if (on !== true) { tab._siScrive.delete(k); return; }
     tab._siScrive.add(k);
     const b = tab.id === this.tm.activeId ? this._barra() : null;
     // Con del testo nella barra, chi clicca in una casella forse lo voleva lì.
-    if (!b || b.tastiera) return;
+    if (!b || b.tastiera || casella !== true) return;
     b.frame = frame;
     this.chat.barra({ op: 'casella', si: true });
   }
