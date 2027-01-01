@@ -26,8 +26,10 @@ test('prime lettere e nomi scritti male trovano il sito', () => {
   const attesi = {
     cla: 'https://claude.ai/', 'cluade': 'https://claude.ai/', youtueb: 'https://www.youtube.com/', yuotube: 'https://www.youtube.com/',
     amazzon: 'https://www.amazon.it/', 'camra comercio': 'https://www.milomb.camcom.it/', 'il mio conto': 'https://banca.example/login',
+    politecnico: 'https://www.polimi.it/', post: 'https://www.ilpost.it/', home: '',
   };
   for (const [t, url] of Object.entries(attesi)) assert.equal(primo(t), url, t);
+  assert.equal(cerca('politecnico', siti)[0].nome, 'Politecnico di Milano');
 });
 
 test('una frase o una parola qualunque non è un sito', () => {
