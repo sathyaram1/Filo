@@ -371,7 +371,8 @@
         visti.add(chiave);
         const da = esito.testi.length;
         for (const { testo: t, aperta, tubo, dubbio, codice } of pezzi) {
-          if (codice) { lancia = true; nelTesto(t, true); continue; }
+          // Una riga di un altro linguaggio: il programma di rete sta fra le sue parole, intero o no.
+          if (codice) { lancia = true; if (nomina(t)) nelTesto(t, true); else if (C.nominaRete(t)) illeggibile(); continue; }
           // Una virgoletta che non si chiude, o un testo che non si divide: il programma di rete che c'è dentro può partire.
           if ((aperta || dubbio) && C.nominaRete(t)) illeggibile();
           if (dubbio) continue;
