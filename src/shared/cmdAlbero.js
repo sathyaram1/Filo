@@ -504,8 +504,7 @@
   // condizioni valgono ciò che contengono. Una voce per lettura: `cicli`, i valori scritti di ogni variabile di `for`; `aTratti`,
   // se qualcosa può partire o no. null se una parte si sa solo eseguendo.
   function righePiatte(cmd, c) {
-    const senza = senzaCommentiPosix(cmd, c);
-    const tutte = alberi(senza, c).map((lista) => lista && piatta(lista, senza));
+    const tutte = alberi(senzaCommentiPosix(cmd, c), c).map((lista) => lista && piatta(lista));
     return tutte.every(Boolean) ? tutte : null;
   }
   function piatta(albero) {
