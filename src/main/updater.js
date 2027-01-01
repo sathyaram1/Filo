@@ -342,6 +342,10 @@ async function installaAllAvvioSeServe(impostazioni, { forza = false } = {}) {
     await tolti;
     if (sparita) await togliCarte((n) => n.action.versione === sparita, { tipi: [PRONTO.tipo] });
     if (fallita) await avvisaInstallazioneFallita(fallita);
+    // Fallita mentre non c'era nessuno (#4296): la carta compare subito, anche senza rete.
+    else if (d.pronto && d.pronto.daFermo && d.pronto.falliti > base.pronto.falliti) {
+      avvisaPronto(R.fraseScaricato({ ...base, versione: d.pronto.versione, pronto: d.pronto, appImageScrivibile: appImageScrivibile() }), d.pronto.versione);
+    }
     await riscriviCartaPronto({ modo: base.modo, daSolo: base.automatici || base.chiesta === (base.pronto && base.pronto.versione) });
     return false;
   }
