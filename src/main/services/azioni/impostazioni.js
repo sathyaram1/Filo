@@ -697,9 +697,12 @@ async function preparaImpostaPreferenza(action, { sender, accoglienza, confirmed
       const daSito = daPaginaNonDiFilo(sender);
       const { tm, tab } = daSito ? { tm: null, tab: { url: sender?.tab?.url || sender?.url } } : targetWebTab(sender);
       const schede = tm ? tm.tabs.filter((t) => !t.isInternal).map((t) => ({ url: t.url, title: t.title })) : [];
+      // #4303 — la barra si spegne anche su una pagina di Filo: dalla chat accanto «questa pagina» è quella davanti.
+      const davanti = barra && tm ? tm.tabs.find((t) => t.id === tm.activeId) : null;
+      const diFilo = davanti && davanti.isInternal && !/^filo:\/\/newtab\b/i.test(davanti.url || '') ? davanti : null;
       const r = globalThis.SN_PAGINE_DELICATE.risolviSchede(
         action.valore ?? action.value ?? action.valoreNuovo ?? action.val,
-        { schede, attiva: tab ? tab.url : '' },
+        { schede, attiva: (diFilo || tab || {}).url || '', ...(barra ? { voceDi: globalThis.SN_SCRIVI_OVUNQUE.voceDi } : {}) },
       );
       if (r.rifiuto) return { executed: false, kept: false, output: { error: r.rifiuto, rifiuto: true } };
       action.valore = r.valore;
