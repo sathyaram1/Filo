@@ -325,7 +325,8 @@ test('a schermo intero la barra resta raggiungibile, e il primo Esc chiude lei, 
 test('le voci che stavano in alto nella home sono in fondo alla barra; nella home Impostazioni e Profilo sono tasti di «altro»', async ({ app, openTab }) => {
   await apriRedteamATutti(app);
   const home = await openTab('filo://newtab/');
-  await expect.poll(() => home.$$eval('#altro .dash-altro-app[data-id="impostazioni"], #altro .dash-altro-app[data-id="profilo"]', (els) => els.map((e) => e.dataset.id)), { timeout: 8_000 })
+  await home.locator('#altroPiu').click();
+  await expect.poll(() => home.$$eval('#altroFuori [data-id="impostazioni"], #altroFuori [data-id="profilo"]', (els) => els.map((e) => e.dataset.id)), { timeout: 8_000 })
     .toEqual(['impostazioni', 'profilo']);
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
