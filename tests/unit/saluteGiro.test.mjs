@@ -275,3 +275,27 @@ test('in chat: la proposta aspetta la fine del turno, e nel turno in cui nasce i
   assert.equal((await fai({ operazione: 'rimetti', gruppo: 'installatore' })).output.quanti, 2);
   assert.equal(existsSync(join(c.dir, 'jre.exe')), true);
 });
+
+// Ultima: svuota davvero la cartella dei dati di questo file.
+test('«Cancella tutti i dati»: i file da parte tornano, i programmi spenti ripartono, e chi non può tornare non si perde', async () => {
+  const C = require(join(ROOT, 'src', 'main', 'cancellaTutto.js'));
+  Object.assign(C.dip, { cartella: () => userData, copie: () => join(c.dir, 'copie'), sessioni: () => [], riapri: () => {}, esci: () => {} });
+  // La cartella di Java non c'è più, e al suo posto c'è un file.
+  const java = c.file.find((v) => v.programma === 'Java 8');
+  mkdirSync(join(c.dir, 'sub'));
+  renameSync(java.percorso, join(c.dir, 'sub', 'jre.exe'));
+  java.percorso = join(c.dir, 'sub', 'jre.exe');
+  const { id } = await proposto();
+  await (await Salute.sistema(id)).fine;
+  assert.deepEqual([existsSync(join(c.dir, 'Blender-setup.exe')), existsSync(java.percorso), c.spenti.size], [false, false, 2]);
+  rmSync(join(c.dir, 'sub'), { recursive: true });
+  writeFileSync(join(c.dir, 'sub'), 'un file');
+
+  assert.equal((await C.chiedi({ parola: 'conferma' })).ok, true);
+  assert.deepEqual([existsSync(join(c.dir, 'Blender-setup.exe')), c.spenti.size], [true, 0]);
+  const esito = C.allAvvio({ getPath: () => userData, requestSingleInstanceLock: () => true });
+  assert.deepEqual([esito.rimasti, existsSync(join(userData, 'storage.json'))], [[], false]);
+  assert.match(C.fraseEsito(esito), /Il file che avevo messo da parte è tornato al suo posto\. I 2 programmi che avevo spento all'accensione ripartono da soli/);
+  Salute._azzera();
+  assert.deepEqual((await Salute.tolti()).map((t) => t.nome), ['jre.exe'], 'resta fra i «Tolti da Filo»');
+});
