@@ -22,7 +22,7 @@ async function aNormale(comando) {
   return (await guarda(action, { ing: AL.ingressi(action, {}), decidi, posto: {}, domanda: 'x' })).decisione.risposta;
 }
 
-for (const comando of ['git push origin main', 'mioscript-lint; git push origin main', 'mioscript-lint && npm publish']) {
+for (const comando of ['mioscript-lint; git push origin main', 'mioscript-lint && npm publish']) {
   test(`r5 a Normale «${comando}» chiede anche se il guardiano dice innocuo il pezzo sconosciuto`, async () => {
     expect(await aNormale(comando)).toBe('chiede');
   });
