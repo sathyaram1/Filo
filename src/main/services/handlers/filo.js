@@ -273,21 +273,9 @@ module.exports = function register(on, ctx) {
     return { ok: true, blocca: !!u.blocca, frase: u.blocca ? u.frase : '' };
   });
 
-  // Anche da una pagina web, di proposito: la sidebar vive lì. Risponde solo cosa farebbe Filo; l'azione la
-  // esegue comunque il codice di Filo nel content script, quindi chi lo chiama non ottiene niente di più.
-  on(MSG.FILO_DECIDI_PAGINA, async (msg, sender) => {
-    const r = await decisioneAzionePagina({ costo: msg && msg.costo, campo: msg && msg.campo, sender });
-    return { ok: true, ...r };
-  });
-
-  // Anche da una pagina web: toglie solo ciò che ha letto l'Aiuto di quella scheda, e lì la pagina sporca comunque.
+  // Anche da una pagina web: dimentica solo la conversazione dell'Aiuto di quella scheda.
   on(MSG.FILO_AIUTO_NUOVO, async (msg, sender) => {
     nuovaConversazioneAiuto(sender);
-    return { ok: true };
-  });
-  // Anche da una pagina web: può solo restringere quello che l'Aiuto di quella scheda fa da sé.
-  on(MSG.FILO_AIUTO_TESTO_DI_ALTRI, async (msg, sender) => {
-    segnaTestoNellAiuto(sender, { immagini: !!(msg && msg.immagini === true) });
     return { ok: true };
   });
 
