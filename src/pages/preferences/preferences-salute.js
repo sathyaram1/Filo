@@ -176,10 +176,8 @@
       if (vuole('salute.ogniGiorni')) $('saluteGiorni').value = valoreSalvato(settings, 'salute.ogniGiorni');
     },
     ascolta() {
-      for (const id of Object.values(CASELLE)) $(id).addEventListener('change', () => { disegnaLettura(); persist(); });
-      salvaERiscrivi(Object.values(NUMERI));
-      $('saluteSpesa').addEventListener('input', scriviStima);
-      $('saluteLeggi').addEventListener('click', premiLettura);
+      for (const id of Object.values(CASELLE)) $(id).addEventListener('change', persist);
+      salvaERiscrivi(['saluteGiorni']);
       $('saluteGuarda').addEventListener('click', guarda);
       chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.SALUTE_CAMBIATA) leggi(); });
     },
