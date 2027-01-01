@@ -436,6 +436,9 @@ Suggerimenti.init({
   aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
   iconaDelSito: (url, opz) => iconaDelSito(url, opz),
 });
+// La colonna delle app che può diventare una barra a scomparsa (#4310).
+const BarraApp = self.SN_DASH_BARRA_APP;
+BarraApp.init({ send, dash: $('dash'), destra: $('destra'), form: $('inputForm'), filo: bubblesEl, input: inputEl });
 Carte.init({
   send,
   accadeEl,
