@@ -176,21 +176,24 @@
     return m.split(confine).map((seq) => seq.split('|').map((s) => rimettiSeparatori(s).trim()).filter(Boolean)).filter((t) => t.length);
   }
 
-  // La cartella dopo un `cd`: l'ultima parola che non è un'opzione. Se il `cd` può fallire vale anche la vecchia, come
+  // Le cartelle dopo un `cd`: l'ultima parola che non è un'opzione. Se il `cd` può fallire vale anche la vecchia, come
   // per la shell; con la sonda del main una cartella che c'è prende il posto della vecchia (`cd progetto; rg x`).
   function dopoIlCd(parole, c) {
     const dest = parole.slice(1).filter((t) => t && !/^-/.test(t) && !/^\/[A-Za-z]$/.test(t)).pop();
     // `cd` da solo porta alla casa in sh e in PowerShell 7: vale come una cartella in più.
-    if (!dest) return c.home && /^(cd|chdir|set-location|sl)$/i.test(parole[0] || '') ? { c: { ...c, cwd: c.home }, certa: false } : null;
-    const r = cartellaDa(dove(dest, c));
-    if (!r || r.rete || r.provider) return null;
+    if (!dest) return c.home && /^(cd|chdir|set-location|sl)$/i.test(parole[0] || '') ? { cands: [{ ...c, cwd: c.home }], certa: false } : null;
+    const posti = postiPossibili(dest, c);
+    const r = typeof posti === 'string' ? [] : posti.map(cartellaDa).filter((x) => x && !x.rete && !x.provider);
+    if (!r.length) return null;
     let certa = false;
     // Dentro un ciclo o una condizione il `cd` può non partire.
-    try { certa = !c.aTratti && typeof c.esiste === 'function' && c.esiste(assolutoDi(r, c)) === 'cartella'; } catch (_) { certa = false; }
-    return { c: { ...c, cwd: r }, certa };
+    try { certa = !c.aTratti && r.length === 1 && typeof c.esiste === 'function' && c.esiste(assolutoDi(r[0], c)) === 'cartella'; } catch (_) { certa = false; }
+    return { cands: r.map((cwd) => ({ ...c, cwd })), certa };
   }
 
-  const CWD_MAX = 8;
+  // Più `cd` che possono fallire danno più cartelle possibili: il tetto sta sopra ogni riga vera, perché oltre non si guarda.
+  const CWD_MAX = 64;
+  const unaVolta = (cands) => [...new Map(cands.map((c) => [c.cwd && c.cwd.segs ? `${c.cwd.radice}|${c.cwd.segs.join('/')}` : c, c])).values()].slice(0, CWD_MAX);
 
   // Dopo il tubo ricevono solo il testo di chi li precede: senza operandi non aprono file (`du -sh ~/* | sort -h`).
   const SOLO_DAL_TUBO = new Set(['sort', 'uniq', 'wc', 'tr']);
