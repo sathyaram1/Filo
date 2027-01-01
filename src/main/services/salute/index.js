@@ -389,10 +389,14 @@ async function riammetti({ id = '', nome = '', gruppo = '' } = {}) {
   return tolte.length || gruppo ? { ok: true, testo: p ? p.testo : '' } : no('fra le cose da non toccare non c\'è');
 }
 async function aggiorna(p) {
-  const fatte = new Set(p.fatte.map((v) => v.id));
   ricomponi(p);
-  if (!p.piano.voci.some((v) => !fatte.has(v.id))) p.testo = 'Va bene, lascio tutto com\'è.';
+  const resta = p.piano.voci.some((v) => !passata(p, v));
+  const cominciato = p.fatte.length > 0 || p.saltate.length > 0 || !!p.ora;
+  if (!resta) p.testo = cominciato ? 'Va bene, il resto lo lascio com\'è.' : 'Va bene, lascio tutto com\'è.';
+  if (p.stato !== 'lavoro' && !(p.stato === 'ferma' && (resta || cominciato))) p.stato = resta ? 'proposta' : 'vuota';
   await salva(p.id);
+  // Fermato a metà e senza più niente da fare: il lavoro è finito, e arriva il resoconto.
+  if (p.stato === 'ferma' && !resta) await sistema(p.id);
 }
 async function rifiuta(id, { sempre = false } = {}) {
   await carica();
