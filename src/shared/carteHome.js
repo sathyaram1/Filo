@@ -101,7 +101,29 @@
   const { COLONNE } = G;
   const CELLE = 20;
 
-  const VERSIONE = 2;
+  // Le misure [larghezza, altezza] di ogni app (#4310), la prima è quella con cui entra nella griglia; chi non c'è è
+  // un'icona. Una misura in più c'è solo dove dice qualcosa in più.
+  const ICONA = [[1, 1]];
+  const MISURE = {
+    ora: [[1, 1], [2, 1], [2, 2], [3, 2]],
+    rete: [[1, 1], [2, 1]], bluetooth: [[1, 1], [2, 1]], volume: [[1, 1], [2, 1]], batteria: [[1, 1], [2, 1]],
+    editor: [[3, 2], [1, 1], [3, 1], [3, 3]],
+    mazzi: [[3, 2], [1, 1], [3, 1], [3, 3]],
+    suggerimenti: [[3, 1], [1, 1], [3, 2]],
+    rapide: [[3, 1], [1, 1], [3, 2]],
+    chatPura: [[3, 1], [1, 1], [3, 2]],
+    scacchissimi: [[1, 1], [3, 1]],
+  };
+  const misureDi = (id) => MISURE[id] || ICONA;
+  // La griglia di chi non ha ancora toccato niente: [app, cella, misura]. Ogni posto è preso; quello di una voce che il
+  // computer non dice va alla prima della riserva.
+  const DI_PARTENZA = [
+    ['ora', 0, [2, 2]], ['batteria', 2], ['rete', 5], ['volume', 6], ['bluetooth', 7], ['cerca', 8],
+    ['editor', 9, [3, 2]], ['suggerimenti', 15, [3, 1]], ['perDopo', 18], ['scaricamenti', 19],
+  ];
+  const RISERVA = ['impostazioni', 'cronologia', 'bacheca', 'profilo'];
+
+  const VERSIONE = 3;
   // Chiavi di carte di sinistra già passate (download di ieri, timer finiti): ordine e «tolta» sono solo
   // promemoria di com'erano, e oltre questi numeri cade il più vecchio.
   const TETTO_ORDINE = 200;
