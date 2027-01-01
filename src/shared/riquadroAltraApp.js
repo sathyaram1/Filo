@@ -126,5 +126,5 @@
     return 'Gesto non fatto';
   }
 
-  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, descrivi, descriviFatto, senzaAppunti };
+  global.SN_RIQUADRO_ALTRA_APP = { altraApp, costo, ignota, fatti,descrivi, descriviFatto, senzaAppunti };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
