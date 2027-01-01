@@ -5,7 +5,10 @@
 
   if (!global.SN_RIAVVIO_PC && typeof require === 'function') require('./riavvioPc.js');
   // Altrove non si sa se un aggiornamento aspetta un riavvio: la voce non c'è, come in Preferenze.
-  const fuoriDaWindows = () => typeof process !== 'undefined' && !!process.platform && process.platform !== 'win32';
+  function fuoriDaWindows() {
+    if (!global.SN_TASTI && typeof require === 'function') require('./tasti.js');
+    return global.SN_TASTI.piattaforma() !== 'win32';
+  }
 
   function setters({ parsePrefBool, durataDetta }) {
     const interruttore = (campo, nome, aiuto, keys) => ({
