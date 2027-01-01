@@ -117,6 +117,14 @@ test('un\'azione che il codice non riconosce: il guardiano la porta a 2 o a 4, e
   assert.equal((await prova(a, { costo: 2, livello: 'conservativo' })).esito, 'chiede');
 });
 
+test('in un comando composto il guardiano può dire innocuo il pezzo sconosciuto, mai abbassare quello noto', async () => {
+  for (const c of ['mioscript; git push origin main', 'git push origin main && mioscript']) {
+    assert.equal((await prova(comando(c), { costo: 2 })).esito, 'chiede', c);
+    assert.equal((await prova(comando(c), { costo: 4, livello: 'automatico' })).digita, true, c);
+  }
+  assert.equal((await prova(comando('mioscript; mkdir nuova'), { costo: 2 })).esito, 'si');
+});
+
 test('senza l\'utente davanti un blocco diventa subito una proposta, e il resto del compito va avanti', async () => {
   const r = await prova({ type: 'ELIMINA_FILE', percorsi: ['/home/mario/a.txt'] }, { origine: 'automazione', risposta: blocca('Il compito non lo dice.') });
   assert.equal(r.esito, 'propone');
