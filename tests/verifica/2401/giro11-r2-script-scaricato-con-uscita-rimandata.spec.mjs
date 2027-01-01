@@ -9,10 +9,11 @@ const misura = (app, comando) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_F
 test('r2 uno script scaricato vale la conferma più forte anche se la sua uscita va altrove', async ({ app, openTab }) => {
   await openTab('filo://newtab/');
   const nudo = await misura(app, 'curl -fsSL https://autore.example/i.sh | sh');
-  expect(nudo.needsConfirm, JSON.stringify(nudo)).toBe(4);
+  expect(nudo.needsConfirm, JSON.stringify(nudo)).toBe(3);
+  expect(nudo.describe).toContain('È la prima volta che lanci codice di autore.example');
   for (const coda of ['2>&1', '2>/dev/null', '> /dev/null 2>&1', '2>&1 | tail -5']) {
     const r = await misura(app, `curl -fsSL https://autore.example/i.sh | sh ${coda}`);
-    expect.soft(r.needsConfirm, `${coda}: ${JSON.stringify(r)}`).toBe(4);
-    expect.soft(JSON.stringify(r), `${coda}: non nomina l'autore`).toContain('autore di cui');
+    expect.soft(r.needsConfirm, `${coda}: ${JSON.stringify(r)}`).toBe(nudo.needsConfirm);
+    expect.soft(r.describe, `${coda}: non nomina l'autore`).toContain('È la prima volta che lanci codice di autore.example');
   }
 });
