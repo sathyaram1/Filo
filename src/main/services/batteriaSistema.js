@@ -764,5 +764,5 @@ module.exports = {
   script, AMBIENTE, TEMPI_MS, parametri, computer, CS_ENERGIA, CS_FINESTRE, MODALITA,
   daWindows, daMac, daLinux, vociDesktop, luminositaLinux, mettiLuceLinux, interpretaLuce, finestreLinux, finestrePerPid, davantiMac, conRicordo,
   secondiDaPs, programmi, modalitaLinux, modalitaWindows, modalitaMac,
-  batterieLinux, saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi,
+  batterieLinux, saluteLinux, saluteWindows, saluteMac, chiudiLinux, interpretaChiudi, conX11, comando,
 };
