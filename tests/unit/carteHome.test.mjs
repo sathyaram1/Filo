@@ -899,9 +899,9 @@ test('#2711.2 il segno di un collegamento sta in un posto solo, e il posto sotto
   assert.equal(C.collegamento(`${C.PREFISSO_COLLEGAMENTO}yt`), true);
   assert.equal(C.collegamento('sitoXyt'), false);
   // La griglia ha una sola regola per il posto sotto il puntatore: la usano i rilasci da dentro, da fuori e dalla fila.
-  const carte = SRC('pages', 'dashboard', 'dashboard-carte.js');
+  const griglia = SRC('pages', 'dashboard', 'dashboard-griglia.js');
   const barra = SRC('pages', 'dashboard', 'dashboard-barra-siti.js');
-  assert.equal(carte.split('.dash-altro-cella[data-cella]').length - 1, 1);
+  assert.equal(griglia.split('.dash-altro-cella[data-cella]').length - 1, 1);
   assert.doesNotMatch(barra, /dash-altro-cella/);
   assert.match(barra, /Carte\(\)\.cellaSotto\(/);
 });
