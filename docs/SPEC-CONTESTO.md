@@ -50,7 +50,7 @@ Chi è l'utente e le sue preferenze stanno sempre nella parte dell'utente. Delle
 
 ## Gli esiti degli strumenti
 
-Un esito lungo arriva a pagine e dice quante sono; il modello decide se chiedere le altre (`src/main/services/esitiAPagine.js`). Ogni pagina porta il sospetto dell'esito intero. Il limite di un turno sono i token spesi, non il numero di giri: un lavoro lungo può finire, uno a vuoto si ferma.
+Un esito lungo arriva a pagine e dice quante sono; il modello decide se chiedere le altre (`src/main/services/esitiAPagine.js`). Il limite di un turno sono i token spesi, non il numero di giri: un lavoro lungo può finire, uno a vuoto si ferma.
 
 ## Le costanti
 
