@@ -2,7 +2,7 @@
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { homeIntera } from '../../helpers/tastiHome.mjs';
-import { windowsFinto, pc, giro, fermoDaDueOre } from './finto.mjs';
+import { windowsFinto, pc, giro, carta, fermoDaDueOre } from './finto.mjs';
 
 const MINUTO = 60e3;
 const inChat = (app, azione) => app.evaluate(async (_e, a) => {
