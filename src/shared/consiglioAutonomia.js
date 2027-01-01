@@ -105,7 +105,7 @@
     const sg = soglie(s);
     if (numero(ultimo) && ora - ultimo < sg.ripetiGiorni * GIORNO) return null;
     const lv = Aut.livelloAttivo(livello);
-    const sopra = Aut.livelliSelezionabili().filter((l) => Aut.indice(l.id) > Aut.indice(lv));
+    const sopra = Aut.LIVELLI.filter((l) => Aut.indice(l.id) > Aut.indice(lv));
     if (!sopra.length) return null;
     const da = ora - sg.giorni * GIORNO;
     const nella = pota(registro, ora).filter((v) => v.t >= da && v.livello === lv);
