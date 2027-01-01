@@ -476,7 +476,7 @@ test('installatore della versione pronta sparito: la carta non dice più «pront
   preparaCache();
   const p2 = U.perProva({ piattaforma: 'win32', versione: '0.2.233', cartella: dati, avvisoVero: false });
   scaricato(p2);
-  await aspettaCarte();
+  await dopoUnGiorno(p2);
   assert.equal(carteAttive('aggiornamento-pronto').filter((n) => n.action.versione === '0.2.234').length, 1);
   p2.finto.emit('update-available', { version: '0.2.235', tag: 'v0.2.235' });
   await aspettaCarte();
