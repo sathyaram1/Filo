@@ -1,6 +1,6 @@
 // #2567 — gli script PowerShell di Filo li legge PowerShell stessa, e su Windows ne compila anche il C#. Gira in GitHub:
 // a ogni ramo che tocca uno script (verifica-powershell.yml) e nella prova della fusione. Nel contenitore salta.
-// Che gli script funzionino su un computer vero non lo prova nessuno di questi controlli.
+// Solo il guardiano dell'aggiornamento (#4296) ci gira davvero, con installatore e Filo finti; gli altri si leggono.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
