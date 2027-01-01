@@ -196,8 +196,9 @@ test('senza ritiri l\'ultima si scarica e si installa come sempre', perOgniSiste
 }));
 
 test('l\'ultima è ritirata: arriva l\'ultima buona più nuova di quella in uso', perOgniSistema(async (s) => {
-  const { u, ricordo } = await avvia({ ...s, ritirate: ['0.3.12'] });
+  const { u, registro, ricordo } = await avvia({ ...s, ritirate: ['0.3.12'] });
   assert.deepEqual(u.scaricate, ['0.3.11']);
+  await dopoUnGiorno(registro);
   assert.deepEqual(vive('aggiornamento-pronto'), ['0.3.11']);
   if (s.piattaforma === 'win32') assert.equal(ricordo().versione, '0.3.11');
   // Corretta e ripubblicata: il giro dopo legge di nuovo l'ultima vera.
