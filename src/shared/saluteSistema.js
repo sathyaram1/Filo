@@ -359,8 +359,10 @@
       return cambiata || r.riavvio ? { ok: true, riavvio: !!r.riavvio, ora: r.ora || null } : { ok: false, causa: 'uguale' };
     }
     if (r.letto !== true && !r.riavvio) return { ok: false, causa: 'uguale' };
-    return { ok: true, riavvio: !!r.riavvio, ...(v.antivirus ? { difesa: r.difesa === true } : {}) };
+    // Molti antivirus finiscono di andarsene al riavvio, e quello di Windows parte solo allora.
+    return v.antivirus ? { ok: true, riavvio: !!r.riavvio || r.difesa !== true, difesa: r.difesa === true } : { ok: true, riavvio: !!r.riavvio };
   }
+  const scoperto = (v) => !!v.antivirus && v.difesa === false && !v.tornata;
   // Ciò che un altro tentativo può cambiare: qui il resoconto offre di riprovare.
   const SI_RIPROVA = new Set(['rifiutato', 'poteri', 'ripristino', 'spazio', 'tempo', 'occupato', 'scarica', 'corrente', 'installa', 'rete', 'aperto', 'in_uso']);
   const CAUSE = {
