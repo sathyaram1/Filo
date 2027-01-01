@@ -56,8 +56,8 @@ export function leggiMappa({ file = '', corsa = '', root, gh = ghVero, copie = C
     // Una corsa finita non cambia: quella senza mappa non si riscarica a ogni domanda.
     if (existsSync(join(copie, `${id}.senza`))) continue;
     let registro;
-    try { registro = registroDelVerdetto({ repo, corsa: id, gh }); } catch (_) { continue; }
-    if (!registro) continue;
+    try { registro = registroDelVerdetto({ repo, corsa: id, gh }); } catch (e) { guasto ||= `il registro della corsa ${id} non si legge: ${String(e.stderr || e.message).trim().split('\n')[0]}`; continue; }
+    if (!registro) { guasto ||= `la corsa ${id} non ha il registro del lavoro «verdetto»`; continue; }
     const m = mappaDaRegistro(registro);
     if (m.errore) { conserva(`${id}.senza`, m.errore); continue; }
     conserva(`${id}.json`, JSON.stringify(m.mappa));
