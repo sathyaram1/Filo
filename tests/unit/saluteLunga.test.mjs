@@ -210,7 +210,8 @@ test('la ricerca: al modello il nome del programma e i numeri, mai file né cart
   assert.equal(c.chiamate.length, 2);
   const detto = JSON.stringify(c.chiamate);
   assert.match(detto, /VecchioCad/);
-  assert.doesNotMatch(detto, /Rossi|Bianchi|mario|segreto|pratica|filo-lunga/);
+  assert.match(detto, /v1 contiene: cache, 2 cartelle con altri nomi/, 'dentro un gestionale i nomi delle cartelle sono clienti');
+  assert.doesNotMatch(detto, /VERDI|Neri|Rossi|Bianchi|mario|segreto|pratica|filo-lunga/);
   assert.equal(await Salute.controlla(), 'detto');
   assert.match((await ultimo()).text, /^\*I resti di Vecchio CAD\*/);
   assert.equal((await Salute.perPreferenze()).domande.length, 1, 'un programma installato non è un resto, qualunque cosa dica il modello');
