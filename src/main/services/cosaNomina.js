@@ -233,7 +233,7 @@ function cosaNomina(comando, perimetro) {
       // Un nome senza estensione è anche una parola qualunque: conta come percorso.
       const scritto = new RegExp(`(?<=(?:^|[^\\p{L}\\p{N}_-])(?:-[A-Za-z])?)${perRegex(nome)}(?![\\p{L}\\p{N}_-])`, maiuscole);
       return (/[.\d]/.test(nome) && testi.some((t) => scritto.test(t)))
-        || tutte.some((w) => (w.nome == null ? dentro(f, w.cartella) : lettere(w.nome) > 2 && combacia(w.nome, f))
+        || tutte.some((w) => (w.nome == null ? dentro(f, w.cartella, perimetro.maiuscole) : lettere(w.nome) > 2 && combacia(w.nome, f))
           || (JOLLY.test(w.ultimo) && lettere(w.ultimo) > 2 && combacia(w.ultimo, f)));
     },
     esce: (f) => [...fuori].some((p) => p.parole.some((w) => prende(w, f))),
