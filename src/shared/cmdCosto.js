@@ -580,7 +580,7 @@
         const daQui = String(t).toLowerCase();
         const dopo = daQui.slice(daQui.indexOf(p.prog) + p.prog.length);
         const parole = dopo.trim().split(/\s+/);
-        const dopoIlProgramma = diSh(p.prog) ? parole.slice(opzioniDiSh(parole, 0).fine).join(' ') : dopo;
+        const dopoIlProgramma = diSh(p.prog) || diPs(p.prog) ? parole.slice(opzioniDellaShell(p.prog, parole, 0).fine).join(' ') : dopo;
         const interprete = P.eInterprete(p.prog) || ESEGUE_IL_TESTO.has(p.prog);
         const posto = new RegExp(`^(?:\\s+-[\\w-]+)*\\s*["']?${SOSTITUZIONE.source}`, 'i');
         if ((interprete && posto.test(dopoIlProgramma)) || (/\[scriptblock\]::create\s*\(/i.test(t) && SCARICA.test(t))) out.push(...P.indirizziScaricati(t, c));
