@@ -101,7 +101,7 @@
   const LANCIANO = new Set([...P.SHELL, 'eval', 'exec', 'sudo', 'su', 'doas']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
-    if (LANCIANO.has(prog) || P.SHELL.test(prog)) return MOTIVI.shell;
+    if (LANCIANO.has(prog)) return MOTIVI.shell;
     return prog === 'ssh' || prog === 'scp' ? MOTIVI.rete : MOTIVI.sistemaCambia;
   }
 
