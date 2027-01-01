@@ -171,6 +171,34 @@
     return [...per.values()].map((g) => ({ ...g, senza: g.finestre.length - g.documenti.length }))
       .sort((a, b) => Number(b.lavora) - Number(a.lavora) || a.nome.localeCompare(b.nome, 'it'));
   }
+  /** «Conti.xlsx e 1 senza documento»: cosa torna di un programma. */
+  function codaDi(g) {
+    if (!g.documenti.length) return g.senza ? 'senza documento' : '';
+    return g.documenti.map(nomeFile).join(', ') + (g.senza ? ` e ${g.senza} senza documento` : '');
+  }
+  /**
+   * I documenti salvati mentre i programmi si chiudevano. `viste`: le finestre di quei momenti; `recenti`: i documenti
+   * recenti di adesso, `nuovi` quelli che prima non c'erano. Un nuovo che nessun titolo nomina è di chi ha chiesto di
+   * salvare, se è uno solo.
+   */
+  function conSalvati(lista, viste, recenti, nuovi) {
+    const perTitolo = new Map(programmi(viste, recenti).map((g) => [g.chiave, g.documenti]));
+    const chiesto = new Set(viste.filter((w) => w.chiede).map(chiaveDi));
+    const presi = new Set([...perTitolo.values()].flat());
+    const orfani = nuovi.filter((d) => !presi.has(d));
+    const suoi = lista.filter((g) => g.senza > 0 && chiesto.has(g.chiave));
+    return lista.map((g) => {
+      const di = [...(perTitolo.get(g.chiave) || []), ...(suoi.length === 1 && suoi[0] === g ? orfani : [])].filter((d) => !g.documenti.includes(d)).slice(0, Math.max(0, g.senza));
+      return di.length ? { ...g, documenti: [...g.documenti, ...di], senza: g.senza - di.length } : g;
+    });
+  }
+  /** Cosa di `g` non è aperto adesso: lui intero, solo i suoi documenti, o null. */
+  function daRiaprire(g, finestre) {
+    const qui = programmi(finestre, g.documenti).find((x) => x.chiave === g.chiave);
+    if (!qui) return g;
+    const mancano = g.documenti.filter((d) => !qui.documenti.includes(d));
+    return mancano.length ? { ...g, documenti: mancano } : null;
+  }
 
   // ── Frasi ──────────────────────────────────────────────────────────────────
   const due = (n) => String(n).padStart(2, '0');
