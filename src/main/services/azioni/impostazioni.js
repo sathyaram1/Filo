@@ -546,14 +546,17 @@ async function azioneBarraSiti(action, { sender }) {
 // #4261 — la scheda del sì per le password di un altro browser. Chi l'ha chiesta dev'essere l'utente: con testo di altri
 // nel compito, da un sito o da un lavoro in sottofondo non si mostra nemmeno. Al modello torna solo com'è finita.
 async function portaPassword({ sender, contesto, fontiLette, assistente, impostazioni, segnale, no }) {
-  const altrove = 'dagli il link alla pagina Password (filo://password/password.html), dove il pulsante «Importa da…» fa la stessa cosa';
+  const pagina = 'pagina Password (filo://password/password.html)';
   if (!sender || !sender.wc || !compitoSenzaTestoDiAltri(sender, { contesto, fontiLette, assistente, impostazioni })) {
-    return no('qui non apro la scheda, perché in questa conversazione c\'è anche testo che non ha scritto l\'utente', { rifiuto: true, perModello: altrove });
+    return no(`da qui non apro la scheda, perché in questa conversazione c'è anche testo che non ha scritto l'utente: la apre lui dalla ${pagina}, pulsante «Importa da…»`, { rifiuto: true });
   }
-  const stop = new Promise((r) => { if (segnale) segnale.addEventListener('abort', () => r('annullata'), { once: true }); });
+  const stop = new Promise((r) => {
+    if (segnale && segnale.aborted) r('annullata');
+    else if (segnale) segnale.addEventListener('abort', () => r('annullata'), { once: true });
+  });
   const come = await Promise.race([require('../portaPassword').apri(winOf(sender)), stop]);
   if (come === 'fatta') return { executed: true, kept: false, output: { porta: 'fatta' } };
-  if (come === 'nessuno') return no('su questo computer non c\'è un browser da cui Filo sa prendere le password', { rifiuto: true, perModello: `Un file esportato a mano si importa: ${altrove.replace('dove il pulsante «Importa da…» fa la stessa cosa', 'pulsante «Importa da un file»')}` });
+  if (come === 'nessuno') return no(`su questo computer non c'è un browser da cui Filo sa prendere le password; un file esportato a mano si importa dalla ${pagina}, pulsante «Importa da un file»`, { rifiuto: true });
   if (come === 'incognito') return no('in incognito non si salva niente: si fa da una finestra normale', { rifiuto: true });
   return come === 'annullata' ? no('l\'utente ha detto di no, per adesso: va bene così, non insistere', { annullato: true })
     : no('non è riuscita, e la scheda gli ha già detto perché');
