@@ -364,9 +364,15 @@
   // Mai i percorsi: per «Mostra nella cartella» la pagina rimanda l'id.
   const ESITI = { tolto: 'già tolto', rimesso: 'rimesso', lasciato: 'lasciato', ora: 'lo sto togliendo' };
   function gruppi(voci) {
-    return Object.keys(TIPI).map((tipo) => {
+    return [...Object.keys(TIPI), ...SS().GRUPPI].map((tipo) => {
       const mie = voci.filter((v) => v.tipo === tipo);
       if (!mie.length) return null;
+      if (SS().DEL_SISTEMA.has(tipo)) {
+        return { tipo, ...SS().TIPI[tipo], peso: null, righe: mie.map((v) => {
+          const r = SS().riga(v);
+          return { id: v.id, tipo, nome: v.nome, peso: null, motivo: [r.esito, r.motivo].filter(Boolean).join(' · '), spiega: r.spiega, ...(v.esito ? { esito: v.esito } : {}), ...(v.menu ? { menu: v.menu } : {}) };
+        }) };
+      }
       const conPeso = tipo !== 'avvio';
       const misti = tipo === 'installatore' && mie.some((v) => v.subito) && !mie.every((v) => v.subito);
       const esito = (v) => (!v.esito ? '' : conPeso ? ESITI[v.esito] : { tolto: 'già spento', rimesso: 'riacceso', lasciato: 'lasciato acceso', ora: 'lo sto spegnendo' }[v.esito]);
