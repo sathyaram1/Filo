@@ -119,6 +119,24 @@
     bubblesEl.scrollTop = bubblesEl.scrollHeight;
   }
 
+  // I messaggi della salute del computer arrivati con un'intervista lasciata a metà a schermo: stanno nel filo, che qui non
+  // si vede, e senza questo la proposta non la leggerebbe nessuno (#4268).
+  let posate = [];
+  function posaSalute(m) {
+    const s = m && m.salute;
+    if (!s || !onboardingActive || posate.some((p) => p.chiave === `${s.id}|${s.tipo}|${s.voce || ''}`)) return;
+    const giu = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
+    const bolla = makeBubble({ role: 'filo', text: String(m.testo || ''), markdown: true });
+    posate.push({ chiave: `${s.id}|${s.tipo}|${s.voce || ''}`, bolla, dopo: bubblesEl.querySelectorAll('.dash-bubble:not(.dash-salute)').length });
+    bubblesEl.appendChild(bolla);
+    global.SN_DASH_SALUTE.monta(bolla, s);
+    if (giu) bubblesEl.scrollTop = bubblesEl.scrollHeight;
+  }
+  async function riprendiSalute() {
+    const r = await send({ type: MSG.SALUTE_COMPUTER, cosa: 'aperta' }).catch(() => null);
+    if (r && r.ok) posaSalute(r.messaggio);
+  }
+
   // Apre (o riprende) l'intervista. Se l'ultimo messaggio è dell'utente (ha
   // risposto e ha chiuso la finestra prima della risposta), il turno riparte da
   // solo: non deve riscrivere niente.
