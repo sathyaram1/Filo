@@ -198,8 +198,8 @@
     if (prof > 8 || lavoro.passi <= 0) return 'ignoto';
     if (!lavoro.letti.has(riga)) lavoro.letti.set(riga, new Map());
     const perCartella = lavoro.letti.get(riga);
-    const dove = P.chiaveCwd(c);
-    if (!perCartella.has(dove)) {
+    const qui = P.chiaveCwd(c);
+    if (!perCartella.has(qui)) {
       lavoro.passi -= riga.length;
       const letture = typeof riga !== 'string' ? [P.inFila(riga)]
         : stileDi(c) === 'posix' ? P.comandiInFila(riga, c).map((l) => l || comandiDi(riga, c)) : [comandiDi(riga, c)];
