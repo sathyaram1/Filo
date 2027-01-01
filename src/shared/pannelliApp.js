@@ -277,6 +277,7 @@
   // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
   function rimetti(app, stato) {
     const s = normalizza(app, stato);
+    if (s && s.griglia) return mossaGriglia(app, s, { op: 'rimetti' });
     return s && { ...s, elementi: [...catalogo(app).partenza] };
   }
 
