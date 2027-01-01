@@ -431,14 +431,14 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
   // Chiesta dall'utente va anche col computer in uso. A batteria aspetta la corrente.
   async function comincia() {
     const s = await carica();
-    if (attivo) return { ok: true };
     const cfg = S().normalizza((await impostazioni()).salute);
     if (!cfg.acceso || !cfg.spazio) return no('la lettura del disco è spenta: si riaccende in Preferenze, «Salute del computer»');
     s.disco.visto = s.disco.visto || _dip.adesso();
     s.disco.voluta = true;
+    if (attivo) attivo.dopo = true;
     await salva('disco');
     if (!_dip.corrente()) return { ok: true, aspetta: true };
-    esegui('lettura', { fermo: () => Infinity, basta: () => !_dip.corrente(), chiesto: true }).catch((e) => console.warn('[Filo] salute, lettura del disco:', e?.message || e));
+    if (!attivo) parti('lettura', () => !_dip.corrente());
     return { ok: true };
   }
   async function ferma() {
