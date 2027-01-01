@@ -106,9 +106,15 @@
       .slice(0, quanti).map((x) => x.s);
   }
 
+  // I pezzi di un titolo che dicono quale pagina è, non quale sito: «Home | Camera di commercio».
+  const DELLA_PAGINA = new Set(['home', 'homepage', 'index', 'start', 'benvenuto', 'benvenuta', 'benvenuti', 'welcome', 'accedi', 'accesso',
+    'login', 'signin', 'dashboard', 'paginainiziale', 'paginaprincipale', 'areariservata', 'areaclienti', 'areapersonale', 'sitoufficiale',
+    'officialsite', 'sitoweb', 'sitowebufficiale']);
+
   // Il nome che un sito dà a sé nel titolo della sua pagina iniziale: il pezzo più corto fra i separatori.
   function nomeDalTitolo(titolo) {
-    const pezzi = String(titolo || '').replace(/^\(\d+\+?\)\s*/, '').split(/\s+[-–—|·:•]\s+|\s*[|]\s*/).map((x) => x.trim()).filter(Boolean);
+    const pezzi = String(titolo || '').replace(/^\(\d+\+?\)\s*/, '').split(/\s+[-–—·•]\s+|\s*\|\s*|\s*:\s+/).map((x) => x.trim())
+      .filter((x) => x && !DELLA_PAGINA.has(attaccato(x)));
     return pezzi.sort((a, b) => a.length - b.length)[0] || '';
   }
 
