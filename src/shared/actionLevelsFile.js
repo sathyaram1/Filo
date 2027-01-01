@@ -91,15 +91,8 @@
     },
     // Rinominare file dell'utente (#950): si torna indietro con «Annulla», ma un programma che cercava il file
     // per nome non lo trova più → costo 2. L'elenco vecchio → nuovo lo prepara il main (`_proposte`), mai il modello.
-    // I nomi nuovi nascono dall'inizio dei file: tornano in chat come una lettura, anche in attesa dell'OK.
     RINOMINA_FILE: {
-      costo: 2,      fonte: (a, out) => {
-        const pieno = (l) => Array.isArray(l) && l.length > 0;
-        if (!pieno(a && a._proposte) && !pieno(out.rinominati)) return null;
-        return (a && a._daScaricati === true) || out.scaricati === true
-          ? { classe: 5, campo: 'file', chiave: 'rinomina:scaricati', motivo: 'ho letto l\'inizio di file scaricati per dar loro un nome' }
-          : { classe: 4, campo: 'file', chiave: 'rinomina:file', motivo: 'ho letto l\'inizio dei tuoi file per dar loro un nome' };
-      },
+      costo: 2,
       describe: (a) => elencoRinomine(a),
       describeDone: (a) => {
         const fatti = a && a._output && Array.isArray(a._output.rinominati) ? a._output.rinominati : null;
