@@ -59,9 +59,8 @@ export const conversazioneCon = (app, testo) => app.evaluate(async (_e, t) => {
     const chat = await globalThis.SN_FILO_CHATS.get(c.id);
     if (!chat || !chat.messages.some((m) => m.text === t)) continue;
     return {
-      messaggi: chat.messages.map((m) => ({ role: m.role, text: m.text, daModello: !!m.daModello })),
-      fonti: (chat.fonti || []).map((f) => f.chiave),
+      messaggi: chat.messages.map((m) => ({ role: m.role, text: m.text, daModello: !!m.daModello, ...(typeof m.propria === 'string' ? { propria: m.propria } : {}) })),
     };
   }
-  return { messaggi: [], fonti: [] };
+  return { messaggi: [] };
 }, testo);
