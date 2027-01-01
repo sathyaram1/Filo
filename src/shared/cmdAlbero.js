@@ -87,7 +87,8 @@
     const r = { testo: '', det: UNO, ignoto: false, letto: false };
     // `"$@"` da solo non è nemmeno una parola vuota: chi conta gli argomenti lo sa già, e lo vuole com'è scritto.
     const sola = parola.pezzi.length === 1 && parola.pezzi[0].nome === '@';
-    if (sola || parola.pezzi.every((p) => p.tipo === 'testo' || (p.tipo === 'variabile' && !st.valori.has(p.nome)))) return { ...r, testo: parola.scritta };
+    // `$_` si riscrive sempre pezzo per pezzo: il suo valore arriva dopo, e fra virgolette deve trovare solo le sue.
+    if (sola || parola.pezzi.every((p) => p.tipo === 'testo' || (p.tipo === 'variabile' && p.nome !== '_' && !st.valori.has(p.nome)))) return { ...r, testo: parola.scritta };
     parola.pezzi.forEach((p, i) => {
       if (p.tipo === 'testo') { r.testo += p.citato ? fraApici(p.v) || "''" : p.v; return; }
       if (p.tipo === 'sostituzione') {
