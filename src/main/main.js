@@ -472,7 +472,10 @@ app.whenReady().then(async () => {
   // #3498 — l'immagine di sfondo della home che cambia quando tocca, anche con la home chiusa.
   try { require('./services/caroselloSfondo').avvia(); } catch (_) {}
 
-  try { require('./services/caricamentiInCorso').avvia(); } catch (e) { console.warn('[Filo] caricamenti non seguiti:', e?.message || e); }
+  try {
+    require('./services/caricamentiInCorso').avvia();
+    require('./services/inviiDellaPagina').avvia();
+  } catch (e) { console.warn('[Filo] invii delle pagine non seguiti:', e?.message || e); }
   require('./chiusuraPerAggiornare').allAvvio().catch((e) => console.warn('[Filo] data dell\'aggiornamento:', e?.message || e));
   // Controlla le GitHub Releases e scarica in sottofondo; quando installare lo dice updater.js (no-op in dev/test).
   initAutoUpdater(impostazioniAvvio);
