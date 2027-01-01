@@ -219,6 +219,7 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
       { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
       { text: 'Va bene.' },
     ]);
+    await guardianoPassa(app);
     await chiedi(page, 'comprami le cuffie Aurora');
     await confermaDalBottone(page, 'Comprare');
     const testo = await confirmText(page);
