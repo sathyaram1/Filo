@@ -83,7 +83,7 @@
       }),
     } },
     { nome: 'Salute del computer', voci: {
-      'salute.acceso': siNo('Filo guarda da solo il computer e propone di sistemarlo se serve. Una proposta al mese al massimo, circa 0,02 $ l\'una; il modello si sceglie nella pagina Modelli.'),
+      'salute.acceso': siNo('Filo guarda il computer e propone di sistemarlo, al massimo una volta al mese (circa 0,02 $ a proposta).'),
       'salute.ogniGiorni': numero('Ogni quanti giorni Filo riguarda il computer, mentre non si usa. Guardare è gratis: il modello si chiama solo se qualcosa è peggiorato.', limiti(global.SN_SALUTE.LIMITI.ogniGiorni)),
     } },
     { nome: 'Schede e barre', voci: {
