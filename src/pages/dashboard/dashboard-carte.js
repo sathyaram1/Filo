@@ -781,8 +781,9 @@
     const c = cartaDi(id, VOCI_IN_CELLA);
     const voci = (c.voci || []).filter((v) => !v.piano);
     const letta = c.stato !== '…';
-    if (!voci.length && letta && SI_COMINCIA[id]) voci.push({ testo: SI_COMINCIA[id], fai: c.principale.fai });
-    const stato = h > 1 || !voci.length ? c.stato : null;
+    const comincia = !voci.length && letta && SI_COMINCIA[id];
+    if (comincia) voci.push({ testo: comincia, fai: c.principale.fai, foglio: true });
+    const stato = !comincia && (h > 1 || !voci.length) ? c.stato : null;
     disegnaColonna(cella, [{ ...c, voci, stato, etichettaTogli: 'Togli dalla griglia' }], 'griglia');
   }
 
