@@ -97,7 +97,7 @@ test('«metti il tema scuro» non aspetta la ricerca dei ricordi, che per le par
   test.setTimeout(90_000);
   const page = await home(app);
   await semina(app, [...VECCHIE, DAL_WEB]);
-  await prepara(app, { giri: [{ text: 'dal modello' }], corsia: { intenzione: 'tema_scuro', famiglie: ['impostazioni'], ritardoMs: 200 }, vettoriMs: 2500 });
+  await prepara(app, { giri: [{ text: 'dal modello' }], corsia: { intenzione: 'tema_scuro', ritardoMs: 200 }, vettoriMs: 2500 });
   const t0 = Date.now();
   await chiedi(page, 'metti il tema scuro');
   await expect.poll(() => tema(app), { timeout: 10_000, intervals: [25] }).toBe('dark');
