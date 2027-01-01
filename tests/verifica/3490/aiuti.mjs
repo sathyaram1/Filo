@@ -7,7 +7,7 @@ import { paginaDellaScheda } from '../../helpers/schede.mjs';
 
 const scritta = (t) => `(${t.replace(/[\\()]/g, '\\$&')})`;
 
-// `pagine`: { w, h, testi: [[x, y, corpo, testo]], link: [[x0, y0, x1, y1, pagina da 1]], figura }.
+// `pagine`: { w, h, testi: [[x, y, corpo, testo]], nota: { posto: [x0, y0, x1, y1], testo } }, la nota è un commento di altri.
 export function pdf(pagine) {
   const o = [null, '<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
   const id = (i) => 4 + i * 2;
