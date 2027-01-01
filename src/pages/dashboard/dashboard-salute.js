@@ -74,7 +74,6 @@
   }
   function nota(v) {
     if (v.tipo === 'dubbio') return v.stato === 'tolto' ? 'Tolto.' : v.stato === 'lasciato' ? 'Lasciato dov\'è.' : '';
-    if (v.tipo === 'resoconto') return v.dopoAnnulla || '';
     if (v.stato === 'rilegge') return 'Ricontrollo il computer…';
     if (v.stato === 'rifiutata') return 'Lasciato stare.';
     const a = v.avanzamento;
