@@ -311,12 +311,9 @@ function chatAiutoDi(sender) {
   return (wc && chatAiutoPer.get(wc)) || '';
 }
 
-// I cinque ingressi della tabella dei permessi e la risposta calcolata, come li contano i contatori (#1461).
-function ingressiContati(ing, decisione, { origine, dentroPerimetro }) {
-  return {
-    livello: decisione.livello, stato: decisione.stato && decisione.stato.stato, costo: ing.costo,
-    perimetro: dentroPerimetro ? 'dentro' : 'fuori', origine, risposta: decisione.risposta,
-  };
+// Gli ingressi della tabella dei permessi e la risposta calcolata, come li contano i contatori (#1461).
+function ingressiContati(ing, decisione, { origine }) {
+  return { livello: decisione.livello, costo: decisione.costo ?? ing.costo, origine, risposta: decisione.risposta };
 }
 // L'Aiuto rimanda la sua cronologia a ogni turno: un messaggio con delle schede riporta la lettura fatta quando è
 // partito, come la chat che la tiene col turno. Si rilegge solo se manca (conversazione nuova, Filo riaperto).
