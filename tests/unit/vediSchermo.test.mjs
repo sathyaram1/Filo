@@ -91,7 +91,7 @@ function sistemaFinto({ piattaforma = 'win32', permesso = 'granted', wayland = f
   return sistema;
 }
 
-test('la finestra di Filo parte da sola a ogni livello, pulito o no (livello 1)', () => {
+test('la finestra di Filo parte da sola a ogni livello', () => {
   const a = { type: 'VEDI_SCHERMO', finestra: 'Filo: Ricette', _finestra: { id: 'filo:1', nome: 'Filo: Ricette', tipo: 'finestra', filo: true } };
   ogniCaso((c) => assert.equal(decisione(a, c).risposta, 'si', JSON.stringify(c)));
 });
