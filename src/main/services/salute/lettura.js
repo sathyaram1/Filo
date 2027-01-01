@@ -156,6 +156,8 @@ async function disco() {
 }
 
 const idDi = (p) => `p-${crypto.createHash('sha1').update(`${p.ramo}|${p.chiave}`).digest('hex').slice(0, 16)}`;
+// L'ultimo uso che il modello legge è lo stesso con cui si decide se togliere.
+const perIlModello = (installati, uso) => installati.map((p) => ({ id: p.id, nome: p.nome, versione: p.versione || '', ultimoUso: globalThis.SN_SALUTE_SISTEMA.usatoIl(p, uso) || null }));
 
 /** `scaricamenti`: la cartella Download, o '' per non guardarla (su Mac il sistema chiederebbe il permesso all'utente). */
 async function leggi({ scaricamenti = '' } = {}) {
