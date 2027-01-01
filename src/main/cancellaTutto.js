@@ -110,7 +110,8 @@ function allAvvio(app) {
 
 function fraseEsito(e) {
   if (!e) return '';
-  if (!e.rimasti.length) return 'Ho cancellato tutti i dati di Filo da questo computer. Si riparte da zero.';
+  const rimessi = e.rimessi ? ` ${e.rimessi === 1 ? 'Il file che avevo messo da parte è tornato al suo posto' : `I ${e.rimessi} file che avevo messo da parte sono tornati al loro posto`}.` : '';
+  if (!e.rimasti.length) return `Ho cancellato tutti i dati di Filo da questo computer.${rimessi} Si riparte da zero.`;
   const uno = e.rimasti.length === 1;
   const quali = e.rimasti.map((n) => `«${n}»`).join(', ');
   const inizio = uno
