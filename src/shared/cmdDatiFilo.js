@@ -85,7 +85,7 @@
     if (!dati.some((d) => d.radice === p.radice) || (p.radice === '/' && MONTAGGI.has(String(p.segs[0] || '').toLowerCase()))) return r;
     // Il disco risponde una volta per percorso: una riga con molti `cd` chiede gli stessi centinaia di volte.
     const posto = assolutoDi(p, c);
-    if (!dati.reali.has(posto)) dati.reali.set(posto, dove(realeDi(posto, c.win), { ...c, cwd: null }));
+    if (!dati.reali.has(posto)) dati.reali.set(posto, dove(realeDi(posto, c.win, dati.mancano), { ...c, cwd: null }));
     return peggiore(r, rispettoAiDati(dati.reali.get(posto), dati, c));
   }
 
