@@ -57,7 +57,7 @@ test('salvata resta dopo un riavvio, tolta non torna più', async () => {
   assert.equal(f.appunti.testi.at(-1), 'Discutiamo la domanda D-1');
 });
 
-test('senza cifratura del sistema non si scrive in chiaro: vale fino alla chiusura, e una vecchia sul disco se ne va', () => {
+test('senza cifratura del sistema non si scrive in chiaro: vale fino alla chiusura, e una vecchia sul disco se ne va', async () => {
   const f = finti({ cifra: false });
   f.disco.contenuto = 'vecchia-parola-di-prima-1234';
   const p = P.crea(f);
