@@ -769,6 +769,6 @@
   // Una voce per lettura della riga, null dove non si legge.
   const comandiInFila = (cmd, c) => alberi(cmd, c).map((lista) => lista && inFila(lista));
 
-  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righeDeiComandi, scrittureDi, senzaTesti, inFila, comandiInFila,
+  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righeDeiComandi, scrittureDi, senzaTesti, testiScritti, inFila, comandiInFila,
     alberi, listeDi, comandiDi, ovunque, paroleDi, listeNelle, soloTesto, nomina, testoDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
