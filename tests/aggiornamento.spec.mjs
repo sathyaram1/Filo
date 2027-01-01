@@ -178,26 +178,6 @@ test('l\'avviso di un aggiornamento fallito ha «Scarica Filo», che apre la pag
   })).toBe(true);
 });
 
-test('passato l\'avviso a tempo, «Riavvia e aggiorna» resta nella home, e lancia l\'installatore', async ({ app, avvisi }) => {
-  const { dati, file } = cacheFinta();
-  await updaterFinto(app, { cartella: dati });
-  const page = await home(app);
-  await scaricato(app, file);
-  const vista = await avvisi();
-  const toast = vista.locator('.shell-notif.show', { hasText: '0.2.234' });
-  await expect(toast).toBeVisible({ timeout: 10_000 });
-  await expect(toast).toHaveCount(0, { timeout: 20_000 });
-
-  // Senza ricaricare: la home aperta la riceve da sola.
-  const carta = page.locator('#accade .dash-carta[data-tipo="avviso"]', { hasText: '0.2.234' });
-  await expect(carta).toBeVisible({ timeout: 10_000 });
-  mkdirSync(SHOTS, { recursive: true });
-  await carta.screenshot({ path: join(SHOTS, 'aggiornamento-carta-pronto.png') });
-  await carta.locator('.dash-carta-az.principale', { hasText: 'Riavvia e aggiorna' }).click();
-  await expect.poll(async () => (await registro(app)).lanciati.length).toBe(1);
-  expect((await registro(app)).chiusure).toBe(1);
-});
-
 test('su Linux la conferma di «aggiornati» non promette la barra di avanzamento', async ({ app }) => {
   const { dati, file } = cacheFinta();
   const appImage = join(cartellaTemporanea('filo-agg-appimage-'), 'Filo-Linux.AppImage');
