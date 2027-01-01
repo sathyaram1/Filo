@@ -456,14 +456,16 @@
     }
 
     semplice() {
-      const n = { tipo: 'semplice', assegna: [], parole: [], rimandi: [], testo: '', comando: '' };
+      const n = { tipo: 'semplice', assegna: [], parole: [], rimandi: [], testo: '', comando: '', netto: '' };
       const inizio = this.i;
+      const netto = [];
       let programma = -1;
       for (this.spazi(); this.i < this.s.length; this.spazi()) {
         if (this.rimando(n.rimandi)) continue;
         const ch = this.s[this.i];
         if (/[\n;&|)]/.test(ch)) break;
         if (ch === '(') no();
+        const qui = this.i;
         const m = n.parole.length ? null : this.qui(/([A-Za-z_]\w*)(\+?)=/y);
         if (m) {
           this.i += m[0].length;
