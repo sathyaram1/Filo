@@ -83,7 +83,8 @@ function perModello(o) {
   if (o.operazione === 'stato') return `Piano: ${o.stato || 'nessuno'}. File tenuti da parte: ${o.inCustodia}. Programmi spenti all'accensione: ${o.spenti}. Cose da non toccare: ${o.daNonToccare}.${nomi('Programmi nel piano o già spenti', o.nomi)}`;
   if (o.operazione === 'spazio') {
     if (o.esito === 'guarda') return `Sto rimisurando le cartelle per confrontarle col ${o.da}: ci metto qualche minuto, e la risposta arriva in un messaggio sotto. Dillo in una riga.`;
-    return o.esito === 'occupato' ? 'Sto già leggendo il disco: la risposta arriva quando finisco.' : 'Non ho una misura di prima con cui confrontare. Con "leggi_tutto" leggo il disco adesso, e dalla prossima volta so dire chi ne ha preso; per le cartelle e i file più grandi di adesso c\'è la ricerca dei file.';
+    if (o.esito === 'occupato') return 'Sto già leggendo il disco: appena finisco confronto i pesi, e la risposta arriva in un messaggio sotto. Dillo in una riga.';
+    return o.esito === 'prima lettura' ? 'Sto leggendo il disco per la prima volta: non c\'è ancora una misura di prima con cui confrontare, e chi ne ha preso lo so dire dalla prossima. Per le cartelle e i file più grandi di adesso c\'è la ricerca dei file.' : 'Non ho una misura di prima con cui confrontare. Con "leggi_tutto" leggo il disco adesso, e dalla prossima volta so dire chi ne ha preso; per le cartelle e i file più grandi di adesso c\'è la ricerca dei file.';
   }
   if (o.operazione === 'trovati') {
     const lettura = o.lettura === 'fatta' ? '' : o.lettura === 'lavora' ? ' La lettura di tutto il disco è in corso: di doppioni e file dimenticati dico quando finisce.' : ' Il disco intero non è ancora stato letto: doppioni e file dimenticati si trovano solo così, e con "leggi_tutto" comincio adesso.';
