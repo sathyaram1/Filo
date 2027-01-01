@@ -55,12 +55,12 @@ test('le altre cose successe portano testo di fuori come nel blocco di ogni mess
   }
 });
 
-test('i messaggi: le parole dell\'utente e di Filo sono pulite, quelli nati da testo di altri portano la loro classe', () => {
+test('i messaggi: quelli dell\'intervallo, e si sa se uno porta testo di altri', () => {
   const chat = [{
-    id: 'c1', title: 'Ricette', fonti: [],
+    id: 'c1', title: 'Ricette',
     messages: [
       { role: 'user', ts: ts(1), text: 'una ricetta' },
-      { role: 'filo', ts: ts(2), text: 'eccola', classe: 5 },
+      { role: 'filo', ts: ts(2), text: 'eccola' },
       { role: 'user', ts: ts(90), text: 'fuori dall\'intervallo' },
     ],
   }];
