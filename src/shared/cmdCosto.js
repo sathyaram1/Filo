@@ -459,8 +459,6 @@
   // ── Scaricare e lanciare al volo (`curl … | sh`, `bash <(curl …)`, `iex (iwr …)`) ─────────────────────────────
   // Il testo intero, perché tubi e sostituzioni stanno fra i pezzi: chi scarica passa il codice dritto a un interprete.
   const SCARICA = /(?:^|[\s"'(`|;&])(?:curl|wget|iwr|irm|invoke-webrequest|invoke-restmethod|new-object\s+[\w.]*webclient)(?=[\s"')]|$)|\.downloadstring\s*\(/i;
-  const INTERPRETI = new Set(['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'csh', 'tcsh', 'python', 'python2', 'python3', 'py',
-    'node', 'nodejs', 'deno', 'bun', 'perl', 'ruby', 'php', 'pwsh', 'powershell', 'cmd']);
   const ESEGUE_IL_TESTO = new Set(['iex', 'invoke-expression', 'eval', 'source', '.', '&']);
   // Le parole della shell contano dove la grammatica non legge la riga.
   const DAVANTI = new Set(['sudo', 'doas', 'env', 'command', 'exec', 'nice', 'time', 'nohup', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', '!']);
