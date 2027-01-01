@@ -1816,11 +1816,6 @@
   // miniatura (fino a 60 KB) resta alle più recenti: centinaia peserebbero megabyte nel file dei dati.
   const SAVED_PAGES_TOLTE_LIMIT = 500;
   const SAVED_PAGES_TOLTE_MINIATURE = 50;
-  // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
-  // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
-  // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
-  // QUALE modello indicizza NON si decide qui: è la funzione ARCHIVE_EMBED.
-  const EMBED_DIM = 256;
   // #525 — quanta parte della trascrizione di una chat viene mandata al
   // modello che le assegna titolo e tipo. Non è un tetto su ciò che si
   // CONSERVA (una chat si salva sempre intera): è solo quanto basta a
