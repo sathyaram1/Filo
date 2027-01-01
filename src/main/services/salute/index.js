@@ -189,6 +189,8 @@ async function sistema(id) {
   const s = await carica();
   const p = pianoDi(id) || (id ? null : ultimo(['proposta', 'ferma']));
   if (!p || !['proposta', 'ferma'].includes(p.stato)) return no(NON_CE);
+  // Un sì vale su ciò che l'utente ha letto: nel turno in cui nasce, la proposta non è ancora arrivata.
+  if (!p.chat) return no('l\'utente non ha ancora visto la proposta: aspetta il suo sì');
   if (p.stato === 'proposta' && !p.fatte.length && _dip.adesso() - p.ts > VECCHIO_MS) {
     p.stato = 'rilegge';
     await salva(p.id);
