@@ -264,6 +264,7 @@ class SessioneSchede {
         const savedIgnote = Array.isArray(saved.ignote) ? saved.ignote : [];
         const savedBasi = Array.isArray(saved.basi) ? saved.basi : [];
         const savedStorie = Array.isArray(saved.storie) ? saved.storie : [];
+        const savedCaselle = Array.isArray(saved.caselle) ? saved.caselle : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
