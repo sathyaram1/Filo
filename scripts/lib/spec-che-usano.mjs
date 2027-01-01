@@ -382,7 +382,7 @@ export function sceltaConLaMappa({ mappa, diff = '', primaDi = '', cambiati = nu
     // Unit e prove dei giri sono prove loro stesse, che si lanciano per nome o per numero.
     senzaProve: file.filter((f) => /^(?:src|scripts|tests\/(?!unit\/|verifica\/))/.test(f) && !toccati.has(f)),
     troppoLarghi: contati.flatMap((c) => c.troppoLarghi),
-    lasciati: contati.reduce((n, c) => n + c.lasciati, 0),
+    lasciati: tutte.length - partono.size,
     ignoti: ignoti.length,
     nota,
   };
