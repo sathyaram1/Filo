@@ -454,7 +454,7 @@
     },
     SALUTE_COMPUTER: {
       via: ['computer', 'salute'], risultato: true,
-      description: 'computer lento o disco pieno, «fammi spazio», cosa parte da solo. guarda (gb: lo spazio che serve; avvii: true se chiede dei programmi all\'accensione) propone; lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo.',
+      description: 'computer lento, disco pieno, cosa parte da solo. guarda propone (gb: lo spazio che serve; avvii: chiede dei programmi all\'accensione); lascia e riammetti cambiano il piano per nome o gruppo; sistema solo dopo il suo sì; no: rifiuta; rimetti: anche settimane dopo.',
       properties: {
         operazione: S({ enum: ['guarda', 'stato', 'lascia', 'riammetti', 'sistema', 'ferma', 'annulla', 'rimetti', 'no'] }),
         nome: S(), gruppo: S({ enum: ['installatore', 'zip', 'cache', 'temporaneo', 'avvio'] }), gb: I(), avvii: B(),
