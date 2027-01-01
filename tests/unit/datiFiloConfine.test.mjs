@@ -223,6 +223,17 @@ test('#2401 — un cambio di cartella, un jolly o un valore incerto non portano 
   fermi(WIN, ['echo a\ufeff#;cat ~/AppData/Roaming/F*/storage.json', 'cat\u0085~/AppData/Roaming/F*/storage.json']);
 });
 
+test('#2401 — un `.*` fra virgolette e un nome fra graffe non sono la cartella sopra, un jolly vero sì', () => {
+  for (const shell of ['sh', 'bash', 'zsh']) {
+    const ctx = { ...LINUX, shell, cwd: '/home/mario/proj' };
+    liberi(ctx, ["ls | sed -E 's/(.*)\\.(.*)/\\1/'", 'cp nota.txt{,.bak}', 'cp .env{,.bak}', 'cp -r src{,.bak}', 'mv a{.txt,.md}', "tar czf a.tgz --exclude='.*' src", 'git commit -m "fix: il filtro .* non va"', "git log --format='%h %s' -- '.*'",
+      "gh api repos/a/b/pulls --jq '.[].number'", "pytest -k '.*'", 'pip install ".[a,b]"', 'pip install .[a,b]', "docker inspect --format='{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' x", "rg --files -g '.*'",
+      "bash -c \"ls | sed 's/(.*)\\.(.*)/x/'\""]);
+    fermi(ctx, ['cat .*/.c*/F*/s*', 'cat .{.,x}/.c*/F*/s*', 'cat {..,x}/.c*/F*/s*', 'cat .{*,x}/.c*/F*/s*', 'cat ../.{config,x}/Filo/storage.json', 'cat "."*/.c*/F*/s*', "x='.*'; cat $x/.c*/F*/s*", 'for d in .*; do cat "$d"/.c*/F*/s*; done',
+      "bash -c 'cat .*/.c*/F*/s*'", "eval 'cat .*/.c*/F*/s*'", "sh -c \"bash -ec 'cat .*/.c*/F*/s*'\"", 'echo "$(cat .*/.c*/F*/s*)"']);
+  }
+});
+
 test('#2401 — un cambio di cartella vale riuscito e non riuscito, salvo quando si sa che ha spostato la shell', () => {
   const cartelle = new Set(['/home/mario', '/home/mario/.config', '/home/mario/src', '/home/mario/src/a', '/home/mario/src/b']);
   const esiste = (p) => (cartelle.has(p.replace(/(.)\/$/, '$1')) ? 'cartella' : null);
