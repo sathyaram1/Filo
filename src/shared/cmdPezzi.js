@@ -172,7 +172,7 @@
       // Legge come spazio anche U+0085, che per una regexp non lo è.
       const [dritto] = P.comeLaShell(t.replace(/\u0085/g, ' '), win);
       const crudi = /(?:^|\s)--%(?:\s|$)/.test(dritto) ? [false, true] : [false];
-      const cancelletti = /["')}\]]#/.test(dritto) ? [false, true] : [false];
+      const cancelletti = [...dritto.matchAll(/#/g)].some((m) => !P.cancellettoPs(dritto, m.index)) ? [false, true] : [false];
       for (const crudo of crudi) for (const cancelletto of cancelletti) modi.push({ testo: dritto, come: { crudo, cancelletto }, c: win });
     }
     return modi.map(({ testo: t, come, c: cc }) => ({ testo: t, c: cc, pezzi: dividi(t, come).concat(nonSiDivide(t, come) ? [{ testo: t, dubbio: true }] : []) }));
