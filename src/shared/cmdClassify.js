@@ -210,7 +210,10 @@
     const c = { ...contesto(ctx), note };
     const testo = typeof cmd === 'string' ? P.senzaForme(cmd.replace(/\$\{(HOME|USERPROFILE)\}/g, '$$$1'), c) : '';
     note.risponde.push(...P.proxyNellAmbiente(testo));
-    try { note.arrivati.push(...P.scaricatiNelTubo(testo, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
+    // In sh, bash e zsh chi cerca un programma nel testo riceve i comandi trovati dalla grammatica, uno per riga.
+    const posix = P.shellPosix(c);
+    const righe = posix ? P.righeDeiComandi(testo, c) : testo;
+    try { note.arrivati.push(...P.scaricatiNelTubo(righe, c)); } catch (_) { /* senza, il lancio resta al costo del suo livello */ }
     const det = classifyDetail(P.shellPosix(c) ? cmd : testo, ctx, note);
     let costo = P.costoDi(det);
     let motivo = costo === 0 ? '' : det.motivoCosto || det.motivo;
