@@ -212,7 +212,7 @@ test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, 
   const s = await serverDelleProve();
   try {
     const page = await home(app);
-    await livelloAutonomia(app, 'yolo');
+    await livelloAutonomia(app, 'automatico');
     const url = `${s.base}/prodotto`;
     await modelloFinto(app, [
       { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
