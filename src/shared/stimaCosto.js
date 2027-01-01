@@ -269,8 +269,9 @@
   // ogni pausa, circa cinque volte. Preferenze e Opzioni prendono il conto da qui.
   const MESSAGGI_AL_MESE = 900;
   const LETTURE_CON_BOZZA = 5;
-  // Il guardiano (#4500): 30 controlli al giorno; il tempo è quello misurato con Haiku 5.5 in una conversazione lunga.
-  const CONTROLLI_AL_MESE = 900;
+  // Il guardiano: 60 controlli al giorno fra azioni, indirizzi e ricordi; il tempo è quello misurato con Haiku 5.5 in una
+  // conversazione lunga.
+  const CONTROLLI_AL_MESE = 1800;
   // `s`: la stima di un messaggio, con dentro le letture che la pagina ha contato (`s.chiamate`).
   function corsiaAlMese(s, { bozza }) {
     return alMese(s, (MESSAGGI_AL_MESE * (bozza ? LETTURE_CON_BOZZA : 1)) / ((s && s.chiamate) || 1));
