@@ -148,7 +148,7 @@
 
     // I comandi dentro le parole e i documenti: girano prima, in un'altra shell.
     function parole(n, stati, da) {
-      const fuori = { prima: [], dopo: [], salta: da.salta, mutevoli: da.mutevoli };
+      const fuori = { prima: [], dopo: [], fermi: [], mutevoli: da.mutevoli };
       for (const l of listeNelle(paroleDi(n, false))) lista(l, stati, fuori);
       for (const r of n.rimandi) {
         if (r.documento === undefined) continue;
