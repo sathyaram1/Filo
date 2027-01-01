@@ -130,7 +130,7 @@ test('negli strumenti della chat non è finito per errore un blocco intero', () 
   assert.ok(t <= TETTO_STRUMENTI, `strumenti: circa ${t} token, il tetto è ${TETTO_STRUMENTI}`);
 });
 
-test('la parte fissa della chat sta sotto gli 8.500 token', () => {
+test('nella parte fissa della chat non è finito per errore un blocco intero', () => {
   const t = token(globalThis.SN_CONST.PROMPTS.filoChatStatic());
   assert.ok(t <= TETTO_PARTE_FISSA, `parte fissa: circa ${t} token, il tetto è ${TETTO_PARTE_FISSA}`);
 });
