@@ -154,6 +154,49 @@
   const LANCIATORI = new Set(['env', 'nice', 'time', 'command', 'nohup', 'exec', 'ionice', 'stdbuf', 'chrt', 'taskset', 'timeout', 'builtin']);
   // Anche chi lo lancia da amministratore, o una volta per ogni cosa che trova.
   const LANCIANO_ALTRI = new Set([...LANCIATORI, ...ADMIN, 'xargs', 'find', 'fd', 'parallel', '%', 'foreach-object']);
+  const SHELL = /^(?:.*[\\/])?(sh|bash|zsh|dash|ksh|cmd|powershell|pwsh)(?:\.exe)?$/i;
+  // A quale shell un comando dà una riga (`bash -euo pipefail -c "…"`, `cmd /c …`, `powershell -NoProfile -c …`, `eval …`): { shell,
+  // da, resto }. `shell` vuota: la stessa di qui. `da`: la parola in cui la riga comincia, -1 se la legge dall'ingresso. `resto`: ne
+  // fanno parte anche le parole dopo. null se non ce n'è una. `testi`: le parole, null dove si sanno solo eseguendo.
+  function shellLanciata(testi) {
+    if (/^(?:eval|iex|invoke-expression)$/i.test(testi[0] || '')) return testi.length > 1 ? { shell: '', da: 1, resto: true } : null;
+    let i = LANCIANO_ALTRI.has(programOf(testi[0] || '')) ? testi.findIndex((x) => SHELL.test(x || '')) : 0;
+    const m = SHELL.exec(testi[i] || '');
+    if (!m) return null;
+    const nome = m[1].toLowerCase();
+    if (nome === 'cmd') {
+      const k = testi.findIndex((x, j) => j > i && /^\/[ck]$/i.test(x || ''));
+      return k < 0 || k + 1 >= testi.length ? null : { shell: 'cmd', da: k + 1, resto: true };
+    }
+    let data = false;
+    if (nome === 'powershell' || nome === 'pwsh') {
+      for (i += 1; !data && /^[-/]/.test(testi[i] || ''); i += 1) {
+        data = /^[-/]c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i.test(testi[i]);
+        // Un file o un testo in codice non si leggono.
+        if (/^[-/](?:f|ec?$|en)/i.test(testi[i])) return null;
+        if (/^[-/](?:ex|ep|v|o|i(?!nte)|w|ps|conf|cus|se)/i.test(testi[i])) i += 1;
+      }
+      // Una riga senza opzione la esegue solo Windows PowerShell: per pwsh è il nome di un file.
+      return (data || nome === 'powershell') && i < testi.length ? { shell: 'powershell', da: i, resto: true } : null;
+    }
+    for (i += 1; /^[-+]/.test(testi[i] || ''); i += 1) {
+      if (/^-[a-z]*c[a-z]*$/i.test(testi[i])) data = true;
+      if (/^(?:[-+][a-z]*o|--(?:rc|init-)file)$/i.test(testi[i])) i += 1;
+    }
+    const shell = nome === 'bash' || nome === 'zsh' ? 'bash' : 'sh';
+    if (i < testi.length) return data ? { shell, da: i, resto: false } : null;
+    return data ? null : { shell, da: -1, resto: false };
+  }
+  // In PowerShell e cmd la riga si trova qui, in ogni pezzo che si misura; in sh, bash e zsh la trova l'albero (cmdAlbero.js).
+  function segnaRigaData(raw, c) {
+    const args = argomenti(String(raw).replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, ''), c);
+    const s = shellLanciata(args.map((a) => a.testo));
+    if (!s || s.da < 0) return;
+    const scritta = args.slice(s.da, s.resto ? undefined : s.da + 1).map((a) => a.scritta).join(' ').trim();
+    // cmd toglie la prima virgoletta e l'ultima, qualunque cosa ci sia in mezzo.
+    const intera = args.length === s.da + 1 || !s.resto || s.shell === 'cmd' || scritta.includes('\\"') ? /^(["'])([\s\S]*)\1$/.exec(scritta) : null;
+    c.note.interne.push({ comando: (intera ? intera[2] : scritta).replace(/\\"/g, '"'), shell: s.shell || c.shell, cwd: cartellaDiLavoro(c) });
+  }
   function dietroAiLanciatori(parole) {
     const nome = (t) => String(t || '').replace(/^.*[\\/]/, '').toLowerCase();
     if (!LANCIATORI.has(nome(parole[0]))) return '';
