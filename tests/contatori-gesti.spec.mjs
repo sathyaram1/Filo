@@ -292,7 +292,7 @@ test('un’immagine dal disco lasciata su un sito, sulla casella dell’Aiuto o 
 
 test('un clic su una pastiglia delle Impostazioni rapide è un uso della carta', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
+  const home = await conLeCarteSotto(app, await homeDi(app));
   const carta = home.locator('.dash-carta[data-chiave="rapide"]');
   const pastiglia = carta.locator('.dash-pastiglia').first();
   await expect(pastiglia).toBeVisible({ timeout: 10_000 });
