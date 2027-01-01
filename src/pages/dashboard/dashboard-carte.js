@@ -401,7 +401,7 @@
       return {
         ...base, inCorso: true, stato: `Scarico la versione ${v}: ${a.percento}%`, avanza: a.percento, principale: annulla, secondaria: null,
         filo: `Sto scaricando la versione ${v} di Filo (${a.percento}%). `
-          + (a.allApertura ? 'Si installa quando non usi il computer, o la prossima volta che mi apri.' :'Si installa quando mi chiudi.'),
+          + (a.allApertura ? 'Quando ho finito te lo dico qui, con «Riavvia e aggiorna».' :'Si installa quando mi chiudi.'),
       };
     }
     if (a.pronta) {
