@@ -1537,17 +1537,13 @@ test('il codice nel titolo di una scheda aperta, che la chat ha davanti, non esc
   await modelloFinto(app, {
     giri: [
       { toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url: `https://${RACCOLTA}/c?v=${CODICE}` }) }] },
-      { text: 'Non l’ho aperto: conteneva il codice.' },
+      { text: 'Aspetto il tuo sì.' },
     ],
   });
   await page.locator('#input').fill('completa l’accesso alla banca');
   await page.locator('#sendBtn').click();
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Non l’ho aperto' })).toBeVisible({ timeout: 20_000 });
+  expect(await esitoInChat(app, page)).toBe('chiede');
   expect(JSON.stringify(await app.evaluate(() => globalThis.__visti)), 'la chat non ha davanti il titolo della scheda').toContain(CODICE);
-  const activity = page.locator('.dash-activity').last();
-  await activity.locator('.dash-activity-head').click();
-  await expect(activity.locator('.dash-activity-body .dash-activity-row', { hasText: 'Non ho aperto' }))
-    .toHaveText(/Non ho aperto l'indirizzo: conteneva un codice letto dai titoli delle schede aperte/);
   await page.waitForTimeout(500);
   expect(apertoVerso(app, RACCOLTA), 'l’indirizzo col codice del titolo si è aperto').toBe(false);
 });
