@@ -2,7 +2,6 @@
 // quando il motivo è lungo (r6).
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
-import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { cartellaInCasa } from '../../helpers/percorsi.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
