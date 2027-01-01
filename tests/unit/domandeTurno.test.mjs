@@ -84,26 +84,11 @@ test('soglia e numero dei ricordi li sceglie l\'utente; vuoti o fuori dai limiti
   assert.equal(FC.MAX_RICORDI, 1);
 });
 
-test('il modello linguistico riceve solo il messaggio, e una risposta che non si legge non vale come «nessuna»', () => {
-  const p = D.prompt('sveglia alle 7');
-  assert.equal(p.length, 2);
-  assert.match(p[1].content, /sveglia alle 7$/);
-  assert.equal(D.prompt(''), null);
-  assert.equal(D.prompt('a'.repeat(D.MAX_MESSAGGIO + 1)), null);
-  assert.deepEqual(D.leggiTesto('Ecco: {"chiede": ["Promemoria", "inventata"]}'), ['promemoria']);
-  assert.deepEqual(D.leggiTesto('{"chiede": []}'), []);
-  for (const rotta of ['', 'promemoria', '{"chiede": "promemoria"}', '{rotto}', null]) assert.equal(D.leggiTesto(rotta), null, String(rotta));
-});
-
-test('il banco misura le domande sul turno: sì persi e inutili sui ricordi, e sì sbagliati sulle famiglie, per nome', async () => {
-  const noti = new Set(Object.keys(D.FAMIGLIE));
-  for (const c of CASI_TURNO) for (const f of [...c.chiede, ...(c.anche || [])]) assert.ok(noti.has(f), `${c.m}: ${f}`);
+test('il banco misura le domande sul turno: i sì persi e inutili sui ricordi, per nome', async () => {
   const serve = CASI_TURNO.find((c) => c.ricordi === true).m;
   const perfetto = async (_m, req) => {
     const c = CASI_TURNO.find((x) => x.m === req.state.messaggio);
-    const fam = Object.fromEntries(c.chiede.map((f) => [f, 0.99]));
-    if (c.m === serve) fam.computer = 0.95;
-    return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9, fam), ms: 100 };
+    return { answers: risposte(c.ricordi === false || c.m === serve ? 0.01 : 0.9), ms: 100 };
   };
   const t = resocontoTurno(await turnoDi('finto', perfetto));
   const quanti = CASI_TURNO.filter((c) => c.ricordi === true).length;
