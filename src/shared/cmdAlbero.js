@@ -93,7 +93,7 @@
       if (p.tipo === 'sostituzione') {
         r.det = peggiore(r.det, misuraLista(p.lista, copia(st, false)));
         if (!valoreNoto(p.lista)) r.letto = true;
-      } else if (!st.valori.has(p.nome)) {
+      } else if (p.nome && !st.valori.has(p.nome)) {
         const dopo = parola.pezzi[i + 1];
         r.testo += p.citato ? `"$${p.nome}"` : `$${p.nome}${dopo && /^\w/.test(dopo.v || '') ? '""' : ''}`;
         return;
