@@ -64,5 +64,3 @@ html, body { margin: 0; height: 100%; background: transparent; overflow: hidden;
 .viene { animation: viene calc(.3s * var(--sn-motion, 1)) calc(2s * var(--sn-motion, 1)) ease-out backwards; }
 @keyframes via { to { transform: translateY(-70%); opacity: 0; } }
 @keyframes viene { from { transform: translateY(70%); opacity: 0; } }
-/* Movimento ridotto, del sistema o di Filo: il disegno è già finito, resta la dissolvenza. */
-#avviso.fermo * { animation-duration: 1ms !important; animation-delay: 0s !important; }
