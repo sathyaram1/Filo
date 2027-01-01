@@ -668,6 +668,7 @@ const AMBIENTE = {
   'bt-uscita': ['INDIRIZZO', 'NOME'],
   ...BatteriaSistema.AMBIENTE,
   ...Audio.AMBIENTE,
+  ...AvvisiSistema.AMBIENTE,
 };
 
 const INDIRIZZO = {
