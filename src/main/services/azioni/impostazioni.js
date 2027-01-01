@@ -740,7 +740,6 @@ async function preparaAnnullaCambio(action) {
   action._fraseCambio = bersaglio ? bersaglio.frase : '';
   action._fraseCambioParti = bersaglio && bersaglio.parti ? bersaglio.parti : null;
   action._allentaCambio = !bersaglio || bersaglio.allenta !== false;
-  action._doveCambio = bersaglio && action._allentaCambio ? String(bersaglio.dove || '') : '';
 }
 
 // #1619 — il ripristino pesa quanto quello che cambierebbe adesso: lo legge il main, sempre, sopra qualunque
