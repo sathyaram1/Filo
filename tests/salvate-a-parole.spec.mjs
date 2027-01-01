@@ -261,7 +261,6 @@ test('dalla chat: tolta e rimessa a parole, l\'«Annulla» della prima risposta 
   try {
     await modelloFinto(app, [
       { toolCalls: [{ id: 't1', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2' }) }] },
-      { text: 'Tolta.' },
       { toolCalls: [{ id: 't2', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
       // Rimetterla di nuovo a parole: è già in lista, e lo strumento lo dice riuscito.
       { toolCalls: [{ id: 't3', name: 'TOGLI_SALVATA', arguments: JSON.stringify({ id: 'p2', rimetti: true }) }] },
