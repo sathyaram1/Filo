@@ -220,7 +220,10 @@
     const apre = predefinito && S().piatto(predefinito).includes(nomePiatto(p).split(' ')[0]);
     return { stato: t === null && letto.length && soloMio && !apre && (p.dove || p.icona) ? 'mai' : 'ignoto', quando: null };
   }
+  // La chiave del registro che il copione coi poteri accetta. Chi non ci passa non entra nel piano: lì fermerebbe il giro.
+  const chiaveBuona = (t) => /^[^\\"`$\u0000-\u001f]{1,255}$/.test(String(t));
   function come(p) {
+    if (!chiaveBuona(p.chiave)) return '';
     const exe = ultimo((/^\s*"([^"]+)"/.exec(p.togli || '') || /^\s*(.+?\.exe)/i.exec(p.togli || '') || [])[1]);
     if (p.msi && /^\{[0-9A-F-]{36}\}$/i.test(p.chiave)) return 'msi';
     if (p.quieto) return 'quieto';
