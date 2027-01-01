@@ -28,8 +28,8 @@ function passo(v, { mio = false } = {}) {
     const f = SS().FONTI.nvidia;
     return { id, tipo: 'scaricato', limite, hw: hw(), url: new URL(v.url).href, dominio: f.dominio, firmatario: f.firmatario, argomenti: f.argomenti };
   }
-  if (v.tipo === 'programma' && SS().serveAdmin(v)) {
-    if (!['HKLM', 'HKLM32'].includes(v.ramo)) no('ramo');
+  if (v.tipo === 'programma') {
+    if (!(mio ? ['HKCU'] : ['HKLM', 'HKLM32']).includes(v.ramo)) no('ramo');
     if (!CHIAVE.test(String(v.chiave))) no('programma');
     if (!['msi', 'quieto', 'inno', 'nsis', 'opera', 'mano'].includes(v.come)) no('modo');
     return { id, tipo: 'programma', limite, ramo: v.ramo, chiave: String(v.chiave), nome: String(v.nome), come: v.come, antivirus: v.antivirus === true };
