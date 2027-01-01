@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { homeIntera } from './helpers/tastiHome.mjs';
 
 const EDITOR = 'filo://editor/editor.html';
 
