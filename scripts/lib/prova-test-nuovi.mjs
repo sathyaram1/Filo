@@ -187,33 +187,49 @@ export function esitoCoiModuli(caso, stretto) {
  * si lanciano le prove (la cartella delle functions nel server); `env`: l'ambiente delle prove. `corri` è iniettabile.
  * Senza il lavoro le prove sono quelle della punta, e anche i moduli di prova: un nuovo spec trova gli aiutanti che usa.
  * Un caso verde lì si riprova coi moduli di main, perché il lavoro può stare proprio in un modulo (#2946).
+ * `memoria` (memoriaDeiGiri): i giri già fatti non si rifanno; `contesto`: vedi chiaviDeiGiri. `scaduto()` vero: non parte
+ * un altro giro, e i file rimasti indietro escono in `nonProvati` (#4550).
  */
-export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {} } = {}) {
+export function provaTestNuovi({ root, base, head, prove = PROVE_APP, moduli = ['node_modules'], cwdRel = '', env = process.env, corri = corriFile, log = () => {}, memoria = null, contesto = '', scaduto = () => false } = {}) {
   const voci = testNuoviDelRamo(root, base, head, { prove });
   const file = voci.length ? fileDiProvaDelRamo(root, base, head, { prove }) : { prove: [], moduli: [] };
   const casi = [];
+  const nonProvati = [];
   if (voci.length) {
-    const senza = copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli);
-    const con = apriCopia(root, head, { moduli });
-    let stretta = null;
+    const chiave = memoria ? chiaviDeiGiri(root, base, head, { moduli: file.moduli, contesto }) : null;
+    const apri = {
+      senza: () => copiaSenza(root, base, head, [...file.prove, ...file.moduli], moduli),
+      con: () => apriCopia(root, head, { moduli }),
+      stretto: () => copiaSenza(root, base, head, file.prove, moduli),
+    };
+    const copie = {};
+    // Un giro dalla memoria o corso adesso; null se il tempo è finito prima.
+    const fai = (v, giro) => {
+      const k = chiave && chiave(v.file, giro);
+      const fatto = k && memoria.leggi(v.file, giro, k);
+      if (fatto) return fatto;
+      if (scaduto()) return null;
+      log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, ${NOME_GIRO[giro]}`);
+      copie[giro] = copie[giro] || apri[giro]();
+      const r = corri(copie[giro].dir, v, { cwdRel, env });
+      if (k) memoria.segna(v.file, giro, k, r, !r.errore && (giro !== 'con' || v.casi.every((t) => r.esiti.get(t) === 'verde')));
+      return r;
+    };
     try {
       for (const v of voci) {
-        log(`${v.file}: ${v.casi.length} ${v.casi.length === 1 ? 'caso' : 'casi'}, senza il lavoro e con`);
-        const s = corri(senza.dir, v, { cwdRel, env });
-        const c = corri(con.dir, v, { cwdRel, env });
-        let questi = v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
-        if (file.moduli.length && questi.some((x) => x.senza === 'verde')) {
-          log(`${v.file}: verde senza il lavoro, riprovo coi moduli di prova di main (${file.moduli.join(', ')})`);
-          stretta = stretta || copiaSenza(root, base, head, file.prove, moduli);
-          const st = corri(stretta.dir, v, { cwdRel, env });
-          questi = questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
+        const s = fai(v, 'senza');
+        const c = s && fai(v, 'con');
+        let questi = c && v.casi.map((t) => ({ file: v.file, caso: t, ...esitoDelCaso(t, s, c) }));
+        if (questi && file.moduli.length && questi.some((x) => x.senza === 'verde')) {
+          const st = fai(v, 'stretto');
+          questi = st && questi.map((x) => esitoCoiModuli(x, esitoDelCaso(x.caso, st, c).senza));
         }
-        casi.push(...questi);
+        if (questi) casi.push(...questi); else nonProvati.push(v.file);
       }
-    } finally { senza.chiudi(); con.chiudi(); if (stretta) stretta.chiudi(); }
+    } finally { for (const c of Object.values(copie)) c.chiudi(); }
   }
   return {
-    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli,
+    versione: VERSIONE, base, punta: head, casi, moduli: file.moduli, ...(nonProvati.length ? { nonProvati } : {}),
     verdiSenza: casi.filter((c) => c.senza === 'verde').length,
     nonVerdiCon: casi.filter((c) => c.con !== 'verde').length,
   };
