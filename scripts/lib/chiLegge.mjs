@@ -284,15 +284,14 @@ export function chiLegge({ rel, righe, file, sorgente, dentro, adesso = () => nu
       const qui = dentro(f, r);
       if (l.altro) {
         // Dentro una funzione, senza chiavi da distinguere, basta la funzione; altrimenti il nome si segue.
-        if (qui && !chiavi) metti(f, r, largo || voce); else segui(f, l.altro.text, { chiavi, voce, largo, ambito: a.ambitoDi(l.altro) });
+        if (qui && !chiavi) metti(f, r); else segui(f, l.altro.text, chiavi, a.ambitoDi(l.altro));
         continue;
       }
-      const intera = voce && l.come !== 'chiave';
-      metti(f, r, largo || intera);
-      for (const n of qui ? [] : a.dichiaratiIntorno(id)) segui(f, n, { chiavi: null, voce: intera, largo: largo || intera });
+      metti(f, r);
+      for (const n of qui ? [] : a.dichiaratiIntorno(id)) segui(f, n, null);
     }
   };
-  for (const [n, c] of cambiate) segui(rel, n, { ...c, largo: false });
+  for (const [n, chiavi] of cambiate) segui(rel, n, chiavi);
   while (coda.length) {
     const c = coda.pop();
     cerca(c.f, c.nome, c, false);
