@@ -193,7 +193,9 @@ async function eseguiAzioneFilo(action, {
       needsConfirm: decisione.digita ? 3 : 2,
       ...(motivo ? { motivo } : {}),
       ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
-      ...(guardato && guardato.muto ? { muto: true } : {}),
+      ...(decisione.esitoGuardiano === 'muto' ? { muto: true } : {}),
+      // Subito sopra i tasti del riquadro: perché il guardiano non ha lasciato partire l'azione da sola.
+      ...(decisione.riga ? { guardiano: decisione.riga } : {}),
       describe: decisione.perche ? `${describe}\n\n${decisione.perche}` : describe,
       parti: decisione.perche ? [...parti, `\n\n${decisione.perche}`] : parti,
       // Il box da digitare dice «non è reversibile»: per una difesa abbassata non è vero, per un comando che Filo non
