@@ -20,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { turnoDellAiuto } from './helpers/turniDellAiuto.mjs';
 import { paginaDellAiuto, statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
+import { createRequire } from 'node:module';
+
+const { MONDO: MONDO_DI_FILO } = createRequire(import.meta.url)('../src/preload/mondo-esente.js');
 
 // Le prove «dopo un riavvio» vogliono il registro sul disco, che c'è solo con un portachiavi (#1550).
 const test = base.extend({ app: async ({ app }, use) => { await portachiaviFinto(app); await use(app); } });
