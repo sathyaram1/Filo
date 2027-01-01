@@ -241,7 +241,7 @@ test('dalla chat si apre la scheda e il sì resta un clic; al modello non arriva
   await esporta(app, csv(testServer.origin));
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ci sono.' })).toBeVisible({ timeout: 20000 });
   const mandato = JSON.stringify(await chiamateAlModello(app));
-  for (const x of [SEGRETO, 'anna', `${testServer.origin}`]) expect(mandato).not.toContain(x);
+  for (const x of [SEGRETO, CHI, testServer.origin]) expect(mandato).not.toContain(x);
   await ripristina(app);
 });
 
