@@ -170,8 +170,7 @@ function cosaNomina(comando, perimetro) {
       if (!t || t.length > 4096) return;
       for (const q of p.stanze) {
         c.cwd = q;
-        // `~$(whoami)` e `~anna` sono la cartella personale.
-        const r = P.dove(t.replace(/^\$\{HOME\}/i, '~').replace(/^~([^\\/]+)(?=[\\/]|$)/, (x, chi) => (casa && (chi.includes(CALCOLATO) || chi === path.basename(casa)) ? '~' : x)), c);
+        const r = P.dove(comeCasa(t), c);
         if (r === P.MOTIVI.rete) p.rete = true;
         if (!r || typeof r !== 'object') continue;
         const k = r.segs.findIndex((x) => JOLLY.test(x));
