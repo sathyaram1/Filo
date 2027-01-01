@@ -182,15 +182,8 @@ html.pd-griglia.pd-aperto .sn-toasts { right: calc(20px + var(--pd-destra, 0px) 
 .fc-scelta.fc-acceso { border-color: var(--sn-accent); background: rgba(var(--sn-accent-rgb), 0.14); }
 .fc-conto { font-variant-numeric: tabular-nums; }
 .fc-attento { display: block; margin-top: 2px; color: var(--sn-warn); font-size: 12px; line-height: 1.35; }
-.fc-cursore { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
-.fc-cursore-testa { display: flex; justify-content: space-between; min-height: 18px; }
-.fc-cursore output { color: var(--sn-muted); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity calc(120ms * var(--sn-motion, 1)); }
-.fc-cursore:hover output, .fc-cursore:focus-within output, .fc-mosso output { opacity: 1; }
-.fc-cursore input[type="range"] { width: 100%; margin: 0; }
-.fc-dati { display: flex; flex-direction: column; gap: 3px; user-select: text; }
-.fc-dato { line-height: 1.4; overflow-wrap: anywhere; }
 .fc-mappa {
-  align-self: flex-start; padding: 0; border: none; background: transparent; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer;
+  padding: 0; border: none; background: transparent; color: inherit; font: inherit; line-height: 1.4; text-align: left; cursor: pointer;
   text-decoration: underline; text-decoration-color: var(--sn-border); text-underline-offset: 3px;
 }
 .fc-mappa:hover { color: var(--sn-accent); text-decoration-color: currentColor; }
