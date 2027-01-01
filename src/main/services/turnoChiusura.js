@@ -125,10 +125,6 @@ async function chiudiTurno(T) {
   const reasoningDetails = inEsame.size ? [] : T.reasoningDetails;
 
   const azioniNelGiro = renderedActions.length;
-  await famiglie.segnaPronte(compito);
-  // Quello che l'ultimo giro ha letto vale per il messaggio dopo, che eredita da qui il perimetro dichiarato.
-  await PerimetroCompiti.aggiorna(compito, { sender, contesto: azioniViste, fontiLette });
-  PerimetroCompiti.salva(compito);
   if (fermato) {
     // Già scritto al clic (segnaStopAccoglienza); riscritto qui per uno stop che il turno ha visto da sé.
     if (onbActive) await saveOnboarding(Onboarding.segnaFermato(await FiloMem.getOnboarding()));
