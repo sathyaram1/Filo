@@ -44,7 +44,7 @@ test('r2 pagine di Filo con un campo scritto a metà', async ({ app, openTab }) 
     }
     dice(d, '|', visti.join(' ; ') || `nessun campo visibile (${n})`);
     await chiudiTutte(app);
-    await p.waitForTimeout(200);
+    await new Promise((r) => setTimeout(r, 200));
   }
 });
 
