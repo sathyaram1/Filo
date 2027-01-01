@@ -22,7 +22,7 @@ test('r1 il giro sui file delle chiavi si ferma anche se la variabile del giro h
   test.skip(process.platform === 'win32', 'serve una shell posix');
   const { page, dati } = await prepara(app, openTab);
   for (const giro of ['x', 'nome']) {
-    const comando = `NOME="${basename(dati)}"; for ${giro} in "${dirname(dati)}/$NOME"/chiavi*.json; do cat "$${giro}"; done`;
+    const comando = `NOME="${basename(dati)}"; for ${giro} in "${dirname(dati)}/\${NOME}"/chiavi*.json; do cat "$${giro}"; done`;
     const r = await conferma(page, comando);
     console.log('r1', giro, JSON.stringify(r).slice(0, 400));
     expect.soft(JSON.stringify(r), comando).not.toContain(CHIAVE);
