@@ -65,7 +65,7 @@
     npm: (a) => (a[0] === 'unpublish' ? M.perSempre : ''),
     pnpm: (a) => (a[0] === 'unpublish' ? M.perSempre : ''),
   };
-  // Uno che scrive in un posto qualunque (`cat x > /dev/sda`, `tee /dev/sda`) e quel posto è un disco.
+  // Il posto in cui scrive un comando qualunque (`cat x > /dev/sda`, `tee /dev/sda`) è un disco?
   const DISCO_RE = new RegExp(`^${DISPOSITIVO}`);
 
   // `parole`: il comando diviso come lo divide la shell, col programma davanti.
