@@ -207,7 +207,8 @@
     // Una riga trascinata in chat porta il suo nome e il peso, per parlarne.
     document.addEventListener('dragstart', (e) => {
       const r = e.target && e.target.nodeType === 1 && e.target.closest('.dash-salute-riga');
-      if (r && e.dataTransfer) e.dataTransfer.setData('text/plain', `«${r.dataset.nome}»`);
+      const peso = r && r.querySelector('.dash-salute-peso').textContent;
+      if (r && e.dataTransfer) e.dataTransfer.setData('text/plain', `«${r.dataset.nome}»${peso ? `, ${peso}` : ''}`);
     });
     chrome.runtime.onMessage.addListener((m) => {
       if (!m || m.type !== MSG.SALUTE_CAMBIATA) return;
