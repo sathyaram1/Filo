@@ -60,7 +60,7 @@ test('massimizzata e ridotta a icona si riapre così, anche dopo due aggiornamen
   const prima = finestra();
   Riapertura.segui(prima);
   prima.maximize();
-  prima.minimize();
+  prima.riduci();
   const f = Riapertura.fotografa(prima);
   assert.deepEqual([f.massimizzata, f.icona], [true, true]);
 
