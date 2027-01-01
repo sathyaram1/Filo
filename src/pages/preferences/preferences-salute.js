@@ -177,7 +177,9 @@
       default: return undefined;
     }
   }
-  const valoreSalvato = (s, k) => (campoDi(k) ? S().normalizza(s.salute)[campoDi(k)] : undefined);
+  function valoreSalvato(s, k) {
+    return k.startsWith('salute.') ? S().normalizza(s.salute)[k.slice('salute.'.length)] : undefined;
+  }
 
   window.SN_PREF_SALUTE = {
     valoreDelCampo, valoreSalvato,
