@@ -1002,8 +1002,8 @@
     const suo = global.SN_LINK_DEL_MITTENTE.riportati(tipo, action, uscente, { azioni, pagina, letti, collegamenti, preparabile }, { esce, formeDi });
     // Un file grande ha numeri di ogni sorta: di uno in cui Filo non ha scritto conta solo un valore che non combacia per caso.
     const spediti = (Array.isArray(allegati) ? allegati : []).filter((a) => a && a.testo)
-      .map((a) => ({ forme: formeDi(a.testo), corti: !!a.scritto || a.testo.length <= 65536 }));
-    const spedito = (x) => spediti.some((a) => (a.corti || String(x.valore).replace(/[^A-Za-z0-9]/g, '').length >= 6) && esce(x.valore, x.regola, a.forme));
+      .map((a) => ({ forme: formeDi(a.testo), corti: !!a.scritto || a.testo.length <= 65536, come: a.come || 'usava un file, una cartella o gli appunti dove c\'è' }));
+    const spedito = (x) => spediti.find((a) => (a.corti || String(x.valore).replace(/[^A-Za-z0-9]/g, '').length >= 6) && esce(x.valore, x.regola, a.forme));
     // Un codice riscritto in un campo del sito che lo mostra (il numero di un ordine, un codice sconto) non dice al sito
     // niente di nuovo: chiede l'OK. `_hostArrivo` lo scrive il main (azioni/pagina.js). Una password no: resta ferma.
     const dalSitoStesso = tipo === 'SCRIVI_NELLA_PAGINA' && action._hostArrivo ? fonteDallaPagina(action._hostArrivo) : '';
