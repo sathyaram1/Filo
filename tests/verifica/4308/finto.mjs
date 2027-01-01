@@ -29,7 +29,18 @@ export const windowsFinto = (app) => app.evaluate(() => {
 });
 export const pc = (app, k) => app.evaluate((_e, k2) => globalThis.__pc[k2], k);
 export const giro = (app) => app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.giro());
-export const carta = (page) => page.locator('#accade .dash-carta', { hasText: 'Windows' });
+// Nessuno al PC da due ore, e nessuno tocca niente nell'ultimo minuto: qualche giro, e cosa è successo.
+export const fermoDaDueOre = (app) => app.evaluate(async ({ powerMonitor }) => {
+  powerMonitor.getSystemIdleTime = () => 7200;
+  const g = globalThis.__pc;
+  const R = globalThis.SN_RIAVVIO_PC_MAIN;
+  R.imposta({ avviso: async () => ({ intatto: true, toccato: () => false, chiudi() {} }) });
+  Object.assign(g, { fermoS: 7200, password: false });
+  let perche = '';
+  for (let i = 0; i < 8 && !g.riavvii; i++) { await R.giro(); perche = R.vista().perche; g.scarto += 60e3; }
+  return { riavvii: g.riavvii, perche: g.riavvii ? '' : perche };
+});
+export const carta =(page) => page.locator('#accade .dash-carta', { hasText: 'Windows' });
 // Il PC si è riavviato: lo stesso Filo rilegge ciò che ha scritto prima di spegnersi.
 export const dopo = (app) => app.evaluate(async () => {
   const R = globalThis.SN_RIAVVIO_PC_MAIN;
