@@ -105,6 +105,29 @@ let percorsoAppImageNuovo = null;
 // Il pulsante e la chat insieme lancerebbero due installatori.
 let riavvioInCorso = false;
 
+// ── A computer fermo (#4296) ──
+const aspetta = require('./aggiornamentoDaFermo').crea({
+  ora: () => dip.ora(),
+  fermoDaMs: () => dip.fermoDaMs(),
+  minuti: () => stato.fermoMinuti,
+  pronto: () => (stato.attivo && !riavvioInCorso && siInstallaDaFermo() ? stato.pronto : null),
+  impedimento: () => dip.impedimento(),
+  chiudiBene: () => dip.chiudiBene(stato.pronto.versione),
+  lasciaStare: () => dip.lasciaStare(),
+  installa: (fermo) => riavviaEAggiorna(fermo),
+  controllaCarta: () => { if (!cartaMostrata && cartaDovuta()) segnalaPronto(); },
+  cambiato: () => { riscriviCartaPronto(); },
+});
+const daFermo = () => ({
+  pronto: stato.pronto, piattaforma: dip.piattaforma(), appImageScrivibile: appImageScrivibile(), automatici: stato.automatici,
+});
+const siInstallaDaFermo = () => R.daFermo(daFermo());
+const cartaDovuta = () => R.cartaDovuta({ ...daFermo(), ora: dip.ora() });
+// Vero da quando la carta della versione pronta è stata scritta: un giro ogni mezzo minuto non la riscrive.
+let cartaMostrata = false;
+// Perché la versione pronta aspetta ancora, o null quando a computer fermo non si installerà.
+const motivoDellAttesa = () => (stato.pronto && siInstallaDaFermo() ? aspetta.motivo() : null);
+
 function automaticiDa(settings) {
   return !(settings && settings.aggiornamenti && settings.aggiornamenti.automatici === false);
 }
