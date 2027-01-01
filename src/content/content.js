@@ -866,7 +866,7 @@
       mandaImpronte();
       setTimeout(() => {
         if (e.defaultPrevented) {
-          if (scelte) inviiDiScelte.push({ form, at: Date.now() });
+          if (conScelte) inviiDiScelte.push({ form, at: Date.now() });
           return;
         }
         if (conScelte) scelte.spegni(form);
