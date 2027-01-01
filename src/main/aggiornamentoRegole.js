@@ -183,7 +183,7 @@ function ricordaScaricato(prec, nuovo) {
   const n = normalizza({ ...(nuovo || {}), tentativi: 0, falliti: 0 });
   const p = normalizza(prec);
   if (!n) return p;
-  if (p && p.versione === n.versione && p.sha512 === n.sha512) return { ...p, file: n.file, amministratore: n.amministratore };
+  if (p && p.versione === n.versione && p.sha512 === n.sha512) return { ...(n.dal ? { dal: n.dal } : {}), ...p, file: n.file, amministratore: n.amministratore };
   return n;
 }
 
