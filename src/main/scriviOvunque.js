@@ -126,8 +126,7 @@ class ScriviOvunque {
 
   _sua(tab) {
     if (tab.id !== this.tm.activeId) return false;
-    const b = this._barra();
-    return Date.now() < this.passaggio || !!(b && b.tastiera && this.chat.barraVisibile());
+    return Date.now() < this.passaggio || !!this.tastieraPer(tab);
   }
 
   _tasto(event, input, tab, wc) {
