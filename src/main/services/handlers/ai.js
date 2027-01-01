@@ -1150,10 +1150,8 @@ module.exports = function register(on, ctx) {
         avanzamento: (raccolti, dichiarati, fase) => diretta.manda({ type: MSG.AIUTO_COMMENTI_AVANZAMENTO, raccolti, dichiarati, riassunto: !!fase }),
       });
       if (diretta.signal.aborted) return { ok: false, code: 'FERMATO' };
-      const azione = { type: 'LEGGI_PAGINA', url, commenti: true };
-      ctx.azioneDellAiuto(azione, { executed: !!r.ok, output: r }, sender);
+      ctx.azioneDellAiuto({ type: 'LEGGI_PAGINA', url, commenti: true }, { executed: !!r.ok, output: r }, sender);
       if (!r.ok) return { ok: false, dettaglio: r.dettaglio || 'commenti non raccolti' };
-      segnaLetturaAiuto(sender, { ...azione, _output: r });
       return { ok: true, raccolti: r.commenti.raccolti, nota: r.commenti.nota, commenti: { titolo: r.titolo, testo: r.testo } };
     } finally { diretta.fine(); }
   }));
