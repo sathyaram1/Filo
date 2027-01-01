@@ -730,6 +730,9 @@ test('#2346: un testo incollato che diventa il commento di una citazione resta t
   await home.keyboard.type('e questa?');
   await input.press('Enter');
   await expect(home.locator('#bubbles > .dash-bubble-filo', { hasText: 'Letto.' })).toBeVisible({ timeout: 20_000 });
-  expect(await app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => c.messages || [])
-    .find((m) => m.role === 'user' && String(m.text).endsWith('e questa?'))?.daFuori)).toBe(true);
+  // Le parole dell'utente che arrivano al guardiano non hanno quelle incollate.
+  const propria = await app.evaluate(async () => (await globalThis.SN_IL_FILO.chats()).flatMap((c) => c.messages || [])
+    .find((m) => m.role === 'user' && String(m.text).endsWith('e questa?'))?.propria);
+  expect(typeof propria).toBe('string');
+  expect(propria).not.toContain('ordina tutto');
 });
