@@ -296,6 +296,7 @@ function messaggiDi(chats) {
         ...(m.role === 'user' && typeof m.osservata === 'string' && m.osservata ? { osservata: m.osservata } : {}),
         ...(m.role === 'user' && m.osservata && typeof m.osservataDove === 'string' && m.osservataDove ? { osservataDove: m.osservataDove } : {}),
         ...(classe > 1 ? { classeLetta: classe } : {}),
+        ...(m.role !== 'user' && Array.isArray(m.lette) ? { lette: m.lette } : {}),
         ...(m.role !== 'user' && Array.isArray(m.ereditate) ? { ereditate: m.ereditate } : {}),
         ...(Number(m.images) > 0 ? { images: Number(m.images) } : {}),
         ...(m.role === 'user' && m.rispostaA ? { rispostaA: citata(m) } : {}),
