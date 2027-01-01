@@ -125,7 +125,7 @@ test('un no al permesso, un passo che non finisce, un punto di ripristino mancat
   await altroComputer({ esiti: { 'w-1': { ok: false, causa: 'occupato' } } });
   await giro();
   assert.deepEqual(c.passi, ['ripristino', 'w-1'], 'con un installatore ancora al lavoro non ne parte un altro');
-  computer({ liberi: 5 * S.GB });
+  await altroComputer({ liberi: 5 * S.GB });
   assert.match((await giro()).resoconto, /mancano ancora 5 GB di spazio/);
   assert.equal(c.passi.includes('w-1'), false);
 });
