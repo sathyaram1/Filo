@@ -186,7 +186,7 @@
           this.i += 1;
         }
       }
-      return chiude ? no() : p;
+      return chiude ? aperte(this) : p;
     }
 
     // Un `$…` o un comando fra accenti, dal carattere che lo apre.
