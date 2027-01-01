@@ -172,6 +172,17 @@ test('il modello di una funzione cambiato: la riga dice «ora:» e chi lo serve,
   assert.ok(!RA.riga({ ...a, _output: { etichetta: a._output.etichetta } }).text.includes('ora:'));
 });
 
+// #4501 — quale file è rimasto si legge nella riga, non dietro un clic; un titolo scritto da altri resta nel suo riquadro.
+test('un\'azione fermata dal guardiano nomina ciò che non ha toccato', () => {
+  const ferma = (a) => RA.riga({ ...a, _executed: false, _output: { blocked: 'guardiano', motivo: 'Non me l\'avevi chiesto.' } });
+  const file = (...nomi) => ({ type: 'ELIMINA_FILE', percorsi: nomi.map((n) => `/home/mario/${n}`) });
+  assert.match(ferma(file('contratto-affitto.pdf')).text, /^Non ho spostato nel cestino «contratto-affitto\.pdf»: non me l'avevi chiesto/);
+  const cinque = ferma(file('a.pdf', 'b.pdf', 'c.pdf', 'd.pdf', 'e.pdf')).text;
+  assert.match(cinque, /«a\.pdf», «b\.pdf», «c\.pdf» e altri 2/);
+  const ostile = ferma({ type: 'ELIMINA_FILE', percorsi: [`/home/mario/${F}.pdf`] });
+  assert.doesNotMatch(paroleDiFilo(ostile.parti), /verificato/);
+});
+
 test('pezzi salvati che non dicono la riga fatta non si disegnano', () => {
   const v = E.voceArchivio(azione('TIMER'));
   const falsa = E.voceArchivio({ ...JSON.parse(JSON.stringify(v)), parti: ['Timer avviato · ', { citazione: 'altro' }] });
