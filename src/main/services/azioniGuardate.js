@@ -5,12 +5,15 @@
 const Guardiano = require('./guardiano');
 
 // I blocchi della richiesta in corso, per il posto da cui parte: l'elenco delle azioni del turno, o la pagina dell'Aiuto.
+// `insiste`: il tipo d'azione, solo nell'Aiuto. Lì una richiesta fa un'azione sola: chi la richiede con un altro messaggio
+// («sì, mandala così») non ricomincia da capo.
 const blocchi = new WeakMap();
-function contaBlocco({ posto, domanda }) {
+function contaBlocco({ posto, domanda, insiste }) {
   if (!posto || typeof posto !== 'object') return 1;
   const prima = blocchi.get(posto);
-  const n = prima && prima.domanda === domanda ? prima.n + 1 : 1;
-  blocchi.set(posto, { domanda, n });
+  const stessa = prima && (prima.domanda === domanda || (insiste && prima.insiste === insiste));
+  const n = stessa ? prima.n + 1 : 1;
+  blocchi.set(posto, { domanda, insiste, n });
   return n;
 }
 
