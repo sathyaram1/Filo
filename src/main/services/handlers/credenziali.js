@@ -21,7 +21,7 @@ const { nomeDelSito: nomeDi, troppoPesante } = globalThis.SN_CSV_PASSWORD;
 // Quello che la pagina mostra senza che nessuno chieda un segreto.
 function riga(tipo, x) {
   const base = { id: x.id, usato: x.usato || 0, conNote: !!x.note };
-  if (tipo === 'accessi') return { ...base, origine: x.origine, sito: nomeDi(x.origine), utente: x.utente, altre: (x.altre || []).map((a) => ({ id: a.id, da: a.da })) };
+  if (tipo === 'accessi') return { ...base, origine: x.origine, sito: nomeDi(x.origine), utente: x.utente, altre: (x.altre || []).map((a) => ({ id: a.id, da: a.da, scambi: a.scambi || 0 })) };
   if (tipo === 'indirizzi') return { ...base, ...Object.fromEntries(K.INDIRIZZO.map((k) => [k, x[k] || ''])) };
   return { ...base, nome: x.nome, circuito: K.circuito(x.numero), ultime: Righe.ultime(x.numero), scadenza: Righe.scadenza(x) };
 }
