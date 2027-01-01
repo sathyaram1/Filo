@@ -538,11 +538,16 @@ async function riprova() {
   await carica();
   if (!st.riga || !st.riga.mancano.length) return no('Non manca più niente.');
   const prima = st.riga.mancano;
-  for (const g of prima) await _dip.riapri(g);
-  const mancano = await chiManca(prima);
-  if (!st.riga || !mancano) return no('Non riesco a vedere quali programmi sono aperti.');
+  const chiuse = [];
+  for (const g of prima) {
+    if (!g.cartella) await _dip.riapri(g);
+    else if (!await _dip.apriCartella(g.cartella)) chiuse.push(g);
+  }
+  const programmi = await chiManca(prima.filter((g) => !g.cartella));
+  if (!st.riga || !programmi) return no('Non riesco a vedere quali programmi sono aperti.');
+  const mancano = [...programmi, ...chiuse];
   const nonCi = new Set(mancano.map((g) => g.chiave));
-  st.riga.tornati.push(...prima.filter((g) => !nonCi.has(g.chiave)).map((g) => ({ testo: g.nome, coda: g.documenti.map(R().nomeFile).join(', '), titolo: g.documenti.join('\n') })));
+  st.riga.tornati.push(...prima.filter((g) => !nonCi.has(g.chiave)).map(tornato));
   st.riga.mancano = mancano;
   await salva();
   const n = await avviso(RIGA);
