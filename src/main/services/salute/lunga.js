@@ -344,8 +344,9 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const a = l.aggiornamenti;
     if (!a) return;
     const per = new Map();
-    for (const f of a.falliti || []) if (f.kb && f.quando > (a.ultimo || 0)) per.set(f.kb, [...(per.get(f.kb) || []), f]);
-    const fermi = [...per].map(([kb, l2]) => ({ kb, da: Math.min(...l2.map((x) => x.quando)), codice: l2[0].codice })).filter((x) => ora - x.da > AGGIORNAMENTO_FERMO);
+    for (const f of a.falliti || []) if (f.kb && !f.riuscito) per.set(f.kb, [...(per.get(f.kb) || []), f]);
+    // Windows ci riprova ogni pochi giorni: uno che non prova più da due settimane l'ha sostituito con uno nuovo.
+    const fermi = [...per].map(([kb, l2]) => ({ kb, da: Math.min(...l2.map((x) => x.quando)), prova: Math.max(...l2.map((x) => x.quando)), codice: l2[0].codice })).filter((x) => ora - x.da > AGGIORNAMENTO_FERMO && ora - x.prova < 2 * AGGIORNAMENTO_FERMO);
     supera(s, (t) => t.tipo === 'aggiornamento' && !fermi.some((x) => t.chiave === `aggiornamento:${x.kb}`));
     if (fermi.length && cfg.aggiornamenti) aggiungi(s, { tipo: 'aggiornamento', chiave: `aggiornamento:${fermi[0].kb}`, nome: fermi[0].kb, da: fermi[0].da, codice: fermi[0].codice, spazio: S().fermiPerSpazio(l) });
   }
