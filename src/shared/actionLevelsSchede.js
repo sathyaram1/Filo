@@ -66,9 +66,6 @@
     // chat) → costo 1. La voce è quella in elenco per id, mai una scritta dal modello.
     TOGLI_SALVATA: {
       costo: 1,
-      fonte: (a, out) => (out.tolta || out.rimessa
-        ? { classe: 3, campo: 'web', chiave: 'salvate:titoli', motivo: 'ho letto il titolo di una pagina che hai salvato per dopo, scritto dal sito' }
-        : null),
       describe: (a) => {
         const t = String((a && a._titolo) || '').replace(/\s+/g, ' ').trim().slice(0, 80);
         const quale = t ? cit(t) : 'una pagina salvata per dopo';
