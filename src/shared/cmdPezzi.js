@@ -244,7 +244,7 @@
           tubo = dopo !== '|' && s[i - 1] !== '|';
           // Dopo un gruppo (`(a; b) | c`, `done | c`) l'uscita può essere di ognuno dei pezzi prima.
           const gruppo = vuoto || /^\s*(?:\}|done|fi|esac)\s*$/.test(ultimo ? ultimo.testo : '');
-          sorgenti = !tubo ? [] : gruppo ? pezzi.filter((p) => !p.verso.length) : [ultimo];
+          sorgenti = !tubo ? [] : gruppo ? pezzi.filter((p) => !p.verso.length) : [ultimo].filter(Boolean);
         } else if (!vuoto) { tubo = false; sorgenti = []; }
         continue;
       }
