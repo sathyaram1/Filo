@@ -103,7 +103,7 @@
       `# Riconoscere e correggere i propri errori\n` +
       `Se dallo screenshot/outline aggiornato vedi che il passo che avevi indicato NON ha prodotto il risultato atteso (pagina invariata, sezione sbagliata, dato assente):\n` +
       `  • ammettilo brevemente nel "text" (es. "Quel click non ha aperto la sezione che pensavo. Provo da qui.") — niente scuse lunghe;\n` +
-      `  • proponi subito un nuovo passo o un set di "choices" alternative;\n` +
+      `  • proponi subito un nuovo passo, da un'altra strada;\n` +
       `  • puoi usare "highlight.note" per segnalare la correzione direttamente sull'elemento (es. "Riprovo: clicca qui");\n` +
       `  • continua finché non risolvi.\n\n` +
       `# Quando offrire "choices" (scelte multiple) — REGOLA STRETTA\n` +
