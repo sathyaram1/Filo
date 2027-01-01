@@ -112,8 +112,21 @@ test('chi sta scrivendo in un campo o ha il cursore in una password tiene le let
   await expect(page.locator('#p')).toHaveValue('seg');
   await expect(campo(shell)).toHaveValue('');
 
+  // Un'ombra chiusa nasconde il campo a Filo: la password resta alla pagina lo stesso.
+  await sopra(shell, '.tab.active');
+  await page.evaluate(() => {
+    const ombra = document.body.appendChild(document.createElement('div')).attachShadow({ mode: 'closed' });
+    ombra.innerHTML = '<input type="password">';
+    window.chiusa = ombra.firstChild;
+    window.chiusa.focus();
+  });
+  await sopra(shell, '#tab-new');
+  await battiNellaPagina(app, 'seg');
+  await expect.poll(() => page.evaluate(() => window.chiusa.value)).toBe('seg');
+  await expect(campo(shell)).toHaveValue('');
+
   // Senza un campo in uso le stesse lettere salgono: è la controprova.
-  await page.evaluate(() => document.getElementById('p').blur());
+  await page.evaluate(() => window.chiusa.blur());
   await sopra(shell, '.tab.active');
   await sopra(shell, '#tab-new');
   await battiNellaPagina(app, 'x');
