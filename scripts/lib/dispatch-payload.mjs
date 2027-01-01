@@ -333,7 +333,7 @@ export function readRoleInstructions(role, { scope, caso, ripresa = false } = {}
 
 /**
  * Costruisce il payload che il worker riceve, rispettando l'ISOLAMENTO:
- *   - secaudit: SOLO il diff, MAI il feedback (isolamento strutturale).
+ *   - secaudit: il diff, e del feedback la sola richiesta decisa dall'owner (isolamento strutturale, contesto-secaudit.mjs).
  *   - verifier: il feedback (sintomo), MAI il diff (isolamento comportamentale).
  *   - fixer    (caso `riallineamento`): il feedback, per capire le intenzioni
  *              in conflitto, e il perché scritto dal server (`critique`): i
