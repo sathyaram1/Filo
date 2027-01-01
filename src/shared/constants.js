@@ -318,8 +318,7 @@
     FEEDBACK_L0_IMMAGINI: 'feedback_l0_immagini',
     // Titolo di un documento: l'editor non usa lo slot di «Spiega», o cambiarne uno cambierebbe l'altro.
     EDITOR_TITLE: 'editor_title',
-    // Riassunto automatico di un documento dell'editor.
-    EDITOR_SUMMARY: 'editor_summary',
+    EDITOR_SUMMARY: 'editor_summary', // riassunto automatico di un documento dell'editor
     // Ricerca «a senso» fra i feedback nella dashboard di gestione.
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
