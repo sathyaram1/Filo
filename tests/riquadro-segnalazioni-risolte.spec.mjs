@@ -56,7 +56,7 @@ test('risolta: il riquadro viene prima delle novità, e «Provalo» apre la pagi
   const page = await laHome(app);
   await semina(app, [FATTA], {
     vista: '0.0.1',
-    novita: { features: [{ testo: 'La home prende una tua foto come sfondo.', segnalazione: 2649, apri: 'filo://options/options.html' }] },
+    novita: { features: [{ testo: 'La home prende una tua foto come sfondo.', segnalazione: 2649, apri: 'filo://options/options.html' }], punti: ['La home prende una tua foto come sfondo.'] },
   });
   await riapri(page);
 
