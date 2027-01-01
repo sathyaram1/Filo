@@ -81,8 +81,7 @@ manutentore lo sblocca. Un comando negato è un guasto `permessi`, col motivo de
 
 `payload.riavvio`, se c'è, dice che il contenitore di chi lavorava prima è
 ripartito da solo: `volte` di fila, `alle` che ora, e nel `testo` dov'era. I
-controlli già verdi che elenca dispatch li ha già segnati: non si rifanno
-finché il ramo non cambia.
+controlli già verdi che elenca dispatch non si rifanno finché il ramo non cambia.
 
 ## Comandi lunghi
 
