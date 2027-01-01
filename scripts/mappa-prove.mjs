@@ -151,7 +151,7 @@ function principale() {
     if (opt.out) writeFileSync(opt.out, JSON.stringify(mappa));
     const righe = righeDellaMappa(mappa);
     for (const r of righe) console.log(r);
-    console.error(`mappa-prove costruisci: ${mappa.prove.length} spec, ${Object.keys(mappa.file).length} file, ${mappa.insiemi.length} insiemi, ${righe.length} righe; registrazioni senza prova ${mappa.senzaProva}, illeggibili ${rotte}`);
+    console.error(`mappa-prove costruisci: ${mappa.prove.length} spec, ${Object.keys(mappa.file).length} file, ${mappa.insiemi.length} insiemi, ${righe.length} righe; registrazioni senza prova ${mappa.senzaProva}, illeggibili ${rotte}${mappa.mancanze.map((m) => `; ${m}`).join('')}`);
     return;
   }
   const letta = leggiMappa({ file: opt.mappa || process.env.FILO_MAPPA_PROVE || '', corsa: opt.corsa || '', root: ROOT });
