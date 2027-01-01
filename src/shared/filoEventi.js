@@ -11,8 +11,6 @@
     MESSAGGIO: 'messaggio',
     CHAT_CHIUSA: 'chat.chiusa',
     CHAT_TITOLO: 'chat.titolo',
-    // Ciò che la chat ha letto, come classi di fonte (#530): ripresa dall'archivio non riparte pulita.
-    CHAT_FONTI: 'chat.fonti',
     // Nascosta dall'utente (#1295): esce dalla home e da ciò che Filo ha davanti, resta nel filo e si rimette.
     CHAT_NASCOSTA: 'chat.nascosta',
     NAVIGAZIONE: 'navigazione',
