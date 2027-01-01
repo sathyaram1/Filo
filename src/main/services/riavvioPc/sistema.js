@@ -296,6 +296,7 @@ function scripts() {
     finestre: conFinestre + PS_FINESTRE,
     ritorno: inizio + PS_RITORNO,
     chiudi: conFinestre + PS_CHIUDI,
+    apri: inizio + psCompila(CS_APRI) + PS_APRI,
     esito: inizio + PS_ESITO,
   };
 }
