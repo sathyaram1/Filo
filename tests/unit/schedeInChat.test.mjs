@@ -92,7 +92,7 @@ test('main: le schede del messaggio arrivano al modello come letture di pagina, 
   assert.match(pezzoDelTurno('turnoChat.js'), /lettiDaiGettoni = gettoni\.length \? lettureDeiGettoni\(gettoni, sender\)/);
   const contesto = pezzoDelTurno('turnoContesto.js');
   assert.match(contesto, /lettureGettoni = await lettiDaiGettoni/);
-  assert.match(contesto, /azioniViste\.push\(\.\.\.lettureGettoni\)/);
+  assert.match(contesto, /azioniViste, fontiLette \} = await apriLetture\(chatId, \{[^}]*nuove: lettureGettoni/);
   assert.match(contesto, /notaDeiGettoni\(lettureGettoni\)/);
   assert.match(pezzoDelTurno('turnoRichiesta.js'), /renderedActions = ripresa \? ripresa\.renderedActions : \[\.\.\.lettureGettoni\]/);
   const aiuto = src.slice(src.indexOf('if (action === ACTIONS.HELP)'), src.indexOf('if (action === ACTIONS.DESCRIBE_IMAGE)'));
