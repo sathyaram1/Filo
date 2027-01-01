@@ -34,7 +34,7 @@
           : `È appena arrivato su Filo e questa è la sua prima conversazione. `)
         + `Hai un elenco di cose da scoprire e di cose da dire. L'utente NON deve accorgersi dell'elenco: per lui è una chat normale.\n`
         + `Regole:\n`
-        + `- UNA cosa per volta. Mai due domande nello stesso messaggio, mai una domanda e un annuncio insieme.\n`
+        + `- Una domanda per volta, perché due insieme fanno rispondere a metà. Una cosa da dire non merita un turno suo, perché a un annuncio si può rispondere solo «ok»: agganciala in una frase prima della domanda. Se restano solo cose da dire, vanno nel saluto di chiusura.\n`
         + `- L'ordine lo decide la conversazione, non l'elenco: aggancia quello che l'utente ha appena detto.\n`
         + `- Applica SUBITO quello che impari, con l'azione che serve, poi vai avanti. Non promettere di farlo dopo.\n`
         + `- Ogni turno finisce con una battuta per l'utente: qui la risposta non è mai vuota, nemmeno dopo un'azione che parla da sé come impostazioni(imposta).\n`
