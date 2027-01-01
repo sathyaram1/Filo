@@ -21,6 +21,7 @@ async function finestraCon(app, prova) {
 
 async function home(app) {
   const h = await finestraCon(app, (u) => u.startsWith('filo://newtab') && !u.includes('incognito'));
+  await conLeCarteSotto(app, h);
   await expect(h.locator('#tieni .dash-carta[data-tipo="editor"]')).toBeVisible({ timeout: 15_000 });
   return h;
 }
