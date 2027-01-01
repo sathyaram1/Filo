@@ -483,7 +483,7 @@
     const scorri = (lista) => {
       for (const n of comandiDi(lista)) {
         const date = (n.assegna || []).filter((a) => !DI_LINGUA.test(a.nome)).map((a) => intera(a.parola));
-        const parole = n.tipo === 'semplice' ? n.parole : [];
+        const parole = n.tipo === 'semplice' ? n.parole : n.tipo === 'prova' ? [TEST, ...n.parole] : [];
         if (parole.length) {
           const variabile = parole.some((p) => p.pezzi.some((x) => x.tipo !== 'testo'));
           comandi.push({ parole: parole.map(testoDellaParola), dati: parole.map(intera), davanti: date, variabile });
