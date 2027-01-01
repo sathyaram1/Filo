@@ -670,7 +670,7 @@
     const conv = (r || []).filter((c) => !c.eliminata);
     const titolo = (c) => (global.SN_CHAT_PURA ? global.SN_CHAT_PURA.titoloDi(c) : (c.titolo || c.primaDomanda)) || 'Conversazione vuota';
     const dataDi = (c) => (c.aggiornata ? new Date(c.aggiornata).toISOString() : '');
-    const voci = conv.slice(0, VOCI_IN_CARTA).map((c) => {
+    const voci = conv.slice(0, quante).map((c) => {
       const coda = quando(dataDi(c));
       return {
         testo: titolo(c), coda,
