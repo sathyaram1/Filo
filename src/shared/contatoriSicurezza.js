@@ -257,7 +257,7 @@
     if (!GUARDATI.includes(cosa) || !ESITI_GUARDIANO.includes(esito) || !f) return false;
     return piuUno(ora, 'guardiano', `${cosa}:${esito}:${f}`);
   }
-  const registraSiDopoIlBlocco = (ora) => piuUno(ora, 'guardiano', SI_DOPO_BLOCCO);
+  const registraSiDopoIlBlocco = (ora, cosa) => CON_UN_SI.includes(cosa) && piuUno(ora, 'guardiano', `${SI_DOPO_BLOCCO}:${cosa}`);
 
   // ── Il documento che esce: ricostruito dagli elenchi chiusi, mai copiato ───────────────────────────────────
   function contiPuliti(mappa, ammesse) {
