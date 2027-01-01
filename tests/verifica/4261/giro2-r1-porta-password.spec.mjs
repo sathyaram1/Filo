@@ -67,6 +67,45 @@ test('r1 con l’app «Sicurezza di Windows» già aperta Filo risponde lo stess
   await arriva('type_text', (a) => /\.csv$/.test(a.text));
 });
 
+test('r3 spenta la proposta, l’intervista rifatta non la ripropone', async ({ app }) => {
+  test.setTimeout(90000);
+  browser({ id: 'chrome' });
+  await riempi(app);
+  await impostazioni(app, { compilazione: { porta: false } });
+  await modelloFinto(app, [{ text: 'Piacere.' }]);
+  await app.evaluate(async () => {
+    const M = process.getBuiltinModule('module');
+    await M._cache[Object.keys(M._cache).find((x) => /services[\\/]intervista\.js$/.test(x))].exports.ricominciaIntervista();
+  });
+  const page = await home(app);
+  await page.reload();
+  await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 15000 });
+  await chiedi(page, 'sono Anna');
+  await expect(page.locator('.dash-bubble-filo', { hasText: 'Piacere.' })).toBeVisible({ timeout: 20000 });
+  const mandato = JSON.stringify(await chiamateAlModello(app));
+  expect(mandato, 'l’intervista è partita').toContain('privacy');
+  expect(mandato).not.toContain('Se vuole qui le password');
+  await ripristina(app);
+});
+
+test('r4 un file importato dalla pagina Password conserva la password diversa accanto a quella di Filo', async ({ app, openTab }) => {
+  test.setTimeout(90000);
+  browser({ id: 'chrome' });
+  await riempi(app, { accessi: [{ origine: 'https://uno.example', utente: 'anna', password: 'Di-Filo-1' }] });
+  const file = join(lavoro, 'esportate.csv');
+  writeFileSync(file, 'name,url,username,password,note\na,https://uno.example/,anna,Di-Chrome-2,\nb,https://due.example/,anna,Due-1,');
+  await app.evaluate(({ dialog }, f) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [f] }); }, file);
+  const page = await openTab('filo://password/password.html');
+  await page.waitForSelector('body[data-pronto="1"]');
+  await page.evaluate(() => { window.SN_CONFIRM_UI.confirm = async (o) => !/Butti/.test(o.title); });
+  await page.getByRole('button', { name: 'Importa da Chrome' }).click({ button: 'right' });
+  await page.locator('.pw-menu').getByText('Importa da un file').click();
+  await expect.poll(async () => (await salvate(app)).accessi.length, { timeout: 15000 }).toBe(2);
+  const mia = (await salvate(app)).accessi.find((x) => x.origine === 'https://uno.example');
+  expect(mia.password).toBe('Di-Filo-1');
+  expect((mia.altre || []).map((x) => x.password)).toEqual(['Di-Chrome-2']);
+});
+
 test('r2 dopo «Non ora» la chat non mostra all’utente la frase scritta per il modello', async ({ app }) => {
   test.setTimeout(90000);
   browser({ id: 'chrome' });
