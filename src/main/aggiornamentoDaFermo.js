@@ -28,7 +28,8 @@ function crea(dip) {
 
   async function guarda() {
     const ora = dip.ora();
-    if (ultimoGiro != null && ora - ultimoGiro > SALTO_MS) sveglioDa = ora;
+    // Un orologio rimesso indietro lascerebbe il risveglio nel futuro, e l'attesa non finirebbe più.
+    if (ultimoGiro != null && (ora - ultimoGiro > SALTO_MS || ora < ultimoGiro)) sveglioDa = ora;
     ultimoGiro = ora;
     const p = dip.pronto();
     if (!p) { motivo = null; versione = null; return 'niente'; }
