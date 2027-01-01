@@ -649,7 +649,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
 .dash-altrove-filo { align-self: flex-start; }
 
 /* Le righe sottili: un cambio fatto dall'interfaccia, le pagine visitate ripiegate. */
-.dash-cambio, .dash-pagine-testa {
+.dash-cambio, .dash-pagine-testa, .dash-aggiornato {
   display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
   font-size: 12px; color: var(--dash-ink-mute); padding: 4px 10px; border-radius: 10px;
   transition: background calc(0.16s * var(--sn-motion, 1)) ease, color calc(0.16s * var(--sn-motion, 1)) ease;
