@@ -262,7 +262,7 @@ async function proponi({ chiesto = false, avvii = false, richiesti = 0, lettura 
     return { esito: 'niente', testo: minuti && l.passi.length ? 'In quel tempo non ci sta niente di quello che serve: scegli un momento più lungo.' : solo && (nome || SS().DEL_SISTEMA.has(gruppo)) ? SS().niente(gruppo || 'programma', o, { nonAdmin: l.nonAdmin }) || p.testo : p.testo };
   }
   s.detta = firma;
-  if (!chiesto) s.proposta = _dip.adesso();
+  if (!chiesto) { s.proposta = _dip.adesso(); s.parlato = oggi(); }
   if (!p.piano.voci.length) p.stato = 'solo testo';
   const { detto } = await presenta(p, 'proposta');
   if (!chiesto) await detto;
