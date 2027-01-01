@@ -540,11 +540,11 @@ test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, 
   // All'apertura il Profilo sta nella griglia (#2781): la foto c'è già.
   await expect(avatar(tasto(page, 'profilo'))).toHaveAttribute('src', foto);
   await expect(tasto(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
-  // Messo nel «+», il tasto ridisegnato ha la sua foto.
+  // Tolto dalla griglia, nell'elenco ha la sua foto.
   await tasto(page, 'profilo').click({ button: 'right' });
   await menuDi(page).scegli('Togli dalla griglia');
-  await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
   await apriPiu(page);
+  await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
   await fuori(page, 'profilo').click({ button: 'right' });
