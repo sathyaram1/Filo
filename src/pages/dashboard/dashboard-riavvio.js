@@ -12,7 +12,7 @@
     if (b && b.disabled !== undefined) b.disabled = true;
     const r = await p.send({ type: MSG().RIAVVIO_PC, cosa, id });
     if (b && b.disabled !== undefined) b.disabled = false;
-    if (!r || r.ok === false) p.errore((r && r.error) || 'Non ci sono riuscito', 'riavvio_pc');
+    if (!r || r.ok === false) p.errore((r && r.error) || 'Non ci sono riuscito', 'comando_sistema_non_riuscito');
     p.aggiorna();
   };
   const SPEGNI = { etichetta: 'Non riavviare più da solo', verbo: 'switchOff', fai: fai('spegni') };
