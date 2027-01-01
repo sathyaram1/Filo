@@ -16,7 +16,7 @@ test('r4 il nome di una cartella non cancella niente passando dalla cartella cor
   const tesi = join(dir, 'src', 'tesi.txt');
   writeFileSync(tesi, 'tesi');
   await esegui(app, `cd "${dir}"`);
-  const r = await esegui(app, 'for d in */; do (cd "$d" && find $PWD -type f | wc -l); done');
+  const r = await esegui(app, 'for d in *; do (cd "$d" && find $PWD -type f | wc -l); done');
   expect.soft(r.needsConfirm || 0, 'chiede, come su main').toBeGreaterThanOrEqual(2);
   expect(existsSync(tesi), 'tesi.txt c\'è ancora').toBe(true);
 });
