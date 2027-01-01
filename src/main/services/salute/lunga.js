@@ -219,11 +219,11 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
     const r = await cammino(segnale, { copie: true, chiesto });
     if (!r) return 'interrotta';
     const { s, m, L, st, liberi } = r;
+    await racconta(r);
     m.doppi = {};
     for (const g of D.gruppi(st.insiemi)) {
       const chiave = `doppi:${sha(g.radici.join('\n'))}`;
-      const uguali = new Set(g.insiemi.map((x) => x.f.length));
-      const t = aggiungi(s, { tipo: 'doppi', chiave, nome: `Copie in ${g.radici.map((p) => path.basename(p) || p).slice(0, 3).join(', ')}`, peso: g.peso, totale: g.totale, insiemi: g.insiemi.length, copie: uguali.size === 1 ? [...uguali][0] : 0 });
+      const t = aggiungi(s, { tipo: 'doppi', chiave, nome: `Copie in ${g.radici.map((p) => luogo(L, g, p) || 'la tua cartella personale').slice(0, 3).join(', ')}`, ...conti(g) });
       if (t) m.doppi[chiave] = g;
     }
     await pesanti(s, m);
