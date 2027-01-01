@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { SOGLIA_TROPPE, blocchiDelDiff, mappaDaRegistro, righeDelBlocco, rigaSullaMappa } from './mappaProve.mjs';
-import { repoDaRemoto } from '../rossi-della-suite.mjs';
+import { registroDelVerdetto, repoDaRemoto } from '../rossi-della-suite.mjs';
 
 const TETTO_BYTE = 512 * 1024 * 1024;
 // La mappa nasce a ogni corsa: se nelle ultime cinque arrivate in fondo non c'è, il guasto è suo e cercarla più indietro
