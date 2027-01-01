@@ -19,6 +19,7 @@ const SERVIZI = join(ROOT, 'src', 'main', 'services');
 const Sistema = require(join(SERVIZI, 'comandiSistema.js'));
 const Icone = require(join(SERVIZI, 'iconeDesktop.js'));
 const Lettore = require(join(SERVIZI, 'statoSistema.js'));
+const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
