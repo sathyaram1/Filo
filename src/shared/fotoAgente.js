@@ -105,6 +105,7 @@
     for (const p of (Array.isArray(passi) ? passi : []).slice(0, MAX_PASSI)) {
       if (!p || typeof p !== 'object') continue;
       const fai = String(p.fai || '').toLowerCase();
+      if (fai === 'barra') { out.push({ nome: '', azione: 'barra', quanti: p }); continue; }
       if (DI_MANO.has(fai)) { out.push({ nome: '', azione: fai, quanti: Math.max(1, Math.min(200, Math.round(num(p.quanti)) || 1)) }); continue; }
       if (fai === 'copri') {
         const c = colore(p.colore, tinta);
