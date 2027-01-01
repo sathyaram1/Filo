@@ -488,7 +488,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, prop
       await scriviMemoria();
       return { ok: true };
     },
-    spazio: async (_s, t) => { const r = await proponi({ chiesto: true, richiesti: t.peso }); return { ok: true, testo: r.piano ? '' : r.testo || '' }; },
+    spazio: async (_s, t) => { const r = await proponi({ chiesto: true, richiesti: t.peso }); t.stato = 'fatto'; return { ok: true, testo: r.piano ? '' : r.testo || '' }; },
     aggiornamenti: async () => { await _dip.apri('ms-settings:windowsupdate'); return { ok: true }; },
     app: async () => { await _dip.apri('ms-settings:appsfeatures'); return { ok: true }; },
     password: async () => { _dip.apriPagina('accessi'); return { ok: true }; },
