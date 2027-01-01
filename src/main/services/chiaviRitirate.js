@@ -4,4 +4,4 @@
 // serve a poterli rimettere (#3239.1). Buttata, non si recupera.
 
 module.exports = Object.freeze(['credits', 'walletConsumo', 'avvisoCreditiStato', 'walletIngresso',
-  'walletUsageQueue', 'walletUsageLog', 'walletOwnerAvvisiDetti', 'walletOwnerAllarmiDetti']);
+  'walletUsageQueue', 'walletUsageLog', 'walletOwnerAvvisiDetti', 'walletOwnerAllarmiDetti', 'filo_compiti']);
