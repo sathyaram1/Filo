@@ -632,6 +632,7 @@
         _confirm: {
           level: v.conferma.livello, text: v.conferma.testo,
           ...(v.conferma.id ? { id: v.conferma.id } : {}), ...(v.conferma.parti ? { parti: v.conferma.parti } : {}),
+          ...(v.conferma.guardiano ? { guardiano: v.conferma.guardiano } : {}),
         },
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
