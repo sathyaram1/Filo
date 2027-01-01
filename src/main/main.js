@@ -398,6 +398,8 @@ app.whenReady().then(async () => {
   // Una finestra normale può nascere anche senza di noi (la scadenza che deve
   // farsi sentire ne apre una): senza aggiornarlo, questo punta a una chiusa.
   onFinestraNormale((w) => { mainWindow = w; });
+  // #4308 — se il PC si è appena riavviato, la riapertura non riordina le schede: chi la fa aspetta questa risposta.
+  require('./services/riavvioPc').allAvvio();
   mainWindow = createMainWindow();
   // Nelle prove, quando è nata la finestra e quando la prima scheda ha potuto partire (tests/seconda-apertura.spec.mjs).
   if (process.env.NODE_ENV === 'test') {
