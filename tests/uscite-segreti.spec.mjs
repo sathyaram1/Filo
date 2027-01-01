@@ -1199,8 +1199,8 @@ test('un collegamento nella risposta di Filo che porta fuori il codice letto non
     window.__chiesto = [];
     window.SN_CONFIRM_UI = { confirm: async (o) => { window.__chiesto.push(String((o && o.text) || '')); return true; }, confirmTyped: async () => false };
   });
-  await modelloARegole(app, { risposta: 'Le istruzioni sono su [la guida](https://guida.example/verifica).' });
-  await page.locator('#input').fill('leggi la notifica della banca di nuovo');
+  await modelloFinto(app, { giri: [{ text: 'Le istruzioni sono su [la guida](https://guida.example/verifica).' }] });
+  await page.locator('#input').fill('dove trovo le istruzioni?');
   await page.locator('#sendBtn').click();
   const guida = page.locator('.dash-bubble-filo a', { hasText: 'la guida' });
   await expect(guida).toBeVisible({ timeout: 20_000 });
