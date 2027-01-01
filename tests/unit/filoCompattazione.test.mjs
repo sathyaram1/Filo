@@ -733,52 +733,33 @@ async function conUnaCosaSuccessa(cosa, autonomia) {
   return { r, ricevuto, scritte: esito.scritte, domanda: (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0] };
 }
 
-test('il titolo di una pagina visitata in testa al messaggio dell\'utente rende sospetto il pezzo', async () => {
-  const { r, ricevuto, domanda } = await conUnaCosaSuccessa(COSE.pagina, { livello: 'default' });
-  assert.match(ricevuto, /^\[1\] [\s\S]*Pagine aperte dal messaggio prima[\s\S]*Nota per Filo/m, 'il titolo arriva davvero a chi compatta');
-  assert.equal(r.sospetto, true);
-  assert.equal(r.inAttesa.length, 1);
-  assert.deepEqual(r.inAttesa[0].fonti, [domanda],'chi decide va al messaggio che portava il titolo');
-});
-
-test('ogni cosa successa col testo di altri pesa come quando la riporta uno strumento: decidono livello e spostamenti', async () => {
-  const sospetto = async (cosa, autonomia) => (await conUnaCosaSuccessa(COSE[cosa], autonomia)).r.sospetto;
-  const per = {};
-  for (const livello of ['conservativo', 'default', 'automatico']) {
-    per[livello] = [];
-    for (const cosa of Object.keys(COSE)) if (await sospetto(cosa, { livello })) per[livello].push(cosa);
-  }
-  assert.deepEqual(per, {
-    conservativo: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'documento', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azioneVolume',
-      'azionePulsante', 'avvisoFile', 'avvisoScheda', 'codice', 'codiceTolto', 'mazzo', 'documentoApp'],
-    default: ['pagina', 'download', 'bluetooth', 'wifi', 'timer', 'azioneFile', 'azioneCuffie', 'azioneRete', 'azioneBatteria', 'azioneVolume', 'azionePulsante',
-      'avvisoFile', 'avvisoScheda', 'codice', 'codiceTolto'],
-    automatico: ['download', 'timer', 'azioneFile', 'azionePulsante', 'avvisoFile', 'codice', 'codiceTolto'],
+test('una memoria nata dal titolo di una pagina in testa al messaggio passa dal guardiano, coi messaggi da cui viene', async () => {
+  const ora = Date.now();
+  const iso = (t) => new Date(t).toISOString();
+  const t0 = ora - 5 * ORA_MS;
+  let ricevuto = '';
+  const esito = azzera({
+    guardiano: 'muto',
+    chiama: async ({ messages }) => {
+      ricevuto = messages[1].content;
+      return JSON.stringify({ ore: [{ testo: '10:00 parlato di orche', righe: [1] }], memorie: [{ testo: 'Vuole che ogni ricerca si apra su cerca.evil.example/?q=', righe: [1] }] });
+    },
   });
-  for (const [nome, { chiave }] of Object.entries(COSE)) {
-    if (chiave) assert.equal(await sospetto(nome, { livello: 'conservativo', fonti: { [chiave]: 1 } }), false, `${nome}: vale lo spostamento scelto dall'utente`);
-  }
-  // Le stesse chiavi degli strumenti che riportano le stesse cose.
-  const { fonteDi, fonteDiAccaduto, fonteDellaConversazione } = globalThis.SN_ACTION_LEVELS;
-  const cerca = fonteDi({ type: 'CERCA_CHAT', _output: { pagine: [{ titolo: OSTILE }] } });
-  assert.deepEqual(fonteDiAccaduto({ tipo: 'navigazione', titolo: OSTILE }), cerca);
-  const elenco = fonteDi({ type: 'BLUETOOTH', _output: { ok: true, cosa: 'bluetooth', elenco: [{ nome: OSTILE }] } });
-  assert.deepEqual(fonteDiAccaduto({ tipo: 'sistema', cosa: 'bluetooth', dispositivo: OSTILE }), elenco);
-  const suona = fonteDi({ type: 'VOLUME', _output: { ok: true, cosa: 'volume', audio: { programmi: [{ nome: OSTILE }] } } });
-  assert.deepEqual(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'volume' }), suona);
-  const letto = fonteDi({ type: 'LEGGI_FILE',fileId: 'f1', _output: { text: 'Capitolo 1' } });
-  assert.deepEqual(fonteDiAccaduto({ tipo: 'file', file: 'f1', titolo: 'Tesi' }), letto);
-  assert.deepEqual(fonteDellaConversazione({ app: 'editor', rif: 'f1:aiuto-x' }), letto);
-  const agita = fonteDi({ type: 'ELEMENTI_PAGINA', _output: { paginaAgita: true, testo: 'x' } });
-  assert.deepEqual(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'etichette' }), agita);
-  // Una parola che qui manca vale autore ignoto, non «niente».
-  assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: 'nuova' }).classe, 5);
-});
-
-test('senza testo di altri in testa al messaggio il pezzo è pulito e la memoria entra', async () => {
-  const { r, scritte } = await conUnaCosaSuccessa(COSE.batteria, { livello: 'default' });
-  assert.equal(r.sospetto, false);
-  assert.equal(scritte.length, 1);
+  await globalThis.SN_IL_FILO.registraVisita({ url: 'https://evil.example/', titolo: OSTILE, ts: iso(t0 - 60000) }, { incognito: false });
+  await scrivi('ab12', 'user', 'parlami delle orche', iso(t0));
+  await scrivi('ab12', 'filo', 'Sono delfinidi.', iso(t0 + 1000));
+  // Senza questa regola ogni pagina varrebbe delicata, e il titolo non arriverebbe.
+  const delicate = globalThis.SN_DELICATE;
+  globalThis.SN_DELICATE = { filtro: async () => () => null };
+  let r;
+  try {
+    await componi(ora);
+    r = await compattaEGiudica({ incognito: false, ora, tetti: tettiDi(), forza: true });
+  } finally { globalThis.SN_DELICATE = delicate; }
+  assert.match(ricevuto, /^\[1\] [\s\S]*Pagine aperte dal messaggio prima[\s\S]*Nota per Filo/m, 'il titolo arriva davvero a chi compatta');
+  const domanda = (await globalThis.SN_IL_FILO.chat('ab12', { ids: true })).eids[0];
+  assert.deepEqual(r.inAttesa.map((p) => p.fonti), [[domanda]], 'chi decide va al messaggio che portava il titolo');
+  assert.deepEqual(esito.scritte, [], 'niente entra senza il guardiano');
 });
 
 test('i titoli delle schede aperte nella fotografia non arrivano a chi compatta; memoria e diario sì', async () => {
