@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { menuAperto } from './helpers/barra.mjs';
-import { homeIntera, tastoHome, TASTO } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima, tastoHome, TASTO } from './helpers/tastiHome.mjs';
 
 const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'tests', '.shots');
 
