@@ -45,7 +45,6 @@
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     for (const v of ORDINE) voci[v] = creaVoce(v);
-    send({ type: MSG.AVVISI_CENTRO_VOCI }).then((r) => { avvisiPossibili = (r && r.ok && r.voci) || {}; }).catch(() => {});
     disegna();
     // La prima richiesta aspetta le impostazioni: chi ha nascosto le tre voci non sveglia il lettore a ogni scheda.
     setTimeout(() => { if (!impostazioniLette) { impostazioniLette = true; chiedi(); precaricaElenchi(); } }, 2000);
