@@ -2,7 +2,7 @@
 // ricarica da sé quando ci torni, dallo stesso punto. È lo stesso stato di una scheda riaperta e non ancora caricata.
 // Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/home-app-batteria.spec.mjs.
 
-const Permessi = require('../services/permessiPagine');
+const { suona, riprende } = require('./mediaInUso');
 const { letturaNota } = require('./comuni');
 
 class SospensioneSchede {
