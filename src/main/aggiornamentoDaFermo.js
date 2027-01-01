@@ -37,7 +37,8 @@ function crea(dip) {
     dip.controllaCarta?.();
     // Chi sta usando il computer non cancella il motivo vero, che resta l'ultimo trovato a computer fermo.
     if (!fermoAbbastanza()) return 'in uso';
-    const m = await dip.impedimento();
+    // Una pagina che l'ha già detto si richiede subito: ricontrollare rete e file a ogni giro, per lei, non serve.
+    const m = await dip.impedimento({ ultimo: motivo?.codice === 'non-salvato' });
     if (m) { nuovoMotivo(m); return m.codice; }
     const r = await dip.installa({
       // Qui la rete e il file scaricato sono già controllati: il finto «stai per chiudere» non arriva per niente alle pagine.
