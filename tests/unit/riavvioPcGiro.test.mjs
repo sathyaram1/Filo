@@ -14,6 +14,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const userData = cartellaTemporanea('filo-riavvio-');
 process.env.FILO_USER_DATA = userData;
 process.env.NODE_ENV = 'test';
+const aperti = [];
 const origLoad = Module._load;
 Module._load = function (request, parent, isMain) {
   if (request === 'electron') return { app: { getPath: () => userData, on() {} }, shell: { openPath: async (p) => { aperti.push(p); return ''; } }, safeStorage: { isEncryptionAvailable: () => false }, BrowserWindow: { getAllWindows: () => [] } };
