@@ -488,12 +488,7 @@
     ['programmi che Filo non conosce', ['frobnicate']],
     ['${…}', ['echo ${env:x}']],
     ['backtick', ['ls `pwd`']],
-<<<<<<< c945a0142ffd281469c1487e04a41a4eb5f0dba2
-    ['leggere con <', ['{leggi} < a.txt']],
-=======
-    ['redirezioni (>)', ['{leggi} a.txt > b.txt']],
     ['<', ['{leggi} < a.txt']],
->>>>>>> origin/main
     ['&', ['{leggi} a.txt &']],
     ['più righe', ['{leggi} a.txt\n{leggi} b.txt']],
     ['blocchi che chiamano altri comandi', ['gci | Where-Object { Remove-Item x }']],
