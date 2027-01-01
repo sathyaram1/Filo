@@ -774,7 +774,7 @@ async function vista({ id, tipo = 'proposta', voce = '' }) {
   const delSistema = ora && SS().DEL_SISTEMA.has(ora.tipo);
   const passo = `${Math.min(voci.length, p.fatte.length + p.saltate.length + (p.ora ? 1 : 0))} di ${voci.length}`;
   return {
-    ...(tipo === 'resoconto' && daRiavviare(p) ? { riavvio: true } : {}), ...(tipo === 'resoconto' && daRiprovare(p) ? { riprova: true } : {}), ...(p.genere === 'bios' ? { manca: p.stato === 'proposta' ? p.manca || '' : '', spiega: SS().SPIEGA_BIOS } : {}),
+    ...(tipo === 'resoconto' && !torno && daRiavviare(p) ? { riavvio: true } : {}), ...(tipo === 'resoconto' && !torno && daRiprovare(p) ? { riprova: true } : {}), ...(p.genere === 'bios' ? { manca: p.stato === 'proposta' ? p.manca || '' : '', spiega: SS().SPIEGA_BIOS } : {}),
     ...(p.rimandata && p.stato === 'proposta' ? { rimandata: p.rimandata } : {}),
     id, tipo, stato: conclusa ? 'fatto' : p.stato, testo: tipo === 'resoconto' ? p.resoconto : p.testo, annulla, dopoAnnulla: conclusa ? '' : p.dopoAnnulla || '',
     interrotto: !!p.interrotto, gruppi: S().gruppi(righe),
