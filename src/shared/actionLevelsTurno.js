@@ -42,8 +42,9 @@
     BATTERIA: (r) => fatta(r) && !!r.output && !r.output.gia && !r.output.letto && (!!r.output.modalita || r.output.luminosita != null || r.output.chiuso === true || !!r.output.sospesa),
     IMPOSTA_PREFERENZA: senza('costoModello', 'avviso', 'modello', 'finiteNelPiu'),
     IMPOSTA_ESTETICA: fatta,
-    // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268).
-    PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile'),
+    // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268); dopo le
+    // password portate qui l'intervista prosegue (#4261).
+    PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile', 'porta'),
     COMANDO_FINESTRA: senza('already', 'fra', 'gia'),
     // L'indicatore e il riquadro parlano da sé; una traccia mancante o una registrazione già in corso le dice il modello.
     REGISTRA_SCHERMO: senza('mancanti', 'giaInCorso'),
