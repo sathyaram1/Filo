@@ -292,7 +292,7 @@ test('file del computer: la copia accanto nasce e sparisce coi passi, riaprendol
   await expect.poll(file, { timeout: 15_000 }).toEqual(['razzo - coperta.jpg', 'razzo.jpg']);
   await ferma(p);
   // Coperta un'altra zona e chiusa subito la scheda: la copia sul disco ha anche quella.
-  await strumento(p, 'copri').click();
+  await usa(p, 'copri');
   await tira(p, [b.x + b.width * 0.6, b.y + b.height * 0.6], [b.x + b.width * 0.8, b.y + b.height * 0.8]);
   await app.evaluate(({ BrowserWindow }) => { const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs; t.closeTab(t.activeId); });
   await expect.poll(() => lettori(app).length, { timeout: 10_000 }).toBe(0);
