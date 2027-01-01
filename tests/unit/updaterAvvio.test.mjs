@@ -336,7 +336,7 @@ test('mentre si scarica, «aggiornati» promette di installarsi da solo solo dov
     const prova = U.perProva({ piattaforma, versione: '0.2.233', cartella: dati2, avvisoVero: false });
     prova.finto.emit('update-available', { version: '0.2.234', tag: 'v0.2.234' });
     const r = await U.aggiornaDaChat({ riavvio: true });
-    assert.equal(/Riavvia e aggiorna/.test(r.frase), attesa, `${piattaforma}: ${r.frase}`);
+    assert.equal(/lo installo da solo/.test(r.frase), attesa, `${piattaforma}: ${r.frase}`);
     assert.match(r.frase, /0\.2\.234/);
   }
 });
