@@ -8,7 +8,6 @@
   // Le voci stanno in un file per area, qui si uniscono; nelle pagine li caricano gli <script> prima di questo.
   const PEZZI = {
     SN_LIVELLI_COMUNI: './actionLevelsComuni.js',
-    SN_LIVELLI_FONTI: './actionLevelsFonti.js',
     SN_LIVELLI_SITI: './actionLevelsSiti.js',
     SN_LIVELLI_FILE: './actionLevelsFile.js',
     SN_LIVELLI_TEMPO: './actionLevelsTempo.js',
