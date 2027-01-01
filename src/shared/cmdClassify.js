@@ -97,8 +97,8 @@
   const UNO_ = { level: 1, motivo: '' };
   const tre = (motivo) => ({ level: 3, motivo });
   const due = (motivo) => ({ level: 2, motivo });
-  // Chi lancia ciò che riceve, oltre alle shell; ssh e scp si collegano a un altro computer.
-  const LANCIANO = new Set(['eval', 'exec', 'sudo', 'su', 'doas']);
+  // Le shell e chi lancia ciò che riceve; ssh e scp si collegano a un altro computer.
+  const LANCIANO = new Set([...P.SHELL, 'eval', 'exec', 'sudo', 'su', 'doas']);
   function motivoSempreTre(prog) {
     if (CANCELLANO.has(prog)) return MOTIVI.cancella;
     if (LANCIANO.has(prog) || P.SHELL.test(prog)) return MOTIVI.shell;
