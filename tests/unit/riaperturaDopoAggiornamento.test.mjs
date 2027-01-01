@@ -43,6 +43,7 @@ test('il clic sull\'icona aspetta per tutta l\'installazione, e apre Filo quando
 function finestra() {
   const w = new EventEmitter();
   const s = { massimizzata: false, icona: false, visibile: false };
+  const riduci = () => { s.icona = true; w.emit('minimize'); };
   return Object.assign(w, {
     isDestroyed: () => false, isFocused: () => false, isVisible: () => s.visibile, setBounds() {},
     getNormalBounds: () => ({ x: 10, y: 10, width: 1000, height: 700 }),
