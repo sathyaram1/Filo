@@ -265,13 +265,13 @@
   // disegnata dal sito vale quella del browser: fuori da un modulo sceglie fra le voci scritte.
   const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
   const OPZIONE = /^(radio|menuitemradio)$/;
-  function soloVista(scritta, x) {
+  function portaAltrove(x) {
     if (x.campo || x.scarica || x.vista === 'lettore' || x.vista === 'ancora') return true;
-    if (norma(x.tag) === 'a') {
-      const a = uri(x.href);
-      if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
-    }
-    if (delicato(x)) return false;
+    if (norma(x.tag) !== 'a') return false;
+    const a = uri(x.href);
+    return linkAltraPagina({ ...x, gestore: false }) || (!!a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)));
+  }
+  function cambiaVista(scritta, x) {
     if (x.espande || x.apreMenu) return true;
     const ruolo = norma(x.ruolo);
     if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
@@ -281,6 +281,7 @@
     if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
     return innocua(scritta) || (ORDINAMENTO.test(scritta) && scritta.split(' ').length < 8);
   }
+  const soloVista = (scritta, x) => portaAltrove(x) || (!delicato(x) && cambiaVista(scritta, x));
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
@@ -307,7 +308,7 @@
     if (SCRITTE.accesso.test(scritta) || accessoConGoogle(x.href)) return esito('accesso', 'scritta');
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
-      && (VA_AVANTI.test(scritta) || !soloVista(scritta, x))) return daAccount('consenso');
+      && (VA_AVANTI.test(scritta) || !(portaAltrove(x) || cambiaVista(scritta, x)))) return daAccount('consenso');
     const verbo = agisce ? verboDi(scritta) : '';
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
