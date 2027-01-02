@@ -432,21 +432,47 @@ test('un file chiesto da un altro paese, riaperto Filo senza quella connessione,
   } finally { await srv.close(); await proxy.close(); }
 });
 
+const nellIncognito = (filo, nome, arg) => filo.app.evaluate(({ BrowserWindow }, [n, a]) => {
+  const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
+  return w && w.webContents.executeJavaScript(`window.filoShell.downloads.${n}(${a ? JSON.stringify(a) : ''})`);
+}, [nome, arg]);
+async function apriIncognito(filo, url) {
+  await filo.shell.evaluate(() => window.filoShell.openIncognito());
+  await expect.poll(() => filo.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs))).toBe(true);
+  await filo.app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u); }, url);
+  let page = null;
+  await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === url))).toBe(true);
+  return page;
+}
+
+test('in incognito «Lascia finire» vale anche per un video salvato dal tasto destro, e il suo pezzo non dice il nome', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  const srv = await serverCheCade({ 'segreto.mp4': { corpo, riprese: true, etag: '"v"', pezzo: 24 * 1024, altre: { 'Content-Type': 'video/mp4' } } },
+    { pagina: '<video id="v" src="/segreto.mp4" preload="none" width="320" height="180" style="background:#888"></video>' });
+  try {
+    const page = await apriIncognito(filo, `${srv.base}/`);
+    await page.locator('#v').click({ button: 'right' });
+    await menuDi(page).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
+    const voce = async () => (((await nellIncognito(filo, 'list')) || {}).items || [])[0] || {};
+    await expect.poll(async () => (await voce()).receivedBytes || 0, { timeout: 30_000 }).toBeGreaterThan(2 * MB);
+    expect(filo.pezzi()).toHaveLength(1);
+    expect(filo.pezzi()[0]).not.toContain('segreto');
+    await nellIncognito(filo, 'chiusura', 'finire').catch(() => {});
+    await expect.poll(() => filo.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito))).toBe(false);
+    await expect.poll(() => existsSync(join(filo.dir, 'segreto.mp4')), { timeout: 30_000 }).toBe(true);
+    expect(arrivato(filo, 'segreto.mp4')).toBe(impronta(corpo));
+    expect(filo.pezzi()).toEqual([]);
+  } finally { await srv.close(); }
+});
+
 test('in incognito, chiusa la finestra, non restano né la voce né il pezzo', async ({ filo }) => {
   test.setTimeout(150_000);
   const srv = await serverCheCade({ 'segreto.bin': { corpo: corpoACaso(), riprese: true, etag: '"uno"', pezzo: 32 * 1024 } });
-  const nellIncognito = (nome, arg) => filo.app.evaluate(({ BrowserWindow }, [n, a]) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
-    return w && w.webContents.executeJavaScript(`window.filoShell.downloads.${n}(${a ? JSON.stringify(a) : ''})`);
-  }, [nome, arg]);
   try {
-    await filo.shell.evaluate(() => window.filoShell.openIncognito());
-    await expect.poll(() => filo.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs))).toBe(true);
-    await filo.app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u); }, `${srv.base}/`);
-    let page = null;
-    await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === `${srv.base}/`))).toBe(true);
+    const page = await apriIncognito(filo, `${srv.base}/`);
     await page.locator('a').first().click();
-    const voce = async () => (((await nellIncognito('list')) || {}).items || [])[0] || {};
+    const voce = async () => (((await nellIncognito(filo, 'list')) || {}).items || [])[0] || {};
     await expect.poll(async () => (await voce()).receivedBytes || 0, { timeout: 30_000 }).toBeGreaterThan(MB);
     srv.cadi();
     await expect.poll(async () => (await voce()).state, { timeout: 40_000 }).toBe('waiting');
