@@ -308,7 +308,7 @@ function crea({
     cambiata();
     try { return await lavoro(a); } finally { inScrittura.delete(a.id); cambiata(); }
   }
-  const attualeDi = (a) => ({ nome: a.nome, ...versioneDi(a) });
+  const attualeDi = (a) => ({ ...versioneDi(a), nome: a.nome, suo: !!a.nomeSuo });
   const cambia = ({ id, frase }) => conScrittura(id, async (a) => {
     const t = String(frase || '').trim();
     if (!t) throw new Error('Scrivi cosa deve cambiare.');
