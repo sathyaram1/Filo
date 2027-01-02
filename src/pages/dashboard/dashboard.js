@@ -454,6 +454,7 @@ Carte.init({
   altroEl: $('altro'),
   refreshLive: () => refreshLive(),
   apriRicerca: () => Cerca.apri(),
+  apriFile: (o) => AppFile.apri(o),
   decoraProfilo: (btn, ic) => decoraProfilo(btn, ic),
   apriNelFilo: (o) => apriNelFilo(o),
   scriviNelCampo: (t) => scriviNelCampo(t),
