@@ -3058,7 +3058,7 @@
         const m = contesto.minimoCorreggi;
         const tutti = voceCorreggiTutti(campoDiFilo, (typeof m === 'function' ? m() : m) || 1);
         if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
-        const controlla = voceControlla(campoDiFilo);
+        const controlla = contesto.senzaControlla ? null : voceControlla(campoDiFilo);
         if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };
         const annulla = contesto.mouse ? voceAnnullaCorrezione(campoDiFilo, contesto.mouse) : null;
         if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };
