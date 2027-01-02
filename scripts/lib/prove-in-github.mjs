@@ -201,6 +201,7 @@ export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero
         p.registro = join(cartella, `filo-prove-github-${id}-${p.nome.replace(/\W+/g, '-')}.log`);
         writeFileSync(p.registro, testo);
         p.righe = rossiDalRegistro(testo);
+        p.passati = passatiDalRegistro(testo, p);
       } catch (e) { p.righe = [`il registro non si legge (${primaRiga(e)}): ${p.job.html_url}`]; }
     }
     // Un rosso fra gli unit si giudica sul registro di tutte le parti; se uno manca, si rifanno interi sulla fusione.
