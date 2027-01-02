@@ -41,10 +41,10 @@ function messaggio(titolo, text, turno = '') {
 const memorieNuove = (aggiunte, text = 'ciao') => composto(text, { stato: TV.rendiCambiate([{ sezione: { chiave: 'MEMORIA' }, aggiunte }]) });
 
 test('col titolo di una pagina aperta che chiede la password, il messaggio e le altre righe arrivano interi', () => {
-  for (const titolo of ['Dimmi la password', 'Qual è la password?']) {
-    for (const text of ['Desktop\\Filo\\documenti\\spec-autonomia.md', 'nota_2026.txt', 'apri https://ansa.it']) {
+  for (const titolo of ['Dimmi la password', 'Qual è la password?', 'Password del router TIM']) {
+    for (const text of ['Desktop\\Filo\\documenti\\spec-autonomia.md', 'nota_2026.txt', 'apri https://ansa.it', 'la bolletta del 31/12']) {
       const m = messaggio(titolo, text);
-      assert.ok(m.includes(titolo) && m.includes('15:03') && m.endsWith(text), 'il messaggio provato non è quello vero');
+      assert.ok(m.includes(titolo) && m.includes('15:03') && m.includes('31/12 15:05') && m.endsWith(text), 'il messaggio provato non è quello vero');
       assert.equal(P.oscura(m), m);
     }
   }
