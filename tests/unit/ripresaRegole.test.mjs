@@ -57,6 +57,7 @@ test('si ferma e chiede solo per ciò che può fare l\'utente', () => {
   assert.deepEqual(pagina({ chiesto: 'https://a.it/f', arrivato: 'https://a.it/login' }), { causa: 'accesso' });
   assert.deepEqual(pagina({ chiesto: 'https://a.it/f', arrivato: 'https://a.it/f', inizio: '<input name=p type="password">' }), { causa: 'accesso' });
   assert.deepEqual(pagina({ chiesto: 'https://a.it/f', arrivato: 'https://a.it/f', inizio: '<h1>Scaduto' }), { causa: 'modulo' });
+  assert.deepEqual(pagina({ chiesto: 'https://a.it/f', arrivato: 'https://a.it/scaduto' }), { causa: 'modulo' });
   // Il wi-fi dell'albergo risponde al posto del sito: la rete non c'è ancora.
   assert.deepEqual(pagina({ chiesto: 'http://a.it/f', arrivato: 'http://wifi.hotel/entra' }), { motivo: 'rete' });
 });
