@@ -74,9 +74,9 @@ let st = null;
 async function carica() {
   if (st) return st;
   const s = await normale(() => globalThis.SN_STORAGE.getRaw(CHIAVE, null));
-  // `auto`: l'ultimo riavvio fatto da solo. `permesso`: «riavvia stanotte». `ricordo`: cosa c'era prima di spegnere.
-  // `riga`: ciò che la home racconta dopo.
-  if (!st) st = { detti: {}, aspettaDa: null, quali: [], auto: null, nonPrimaDi: 0, permesso: null, unaVolta: false, acceso: 0, ricordo: null, riga: null, ...(s && typeof s === 'object' ? s : {}) };
+  // `auto`: l'ultimo riavvio fatto da solo. `permesso`: «riavvia stanotte», { quando, fino, motivi }. `saltato`: quello che
+  // non è partito. `ricordo`: cosa c'era prima di spegnere. `riga`: ciò che la home racconta dopo.
+  if (!st) st = { detti: {}, aspettaDa: null, quali: [], auto: null, nonPrimaDi: 0, permesso: null, saltato: null, unaVolta: false, acceso: 0, ricordo: null, riga: null, ...(s && typeof s === 'object' ? s : {}) };
   return st;
 }
 const copia = (v) => JSON.parse(JSON.stringify(v));
