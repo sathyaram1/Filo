@@ -55,7 +55,7 @@ async function riprovaFinita({ indirizzo, nome = 'foto.png', perConto, presentat
 }
 
 test('dallo stesso sito presenta solo l\'origine della pagina, non il suo indirizzo intero, e l\'immagine arriva', async () => {
-  const rec = await riprovaFinita('', { indirizzo: 'https://pagina.example/foto.png', perConto: contesto() });
+  const rec = await riprovaFinita({ indirizzo: 'https://pagina.example/foto.png', perConto: contesto() });
   assert.equal(rec.state, 'completed');
   assert.ok(existsSync(rec.savePath));
   assert.equal(passi.length, 1);
