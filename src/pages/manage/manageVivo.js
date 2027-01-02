@@ -91,7 +91,8 @@
     // «Ferma» si dice solo a chi guarda, e solo dopo più giri mancati.
     function aggiornaSegnoFerma() {
       if (!mgListHead) return;
-      const ferma = live.ferma();
+      // Una copia di ieri non è una lista ferma: la lettura vera sta arrivando.
+      const ferma = !pagina.inLettura && live.ferma();
       mgListHead.classList.toggle('mg-list-head--ferma', ferma);
       scriviTitoloTesta(ferma
         ? `Lista ferma alle ${formatDateTime(new Date(live.okAt()).toISOString())}: il server non risponde, riprovo da solo.`
