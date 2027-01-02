@@ -218,7 +218,8 @@
       const primaRotta = c.prima.some((v) => (fatti(c.nome, v) || {}).vulnerabile === true);
       if (f.vulnerabile !== false && !primaRotta) return no('vulnerabile', di, c.nome);
       const corregge = primaRotta && f.vulnerabile === false && f.corretta === true;
-      if (!corregge && !matura(f.quando, adesso)) return no('troppo_giovane', di, c.nome);
+      if (!corregge && !entraDal(f.quando)) return no('fuori_regola', `${di}: il registro non dice quando è uscita`, c.nome);
+      if (!corregge && !matura(f.quando, adesso)) return no('troppo_giovane', `${di} è uscita da poco: può entrare dal ${entraDal(f.quando)}`, c.nome);
     }
     return { ok: true, cambiate };
   }
