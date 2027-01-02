@@ -127,7 +127,12 @@ const CASI = [
 async function* voci(c, f, o) {
   const voce = (scheda) => ({ codice: c.codice, frase: c.frase, passa: !!c.passa, scheda, riga: c.riga ? c.riga(scheda ? scheda.titolo : '') : '' });
   try {
-    if (c.blocca) { if (await c.blocca(f, o)) yield voce(null); return; }
+    if (c.blocca) {
+      const r = await c.blocca(f, o);
+      if (Array.isArray(r)) for (const v of r) yield { ...voce(null), ...v };
+      else if (r) yield voce(null);
+      return;
+    }
     for (const w of f.finestre()) {
       if (!w._filoTabs || w._filoIncognito) continue;
       for await (const t of c.schede(w._filoTabs, o)) yield voce(t === true ? null : { id: t.id, titolo: titoloDi(t) });
