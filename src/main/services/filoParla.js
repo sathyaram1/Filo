@@ -146,7 +146,7 @@ function _azzera() {
   attesa = null;
   attesaDownload = null;
   pendenti = [];
-  sospesi = { n: 0, nomi: [] };
+  sospesi = { n: 0, file: [] };
   ultimoDownload = -Infinity;
 }
 
