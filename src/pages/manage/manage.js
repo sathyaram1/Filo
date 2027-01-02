@@ -6,7 +6,6 @@
   'use strict';
 
   // Elementi DOM
-  const mgTabs       = document.getElementById('mgTabs');
   const mgBanner     = document.getElementById('mgBanner');
   const mgSignInBtn  = document.getElementById('mgSignIn');
 
