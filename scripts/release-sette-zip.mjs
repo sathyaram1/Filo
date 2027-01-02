@@ -1,6 +1,7 @@
 // Conserva il 7-Zip costruito da .github/workflows/sette-zip.yml nel ramo `filo-7-zip` e ne dice l'indirizzo. Lo installa
 // npm da lì, all'indirizzo del commit: non si sposta, e l'impronta nel lock lo tiene fermo. Uso: <file .tgz>
 
+import { createHash } from 'node:crypto';
 import { appendFileSync, readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { commitSuRamo, github } from './lib/commitGithub.mjs';
