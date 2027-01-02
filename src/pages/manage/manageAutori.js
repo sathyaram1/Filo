@@ -131,7 +131,7 @@
 
     return {
       autoreTesto, origineTesto, parolaOrigineHtml, senderKeyOf, chiaveServerMittente, mittenteDaChiave,
-      reindexByClient, origineHover, vociLavoro, lavoroHtml, agganciaLavoro,
+      reindexByClient, origineHover, vociLavoro, lavoroHtml, agganciaLavoro, aggiornaDomandeNominate,
     };
   }
 
