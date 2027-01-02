@@ -241,6 +241,12 @@ async function unGiro() {
   _dip.annuncia();
   return f.fermoS + 5 * 60 >= cfg.minuti * 60 ? GIRO_VICINO_MS : GIRO_MS;
 }
+// Il riavvio chiesto per quell'ora non è partito: da qui valgono di nuovo le regole di sempre.
+function saltato() {
+  const { quando, motivi, aperti = [], perse = [] } = st.permesso;
+  st.saltato = { quando, motivi: motivi || ['dormiva'], aperti, perse };
+  st.permesso = null;
+}
 
 async function daSolo(cfg) {
   corsa += 1;
