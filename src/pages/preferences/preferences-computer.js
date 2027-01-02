@@ -151,6 +151,7 @@
   }
 
   function ascolta() {
+    for (const id of Object.values(APP_FILE)) $(id).addEventListener('change', persist);
     $('schermoGuarda').addEventListener('change', persist);
     $('schermoFotoAssistente').addEventListener('change', persist);
     $('fogliInFilo').addEventListener('change', persist);
