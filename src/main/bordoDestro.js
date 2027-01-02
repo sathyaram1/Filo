@@ -14,7 +14,7 @@ const TREMOLIO = 2;
 
 const opzioniDi = (v) => (globalThis.SN_CONST && globalThis.SN_CONST.opzioniPannelloDestro
   ? globalThis.SN_CONST.opzioniPannelloDestro(v)
-  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false });
+  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false });
 
 class BordoDestro {
   // `barra`: la barra laterale della stessa finestra, da cui arrivano i gesti della pagina e della fila delle schede.
