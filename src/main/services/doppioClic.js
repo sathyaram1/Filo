@@ -180,39 +180,64 @@ async function liberaLinux(mime) {
   if (inProva()) { prova.fatti.push({ libera: mime }); return; }
   const f = path.join(process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), 'mimeapps.list');
   const testo = await fs.promises.readFile(f, 'utf8').catch(() => null);
-  if (testo) await fs.promises.writeFile(f, Codice.pulisciMimeapps(testo, { voce: Codice.DESKTOP_APRI, mime }));
+  const voci = [Codice.DESKTOP_APRI, Codice.voceIntegrata()].filter(Boolean);
+  if (testo) await fs.promises.writeFile(f, voci.reduce((t, voce) => Codice.pulisciMimeapps(t, { voce, mime }), testo));
 }
 
-async function cambia(id, acceso) {
+// Per «Annulla»: riga → com'era prima dell'ultimo clic, { adesso: { mime o uti: programma o '' }, scelta: { … } }.
+const primaDelClic = new Map();
+
+// `soli`: solo queste estensioni della riga.
+async function cambia(id, acceso, { soli = null } = {}) {
   const p = piattaforma();
   if (p === 'darwin' && !inProva() && !Codice.lanciatore().impacchettato) return { ok: false };
   const famiglie = T().FAMIGLIE.filter((f) => f.riga === id);
-  const ext = famiglie.flatMap((f) => Object.keys(f.ext));
+  const ext = soli || famiglie.flatMap((f) => Object.keys(f.ext));
   const di = await programmi(ext);
   if (!di) return { ok: false };
   const salvato = await leggiSalvato();
-  const mio = p === 'darwin' ? Codice.BUNDLE : Codice.DESKTOP_APRI;
   const adesso = {};
   for (const e of ext) if (di[e]) adesso[di[e].chiave] = di[e].chi;
   // Su Linux uno stesso file può arrivare con un altro nome del suo tipo: si chiedono tutti.
-  const chiavi = p === 'linux' ? famiglie.flatMap((f) => T().mimeDella(f)) : [...new Set(ext.map((e) => di[e] && di[e].chiave).filter(Boolean))];
+  const chiavi = [...new Set(p === 'linux' ? (soli ? soli.map(T().mimeDi) : famiglie.flatMap(T().mimeDella)) : ext.map((e) => di[e] && di[e].chiave).filter(Boolean))];
+  if (p === 'linux' && !inProva()) Object.assign(adesso, await predefinitiLinux(chiavi.filter((c) => !(c in adesso))));
+  primaDelClic.set(id, { ...primaDelClic.get(id), adesso: Object.fromEntries(chiavi.map((c) => [c, adesso[c] || ''])) });
   if (acceso) {
-    if (p === 'linux' && !inProva()) {
-      const altri = await predefinitiLinux(chiavi.filter((c) => !(c in adesso)));
-      for (const [c, chi] of Object.entries(altri || {})) if (chi) adesso[c] = chi;
-      if (!(await require('../aperturaDalSistema').scriviVoceLinux())) return { ok: false };
-    }
+    if (p === 'linux' && !inProva() && !(await require('../aperturaDalSistema').scriviVoceLinux())) return { ok: false };
+    const mio = p === 'darwin' ? Codice.BUNDLE : (!inProva() && Codice.voceIntegrata()) || Codice.DESKTOP_APRI;
     const prima = { ...((salvato.precedenti || {})[id] || {}) };
-    for (const [c, chi] of Object.entries(adesso)) if (!eFilo(chi)) prima[c] = chi;
+    for (const [c, chi] of Object.entries(adesso)) if (chi && !eFilo(chi)) prima[c] = chi;
     await salva({ precedenti: { ...(salvato.precedenti || {}), [id]: prima } });
     return { ok: await assegna(Object.fromEntries(chiavi.map((c) => [c, mio]))) };
   }
+  const miei = chiavi.filter((c) => eFilo(adesso[c]));
+  // Filo può essere stato scelto dal gestore dei file, o il programma di prima non esserci più: allora un altro che il
+  // sistema offre per quel tipo.
+  const altri = p === 'linux' ? (inProva() ? {} : await altriLinux(miei))
+    : Object.fromEntries(ext.filter((e) => di[e]).map((e) => [di[e].chiave, (di[e].altri || []).filter((x) => !eFilo(x))]));
   const prima = (salvato.precedenti || {})[id] || {};
-  const miei = chiavi.filter((c) => !(c in adesso) || eFilo(adesso[c]));
-  const altro = (c) => { const v = ext.map((e) => di[e]).find((x) => x && x.chiave === c); return ((v && v.altri) || []).find((x) => !eFilo(x)); };
-  const rimessi = Object.fromEntries(miei.map((c) => [c, prima[c] || altro(c)]).filter(([, a]) => a));
+  const ceAncora = (x) => x && (p !== 'linux' || inProva() || voceLinux(x));
+  const rimessi = Object.fromEntries(miei.map((c) => [c, (ceAncora(prima[c]) && prima[c]) || (altri[c] || [])[0]]).filter(([, a]) => a));
   if (p === 'linux') await liberaLinux(miei.filter((c) => !rimessi[c]));
   return { ok: await assegna(rimessi), solo: miei.length > 0 && !Object.keys(rimessi).length };
+}
+
+// La scelta del codice è un'impostazione, coi suoi tipi: chi la cambia qui o in Preferenze fa la stessa cosa.
+async function scriviTesti(parte) {
+  const { editorCodice = {} } = await globalThis.SN_STORAGE.getSettings();
+  await globalThis.SN_STORAGE.updateSettings({ editorCodice: parte });
+  const r = await Codice.sincronizza(await globalThis.SN_STORAGE.getSettings());
+  // Di un cambio non riuscito avvisa già chi cambia il sistema.
+  return { ok: !!r.ok, detto: !r.ok && r.motivo !== 'sviluppo', prima: editorCodice };
+}
+async function cambiaTesti(acceso, tipi) {
+  const parte = { ...(acceso || !tipi.length ? { predefinito: acceso } : {}), ...Object.fromEntries(tipi.map((t) => [t, acceso])) };
+  const r = await scriviTesti(parte);
+  primaDelClic.set('testi', { scelta: Object.fromEntries(Object.keys(parte).map((k) => [k, r.prima[k]])) });
+  if (!r.ok || acceso || piattaforma() === 'win32') return r;
+  // A Filo possono averli dati anche dal gestore dei file, che la scelta non conosce.
+  const resto = await cambia('testi', false, { soli: tipi.length ? tipi : null });
+  return r.prima.predefinito ? r : resto;
 }
 
 const SPIEGA_ERRORE = 'Non sono riuscito a cambiare il programma per questi file. Riprova.';
