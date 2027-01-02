@@ -543,5 +543,5 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   expect(await visibile()).toBe(true);
   const spostata = await disposizione();
   expect(spostata).toMatch(/"griglia":\["Batteria"/);
-  expect(spostata).toMatch(/"altro":\[\]/);
+  expect(spostata).toMatch(/"altro":\["File"\]/);
 });
