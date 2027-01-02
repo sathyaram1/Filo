@@ -2364,8 +2364,16 @@
     if (!mostrata && !lingua) {
       SpellCheck.onNativeSuggestions?.(wordCtx.word, (sugg) => { if (!mostrata && sugg?.length) mostra(sugg[0], sugg.slice(1)); });
     }
-    const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
-    if (giudizio && giudizio.errore && giudizio.correzione) mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
+    async function chiediIlGiudizio(anticipata) {
+      const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx, { anticipata });
+      if (!giudizio) return 'fallito';
+      if (giudizio.aspetta) return 'aspetta';
+      if (!giudizio.errore || !giudizio.correzione || giudizio.correzione === wordCtx.word) return 'fatto';
+      nota = '';
+      mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
+      return 'corretta';
+    }
+    controllo.apri();
   }
 
   // #843 — spegne Filo sul sito della scheda (anche dal menu di un riquadro: «questo sito» è quello che si sta visitando).
