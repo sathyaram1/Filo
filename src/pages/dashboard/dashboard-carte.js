@@ -966,6 +966,7 @@
     if (i) {
       const ind = c.avanza < 0;
       i.parentNode.classList.toggle('indeterminato', ind);
+      i.parentNode.classList.toggle('quieta', !!c.quieta);
       i.style.width = ind ? '' : `${c.avanza}%`;
     }
   }
