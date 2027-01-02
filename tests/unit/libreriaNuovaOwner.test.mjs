@@ -16,8 +16,8 @@ const sezione = (testo) => {
 };
 const VERIFICHE = ['pieno', 'corto', 'riallineamento'];
 
-test('chi scrive codice e chi lo verifica ricevono la regola sulle librerie nuove, una volta sola', () => {
-  const consegne = [['new-work'], ['fixer'], ['fixer', { caso: 'correzione' }], ...VERIFICHE.map((scope) => ['verifier', { scope }])];
+test('chi scrive codice riceve la regola sulle librerie nuove, una volta sola', () => {
+  const consegne = [['new-work'], ['fixer'], ['fixer', { caso: 'correzione' }]];
   for (const [ruolo, opzioni] of consegne) {
     const testo = readRoleInstructions(ruolo, opzioni);
     assert.equal(testo.split(TITOLO).length, 2, `${ruolo} ${JSON.stringify(opzioni || {})}`);
