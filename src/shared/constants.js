@@ -1143,10 +1143,9 @@
     editorCodice: { predefinito: false, md: true, json: true, csv: false, log: false, txt: false },
     // #3493 — il lettore dei file. `spiega`: la frase in cima che dice cos'è il file ('clic' | 'livello' | 'mai').
     lettore: { spiega: 'livello',password: true, aggiusta: true, spazio: true, segui: true, markdown: true, tabella: true, voci: true, log: true },
-    // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
-    // si vede come testo.
+    // #3495 — fogli e CSV nel lettore di Filo; spento, un foglio va al suo programma e un CSV si vede come testo.
     fogli: { inFilo: true },
-    // #4486 — l'app File della home. `clicAllarga`: nella colonna un clic su un file passa alla scheda intera.
+    // #4486 — l'app File della home.
     appFile: { attiva: true, cercaScrivendo: true, miniature: true, nomi: true, clicAllarga: true },
     // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
     // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
