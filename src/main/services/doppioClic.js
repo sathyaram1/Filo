@@ -228,12 +228,19 @@ function accantoA(ids) {
 let attesa = null;
 async function sullaPaginaDiWindows(ids, acceso, { avvisa = true } = {}) {
   const ext = ids.flatMap((id) => T().riga(id).ext);
-  const r = await require('../aperturaDalSistema').portaAllaScelta({ piattaforma: 'win32', accanto: accantoA(ids), togli: !acceso });
+  const nomi = (await leggiSalvato()).nomi || {};
+  const altro = [...new Set(ids.map((id) => nomi[id]).filter(Boolean))].join(' o ');
+  const r = await require('../aperturaDalSistema').portaAllaScelta({ accanto: accantoA(ids), togli: !acceso, altro });
   if (!r.ok) { if (avvisa) avviso(r.frase, { errore: 'comando_sistema_non_riuscito' }); return { ...r, dalSistema: true }; }
   const mia = { ids, finisce: Date.now() + ATTESA_SCELTA_MS, prima: null };
   attesa = mia;
   ascoltaRitorno();
-  programmi(ext).then((di) => { mia.prima = di; }, () => {});
+  programmi(ext).then(async (di) => {
+    mia.prima = di;
+    if (!di || !acceso) return;
+    const primi = ids.map((id) => [id, (raccogli(T().riga(id).ext, di).find((c) => !c.filo) || {}).nome]).filter(([, n]) => n);
+    if (primi.length) await salva({ nomi: { ...nomi, ...Object.fromEntries(primi) } });
+  }).catch(() => {});
   return { ...r, dalSistema: true };
 }
 
