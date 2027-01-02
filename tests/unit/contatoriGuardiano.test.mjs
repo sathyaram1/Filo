@@ -56,7 +56,7 @@ function banco() {
 }
 
 // Un'azione come la manda la porta delle azioni: giudicata, e se chiede aspetta la risposta.
-async function azione(b, action, { esito, costo = null, posto, domanda = 'x', livello = 'default' }) {
+async function azione(b, action, { esito, costo = null, posto, domanda = 'x', giro = null, livello = 'default' }) {
   Guardiano.giudica = async () => ({ esito, motivo: SEGRETO, ms: 700 });
   Guardiano.ignota = async () => (costo ? { costo, paga: false, motivo: SEGRETO } : null);
   const decidi = (ing) => ({ ...A.decide({ costo: ing.costo, consenso: ing.consenso, origine: 'chat', livello }), livello });
