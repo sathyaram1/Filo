@@ -19,7 +19,8 @@
     function lavoroDi(fb) {
       const m = M.mittenteDi(fb);
       if (!m || m.classe !== 'routine') return null;
-      const d = fb.apertoDurante && typeof fb.apertoDurante === 'object' ? fb.apertoDurante : { tipo: 'feedback', id: fb.origineId };
+      const daOrigine = { tipo: 'feedback', id: fb.origineId };
+      const d = (m.ruolo === 'residuo' && fb.origineId ? daOrigine : fb.apertoDurante) || daOrigine;
       const id = String(d.id || '');
       if (!id || id === fb._id) return null;
       if (d.tipo === 'domanda') {
