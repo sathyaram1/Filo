@@ -3,7 +3,7 @@
 
 const auth = require('../../../auth/google-auth');
 const { getPrivateKey } = require('../../chiaveFeedback');
-const { emailOwner } = require('./porta');
+const { callSecurityFunction, emailOwner } = require('./porta');
 const { creaCopiaRighe, togliSeInChiaro } = require('../../copiaRighe');
 const { togliTemporanei } = require('../../scritturaAtomica');
 const { portachiaviVero } = require('../../segretiLetti');
