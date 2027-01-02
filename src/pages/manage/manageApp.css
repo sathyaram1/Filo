@@ -31,7 +31,7 @@ html { scrollbar-gutter: stable; }
 .ga-cella--tre .ga-numero { font-size: 20px; }
 /* Un numero che non è quello di adesso: tono più chiaro, e sotto di quando è o su quanti feedback è fatto. */
 .ga-cella--vecchia :is(.ga-numero, .ga-testa-numero, .ga-quota, .ga-tabella) { color: var(--sn-muted); }
-.ga-cella--vecchia .ga-barre { opacity: 0.45; }
+.ga-cella--vecchia :is(.ga-barre, .ga-quota-barra) { opacity: 0.45; }
 .ga-vecchio { flex: 0 0 auto; font-size: 10.5px; color: var(--sn-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gp-accesa .ga-vecchio { color: inherit; }
 .gp-app:is([data-misura="1x1"], [data-misura="2x1"]) .ga-cella--vecchia .ga-nome { -webkit-line-clamp: 1; }
