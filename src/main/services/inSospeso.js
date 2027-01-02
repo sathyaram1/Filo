@@ -4,6 +4,7 @@
 
 'use strict';
 
+const { createHash } = require('node:crypto');
 const Disco = require('../shim/storage');
 const Ricordi = require('./ricordiGuardati');
 
