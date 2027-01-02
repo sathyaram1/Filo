@@ -831,7 +831,7 @@
 
   function imposta(voce, mostra) {
     cambiaVisibili({ ...visibili, [voce]: mostra });
-    send({ type: MSG.UPDATE_SETTINGS, settings: { homeSistema: { [voce]: mostra } } }).catch(() => {});
+    return send({ type: MSG.UPDATE_SETTINGS, settings: { homeSistema: { [voce]: mostra } } }).catch(() => {});
   }
 
   function apriBox(v, ancora, punto) {
