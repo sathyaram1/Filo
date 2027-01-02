@@ -2,8 +2,8 @@
 
 [← Tutti i pattern](../PATTERNS.md)
 
-**Regola.** La major sta fra le ultime tre (`tests/unit/electronSupportato.test.mjs`), e le patch della stessa major si
-prendono appena escono.
+**Regola.** La major sta fra le ultime tre (`tests/unit/electronSupportato.test.mjs`). Le patch della stessa major le
+porta il [controllo giornaliero delle librerie](le-librerie-si-aggiornano-da-sole.md).
 
 - Nel salto si leggono `docs/breaking-changes.md` di Electron per ogni major di mezzo, si confrontano i nomi in
   `electron.d.ts` prima e dopo, e si decide ogni permesso nuovo.
