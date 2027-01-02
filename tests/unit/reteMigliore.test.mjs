@@ -154,7 +154,7 @@ test('una rete scelta a mano resta finché risponde, anche dopo un riavvio; quel
   await c.passa(200);
   assert.deepEqual(c.cambi, []);
   await c.regia.salvaAdesso();
-  const d = casa({ attuale: 'Ufficio', reti: { Casa: BUONA, Ufficio: LENTA } });
+  const d = casa({ attuale: 'Ufficio', reti: { Casa: BUONA, Ufficio: LENTA, Studio: BUONA } });
   d.salvato = c.salvato;
   d.ora = c.ora;
   await d.passa(200);
