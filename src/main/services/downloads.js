@@ -1324,7 +1324,7 @@ function attachSession(ses, { scope = '' } = {}) {
       shellToast(`Non ho scaricato «${shortName(item.getFilename())}»: può essere pericoloso, e la pagina che lo chiedeva si è chiusa.`, { durationSec: 12, tipo: 'download_failed' }, scope);
       return false;
     }
-    if (riprovaRitirata(scope, item)) return false;
+    if (!sospeso && riprendiCol(item, webContents, scope, ses)) return false;
     let piu = { esito: 'via', origine: null };
     try {
       piu = require('./permessiPagine').scaricamentoSenzaGesto(webContents, sospeso ? sospeso.gesto : gestoDi(item, webContents), undefined, sospeso && sospeso.chi);
