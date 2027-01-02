@@ -329,6 +329,12 @@
       }
       avvisaApp();
     }
+    // Aperta una volta, in qualunque modo: il cartellino per quest'app non torna, né qui né altrove.
+    function conosci() {
+      if (!letto || ospite() || stato.conosciuta) return;
+      stato = { ...stato, conosciuta: true };
+      manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'conosci' });
+    }
     function aggiungi(id, primaDi = null) {
       return manda({ type: MSG().PANNELLO_APP_MODIFICA, app, op: 'posa', id, primaDi }).then(applica);
     }
