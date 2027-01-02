@@ -217,8 +217,7 @@
     const operazione = x.tipo === 'misura' ? (Number(x.passo) < 0 ? 'riduci' : 'ingrandisci')
       : Object.hasOwn(OPERAZIONI_CARTA, String(x.tipo)) ? OPERAZIONI_CARTA[x.tipo] : '';
     if (!operazione) return null;
-    const coll = oggetto(r) && stringa(r.collegamento) ? r.collegamento : '';
-    const carta = coll || (stringa(x.chiave) ? (C && C.nomeDiChiave(x.chiave)) || '' : x.carta);
+    const carta = stringa(x.chiave) ? C && C.nomeDelTipo(genere) : x.carta;
     return {
       type: 'CARTA_HOME', operazione,
       ...(stringa(carta) ? { carta } : {}),
