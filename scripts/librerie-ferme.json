@@ -1,5 +1,5 @@
 {
-  "_": "Cosa il controllo giornaliero delle librerie lascia stare. ferme: { \"nome\": { \"sotto\": \"2.0.0\", \"perche\": \"…\" } }. avvisiAccettati: { \"GHSA-…\": \"perché Filo non ci passa\" }.",
+  "_": "Cosa il controllo giornaliero delle librerie lascia stare. ferme: { \"nome\": { \"sotto\": \"2.0.0\", \"perche\": \"…\" } }. avvisiAccettati: { \"GHSA-… o CVE-…\": \"perché Filo non ci passa\" }.",
   "ferme": {},
   "avvisiAccettati": {}
 }
