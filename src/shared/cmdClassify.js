@@ -251,6 +251,7 @@
       // cartella dei propri programmi si nomina per lanciarli: se qualcuno ci scrive lo dice il suo pezzo.
       if (parole.some((t) => { const p = P.postoDelComando(t, c); return p && p.ingresso && !p.programmi && !note.soloLetti.has(p.assoluto); })) { costo = 4; motivo = P.MOTIVI_COSTO.ingresso; }
     }
+    let alVolo = '';
     const viste = new Set();
     for (const { comando, ...altrove } of note.interne) {
       const chiave = JSON.stringify([comando, altrove]);
