@@ -238,11 +238,11 @@
     for (const c of cambiate) {
       const di = `${c.nome} ${c.versione}`;
       const f = fatti(c.nome, c.versione) || {};
-      if (f.integrity !== c.integrity) return no('fuori_regola', `${di}: l'impronta non è quella del registro`, c.nome);
+      if (f.integrity !== c.integrity) return no('fuori_regola', `${di} non ha l'impronta che dice il registro`, c.nome);
       const primaRotta = c.prima.some((v) => (fatti(c.nome, v) || {}).vulnerabile === true);
-      if (f.vulnerabile !== false && !primaRotta) return no('vulnerabile', di, c.nome);
+      if (f.vulnerabile !== false && !primaRotta) return no('vulnerabile', `${di} ha un difetto di sicurezza noto`, c.nome);
       const corregge = primaRotta && f.vulnerabile === false && f.corretta === true;
-      if (!corregge && !entraDal(f.quando)) return no('fuori_regola', `${di}: il registro non dice quando è uscita`, c.nome);
+      if (!corregge && !entraDal(f.quando)) return no('fuori_regola', `il registro non dice quando è uscita ${di}`, c.nome);
       if (!corregge && !matura(f.quando, adesso)) return no('troppo_giovane', `${di} è uscita da poco: può entrare dal ${entraDal(f.quando)}`, c.nome);
     }
     return { ok: true, cambiate };
