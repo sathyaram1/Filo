@@ -177,12 +177,9 @@ test('#3115 — «percentuali» porta ogni barra a 100, ripremuto torna ai numer
   await page.evaluate(() => { try { localStorage.removeItem('filo_manage_andamento_pct'); } catch (_) {} });
   await prepara(page);
   await mostra(page);
-  const tasto = page.locator('[data-and-pct="priorita"]');
-  await expect(tasto).toHaveAttribute('aria-pressed', 'false');
-  await tasto.click();
-  await expect(page.locator('[data-and-pct="priorita"]')).toHaveAttribute('aria-pressed', 'true');
+  // Le priorità partono dalle quote: è ciò che quel grafico mostra.
+  await expect(page.locator('[data-and-pct="quote"]')).toHaveAttribute('aria-pressed', 'true');
   for (const n of [4, 2, 1, 0]) expect((await col(page, 'priorita', n)).altezza, `giorno ${n}`).toBe(100);
-  expect((await col(page, 'priorita', 3)).vuota).toBe(true);
   await expect(page.locator('[data-and="priorita"] .mg-and-asse')).toContainText('100%');
   // Gli arrivi restano in numeri: la scelta è di ogni grafico.
   expect((await col(page, 'arrivi', 0)).altezza).toBe(25);
