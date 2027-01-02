@@ -115,4 +115,4 @@ function annuncia(app, stato) {
   try { require('../shortcuts').seguiPannelli(); } catch (_) {}
 }
 
-module.exports = { leggi, modifica, annuncia, CHIAVE, COLLEZIONE_EDITOR };
+module.exports = { leggi, modifica, dimenticaConosciute, annuncia, CHIAVE, COLLEZIONE_EDITOR };
