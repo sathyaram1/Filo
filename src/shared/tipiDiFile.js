@@ -24,6 +24,8 @@
   };
   const DOCUMENTI = {
     docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', odt: 'application/vnd.oasis.opendocument.text',
+    docm: 'application/vnd.ms-word.document.macroEnabled.12', dotx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+    ott: 'application/vnd.oasis.opendocument.text-template',
   };
   const FOGLI = {
     xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', xlsm: 'application/vnd.ms-excel.sheet.macroEnabled.12',
