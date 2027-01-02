@@ -529,6 +529,7 @@ module.exports = function creaRiprese(D) {
     if (rec._quarantena) rec.savePath = r.pezzo;
     Object.assign(r, { etag: l.etag || (punto ? r.etag : ''), lastModified: l.lastModified || (punto ? r.lastModified : ''), totale: l.totale, preso: true, sicuri: punto });
     const mostra = () => {
+      g.risposto = true;
       azzera(rec);
       Object.assign(rec, { state: 'progressing', totalBytes: l.totale, receivedBytes: punto, canPause: true, canResume: false, _campioni: [], _avvisata: undefined, mime: String(x.headers.get('content-type') || rec.mime || '').split(';')[0].trim() });
       // Solo se si perde qualcosa: «Ricomincia da capo» su un file mai cominciato non direbbe niente.
