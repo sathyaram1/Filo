@@ -348,6 +348,7 @@
     CLICCA: {
       costo: (a) => costoDelBersaglio(a),
       ignota: bersaglioIncerto,
+      minimo: minimoDelBersaglio,
       fatti: fattiDelBersaglio,
       destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       describe: descriviClic,
