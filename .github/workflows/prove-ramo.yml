@@ -67,7 +67,7 @@ jobs:
           UNIT: ${{ matrix.parte.unit }}
         run: |
           esito=0
-          if [ -n "$UNIT" ]; then node scripts/run-unit-tests.mjs --test-reporter=dot --test-shard="$UNIT" || esito=1; fi
+          if [ -n "$UNIT" ]; then node scripts/run-unit-tests.mjs --test-shard="$UNIT" || esito=1; fi
           mapfile -t lanci < <(jq -r '.[]?' <<< "${LANCI:-[]}")
           for lancio in "${lanci[@]}"; do
             read -ra argomenti <<< "$lancio"
