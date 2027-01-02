@@ -67,11 +67,12 @@
     const box = $('tokenCode');
     if (!box || !Tokens) return;
     box.textContent = '';
-    const icone = $('iconeMovimento');
-    if (icone) icone.textContent = '';
+    for (const s of SEZIONI) if ($(s.box)) $(s.box).textContent = '';
     for (const name of Tokens.names()) {
       const t = Tokens.get(name);
-      const inVoci = !!icone && diIcona(name);
+      const sezione = sezioneDi(name);
+      const voci = sezione && $(sezione.box);
+      const inVoci = !!voci;
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
