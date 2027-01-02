@@ -702,9 +702,9 @@ async function programma(traMs, { turno = null } = {}) {
   if (!f) return { ok: true, quando, impedisce: ['illeggibile'], aperti: [] };
   const cfg = { ...(await config()), acceso: true, soloAvviso: false };
   const { m, sveglia: suona } = await ostacoli(f, quando);
-  visto = guardato(f, m, cfg);
+  visto = guardato({ ...f, sveglia: suona }, m, cfg);
   // Fra adesso e il primo giro il computer potrebbe già addormentarsi.
-  tieniSveglio(R().mancaSoloTempo(R().motivi(f, cfg, ora), true));
+  tieniSveglio(await conviene(f, cfg, ora));
   if (acceso) prossimo(MINUTO);
   return { ok: true, quando, impedisce: m, perse: visto.perse, aperti: visto.aperti, sveglia: suona, portatile: f.portatile === true };
 }
