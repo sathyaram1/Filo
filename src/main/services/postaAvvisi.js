@@ -102,6 +102,7 @@ async function apri(id, sender) {
 }
 
 const rispondendo = new Set();
+const chiusiDalloScarto = new Set();
 async function proposta({ id, proposta: quale, si, confermato = false }, sender) {
   const r = await conAvviso(id);
   const p = r && inAttesa(r).find((x) => x.id === quale);
