@@ -493,6 +493,8 @@
   monta(window.SN_MANAGE_MITTENTE.init(pagina));
   monta(window.SN_MANAGE_CONVERSAZIONE.init(pagina));
   monta(window.SN_MANAGE_DETTAGLIO.init(pagina));
+  monta(window.SN_MANAGE_APP_SCRITTE.init(pagina));
+  monta(window.SN_MANAGE_APP.init(pagina));
   const { LIST_TABS, RIGHE, SORT_MODES, segniMittente } = pagina;
 
   // Dall'etichetta al feedback vero, già in questa dashboard. Per id quando c'è: un numero può essere di più documenti
