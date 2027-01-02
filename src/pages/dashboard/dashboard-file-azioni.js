@@ -24,7 +24,11 @@
   // ── Le operazioni ──
   const conferma = (title, text, okLabel) => global.SN_CONFIRM_UI.confirm({ title, text, okLabel, cancelLabel: 'Annulla' });
   async function fai(q, { scegli = true } = {}) {
-    const r = (await chiedi(MSG().CARTELLE_FAI, q)) || NON_RISPONDE;
+    inCorso += 1;
+    let r;
+    try { r = (await chiedi(MSG().CARTELLE_FAI, q)) || NON_RISPONDE; } finally { inCorso -= 1; }
+    if (r.annulla && daRiprendere) { daRiprendere = false; f.ricarica({}); annulla(r.annulla); return r; }
+    daRiprendere = false;
     await esito(r, { scegli });
     return r;
   }
