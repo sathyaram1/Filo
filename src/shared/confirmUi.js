@@ -915,11 +915,11 @@
   // La conferma di un'azione di Filo, una sola per la chat della home, l'Aiuto e la riga sotto un rifiuto: la domanda del
   // suo livello, e un no lo si dice al main. `vale()`: falso se intanto si è risposto altrove. → 'si' | 'no' | 'superata'
   // Il popup lo prende dal registro: le prove ci mettono il loro, per vedere cosa avrebbe letto l'utente.
+  // Un comando su cui il guardiano ha qualcosa da dire: i tasti dicono a cosa si risponde, e in evidenza c'è il no (#4503).
+  const perComando = (opts) => (opts && opts.guardiano ? { ...opts, okLabel: 'Avvia lo stesso', cancelLabel: 'Non avviarlo', noInEvidenza: true } : opts);
   async function chiedi({ livello, opts: date, action, manda, vale = () => true }) {
     const Ui = global.SN_CONFIRM_UI;
-    // Su un comando il guardiano ha qualcosa da dire: i tasti dicono a cosa si risponde, e in evidenza c'è il no (#4503).
-    const comando = String((action && action.type) || '').toUpperCase() === 'ESEGUI_COMANDO' && !!(date && date.guardiano);
-    const opts = comando ? { ...date, okLabel: 'Avvia lo stesso', cancelLabel: 'Non avviarlo', noInEvidenza: true } : date;
+    const opts = String((action && action.type) || '').toUpperCase() === 'ESEGUI_COMANDO' ? perComando(date) : date;
     const si = await (livello >= 3 ? Ui.confirmTyped(opts) : Ui.confirm(opts));
     if (!vale()) return 'superata';
     if (si) return 'si';
