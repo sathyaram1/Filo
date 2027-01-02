@@ -27,8 +27,12 @@
   //         manca?() (perché qui non può andare: fuori dall'elenco), voci?() → righe del menu, vociDaSpento?() → voci,
   //         apre? (il clic apre la pagina anche dal widget), disegna?(host, misura | 'pagina', aiuti) → come si aggiorna }:
   //         con `disegna` l'app ha una pagina sua.
+  // Un'app che si apre nella pagina e non nella barra (Gestione, #4302) ha `fuori`: la disegna `disegna` a ogni misura e il
+  //         clic chiama `usa`. `titolo?()`: il nome di un'app che il catalogo non conosce; `conto?()`: il suo numero nell'elenco.
+  // In più opts.elenco, per l'elenco di tutte le app: { testa?, coda?: nodi di chi la usa, altre?() → voci fuori dal catalogo }.
   function crea(opts) {
     const { pannello, menu } = opts;
+    const extra = opts.elenco || {};
     const cat = P().catalogo(opts.app);
     let posti = [];
     let elenco = false;
