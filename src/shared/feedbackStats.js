@@ -688,9 +688,8 @@
         totale: seNotoFb(ricevutiTot),
         ids: idsRicevuti(perCategoria),
         categorie: ordinaPerN(perCategoria),
-        creatori: creatoriOrdinati(perCreatore, idsPerCreatore),
-        ruoliRoutine: ruoliOrdinati(perRuoloRoutine),
-        creatoriTutti: creatoriOrdinati(perCreatoreTutti, idsPerCreatoreTutti),
+        creatori: origini(perCreatore, idsPerCreatore, autoriPerOrigine),
+        creatoriTutti: origini(perCreatoreTutti, idsPerCreatoreTutti),
         senzaData: senzaData,
         senzaDataIds: senzaDataIds,
         // Quante segnalazioni della finestra hanno un mittente che non si è
