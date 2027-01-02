@@ -192,9 +192,10 @@
     const lettera = (/[\p{L}\p{N}]/u.exec(nome) || ['?'])[0].toUpperCase();
     let h = 2166136261;
     for (let i = 0; i < nome.length; i++) h = Math.imul(h ^ nome.charCodeAt(i), 16777619) >>> 0;
-    // Le cifre basse di FNV si somigliano fra due porte vicine (3000 e 3001): si rimescolano prima di farne una tinta.
-    h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0;
-    h = (h ^ (h >>> 13)) >>> 0;
+    // Due porte vicine (3000 e 3001) escono da FNV quasi uguali: si rimescola prima di farne una tinta.
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    h = (h ^ (h >>> 16)) >>> 0;
     const TC = global.SN_TAB_COLOR;
     const tinta = (h % 360) / 360;
     const sat = 0.45 + ((h >>> 9) % 3) * 0.15;
