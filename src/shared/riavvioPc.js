@@ -53,6 +53,8 @@
     rimandato: { passa: true, perche: 'mi hai detto di aspettare' },
     solo_avviso: { passa: false, perche: 'nelle Preferenze hai scelto che te lo dica soltanto' },
     usato: { passa: true, perche: 'stai usando il computer' },
+    // Solo raccontando un'ora passata.
+    dormiva: { passa: true, perche: 'il PC era addormentato o Filo era chiuso' },
   };
 
   const noto = (v) => v !== null && v !== undefined;
