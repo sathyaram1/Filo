@@ -5,6 +5,7 @@
 'use strict';
 
 const Cookies = require('./cookies');
+const { scrive } = require('./inviiDellaPagina');
 
 const seguite = new Map(); // webContentsId → { chi, aperte: Set<id>, scritta: ms }
 
