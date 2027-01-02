@@ -679,10 +679,11 @@ function registerIpcHandlers() {
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
     const chiesta = gettone ? DaConfermare.leggi(gettone) : null;
     const daFuoriAllaDomanda = !!chiesta && chiesta.daFuori === true;
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori });
-    if (v.risposta !== 'si') {
-      const c = gettone ? DaConfermare.leggi(gettone) : null;
-      const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: daFuoriAllaDomanda || daFuori, visto: chiesta ? chiesta.script : '' });
+    if (v.risposta !== 'si' || gettone) {
+      const c = chiesta;
+      // Il sì vale per il codice mostrato (#4503): se intanto è cambiato, si richiede.
+      const valido = v.risposta !== 'no' && !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now() && (c.script || '') === (v.script || '');
       if (!valido) {
         send('error', { message: v.risposta === 'no' ? v.no : 'Questo comando aspetta la tua conferma: premi di nuovo Invio.' });
         return { ok: false, error: 'conferma' };
