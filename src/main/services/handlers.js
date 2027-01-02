@@ -266,7 +266,7 @@ async function eseguiAzioneFilo(action, {
   if (!confirmed) {
     if (!daChiedere) {
       contaSe('confermaDecisa', type, contati, 'automatica');
-      require('./contatoriGuardiano').misura('partita', type, contati.costo, richiestaInCorso);
+      require('./contatoriGuardiano').misura('partita', action, contati.costo, richiestaInCorso);
     // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
     } else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati, decisione.seguito);
   }
