@@ -434,8 +434,8 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'reti.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
+      description: 'reti; con rete ci si collega. evita: Filo non ci passa mai da solo. cancella_storico: di una rete o di tutte.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), evita: B(), cancella_storico: B(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
