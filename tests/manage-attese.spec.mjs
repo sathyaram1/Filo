@@ -16,6 +16,7 @@
 // scrittura ha la sua prova in manage-attese-concorrenti.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
