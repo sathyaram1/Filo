@@ -1860,6 +1860,21 @@
     });
   }
 
+  // La domanda, chiesta al main se la pagina non l'ha ancora letta; null se non c'è.
+  async function leggiUna(chiave) {
+    if (!trova(chiave) && !finte) {
+      const m = await chiedi({ type: T.mostra, id: chiave });
+      if (m && m.ok && m.domanda) {
+        aggiorna(m.domanda);
+        Object.assign(stato.riferimenti, (m.riferimenti && typeof m.riferimenti === 'object') ? m.riferimenti : {});
+      }
+    }
+    return trova(chiave);
+  }
+
+  const fraFeedback = $('mgDomandeFraFeedback');
+  if (fraFeedback) fraFeedback.addEventListener('click', () => { if (ricerca && dip.cercaFraFeedback) dip.cercaFraFeedback(ricerca.testo); });
+
   /**
    * Una domanda per id, da qualunque sezione (il segno «aspetta una domanda» di un feedback): si accende la sua scheda
    * con lei aperta. Una domanda che la pagina non ha ancora letto si chiede al main. @returns {Promise<boolean>}
