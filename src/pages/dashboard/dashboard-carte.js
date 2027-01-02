@@ -1031,6 +1031,7 @@
     const t = tastoVisto(id);
     if (!t) return;
     if (id === 'cerca') { if (d.apriRicerca) d.apriRicerca(); return; }
+    if (id === 'file') { if (d.apriFile) d.apriFile(); return; }
     if (t.url) { apri(t.url); return; }
     if (t.comando) {
       // Il menu della shell si apre sotto il tasto, ovunque l'utente l'abbia messo (#1491).
