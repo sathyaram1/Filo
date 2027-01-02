@@ -336,7 +336,7 @@
         const idsBar = v.ids || [];
         const manBar = v.mancanti || [];
         if (!idsBar.length && !manBar.length) return null;
-        const nome = v.label || DISEGNI.fsEtichettaCreatore(chiave) || chiave;
+        const nome = v.label || MT.etichettaOrigine(chiave) || chiave;
         return { ...desc, titolo: nome, ids: idsBar, mancanti: manBar };
       }
 
