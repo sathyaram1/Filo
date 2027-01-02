@@ -30,7 +30,7 @@ module.exports = function register(on, ctx) {
     mostra: async (m) => {
       const dove = await Salute.dove({ id: m.id, voce: testo(m.voce), ref: testo(m.ref) });
       if (!dove || !require('node:fs').existsSync(dove)) return { ok: false, error: 'non c\'è più' };
-      require('electron').shell.showItemInFolder(dove);
+      await require('../cartelle/apri').mostra(dove);
       return { ok: true };
     },
     preferenze: async () => ({ ok: true, ...(await Salute.perPreferenze()) }),
