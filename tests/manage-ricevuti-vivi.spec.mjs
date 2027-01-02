@@ -199,9 +199,9 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   await ilServerScrive(page, 'f700', { status: 'todo', statusReason: null });
   await ilServerScrive(page, 'f699', { status: 'todo', statusReason: null });
   await ilServerScrive(page, 'f680', { name: 'Titolo riscritto' });
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(2)', { timeout: 10_000 });
+  await conto(page, 'queue').toBe('2');
 
-  await expect(page.locator('.mg-tab--active')).toHaveAttribute('data-tab', 'inbox');
+  expect(await schedaAperta(page)).toBe('inbox');
   expect(await primaVisibile()).toBe('f680');
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'f680');
   await expect(page.locator('.mg-item[data-id="f680"] .mg-item-title')).toHaveText('Titolo riscritto');
