@@ -60,7 +60,7 @@ test('#495 — le quattro schede che elencano feedback dicono quante ne contengo
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (3)');
 });
 
-test('#495 — una sezione vuota lo dice: (0), non il silenzio', async ({ openTab }) => {
+test('#495 — una lista vuota lo dice: zero, non il silenzio', async ({ openTab }) => {
   const page = await apriPagina(openTab);
   await page.evaluate((items) => window.__mgTest.setData(items), [fb('i1', 'unlabeled')]);
 
