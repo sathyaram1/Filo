@@ -331,7 +331,7 @@ function creaRegia(pc) {
   function perLaHome(nome, nomeDi = stesso) {
     const c = dati && dati.torna && con && con.nome === nome && dati.torna.a === nome ? dati.torna : null;
     const perche = c ? R().percheCambio(c, nomeDi) : '';
-    return { ...frasi(nome, ora(), nomeDi), torna: c ? { nome: c.da, perche: perche.charAt(0).toUpperCase() + perche.slice(1) } : null };
+    return { ...frasi(nome, ora()), torna: c ? { nome: c.da, perche: perche.charAt(0).toUpperCase() + perche.slice(1) } : null };
   }
 
   const comeVa = (nome, nomeDi = stesso) => R().comeVa(dati ? dati.sto : R().vuoto(), nome, ora(), nomeDi);
