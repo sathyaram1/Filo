@@ -4,6 +4,8 @@
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { mkdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { accantoAperta } from './helpers/chatAccanto.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 import { davanti, menuDi } from './helpers/menuContestuale.mjs';
