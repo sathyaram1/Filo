@@ -734,7 +734,7 @@ async function fermo() {
   await carica();
   const ora = _dip.adesso();
   const fino = st.nonPrimaDi > ora && !st.permesso && (await daPreferenze()).daSolo ? st.nonPrimaDi : null;
-  return { ok: true, fino, detto: fino ? `Fermo ${R().finoA(fino, ora)}` : '', fallito: fino && st.fallito && st.fallito.fino === fino ? st.fallito.causa : '' };
+  return { ok: true, fino, detto: fino ? `Fermo ${R().finoA(fino, ora)}` : '', fallito: fino ? fallito() : '' };
 }
 /** «Riprendi»: torna a riavviare da solo prima di quel giorno. */
 async function riprendi() {
