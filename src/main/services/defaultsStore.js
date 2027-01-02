@@ -70,14 +70,13 @@ function configNonArrivata() {
   return !remoteModels && Object.keys(buildModels().registry || {}).length === 0;
 }
 
-function contaLettura(esito) {
+function contaLettura(motivo) {
   const C = globalThis.SN_CONTATORI_MAIN;
   if (!C || typeof C.erroreVisto !== 'function') return;
   try {
-    if (esito.motivo && esito.motivo !== motivoContato) C.erroreVisto(`config:${esito.motivo}`);
-    if (esito.viaSistema && !sistemaContato) { sistemaContato = true; C.erroreVisto(`config:${globalThis.SN_CONFIG_MODELLI.SOLO_SISTEMA}`); }
+    if (motivo && motivo !== motivoContato) C.erroreVisto(`config:${motivo}`);
   } catch (_) {}
-  motivoContato = esito.motivo || '';
+  motivoContato = motivo;
 }
 
 async function fetchDoc(docPath, idToken) {
