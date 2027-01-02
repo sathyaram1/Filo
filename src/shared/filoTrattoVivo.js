@@ -191,7 +191,7 @@
       } else if (c.aggiornati) {
         const righe = [];
         if (c.aggiornati.length) {
-          righe.push(`FILE DELL'EDITOR nuovi o cambiati:\n${E().imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: c.aggiornati.map((r) => E().neutralizza(r, { unaRiga: true })).join('\n') })}`);
+          righe.push(`FILE DELL'EDITOR nuovi o cambiati:\n${E().imbusta({ tipo: 'VOCI_SALVATE', conIntestazione: true, testo: c.aggiornati.map((r) => E().neutralizza(r, { unaRiga: true })).join('\n') })}`);
         }
         if (c.tolti.length) righe.push(`FILE DELL'EDITOR tolti: ${c.tolti.map((id) => `[${E().neutralizza(id, { unaRiga: true })}]`).join(', ')}`);
         parti.push(righe.join('\n'));
