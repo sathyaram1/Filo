@@ -106,19 +106,32 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   const ms = await mostra(page);
 
   // Aperti: la colonna più alta (8) è il giorno 2; il 3 non ha fotografia; prima del 4 niente barre, non zeri.
-  expect((await col(page, 'priorita', 2)).altezza).toBe(100);
-  expect((await col(page, 'priorita', 4)).altezza).toBe(50);
-  expect((await col(page, 'priorita', 1)).altezza).toBe(25);
-  expect((await col(page, 'priorita', 0)).altezza).toBe(50);
+  expect((await col(page, 'aperti', 2)).altezza).toBe(100);
+  expect((await col(page, 'aperti', 4)).altezza).toBe(50);
+  expect((await col(page, 'aperti', 1)).altezza).toBe(25);
+  expect((await col(page, 'aperti', 0)).altezza).toBe(50);
   for (const n of [3, 5, 20]) {
-    const c = await col(page, 'priorita', n);
+    const c = await col(page, 'aperti', n);
     expect(c.vuota, `giorno ${n}`).toBe(true);
     expect(c.segmenti.length).toBe(0);
   }
-  const due = await col(page, 'priorita', 2);
-  expect(due.segmenti.map((s) => [s.voce, s.n])).toEqual([['p3', 4], ['p2', 2], ['p1', 1], ['p0', 1]]);
-  expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nPriorità 3: 4 \(50%\)\nAperti: 8$/);
-  expect((await col(page, 'priorita', 0)).segmenti[0].title).toContain('nella fila del manutentore: 2');
+  // Divisa solo a fila accesa (#3115.1): oggi 2 dentro e 2 fuori; a fila spenta la barra è una sola.
+  const due = await col(page, 'aperti', 2);
+  expect(due.segmenti.map((s) => [s.voce, s.n])).toEqual([['interi', 8]]);
+  expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nAperti: 8\nLa fila era spenta$/);
+  const diviso = await col(page, 'aperti', 0);
+  expect(diviso.segmenti.map((s) => [s.voce, s.n])).toEqual([['fuori', 2], ['fila', 2]]);
+  expect(diviso.segmenti[0].title).toContain('Nella fila: 2\nFuori dalla fila: 2');
+  await expect(page.locator('[data-and="aperti"] .mg-and-legenda')).toContainText('Nella fila');
+
+  // Priorità (#1415), aperte a fine giornata: ieri una 3, una 2, uno 0 scelto e tre senza. Le quote sommano a 100.
+  const perPrio = await col(page, 'priorita', 1);
+  expect(perPrio.segmenti.map((s) => [s.voce, s.n])).toEqual([['p3', 1], ['p2', 1], ['p0', 1], ['senza', 3]]);
+  const quote = perPrio.segmenti.map((s) => Number(/\(([\d,]+)%\)/.exec(s.title)[1].replace(',', '.')));
+  expect(Math.round(quote.reduce((a, b) => a + b, 0) * 10) / 10).toBe(100);
+  expect(perPrio.segmenti[3].title).toContain('Senza priorità: 3 (50%), il giorno prima 2\nAperti a fine giornata: 6');
+  // Le due chiuse il giorno 2 contano fino al giorno prima.
+  expect([(await col(page, 'priorita', 3)).totale, (await col(page, 'priorita', 2)).totale]).toEqual([4, 2]);
 
   // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'esploratore; gli altri giorni a zero hanno la tacca.
   const ieri = await col(page, 'arrivi', 1);
