@@ -39,7 +39,7 @@
 
   // ── Gli elementi: zona.elemento, scritti dal codice ──────────────────────────────────────────────────────────
   // Copie degli elenchi del codice (la sentinella le confronta): le icone di SN_DISPOSIZIONE_ICONE.ICONE e le schede
-  // di Gestione di manage.html.
+  // di Gestione (il catalogo `gestione` di pannelliApp.js). Un'app scritta a parole non è nell'elenco: conta come «altro».
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'registra', 'screenshotCrop', 'transcribe', 'share',
     'saveForLater', 'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'incognito',
     'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
