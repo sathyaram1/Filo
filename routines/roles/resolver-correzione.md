@@ -9,7 +9,8 @@ I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
 - `verifica_interrotta`: chi verificava si è fermato mentre correggeva. Prima guarda cosa ha già corretto
   (`git log origin/main..HEAD`);
 - `secaudit`: l'ha bocciato il controllo di sicurezza. Correggi ciò che dicono `risposta` e `bocciatura.perche`; se sono
-  vuoti rileggi il diff con gli occhi del controllo di sicurezza;
+  vuoti rileggi il diff con gli occhi del controllo di sicurezza. Chi verifica guarda solo la tua correzione: se tocchi
+  altro, o riscrivi i commit già sul ramo, riparte la verifica intera;
 - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave vera,
   dillo nel report: va sostituita.
 
