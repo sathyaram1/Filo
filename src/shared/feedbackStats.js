@@ -187,62 +187,11 @@
     return { MR: MR, ST: ST, MT: MT };
   }
 
-  // Il mittente non si è potuto leggere: la chiave privata dell'owner non c'è
-  // su questo computer, e al posto del `clientId` è arrivato il segnaposto.
-  // NON è una categoria d'autore come le altre: sta fuori dall'elenco dei
-  // creatori apposta, così non diventa una pasticca del filtro (non si filtra
-  // per «non lo so»), ma compare nella ripartizione col suo nome.
-  var CREATORE_ILLEGGIBILE = '__illeggibile';
-  var ETICHETTA_ILLEGGIBILE = 'Non leggibile con questa chiave';
-
-  /**
-   * La classe del mittente di un feedback (SPEC-DOMANDE.md §10): quella scritta dal server, o calcolata dal mittente
-   * in chiaro coi documenti nati prima della migrazione. → { classe, ruolo }, con la classe CREATORE_ILLEGGIBILE se
-   * né scritta né leggibile (il segnaposto della chiave assente non è un utente). PURA.
-   */
-  function mittenteDi(fb) {
-    var d = deps();
-    var scritta = fb && fb.mittenteClasse;
-    if (!(typeof scritta === 'string' && CREATORI.indexOf(scritta) >= 0)) {
-      var id = fb && fb.clientId;
-      if (d.MR.valueUnreadable && d.MR.valueUnreadable(id)) return { classe: CREATORE_ILLEGGIBILE, ruolo: '' };
-    }
-    return d.MT.mittenteDi(fb || {}) || { classe: CREATORE_ILLEGGIBILE, ruolo: '' };
-  }
-
-  function creatoreDi(fb) {
-    return mittenteDi(fb).classe;
-  }
-
   /** Il ruolo di una routine ('prober', 'residuo', …), '' per ogni altra classe. PURA. */
   function ruoloDi(fb) {
-    var m = mittenteDi(fb);
-    return m.classe === 'routine' ? m.ruolo : '';
+    var m = deps().MT.mittenteDi(fb || {});
+    return m && m.classe === 'routine' ? m.ruolo : '';
   }
-
-  // Le classi, nell'ordine del modulo dei mittenti: prima le persone, poi i processi.
-  var MT0 = global.SN_MITTENTI || (typeof require === 'function' ? (require('./mittenti.js'), global.SN_MITTENTI) : null);
-  var CREATORI = MT0 ? MT0.CLASSI.slice() : [];
-
-  // Nome e icona di ogni classe, per le pasticche e le ripartizioni.
-  var CLASSI_META = {
-    owner: { icon: '👑', label: 'Owner' },
-    utente: { icon: '👤', label: 'Utenti' },
-    filo_per_utente: { icon: '🧵', label: 'Filo (per conto di un utente)' },
-    sessione_locale: { icon: '💻', label: 'Sessioni locali' },
-    routine: { icon: '🤖', label: 'Routine' },
-    server: { icon: '🔔', label: 'Allarmi del server' },
-    test: { icon: '🧰', label: 'Prove e collaudi' },
-  };
-
-  // ── Le due domande che ci si fa davanti a questa scheda ──────────────────
-  // «Quanto è arrivato dalle persone» e «quanto hanno prodotto le automazioni»: un gruppo ciascuna, così non serve
-  // sapere quali classi sono processi. `filo_per_utente` sta con le PERSONE: è la voce di un utente vero filtrata da
-  // un modello. La sessione locale sta con le automazioni: è un'istanza di Claude.
-  var GRUPPI_CREATORI = [
-    { key: '__persone', label: 'Persone', kinds: ['owner', 'utente', 'filo_per_utente'] },
-    { key: '__routine', label: 'Automazioni', kinds: ['sessione_locale', 'routine', 'server', 'test'] },
-  ];
 
   // ── Il registro dei worker ────────────────────────────────────────────────
 
