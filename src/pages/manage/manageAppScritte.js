@@ -334,7 +334,7 @@
       codaEliminate.replaceChildren(nodo('h2', 'gp-gruppo-nome', 'Eliminate'), voci);
     }
 
-    document.addEventListener('mg-scheda', (e) => { if (GENERATA.test(e.detail.tab)) mostraScritta(e.detail.tab); });
+    document.addEventListener('mg-scheda', (e) => { if (scritta(e.detail.tab)) mostraScritta(e.detail.tab); });
     window.filo?.onBroadcast?.((m) => { if (m && m.type === window.SN_MSG.MSG.GESTIONE_APP_CAMBIATA && pagina.isAdmin) leggiScritte(); });
 
     function dimenticaScritte() { app = []; letture += 1; if (GENERATA.test(S.attiva())) pannello.replaceChildren(); }
