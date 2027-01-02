@@ -307,7 +307,7 @@
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
       const tile = el.closest('[data-fs-id]');
       if (tile) return { tipo: 'tile', chiave: tile.dataset.fsId };
-      // La pasticca del mittente porta un conteggio come tutto il resto: il clic
+      // La pasticca dell'origine porta un conteggio come tutto il resto: il clic
       // resta il filtro, ma quel numero si può aprire come gli altri.
       const chip = el.closest('[data-fs-creator]');
       if (chip) return { tipo: 'creatore', chiave: chip.dataset.fsCreator };
