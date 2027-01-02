@@ -1327,7 +1327,7 @@
     reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'open-local-file': 'scheda(apri)', 'fogli-di-calcolo': 'scheda(apri)', archives: 'scheda(apri)', 'open-with-filo': 'computer(programma_predefinito)', 'editor-codice': 'scheda(apri)', 'documento-word': 'scheda(apri)', incognito: SOLO_A_MANO,
     fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
     'pannello-strumenti': 'home(pannello)', 'page-zoom': 'scheda(zoom)', 'network-error-page': SOLO_A_MANO,
-    'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'drag-tab': SOLO_A_MANO,
+    'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'tab-aspetto': 'impostazioni(imposta)', 'drag-tab': SOLO_A_MANO,
     'scrivi-nella-fila': 'impostazioni(imposta)', 'scrivi-ovunque': 'impostazioni(imposta)', 'link-su-scheda': 'scheda(apri)',
     'tab-preview': 'impostazioni(imposta)', 'open-in-background': 'scheda(apri)', 'explain-selection': SOLO_A_MANO,
     'translate-selection': SOLO_A_MANO, 'edit-selection': SOLO_A_MANO, 'read-aloud': SOLO_A_MANO, dictate: SOLO_A_MANO,
