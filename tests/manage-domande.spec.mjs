@@ -23,7 +23,7 @@ async function apri(page) {
 test('da non owner, o col server senza domande, il pannello lo dice: niente numero, niente Riprova', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   // Le prove non hanno l'account dell'owner: il main rifiuta, e non è un guasto da riprovare.
   await expect(page.locator('#mgDomandeStato')).toHaveText('Le domande le vede solo l’owner: accedi col suo account.');
