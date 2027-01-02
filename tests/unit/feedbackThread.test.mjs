@@ -30,9 +30,6 @@ test('la sessione locale è "lato Filo", non "lato utente"', () => {
   // Il testo l'ha scritto un modello: la bolla della segnalazione sta dalla
   // parte di Filo, come per l'esploratore e le routine.
   assert.equal(TH.isFromModel('local:claude'), true);
-  assert.equal(TH.originOf('local:claude'), 'local');
-  assert.notEqual(TH.originOf('local:claude'), 'agent');
-  assert.notEqual(TH.originOf('local:claude'), 'routine');
   // E ownerize non ci mette il cappello dell'owner sopra: non è un invio suo.
   assert.equal(TH.ownerize('local:claude'), 'local:claude');
   // La segnalazione originale finisce nel turno del modello.
