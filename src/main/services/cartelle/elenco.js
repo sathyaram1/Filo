@@ -174,6 +174,9 @@ function guarda(chi, p, avvisa) {
   guardie.set(chi, { p, smetti: () => { clearTimeout(t); via(); try { if (w) w.close(); } catch (_) {} } });
 }
 
+/** Chi sta guardando una cartella di quel disco: finché la si guarda, il sistema non lo lascia andare. */
+const sulDisco = (disco) => [...guardie].filter(([, g]) => g.p && dentro(disco, g.p)).map(([id]) => id);
+
 const eDentroOUguale = (a, b) => stessoPercorso(a, b) || dentro(a, b);
 
 module.exports = { elenca, voce, pezzi, guarda, risolvi, nascosto, FRASI, no, eDentroOUguale, radiceDelDisco };
