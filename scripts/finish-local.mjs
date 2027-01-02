@@ -605,7 +605,7 @@ async function main() {
     console.error(AIUTO);
     process.exit(1);
   }
-  const daNpm = argomentiDaNpm(process.env, { opzioni: ['--check', '--feedback'], conValore: ['--feedback'] });
+  const daNpm = argomentiDaNpm(process.env, { opzioni: ['--check', '--solo', '--feedback'], conValore: ['--feedback'] });
   if (daNpm.errore) { console.error(daNpm.errore); process.exit(1); }
   if (daNpm.nota) { console.error(daNpm.nota); argv.push(...daNpm.args); }
   // Prima dell'elenco degli sconosciuti: a chi prova la vecchia scorciatoia
