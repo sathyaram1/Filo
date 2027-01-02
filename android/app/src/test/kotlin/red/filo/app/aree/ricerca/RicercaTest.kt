@@ -287,8 +287,7 @@ class RicercaTest {
         accendi()
         fun cambia(testo: String) {
             barra.performTextReplacement(testo)
-            aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
-            schermo.waitForIdle()
+            aspettaLeRighe()
         }
         for (n in (1..8) + (7 downTo 0)) cambia("fratello".take(n))
         for (n in (1..7) + (6 downTo 1)) cambia("bolletta".take(n))
