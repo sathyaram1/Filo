@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { archivio, zipGrezzo } from '../helpers/archivi.mjs';
+import { archivio, rarGrezzo, zipGrezzo } from '../helpers/archivi.mjs';
 import { pdf, docx } from '../helpers/documentiFinti.mjs';
 
 const require = createRequire(import.meta.url);
