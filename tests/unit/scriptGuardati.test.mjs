@@ -132,8 +132,8 @@ test('un file richiamato dallo script si legge insieme a lui', async () => {
 });
 
 test('chi non risponde, dei due, fa chiedere', async () => {
-  scrivi('Downloads/muto.py', 'print(3)\n');
-  for (const caso of [{ primo: MUTO }, { secondo: null }, { secondo: 'non è JSON' }]) {
+  for (const [i, caso] of [{ primo: MUTO }, { secondo: null }, { secondo: 'non è JSON' }].entries()) {
+    scrivi('Downloads/muto.py', `print("muto ${i}")\n`);
     const r = await prova(await azione('python3 Downloads/muto.py'), { livello: 'automatico', ...caso });
     assert.deepEqual([r.esito, r.riga], ['chiede', 'Non sono riuscito a controllarlo.'], JSON.stringify(caso));
   }
