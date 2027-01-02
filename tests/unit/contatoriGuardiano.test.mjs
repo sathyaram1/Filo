@@ -138,6 +138,9 @@ test('più conferme mostrate in un riquadro solo sono una domanda sola, risposta
   b.s.confermaRisposta('a', 'approvata');
   b.s.confermaRisposta('b', 'approvata');
   chiedi('c', 'd');
+  await attendi();
+  b.t += 11 * MIN;
+  await b.s.controlla();
   await b.esce();
   assert.deepEqual(b.per[C.COLLEZIONE][0].conferme.LEGGI_PAGINA.split(';').map((r) => r.split('|').slice(6).join('|')).sort(), ['approvata|1', 'senza-risposta|1']);
 });
