@@ -14,11 +14,6 @@ export async function comandoOperazione({ cmd, args, data, mano }) {
   };
   const nome = cmd === 'operazione' ? String(args[0] || '').trim() : cmd;
   const sullaRiga = (cmd === 'operazione' ? args.slice(1) : args).join(' ').trim();
-  // Il segno si scrive da solo: con un «sì» accanto il testo spedito sarebbe «sì», con `=no` il segno si perderebbe zitto.
-  if (data.sicurezza !== undefined && (cmd !== 'segnala' || data.sicurezza !== true || /^(s[iì]|no|true|false)$/i.test(sullaRiga))) {
-    console.error('--sicurezza vale solo con segnala e si scrive da solo, senza un valore: se non è un problema di sicurezza si toglie. Il server non è stato chiamato.');
-    process.exit(1);
-  }
   const grezzo = sullaRiga || (await leggiStdin()).trim();
   let dati;
   if (cmd === 'operazione') {
