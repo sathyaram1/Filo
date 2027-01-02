@@ -165,7 +165,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
     }
     if (!here) broadcast('missing', rec);
     try {
-      if (here) { electron().shell.showItemInFolder(rec.savePath); return { ok: true }; }
+      if (here) return require('./cartelle/apri').mostra(rec.savePath).then(() => ({ ok: true }));
       // Il file non c'è più ma la cartella spesso sì: aprirla è comunque il passo avanti che
       // l'utente cercava. Solo se manca anche quella non resta niente da aprire.
       const dir = path.dirname(rec.savePath);
