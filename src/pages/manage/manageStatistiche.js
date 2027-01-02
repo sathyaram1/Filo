@@ -1,4 +1,4 @@
-// Scheda «Statistiche feedback» di Gestione (#496, #998): finestra, mittenti, elenco sotto un numero e fuoco della
+// Scheda «Statistiche feedback» di Gestione (#496, #998): finestra, origini, elenco sotto un numero e fuoco della
 // tastiera; i disegni stanno in manageStatisticheDisegni.js, i conti in src/shared/feedbackStats.js. Tocca il DOM
 // solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-statistiche-feedback.spec.mjs.
 
