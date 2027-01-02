@@ -419,7 +419,7 @@
       });
     }
 
-    const active = items.filter(isActive).length;
+    const active = items.filter((r) => isActive(r) && r.state !== 'waiting').length;
     $('count').textContent = items.length
       ? (active ? `${items.length} in elenco · ${active} in corso` : `${items.length} in elenco`)
       : '';
