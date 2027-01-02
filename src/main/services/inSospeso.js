@@ -1,6 +1,6 @@
 // Cosa aspetta un sì dell'utente e cosa è stato fermato (#4505), in un elenco solo per le Preferenze e la chat. Niente copie:
 // si ricava da riflessione, posta, ricordi in attesa e conversazioni. La pagina manda solo l'id, l'azione resta qui.
-// Prove: tests/in-sospeso.spec.mjs.
+// Prove: tests/guardiano.spec.mjs (fermate) e tests/riflessione.spec.mjs (proposte).
 
 'use strict';
 
