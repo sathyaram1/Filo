@@ -380,29 +380,27 @@
       }
     }
 
-    if (mgSearchToggle) {
-      mgSearchToggle.addEventListener('click', () => {
-        if (pagina.searchMode) { closeSearch(); return; }
-        // I risultati prendono il posto della lista dei feedback: da un'altra scheda si torna lì prima di cercare.
-        if (!LIST_TABS.includes(schedaPerSezione[pagina.sezioneAttiva])) {
-          const lista = LIST_TABS.includes(schedaPerSezione.feedback) ? schedaPerSezione.feedback : 'inbox';
-          selectTab(lista);
-        }
-        openSearch();
-      });
-    }
-    if (mgSearchClose) mgSearchClose.addEventListener('click', () => closeSearch());
+    if (mgSearchClose) mgSearchClose.addEventListener('click', lascia);
     if (mgSearchInput) {
+      let eraNumero = false;
+      mgSearchInput.addEventListener('input', () => {
+        const numero = cercaNumero();
+        // Un numero diventato parola, o il campo svuotato: la risposta di prima non vale più.
+        if (!numero && (eraNumero || !mgSearchInput.value.trim())) invita();
+        eraNumero = numero;
+      });
       mgSearchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); runSearch(mgSearchInput.value); }
-        else if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const n = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
+        if (!n) { runSearch(mgSearchInput.value); return; }
+        cercaNumero();
+        if (n.trovati.length) openDetail(n.trovati[0]._id);
       });
     }
-    // Esc chiude la ricerca anche col focus fuori dal campo. Idempotente.
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && pagina.searchMode && (!mgSearchInput || document.activeElement !== mgSearchInput)) {
-        closeSearch();
-      }
+    // Esc torna alla vista di prima anche col cursore nel campo (manageSezioni.js); se non ce n'è una, chiude lo stesso.
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !e.defaultPrevented && pagina.searchMode && !document.querySelector('.sn-select-pop, .fc-box, .sn-menu')) { e.preventDefault(); lascia(); }
     });
 
     // Icone iniettate da JS così restano nel tema di Filo (SVG outline, currentColor) invece di un
