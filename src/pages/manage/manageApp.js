@@ -379,6 +379,7 @@
     const barra = window.SN_PANNELLO_DESTRO.crea({
       app: APP,
       spento: true,
+      minimo: MIN_PAGINA,
       elementi: definizioni,
       menu: { apri: BOX.apri, aperto: BOX.aperto, icona: BOX.icona },
       avviso: (t, o) => toast(t, '', 8000, o && o.azione && { testo: o.azione.etichetta, fai: o.azione.fa }),
