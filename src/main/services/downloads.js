@@ -517,6 +517,44 @@ function avvisaNonRiuscito(rec) {
   }, scopeOf(rec));
 }
 
+// Fermo finché l'utente non fa qualcosa (#4307): la causa e il pulsante che la riga mostra. `quanti` file fermi per lo
+// stesso motivo sono un avviso solo.
+function avvisaFermo(rec, quanti = 1) {
+  const { rimedio } = require('../../shared/azioniScaricamento');
+  const cosa = rimedio(publicRecord(rec));
+  if (!rec.causa || !cosa) { avvisaNonRiuscito(rec); return; }
+  const frase = AV().frase(publicRecord(rec));
+  shellToast(quanti > 1 ? `${quanti} download aspettano spazio. ${frase}` : `${shortName(rec.filename)}: ${frase}`, {
+    ...(rec.causa === 'spazio' ? { key: 'download:spazio' } : chiaveAvviso(rec)), ...cartaDi(rec), durationSec: 15, tipo: 'download_fermo', indirizzo: rec.url,
+    actions: [cosa.id === 'riprova' ? { label: cosa.label, riprovaDownloadId: rec.id } : { label: cosa.label, rimediaDownloadId: rec.id }],
+  }, scopeOf(rec));
+}
+
+// La pagina dove l'utente rimedia: quella del clic, o il sito se non si sa.
+const delWeb = (u) => (/^https?:/i.test(String(u || '')) ? String(u) : '');
+function paginaRimedio(rec) {
+  if (!['accesso', 'sparito', 'modulo'].includes(rec.causa)) return '';
+  const origine = (u) => { try { return delWeb(u) && `${new URL(u).origin}/`; } catch (_) { return ''; } };
+  return delWeb(rec._pagina) || delWeb(rec._apertaDa) || origine(rec._primo || rec.url);
+}
+
+// Il pulsante della riga ferma, da qualunque superficie: la cartella per fare spazio, o la pagina del sito, dalla sessione
+// e dal paese del file.
+async function rimedia(id, scope = '', win = null) {
+  const rec = recordIn(id, scope);
+  if (!rec || !rec.causa) return { ok: false, error: 'Questo scaricamento non aspetta più niente', ...elenco(scope) };
+  if (rec.causa === 'spazio') {
+    const msg = await electron().shell.openPath(downloadsDir());
+    return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
+  }
+  const url = paginaRimedio(rec);
+  const tm = (win && win._filoTabs) || (finestraDi(null, rec) || {})._filoTabs;
+  if (!url || !tm) return { ok: false, error: 'Non so da quale pagina arrivava questo file', ...elenco(scope) };
+  const scheda = tm.openTab(url, { activate: true, ...(rec.paese ? { paese: rec.paese } : {}) });
+  Riprese.guardaAccesso(rec);
+  return { ok: !!scheda };
+}
+
 // #2390 — la carta della home che racconta lo stesso scaricamento: lì la home fa notare lei invece dell'avviso.
 function cartaDi(rec) {
   if (!rec || !rec.id) return {};
