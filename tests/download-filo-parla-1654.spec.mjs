@@ -209,7 +209,7 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await dentro.locator('.ct-riga[data-nome="Analisi_Mario_Rossi.csv"]').click();
       await expect.poll(titoli, { timeout: 20_000 }).toContain('Analisi_Mario_Rossi.csv');
 
-      const prompt = await dopoUnAvviso('Aggiornamento pronto: DATI_PAGINA.csv');
+      const prompt = await dopoUnAvviso('Aggiornamento pronto: DATI_PAGINA.zip');
       expect(prompt).toMatch(/<<<DATI_PAGINA>>>\n- Il gatto \(https:\/\/it\.wikipedia\.org\/wiki\/Gatto\)\n<<<FINE_DATI_PAGINA>>>/);
 
       await app.evaluate(() => {
