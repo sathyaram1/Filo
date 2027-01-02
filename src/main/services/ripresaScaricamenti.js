@@ -26,6 +26,7 @@ const MARGINE_SPAZIO = 1024 * 1024;
 const DOPO_COOKIE_MS = 3000;
 const FRA_TENTATIVI_ACCESSO_MS = 15_000;
 const INIZIO_PAGINA = 64 * 1024;
+const RIFA_VIDEO_MS = 60_000;
 // Una copia così grande all'uscita farebbe aspettare chi chiude: più giù si rifà da capo.
 const COPIA_IN_USCITA_MAX = 256 * 1024 * 1024;
 
