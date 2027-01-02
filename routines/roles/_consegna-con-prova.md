@@ -24,6 +24,7 @@
 
 Prima di consegnare, in sottofondo: `npm run finish:check` e `node scripts/prova-test-nuovi.mjs` (i casi nuovi devono
 essere rossi senza il lavoro; quello che non lo è si corregge o si spiega nel criterio 1).
+Gli unit interi li corre già lui, in GitHub, in circa 5 minuti: nel contenitore ne durano 11, prima non si lanciano.
 `node scripts/mappa-prove.mjs` (pochi secondi) stampa, col tempo previsto, gli spec che `finish:check` lancia e sotto
 gli altri che passano dalle righe cambiate, e dice quanti la mappa non ne conosce. Fra gli altri lancia tu quelli del
 comportamento che hai cambiato, e aggiorna quelli rimasti indietro.
