@@ -57,6 +57,7 @@ const DOMINI = [
   () => require('./posta'), // #535 — la posta letta in sottofondo: colonna della home e memoria
   () => require('./salute'), // #4268 — la salute del computer: il messaggio della home e la voce nelle Preferenze
   () => require('./riavvioPc'), // #4308 — il riavvio che un aggiornamento di Windows aspetta: la carta della home
+  () => require('./inSospeso'), // #4505 — cosa aspetta l'utente e cosa è stato fermato, in un elenco solo
 ];
 
 module.exports = function registraDomini(on, handlerCtx) {
