@@ -443,13 +443,22 @@
     return document.readyState === 'complete' && performance.now() - ultimaRisorsa >= LIMITI.RETE_FERMA_MS;
   }
 
+  // I link della pagina, anche dentro i componenti aperti, uno dentro l'altro: `document.links` non li vede.
+  function tuttiILink() {
+    const out = [...document.links];
+    const radici = [document];
+    for (let i = 0; i < radici.length; i++) {
+      for (const el of radici[i].querySelectorAll('*')) if (el.shadowRoot) radici.push(el.shadowRoot);
+      if (i) out.push(...radici[i].querySelectorAll('a[href], area[href]'));
+    }
+    return out;
+  }
+
   function linkAschermo() {
     const out = [];
     const alto = global.innerHeight || 0;
     const largo = global.innerWidth || 0;
-    const links = document.links;
-    for (let i = 0; i < links.length; i++) {
-      const a = links[i];
+    for (const a of tuttiILink()) {
       const r = a.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom <= 0 || r.right <= 0 || r.top >= alto || r.left >= largo) continue;
       out.push(a);
