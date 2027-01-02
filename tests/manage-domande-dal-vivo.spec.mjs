@@ -13,9 +13,9 @@ test('una bloccante nata a pagina aperta accende il contatore delle Domande al g
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [domanda(14, { priorita: 'quando_puoi' })] });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  const domande = page.locator('.mg-sezione[data-sezione="domande"]');
-  await expect(domande.locator('.mg-sezione-count')).toHaveText('(1)');
-  await expect(sezioneAccesa(page)).toHaveAttribute('data-sezione', 'feedback');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
+  await urgente(page).toBe(false);
+  await apriScheda(page, 'inbox');
   await page.evaluate(() => window.__mgTest.setLiveTiming({ pollMs: 1000, clockMs: 200 }));
 
   await mainFinto(app, {
