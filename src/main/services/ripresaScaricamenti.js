@@ -480,8 +480,8 @@ module.exports = function creaRiprese(D) {
       if (p && !p.ancora && v.motivo && r.volta >= R.RIFIUTI_SENZA_PAGINA) giudizi.set(rec._primo, { causa: 'modulo' });
     }
     // Conta il collegamento cliccato: l'indirizzo finale può essere scaduto senza che il file manchi.
-    const { nuovo, ...giudizio } = { nuovo: giudizi.delete(rinnovato), ...provato() };
-    return giudizio;
+    giudizi.delete(rinnovato);
+    return provato();
   }
 
   // Il nome si decide alla prima risposta buona; a un file già cominciato resta il suo.
