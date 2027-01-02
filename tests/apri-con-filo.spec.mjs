@@ -98,6 +98,18 @@ const fatti = (app) => app.evaluate(() => {
   return rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).prova.fatti;
 });
 const PAGINA_WINDOWS = 'ms-settings:defaultapps?registeredAppUser=Filo';
+// L'avviso dov'è, sulla home o sopra la pagina: la finestra lo mostra in un posto solo.
+async function conAvviso(app, testo) {
+  let trovato = null;
+  await expect.poll(async () => {
+    for (const w of app.windows()) {
+      const t = w.locator('.sn-toast', { hasText: testo }).first();
+      if (await t.isVisible().catch(() => false)) { trovato = t; return true; }
+    }
+    return false;
+  }, { message: `avviso «${testo}»`, timeout: 10_000 }).toBe(true);
+  return trovato;
+}
 
 test('Preferenze su Windows: ogni riga dice chi apre quei file, il clic porta alla pagina di Filo, e al ritorno si legge com\'è andata', async ({ app, openTab }) => {
   await sistema(app, 'win32');
