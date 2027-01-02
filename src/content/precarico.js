@@ -546,6 +546,7 @@
     document.addEventListener('mouseout', suUscita, opz);
     document.addEventListener('mousemove', suMossa, opz);
     document.addEventListener('input', suScritto, opz);
+    global.addEventListener('click', suPulsante, opz);
     global.addEventListener('click', suCliccato, opz);
     global.addEventListener('formdata', suModuloMandato, opz);
     document.addEventListener('pointerdown', suPressione, opz);
