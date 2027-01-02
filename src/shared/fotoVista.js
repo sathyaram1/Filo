@@ -174,12 +174,15 @@
       lasciata: (id, x, y) => !!(lettore.proposte && lettore.proposte.accogli(global.SN_PANNELLI_APP.nome('foto', id), x, y)),
     });
     // Il pannello è uno per pagina: chi ne ha già uno lo presta (`opts.pannello`), e lo riprende quando la foto si chiude.
-    const opzioni = { ...app.extra, suCambio: () => stringi() };
+    // Una foto diversa, non una modifica di quella davanti: appena si vede, il cartellino della barra può uscire.
+    let daPresentare = false;
+    const opzioni = { ...app.extra, suCambio: () => stringi(), pronto: () => !!corrente && !daPresentare, scorrevole: null };
     let pannello = null;
     pannello = opts.pannello || global.SN_PANNELLO_DESTRO.crea({
       app: global.SN_FOTO_APP.APP, elementi: app.definizioni, ...opzioni, spento: true,
     });
     app.collega(pannello);
+    img.addEventListener('load', () => { if (daPresentare && corrente) { daPresentare = false; pannello.contenutoNuovo(); } });
     let acceso = false;
     function accendi(si) {
       if (si === acceso) return;
@@ -214,6 +217,7 @@
       if (!src) return null;
       accendi(true);
       const k = chiave || src;
+      if (!corrente || corrente.k !== k) daPresentare = true;
       if (corrente && corrente.k !== k) corrente.sess.sospendi();
       zoom = { k: 1, x: 0, y: 0 };
       img.dataset.originale = src;

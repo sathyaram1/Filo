@@ -9,6 +9,11 @@
   let persist = null;
   let limitiDelCampo = null;
 
+  // La sua spunta, non se adesso esce: con la carta spenta `opzioniPannelloDestro` lo dà spento, e riaccendendola torna com'era.
+  const cartellinoScelto = (v) => opzioniPannelloDestro({ ...(v || {}), striscia: true }).cartellino;
+  // Senza carta le sue misure non fanno niente.
+  const righeCarta = () => { $('pannelloCartaRighe').hidden = !$('pannelloStriscia').checked; };
+
   function valoreDelCampo(k) {
     switch (k) {
       case 'barraLaterale.spinta': return $('barraSpinta').checked;
@@ -19,6 +24,9 @@
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale({ uscitaMs: $('barraUscita').value }).uscitaMs;
       case 'pannelloDestro.spinta': return $('pannelloSpinta').checked;
       case 'pannelloDestro.striscia': return $('pannelloStriscia').checked;
+      case 'pannelloDestro.cartellino': return $('pannelloCartellino').checked;
+      case 'pannelloDestro.sporge': return opzioniPannelloDestro({ sporge: $('pannelloSporge').value }).sporge;
+      case 'pannelloDestro.da': return opzioniPannelloDestro({ da: $('pannelloDa').value }).da;
       case 'pannelloDestro.bloccato': return $('pannelloBloccato').checked;
       case 'pannelloDestro.attesaMs': return opzioniPannelloDestro({ attesaMs: $('pannelloAttesa').value }).attesaMs;
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro({ uscitaMs: $('pannelloUscita').value }).uscitaMs;
@@ -38,6 +46,9 @@
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
+      case 'pannelloDestro.cartellino': return cartellinoScelto(s.pannelloDestro);
+      case 'pannelloDestro.sporge': return opzioniPannelloDestro(s.pannelloDestro).sporge;
+      case 'pannelloDestro.da': return opzioniPannelloDestro(s.pannelloDestro).da;
       case 'pannelloDestro.bloccato': return opzioniPannelloDestro(s.pannelloDestro).bloccato;
       case 'pannelloDestro.attesaMs': return opzioniPannelloDestro(s.pannelloDestro).attesaMs;
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro(s.pannelloDestro).uscitaMs;
@@ -58,6 +69,10 @@
     const pannello = opzioniPannelloDestro(settings.pannelloDestro);
     if (vuole('pannelloDestro.spinta')) $('pannelloSpinta').checked = pannello.spinta;
     if (vuole('pannelloDestro.striscia')) $('pannelloStriscia').checked = pannello.striscia;
+    if (vuole('pannelloDestro.cartellino')) $('pannelloCartellino').checked = cartellinoScelto(settings.pannelloDestro);
+    if (vuole('pannelloDestro.sporge')) $('pannelloSporge').value = String(pannello.sporge);
+    if (vuole('pannelloDestro.da')) $('pannelloDa').value = String(pannello.da);
+    righeCarta();
     if (vuole('pannelloDestro.bloccato')) $('pannelloBloccato').checked = pannello.bloccato;
     if (vuole('pannelloDestro.attesaMs')) $('pannelloAttesa').value = String(pannello.attesaMs);
     if (vuole('pannelloDestro.uscitaMs')) $('pannelloUscita').value = String(pannello.uscitaMs);
@@ -75,8 +90,11 @@
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
     }
-    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
-    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
+    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloCartellino', 'pannelloBloccato']) $(id).addEventListener('change', persist);
+    $('pannelloStriscia').addEventListener('change', righeCarta);
+    limitiDelCampo('pannelloSporge', window.SN_CONST.PANNELLO_DESTRO_LIMITI.sporge);
+    limitiDelCampo('pannelloDa', window.SN_CONST.PANNELLO_DESTRO_LIMITI.da);
+    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs'], ['pannelloSporge', 'sporge'], ['pannelloDa', 'da']]) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniPannelloDestro({ [campo]: $(id).value })[campo]); });
     }
