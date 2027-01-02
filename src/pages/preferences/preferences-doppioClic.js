@@ -52,6 +52,15 @@
       el.className = 'mem-riga dc-riga';
       el.addEventListener('click', () => cambia(r.id, soloFilo(r.id) ? 'rimetti' : 'scegli'));
       box.insertBefore(el, diTesti);
+    } else {
+      // Il cambio lo fa il sistema, con la conferma e «Annulla» delle altre righe; l'interruttore segue l'impostazione.
+      // Dalla tastiera il clic arriva sull'interruttore, già girato.
+      el.addEventListener('click', (e) => {
+        const i = $('editorCodicePredefinito');
+        const acceso = e.target === i ? !i.checked : i.checked;
+        e.preventDefault();
+        cambia('testi', acceso ? 'rimetti' : 'scegli');
+      });
     }
     el.dataset.tipo = r.id;
     const nome = document.createElement('span');
