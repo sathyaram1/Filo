@@ -40,8 +40,8 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
       corpo: `Con ${quale} sono rossi ${(corsa?.rossi || []).map((l) => COSA_DICONO[l] || l).join(', ')}: l'aggiornamento non è entrato.\nCorsa: ${corsa?.url || ''}\n\nDa fare: ${applica}. Poi adattare Filo alla versione nuova, e consegnare le due cose insieme. ${ferma}`,
     },
     libreria_nuova: {
-      titolo: `L'aggiornamento di ${chi} porta una libreria nuova`,
-      corpo: `${nome} ${versione}${da} si porta dietro librerie che Filo non ha: ${dettaglio}. Una libreria nuova, anche indiretta, la decide l'owner (D-468).\n\nDa fare: una domanda all'owner per ${nome}, con cosa fanno le librerie nuove, chi le mantiene, la licenza e quanto pesano. Col sì, ${applica}. Col no: ${ferma}`,
+      titolo: titolo('porta una libreria nuova'),
+      corpo: `Con ${quale} arrivano librerie che Filo non ha: ${dettaglio}. Una libreria nuova, anche indiretta, la decide l'owner (D-468).\n\nDa fare: una domanda all'owner per ${nome}, con cosa fanno le librerie nuove, chi le mantiene, la licenza e quanto pesano. Col sì, ${applica}. Col no: ${ferma}`,
     },
     senza_correzione: {
       titolo: `${chi} ha un difetto di sicurezza e nessuna versione corretta`,
