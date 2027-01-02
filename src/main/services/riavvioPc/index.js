@@ -26,6 +26,11 @@ const RIPETUTO_MS = 3 * 24 * 60 * MINUTO;
 const PERMESSO_MS = 12 * 60 * MINUTO;
 // Quanto un programma può metterci a ricomparire prima di dire che non si è riaperto.
 const RITORNO_MS = 60 * 1000;
+// Chi lavora si vede fra due letture. Una più vecchia non basta: un'esportazione cominciata adesso ci si perderebbe dentro.
+const MISURA_VALE_MS = MINUTO;
+const SECONDA_LETTURA_MS = 4000;
+// Passata l'ora chiesta da tanto, con l'utente davanti, il riavvio è saltato: glielo si dice.
+const SALTATO_MS = 2 * 60 * MINUTO;
 
 const _dip = {
   adatto: () => process.platform === 'win32',
