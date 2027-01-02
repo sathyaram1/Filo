@@ -36,7 +36,7 @@ const windowsFinto = (app) => app.evaluate((_e, icona) => {
     davanti: async (w) => { pc.davanti.push(w.nome); }, riavvia: async () => { pc.riavvii += 1; return true; }, riapriUnaVolta: async () => true,
     riapri: async (g) => { pc.riaperti.push([g.nome, g.documenti]); pc.finestre = [...pc.finestre, f(g.nome, 20 + pc.riaperti.length, g.nome)]; return true; },
     apriCartella: async () => true, vicino: () => [], icona: async () => icona, bios: async () => false, fermoS: () => pc.fermoS, avviato: () => pc.avviato, notifica: () => {},
-    pausa: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 120))),
+    pausa: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, pc.pausa))),
   });
 }, ICONA);
 const pc = (app, k) => app.evaluate((_e, k2) => globalThis.__pc[k2], k);
