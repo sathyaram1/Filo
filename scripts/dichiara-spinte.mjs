@@ -40,7 +40,7 @@ export async function prePush({ repo, radice, url = '', righe, env = process.env
   const spinte = S.spinteDelPrePush(radice, righe);
   let n = 0;
   for (const g of S.perAutore(radice, chi, spinte)) n += S.accoda(radice, g.chi, repo, g.spinte);
-  if (n && !env.FILO_SPINTE_SENZA_INVIO) lanciaInvio(radice, env);
+  if (n && !env.FILO_SPINTE_SENZA_INVIO) lanciaInvio(radice, env, ATTESA_INVIO_MS[chi.tipo]);
   return n;
 }
 
