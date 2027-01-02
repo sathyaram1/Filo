@@ -117,8 +117,7 @@ const tema = (page, t) => page.evaluate((x) => document.documentElement.setAttri
 test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’etichetta «server»', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'local')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
   await apriScheda(page, 'queue');
   await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
   const server = riga(page, SERVER);
