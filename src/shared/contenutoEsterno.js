@@ -705,6 +705,8 @@
     return false;
   }
 
+  const nomeDiMarcatura = (v) => Object.prototype.hasOwnProperty.call(TIPI, String(v).replace(/^FINE_/, ''));
+
   // Dove, in un testo composto da Filo, comincia un testo a sé: ogni riga di una busta di `voci`, e quello che la segue.
   const BUSTA_DI_VOCI = new RegExp(`^<<<(${Object.keys(TIPI).filter((t) => TIPI[t].voci).join('|')})>>>\\n[\\s\\S]*?\\n<<<FINE_\\1>>>$`, 'gm');
   function iniziDelleVoci(testo) {
