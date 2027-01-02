@@ -206,7 +206,7 @@
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
     'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
-    'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'updateLivelliFiltro',
+    'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'aggiornaFiltroOrigini', 'updateLivelliFiltro',
     'loadHitCap', 'mostraSezioni', 'countText', 'setListHead', 'scriviTitoloTesta', 'updateTabCounts',
     'updateSezioniCounts',
     'ordineInVigore', 'applySortMode', 'reflectSortBtn', 'loadSortMode',
