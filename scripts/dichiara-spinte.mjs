@@ -11,8 +11,9 @@ import * as S from './lib/spinte.mjs';
 const QUI = fileURLToPath(import.meta.url);
 // Il checkout di Filo di questo script: lì vivono i biglietti locali anche quando spinge il clone di filo-security.
 const FILO = resolve(dirname(QUI), '..');
-// L'invio in sottofondo aspetta un attimo: le spinte di un salvataggio dopo l'altro partono insieme.
-const ATTESA_INVIO_MS = 2000;
+// Le spinte di un salvataggio dopo l'altro partono insieme. In routine una chiamata ogni 30 s invece che ogni 2 le taglia
+// del 71% (misura su 437 rami, #4272); di più taglia poco e lascia più spinte non dichiarate a una sessione che muore.
+const ATTESA_INVIO_MS = { routine: 30000, locale: 2000 };
 
 async function leggiStdin() {
   if (process.stdin.isTTY) return '';
