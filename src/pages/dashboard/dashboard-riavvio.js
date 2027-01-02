@@ -46,8 +46,11 @@
 
   function carta(n, base) {
     const s = n.riavvio || { fase: '', frase: n.text, righe: [] };
+    // Senza un aggiornamento la carta racconta solo un riavvio chiesto e non partito: niente da rimandare.
+    const aspetta = s.aggiornamento !== false;
+    const stato = s.saltato && !aspetta ? s.saltato : [s.frase + (s.saltato || s.aperti ? '.' : ''), s.saltato, s.aperti].filter(Boolean).join(' ');
     const c = {
-      ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase + (s.saltato || s.aperti ? '.' : ''), s.saltato, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
+      ...base, icona: 'reload', titolo: 'Windows', stato, hover: s.perche || '',
       piedeSopra: true, filo: s.frase, togli: null, etichettaTogli: null,
       // A riavvio cominciato la frase può nominare un programma.
       ...(s.fase ? { esterno: 'riavvio' } : {}),
