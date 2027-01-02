@@ -65,10 +65,10 @@ const leggiStato = async () => (await Storage().getRaw(STATO, null)) || {};
 const salvaStato = (s) => Storage().setRaw(STATO, s);
 const config = async () => R().normalizza((await Storage().getSettings()).riflessione);
 
-async function rigaDi(giorno) {
-  const tutte = await Filo().accaduti({ tipi: [T().RIFLESSIONE] }, { incognito: false });
-  return tutte.filter((e) => e.giorno === giorno).pop() || null;
-}
+// Una riga per giorno, com'è adesso: l'evento riscritto per ultimo.
+const tutte = async () => [...new Map((await Filo().accaduti({ tipi: [T().RIFLESSIONE] }, { incognito: false })).map((e) => [e.giorno, e])).values()];
+const rigaDi = async (giorno) => (await tutte()).find((e) => e.giorno === giorno) || null;
+const vocePer = async ({ giorno, voce }) => ((await rigaDi(giorno)) || { voci: [] }).voci.find((v) => v.id === voce) || null;
 // Le voci stanno solo nel filo: si riscrive l'evento intero, uno per volta, partendo sempre dall'ultimo.
 let codaRiga = Promise.resolve();
 function cambiaRiga(giorno, da, fn) {
