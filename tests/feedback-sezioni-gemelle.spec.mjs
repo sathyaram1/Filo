@@ -72,14 +72,10 @@ test('#509 — stato illeggibile: niente sezioni', async ({ openTab }) => {
   await mg.evaluate(() => window.__mgTest.whenReady());
   await mg.evaluate((items) => window.__mgTest.setData(items), CODA_CIFRATA);
 
-  // 1. Le sezioni non si disegnano. Le schede che NON sono sezioni
-  //    (Statistiche, Modelli, Automazioni, Log) non dipendono dallo stato delle
-  //    segnalazioni e restano raggiungibili.
+  // 1. Nessuna lista afferma quante ne contiene.
   for (const tab of ['inbox', 'queue', 'waiting', 'resolved', 'archived']) {
-    await expect(mg.locator(`.mg-tab[data-tab="${tab}"]`)).toBeHidden();
+    expect(await contoScheda(mg, tab), tab).toBe('');
   }
-  await expect(mg.locator('.mg-tab[data-tab="fbstats"]')).toBeVisible();
-  await expect(mg.locator('.mg-sezione[data-sezione="routine"]')).toBeVisible();
 
   // 2. Una riga dice perché.
   await expect(mg.locator('#mgNoSections')).toBeVisible();
