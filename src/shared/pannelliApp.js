@@ -156,6 +156,47 @@
     // La home (#4310): la barra è la colonna delle app, che la pagina tiene coi dati di src/shared/carteHome.js. Di suo il
     // pannello ha solo il lucchetto, chiuso di partenza. `ospite`: il contenuto è un nodo della pagina.
     home: Object.freeze({ nome: 'Home', etichetta: 'App', ospite: true, partenza: Object.freeze([]), elementi: Object.freeze([]) }),
+    // Gestione (#4302): ogni vista è un'app, e si apre nella pagina. Gli id delle schede sono quelli di manageReview.js
+    // (SEZIONI). `cosa`: cosa conta, per l'hover e per il modello che deve sapere se una domanda ha già risposta.
+    // `altre`: le app scritte a parole hanno un id loro e un nome che sa solo chi le tiene (appGestione.js).
+    gestione: Object.freeze({
+      nome: 'Gestione',
+      etichetta: 'App di Gestione',
+      forma: 1,
+      bloccato: true,
+      altre: Object.freeze({ id: /^g-[a-z0-9]{8}$/, gruppo: 'mie', nome: 'App', misure: Object.freeze([[2, 1], [1, 1], [2, 2], [3, 2]].map((m) => Object.freeze(m))) }),
+      griglia: Object.freeze([['cerca', 0], ['aggiornato', 2], ['waiting', 3], ['inbox', 5], ['queue', 8], ['domande', 9], ['resolved', 11],
+        ['priorita', 12], ['archived', 14], ['oggi', 15], ['crediti', 17], ['fusioni', 18]].map((p) => Object.freeze(p))),
+      gruppi: Object.freeze({ mie: 'Scritte da Filo', domande: 'Domande', feedback: 'Feedback', routine: 'Routine', utenti: 'Utenti', predefinite: 'Impostazioni predefinite' }),
+      elementi: Object.freeze([
+        { id: 'domande', gruppo: 'domande', nome: 'Da rispondere', misure: [[2, 1], [1, 1]], cosa: 'le domande degli agenti che aspettano una risposta', parole: ['domande'] },
+        { id: 'domande-smistamento', gruppo: 'domande', nome: 'In smistamento', cosa: 'le domande che un agente sta ancora smistando', parole: ['smistamento'] },
+        { id: 'domande-lavoro', gruppo: 'domande', nome: 'In lavorazione', cosa: 'le domande con una risposta che un agente sta applicando', parole: ['lavorazione'] },
+        { id: 'domande-automatiche', gruppo: 'domande', nome: 'Risposte automatiche', cosa: 'le domande a cui ha risposto una regola già scritta', parole: [] },
+        { id: 'domande-archivio', gruppo: 'domande', nome: 'Archivio', cosa: 'le domande chiuse', parole: ['archivio domande'] },
+        { id: 'cerca', gruppo: 'feedback', nome: 'Cerca', misure: [[2, 1], [1, 1], [3, 1]], cosa: 'un feedback dal numero o dalle parole', parole: ['ricerca', 'trova'] },
+        { id: 'waiting', gruppo: 'feedback', nome: 'Aspettano', misure: [[2, 2], [2, 1], [1, 1]], cosa: 'i lavori fermi che aspettano una decisione', parole: ['aspettano me'] },
+        { id: 'inbox', gruppo: 'feedback', nome: 'Ricevuti', cosa: 'i feedback arrivati e non ancora approvati', parole: [] },
+        { id: 'priorita', gruppo: 'feedback', nome: 'Code per priorità', misure: [[2, 1], [1, 1]], cosa: 'i feedback in fila, divisi per priorità', parole: ['priorità', 'code'] },
+        { id: 'oggi', gruppo: 'feedback', nome: 'Oggi', misure: [[2, 1], [1, 1]], cosa: 'i feedback arrivati, risolti e fusi da mezzanotte', parole: ['statistiche di oggi'] },
+        { id: 'fusioni', gruppo: 'feedback', nome: 'Fusioni', misure: [[2, 1], [1, 1], [3, 2]], cosa: 'le fusioni riuscite, per giorno, settimana o mese', parole: ['grafico delle fusioni'] },
+        { id: 'aggiornato', gruppo: 'feedback', nome: 'Aggiornato', cosa: 'quando sono stati letti gli ultimi feedback', parole: ['ultimo aggiornamento'] },
+        { id: 'queue', gruppo: 'feedback', nome: 'Fila', cosa: 'i feedback approvati che un agente lavorerà', parole: ['coda'] },
+        { id: 'resolved', gruppo: 'feedback', nome: 'Risolti', cosa: 'i feedback chiusi e già in una versione', parole: [] },
+        { id: 'archived', gruppo: 'feedback', nome: 'Archiviati', cosa: 'i feedback archiviati', parole: [] },
+        { id: 'fbstats', gruppo: 'feedback', nome: 'Statistiche feedback', cosa: 'arrivi, lavori, giri e costi in una finestra a scelta', parole: ['statistiche'] },
+        { id: 'stats', gruppo: 'feedback', nome: 'In pausa', cosa: 'le funzioni in pausa e chi le vede', parole: ['red team'] },
+        { id: 'automation', gruppo: 'routine', nome: 'Automazioni', cosa: 'come lavorano le routine, e le fusioni che aspettano il via libera', parole: [] },
+        { id: 'compiti', gruppo: 'routine', nome: 'Compiti', cosa: 'i compiti aperti delle routine', parole: [] },
+        { id: 'ricorrenti', gruppo: 'routine', nome: 'Compiti ricorrenti', cosa: 'i compiti che il server crea da solo, alla loro ora', parole: [] },
+        { id: 'crediti', gruppo: 'routine', nome: 'Crediti', cosa: 'quanto resta dei crediti delle routine', parole: [] },
+        { id: 'log', gruppo: 'routine', nome: 'Log', cosa: 'cosa hanno fatto gli agenti e le fusioni decise', parole: ['registro'] },
+        { id: 'utenti', gruppo: 'utenti', nome: 'Inviti e utenti', cosa: 'chi usa Filo e gli inviti', parole: ['utenti', 'inviti'] },
+        { id: 'contatori', gruppo: 'utenti', nome: 'Contatori', cosa: 'come si usa Filo: le somme dei contatori anonimi', parole: [] },
+        { id: 'predefiniti', gruppo: 'predefinite', nome: 'Modelli predefiniti', cosa: 'i modelli con cui parte chi usa Filo', parole: ['modelli'] },
+        { id: 'partenze', gruppo: 'predefinite', nome: 'Altre impostazioni', cosa: 'le altre impostazioni con cui parte chi usa Filo', parole: [] },
+      ].map((e) => Object.freeze({ ...e, ...(e.misure ? { misure: Object.freeze(e.misure.map((m) => Object.freeze(m))) } : {}), parole: Object.freeze(e.parole) }))),
+    }),
   });
 
   const lista = (v) => (Array.isArray(v) ? v : []);
