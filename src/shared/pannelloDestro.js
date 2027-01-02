@@ -180,6 +180,7 @@
         else disegnaStato();
       }
       spingi();
+      linguetta.rivedi();
       const t = accanto ? Math.round(aiuto) : 0;
       if (t !== transito) { transito = t; riferisci(); }
     }
