@@ -36,6 +36,8 @@
     incollati: { vuoto: () => [], leggi: (v) => lista(v).filter((x) => typeof x === 'string' && x) },
     citata: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? copia(v) : null) },
     schede: { vuoto: () => [], leggi: (v) => lista(v).map((s) => global.SN_SCHEDE_IN_CHAT.normalizza(s)).filter(Boolean) },
+    // La cartella aperta in File quando il messaggio è partito (SN_FILE_APP.perLaChat).
+    cartella: { vuoto: () => null, leggi: (v) => (v && typeof v === 'object' ? copia(v) : null) },
     riferimenti: {
       vuoto: () => [],
       leggi: (v) => lista(v).map((r) => {
