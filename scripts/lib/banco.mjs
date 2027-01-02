@@ -22,6 +22,11 @@ export const NUMERI = Object.freeze([
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
   { chiave: 'scriptMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'CPU degli script nelle pagine' },
   { chiave: 'mainCpuMs', famiglia: 'tempi', esatto: false, minimo: 10, unita: 'ms', nome: 'CPU del main' },
+  // Solo gli scenari che scrivono (#4469). Il motore arrotonda a 8 ms e disegna ogni 16: sotto un frame non si guarda.
+  { chiave: 'letteraMs', famiglia: 'tempi', esatto: false, minimo: 16, unita: 'ms', nome: 'lettera a PC scarico, mediana' },
+  { chiave: 'letteraPeggioreMs', famiglia: 'tempi', esatto: false, minimo: 32, unita: 'ms', nome: 'lettera a PC scarico, la peggiore' },
+  { chiave: 'letteraCaricoMs', famiglia: 'tempi', esatto: false, minimo: 16, unita: 'ms', nome: 'lettera a PC carico, mediana' },
+  { chiave: 'letteraCaricoPeggioreMs', famiglia: 'tempi', esatto: false, minimo: 50, unita: 'ms', nome: 'lettera a PC carico, la peggiore' },
   { chiave: 'heapPagineKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.01, unita: 'KB', nome: 'heap JS delle pagine' },
   { chiave: 'heapMainKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.03, unita: 'KB', nome: 'heap JS del main' },
   { chiave: 'memoriaKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria dei processi' },
