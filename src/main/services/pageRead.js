@@ -882,7 +882,7 @@ function verificaIndirizzo(ctx, url, { schede = [], cronologia = null, parole = 
   const S = globalThis.SN_SITI_COMUNI;
   const r = S ? S.riconosci(url) : null;
   if (r) return { compare: r.tipo === 'home', sito: r };
-  return { compare: homeNominata(url, parole), sito: null };
+  return { compare: homeNominata(url, parole) || conPortaScritto(k, parole), sito: null };
 }
 
 // La cronologia come insieme di chiavi, una volta per conversazione.
