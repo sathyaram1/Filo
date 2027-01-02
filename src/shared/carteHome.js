@@ -672,8 +672,8 @@
     const suRif = rif && rif !== id && l.griglia.includes(rif) ? l.griglia.indexOf(rif) : null;
     // Chi entra da fuori prova le sue misure, dalla più sua; il primo rifiuto è quello che si dice.
     const mette = (c) => {
-      const misure = dove >= 0 ? [null] : misureIngresso(l, id);
-      const prove = misure.map((m2) => posa(l, id, c, m2));
+      const misure = dove >= 0 ? [(l.misure && l.misure[id]) || ICONA[0]] : misureIngresso(l, id);
+      const prove = misure.map((m2) => posa(l, id, sale(c, m2), m2));
       return prove.find((p) => !p[1]) || prove[0];
     };
     const primoCheVa = (celle) => celle.map(mette).find((p) => !p[1]) || [l, GRIGLIA_PIENA];
