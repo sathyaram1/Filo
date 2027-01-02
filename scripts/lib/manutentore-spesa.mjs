@@ -98,7 +98,7 @@ export function contoSpesa(rapporti) {
 }
 
 /** `rapporti --spesa` da leggere: le tre divisioni, ognuna dalla voce più cara con la quota sul totale. PURA. */
-export function righeSpesa(conto, finestra = null) {
+export function righeSpesaAgenti(conto, finestra = null) {
   const t = conto.totale;
   const dollari = (n, cifre = 2) => `${n.toFixed(cifre)} $`;
   const spesa = (g) => `${dollari(g.usd)} (${(100 * g.quota).toFixed(1)} %)`;
