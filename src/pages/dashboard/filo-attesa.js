@@ -329,6 +329,7 @@
       const q = document.createElement('span');
       q.className = 'dash-altrui';
       q.textContent = p.citazione;
+      if (p.intero) q.title = p.intero;
       el.append(q);
     }
   }
