@@ -1386,7 +1386,6 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
         Riprese.dati(rec).posto = posto;
         Object.assign(rec, { savePath: posto, filename: path.basename(posto), exe: marca(() => ESE().eEseguibile(posto), rec.exe) });
       }
-      if (rec._consenso) rec._consensoSito = marca(() => ESE().sito(rec._servito), '');
       if (!rec.via) rec.canPause = true;
       Riprese.adotta(rec, { stato, nota, causa });
       return true;
