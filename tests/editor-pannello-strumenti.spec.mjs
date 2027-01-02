@@ -88,7 +88,7 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
       barra: Math.round(window.innerWidth - (wrap.getBoundingClientRect().left + wrap.clientLeft + wrap.clientWidth)),
       foglio: Math.round(wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)),
       pannello: { left: Math.round(p.left), right: Math.round(p.right) },
-      striscia: { left: Math.round(s.left), right: Math.round(s.right) },
+      linguetta: Math.round(document.querySelector('.pd-linguetta').getBoundingClientRect().right),
       aiuto: a ? { left: Math.round(a.getBoundingClientRect().left), ridotto: a.classList.contains('sn-sidebar-collapsed') } : null,
     };
   });
