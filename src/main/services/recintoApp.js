@@ -38,7 +38,8 @@ const MOTORE = `(() => {
       + 'for (const k of ["fetch","XMLHttpRequest","WebSocket","WebTransport","EventSource","importScripts","indexedDB","caches","Worker","BroadcastChannel"]) { try { Object.defineProperty(self, k, { value: undefined }); } catch (_) {} }'
       + 'self.onmessage = (e) => { self.onmessage = null; try { const righe = e.data.righe; for (const r of righe) Object.freeze(r);'
       + ' const out = __app()(Object.freeze(righe), (' + AIUTI.toString() + ')(e.data.adesso));'
-      + ' __manda({ testo: JSON.stringify(out === undefined ? null : out) }); } catch (err) { __manda({ errore: String((err && err.message) || err).slice(0, 600) }); } };'
+      + ' __manda({ testo: JSON.stringify(out === undefined ? null : out) }); } catch (err) { __manda({ errore: String((err && err.message) || err).slice(0, 600), nome: String(err && err.name),'
+      + ' riga: Number((/blob:[^ )]*:([0-9]+):[0-9]+/.exec(String(err && err.stack)) || [])[1]) }); } };'
       + 'function __app() {';
     const url = URL.createObjectURL(new Blob([testa, codice, '\\n;return calcola; }'], { type: 'text/javascript' }));
     let w = null; let orologio = 0;
