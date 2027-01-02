@@ -215,8 +215,9 @@
     }
     for (const id of daPosare) {
       if (griglia.includes(id) || riposti.includes(id)) continue;
-      // Nella griglia unica un'app nuova del catalogo aspetta nel «+»: un posto vuoto l'ha voluto l'utente.
-      const i = unica ? -1 : liberaIn({ griglia, misure });
+      // Nella griglia unica un'app nuova del catalogo aspetta nel «+»: un posto vuoto l'ha voluto l'utente. File no: da
+      // lì passano tutti i file del computer, e prende un posto vuoto se c'è.
+      const i = unica && id !== 'file' ? -1 : liberaIn({ griglia, misure });
       if (i >= 0) griglia[i] = id;
       else riposti.push(id);
     }
