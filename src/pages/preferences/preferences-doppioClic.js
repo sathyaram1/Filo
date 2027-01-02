@@ -1,6 +1,6 @@
 // Preferenze → «Apri i file con Filo» (#4487): una riga per famiglia, con chi apre adesso quei file. Il clic cambia il
 // programma, o su Windows porta alla pagina dove si sceglie. Chi comanda: src/main/services/doppioClic.js. «Testo e
-// codice» è un'impostazione vera, e la salva preferences.js dal suo interruttore (preferences-lettore.js).
+// codice» è un'impostazione vera: il suo interruttore lo riempie preferences-lettore.js.
 (function () {
   'use strict';
 
