@@ -101,5 +101,12 @@
     return v.length > 1 ? `${v.slice(0, -1).join(', ')} e ${v[v.length - 1]}` : v[0] || '';
   }
 
-  global.SN_TIPI_DI_FILE = Object.freeze({ FAMIGLIE, RIGHE, ESTENSIONI, MAI_OFFERTI, riga, estensione, famigliaDi, mimeDi, mimeDella, perLinux, perMac, elenca });
+  // Chi apre una riga, da [{ nome, ext }]: «Filo», o «Filo per .jpg, Foto per .png e .gif». '' se non si sa.
+  function inParole(chi) {
+    if (!chi) return '';
+    if (!chi.length) return 'nessun programma';
+    return chi.length === 1 ? chi[0].nome : chi.map((c) => `${c.nome} per ${elenca(c.ext, 3)}`).join(', ');
+  }
+
+  global.SN_TIPI_DI_FILE = Object.freeze({ FAMIGLIE, RIGHE, ESTENSIONI, MAI_OFFERTI, riga, estensione, famigliaDi, mimeDi, mimeDella, perLinux, perMac, elenca, inParole });
 })(typeof globalThis !== 'undefined' ? globalThis : this);
