@@ -109,7 +109,7 @@ const dopo = () => { try { require('./nomi').invecchia(); } catch (_) {} };
 async function metti(percorsi, dove, { modo = '', avanza = () => {} } = {}) {
   const d = await destinazione(dove);
   if (d.no) return { ok: false, frase: d.no };
-  const scelti = await buoni(percorsi, { copia: modo === 'copia' });
+  const scelti = await buoni(percorsi, { copia: true });
   const falliti = scelti.falliti;
   const daFare = []; let fermi = 0;
   for (const v of scelti.ok) {
