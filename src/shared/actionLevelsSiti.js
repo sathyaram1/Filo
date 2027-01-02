@@ -6,7 +6,7 @@
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   const {
-    cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
+    cit, breve, citBreve, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
