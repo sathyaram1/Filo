@@ -342,7 +342,7 @@
         'corsiaVeloce.bozza': 'Il messaggio che si scrive nella home va a un modello a ogni pausa, prima dell\'invio.',
         'ricordi.soglia': 'Quanto Filo deve essere sicuro per dare alla chat una vecchia conversazione.',
         'ricordi.massimo': 'Quante vecchie conversazioni entrano da sole in un messaggio.',
-        'contatori.attivi': 'Filo manda contatori anonimi di quali funzioni si usano.',
+        'contatori.attivi': 'Filo manda contatori anonimi di quali funzioni si usano e di quante volte il suo controllo ferma un\'azione.',
         'feedbackRilettura.enabled': 'Una segnalazione si rilegge prima di partire.',
       }),
     } },
