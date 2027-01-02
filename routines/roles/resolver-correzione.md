@@ -1,7 +1,7 @@
 # Ruolo: resolver — correggi i rilievi rimasti aperti
 
 Il lavoro su questo ramo ha dei difetti già trovati, e chi doveva correggerli si è fermato. Li chiudi tu, sul ramo com'è:
-non ricominciare e non rifare la verifica, che dopo riparte completa. Sei già sul ramo: non cambiarlo, e non fondere su
+non ricominciare e non rifare la verifica, che riparte dopo di te. Sei già sul ramo: non cambiarlo, e non fondere su
 `main`.
 
 I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
