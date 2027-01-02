@@ -209,6 +209,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
   let chiesto = null;
   let comando = ['install'];
   if (nome === L.SETTE_ZIP) {
+    if (tipo === 'avviso') base.avvisi = (await L.fattiSetteZip(installata(lock, nome), leggi, accettati)).avvisi;
     if (!urlSetteZip) return { ...base, esito: voce.costruita === false ? 'non_riuscita' : 'senza_correzione', dettaglio: voce.costruita === false ? 'la ricetta non costruisce la versione nuova' : '' };
     chiesto = { pkg: copia(pkg), lock };
     chiesto.pkg.dependencies[nome] = urlSetteZip;
