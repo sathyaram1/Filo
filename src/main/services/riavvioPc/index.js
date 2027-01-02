@@ -123,6 +123,7 @@ async function mostraCarta() {
 
 // ── Leggere il computer ─────────────────────────────────────────────────────
 let misura = null;
+let misuraA = -Infinity;
 let quietoDa = null;
 let alLavoro = [];
 // Cosa si perde in Filo: la voce che passa da sé e quella che no sono due motivi diversi.
