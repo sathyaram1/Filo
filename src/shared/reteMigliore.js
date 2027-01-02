@@ -191,8 +191,8 @@
   }
 
   // Gli indirizzi che danno i telefoni e i computer che condividono la loro rete (iPhone, Android, Windows).
-  const RETI_DI_TELEFONO = [/^172\.20\.10\./, /^192\.168\.4[39]\./, /^192\.168\.137\./, /^10\.\d+\.\d+\.\d+$/];
-  const routerDiTelefono = (ip) => RETI_DI_TELEFONO.slice(0, 3).some((r) => r.test(String(ip || '')));
+  const RETI_DI_TELEFONO = [/^172\.20\.10\./, /^192\.168\.4[39]\./, /^192\.168\.137\./];
+  const routerDiTelefono = (ip) => RETI_DI_TELEFONO.some((r) => r.test(String(ip || '')));
 
   // Perché Filo non passa da solo a questa rete; '' se può. `c`: una voce dell'elenco di retiWifi.js.
   function vietata(c, sto, { escluse = {}, consumo = [] } = {}) {
