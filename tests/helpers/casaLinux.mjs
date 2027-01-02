@@ -1,8 +1,8 @@
 // Il sistema Linux vero (gio, xdg-mime) in una casa finta: tre programmi, e nessuna scelta fatta.
 import { argomentiScala, aspettaFinestraDelleSchede } from '../fixtures/electron.mjs';
 import { electron } from './electronAlTurno.mjs';
-import { cartellaTemporanea } from './percorsi.mjs';
-import { symlinkSync, readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
+import { cartellaTemporanea, collegaCartella } from './percorsi.mjs';
+import { readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
