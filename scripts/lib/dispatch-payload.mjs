@@ -276,6 +276,30 @@ export function esaminaShaVerificato(sha, root = ROOT) {
 }
 
 /**
+ * Come si legge la correzione di una bocciatura dal commit approvato in poi (#4492), nell'app e nel clone del server:
+ * 'diretto', o 'con-main' se dopo l'approvazione nel ramo è entrato main. null se da uno dei due lati quel commit non fa
+ * da base (riscritto, assente, una parte del server che prima non c'era): allora si verifica tutto.
+ * @returns {{ app: string, server: string }|null}
+ */
+export function confrontoDellaChiusura(perimetro, server, root = ROOT) {
+  const lato = (sha, cwd) => {
+    const s = String(sha || '').toLowerCase();
+    if (!/^[0-9a-f]{40}$/.test(s)) return '';
+    const g = (args) => {
+      try { return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 30000 }).trim(); } catch (_) { return null; }
+    };
+    if (g(['merge-base', '--is-ancestor', s, 'HEAD']) === null) return '';
+    const [prima, adesso] = [s, 'HEAD'].map((c) => g(['merge-base', c, 'refs/remotes/origin/main']));
+    return !prima || !adesso ? '' : prima === adesso ? 'diretto' : 'con-main';
+  };
+  const delServer = perimetro && perimetro.server;
+  if (!!server !== !!delServer) return null;
+  const app = lato(perimetro && perimetro.shaPrima, root);
+  const srv = server ? lato(delServer.shaPrima, server.clone) : '';
+  return app && (!server || srv) ? { app, server: srv } : null;
+}
+
+/**
  * I commit di `origin/main` nominati nel report di chi ha rifatto la base che la punta non contiene (#2101): un rebase
  * registrato senza arrivare su origin lascia il ramo al commit verificato. [] se non ce n'è o se git qui non risponde.
  */
