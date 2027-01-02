@@ -83,7 +83,7 @@ test('«Rimanda in correzione» con 3.500 caratteri: sotto i tasti quanti sono e
   await expect(esito).toHaveClass(/mg-err/);
   await expect(esito).not.toContainText(/scritto dal server|amministratore/);
   expect(await app.evaluate(() => globalThis.__patch.length), 'niente doveva partire verso Firestore').toBe(0);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('1');
   await expect(casella).toHaveValue(lungo);
   await page.screenshot({ path: 'tests/.shots/3093-1-commento-lungo.png' });
 
