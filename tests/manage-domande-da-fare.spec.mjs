@@ -81,7 +81,7 @@ test('un «da fare» sta nella stessa lista col suo segno, e il contatore lo con
 
   // Solo cose da fare: il numero dice che sono da fare; senza, il contatore resta quello di sempre.
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE], RIF]);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1 da fare)');
+  await conto(page).toBe('1 da fare');
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_DECIDERE], RIF]);
   await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
 });
