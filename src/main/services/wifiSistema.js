@@ -179,6 +179,7 @@ namespace FiloWlan {
 const CS_WLAN_COMANDI = String.raw`
     [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanGetProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato, out IntPtr xml, ref int opzioni, IntPtr accesso);
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanSetProfile(IntPtr maniglia, ref Guid interfaccia, int opzioni, string xml, string sicurezza, bool sovrascrivi, IntPtr riservato, out int motivo);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
