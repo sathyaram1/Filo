@@ -527,7 +527,7 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await expect(cella(page, 'batteria')).toHaveCount(0);
   expect(await visibile()).toBe(false);
   const nascosta = await disposizione();
-  expect(nascosta).toMatch(/"altro":\["Batteria"\]/);
+  expect(nascosta).toMatch(/"altro":\["File","Batteria"\]/);
   expect(nascosta).toMatch(/"griglia":\[/);
   expect(nascosta).not.toMatch(/"griglia":\[[^\]]*"Batteria"/);
 
