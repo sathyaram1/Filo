@@ -198,15 +198,17 @@ export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, corrett
 /**
  * L'aggiornamento di un candidato, giudicato. → { esito, nome, prima, versione, avvisi, dettaglio, pkg?, lock? }, con esito
  * pronta | niente | attesa (entra da sola fra qualche giorno) | libreria_nuova | senza_correzione | non_riuscita. `fuori`: per
- * le indirette, chi è rimasto indietro con un motivo che qualcuno deve guardare.
+ * le indirette, chi è rimasto indietro con un motivo che qualcuno deve guardare. `voce.corrette`: le versioni corrette già
+ * note a chi chiede, che altrimenti si domandano agli avvisi di GitHub.
  */
 export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSetteZip = '' }) {
   const { nome, tipo } = voce;
   const accettati = Object.keys(ferme.avvisiAccettati);
+  const indicate = {};
   const giudizio = async (dopo) => {
     const { cambiate, problemi, nuove } = L.confronta(lock, dopo.lock);
     // Ciò che si ferma comunque non si va a chiedere ai registri.
-    const fatti = problemi.length || nuove.length ? () => null : await L.raccogli(cambiate, leggi, { improntaSetteZip, accettati });
+    const fatti = problemi.length || nuove.length ? () => null : await L.raccogli(cambiate, leggi, { improntaSetteZip, accettati, indicate, adesso });
     return L.giudica({ primaPkg: pkg, dopoPkg: dopo.pkg, primaLock: lock, dopoLock: dopo.lock, fatti, adesso });
   };
   if (tipo === 'indirette') return indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati });
