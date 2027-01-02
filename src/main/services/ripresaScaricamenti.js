@@ -180,7 +180,8 @@ module.exports = function creaRiprese(D) {
     r.massimo = Math.max(r.massimo, r.sicuri);
     rec.receivedBytes = r.sicuri;
     if (rec.state === 'pending') { Object.assign(rec, { _quarantena: true, _nomeChiesto: rec._nome, savePath: r.pezzo }); racconta(rec); return; }
-    if (!D.daSoli()) ferma(rec, '', { nota });
+    if (causa) ferma(rec, causa, { manca: Math.max(0, (rec.totalBytes || 0) - r.sicuri) });
+    else if (!D.daSoli()) ferma(rec, '', { nota });
     else aspetta(rec, stato ? R.verdettoStato(stato).motivo || 'sito' : R.motivoDaErrore('', { inRete: inRete() }));
   }
   // Dopo una caduta Chromium può aver ripreso dalla pagina d'ingresso di un wi-fi: quella non è il file.
