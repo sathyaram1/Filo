@@ -158,7 +158,7 @@ async function suLinux({ forza = false } = {}) {
   } catch (e) {
     return { ok: false, motivo: 'file', errore: String((e && e.message) || e).slice(0, 300) };
   }
-  await Codice.esegui('update-desktop-database', [cartellaVoci()]);
+  if (!integrata) await Codice.esegui('update-desktop-database', [cartellaVoci()]);
   // Dove l'utente non ha mai scelto, alcuni sistemi prendono l'ultimo arrivato: chi apriva quel tipo lo riprende.
   const dopo = prima ? await Doppio.predefinitiLinux(mime) : null;
   const rubati = {};
