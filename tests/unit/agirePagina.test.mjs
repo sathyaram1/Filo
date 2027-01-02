@@ -152,7 +152,19 @@ test('#4502 ogni invio lo pesa il guardiano: se la scritta dice che qualcosa par
   for (const t of [bottone('Attiva piano', invia), bottone('Consenti', invia), bottone('Cerca treni', invia), casella, bottone('Elimina')]) assert.deepEqual(pesa(t), [true, 0], t.testo);
   for (const t of [bottone('Conferma'), bottone('Prenota', invia), bottone('Condividi')]) assert.deepEqual(pesa(t), [true, 3], t.testo);
   for (const s of ['Elimina definitivamente', 'Disattiva account', 'Autorizza', 'Svuota il cestino']) assert.deepEqual([A.classifica(link(s)).costo, ...pesa(link(s))], [3, true, 0], s);
-  for (const s of ['Articoli', 'Condividi', 'Rimuovi filtro', 'Conferme e avvisi']) assert.equal(A.classifica(link(s)).costo, 0, s);
+  for (const s of ['× Rimuovi', 'Sì, elimina', 'Genehmigen']) assert.equal(A.classifica(link(s)).costo, 3, s);
+  // Più in là nella scritta la parola è il titolo di una notizia o di una guida.
+  for (const s of ['Articoli', 'Condividi', 'Rimuovi filtro', 'Conferme e avvisi', 'La Camera approva la manovra', 'Come eliminare le macchie: cancella tutto', 'How to disable cookies', 'Sì alla manovra']) assert.equal(A.classifica(link(s)).costo, 0, s);
+});
+
+test('#4502 dove un\'app chiede di entrare in un account, né «Continua» né un link che acconsente sono innocui; gli altri link sì', () => {
+  const chiede = { chiedeAccesso: 'posta facile vuole accedere alla tua posta' };
+  const scritti = [campo('text', { nome: 'nome' })];
+  for (const t of [bottone('Continua', chiede), bottone('Avanti', chiede), link('Consenti', undefined, chiede), link('Continua come Anna', undefined, chiede),
+    link('Allow', 'https://negozio.example/#/ok', chiede), link('Consenti', undefined, { ...chiede, gestore: true }), link('Accetta', undefined, { ...chiede, scritti })]) {
+    assert.deepEqual([A.classifica(t).genere, A.gravitaIncerta(A.classifica(t))], ['ignoto', true], t.testo);
+  }
+  for (const t of [link('Informativa', undefined, chiede), link('Annulla', undefined, chiede), link('Consenti'), link('Continua a leggere')]) assert.equal(A.classifica(t).costo, 0, t.testo);
 });
 
 test('#3783 il sì vale per lo stesso pulsante nella stessa pagina; un contatore e la query non contano', () => {
