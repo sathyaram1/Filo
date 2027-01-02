@@ -203,6 +203,29 @@
   const testo = (s) => (typeof s === 'string' ? s.trim() : '');
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
+  // Una mossa della home coi nomi e i campi dell'azione chiesta a parole, così le due lasciano lo stesso appunto.
+  const OPERAZIONI_CARTA = { togli: 'togli', nascondi: 'togli', aggiungi: 'rimetti', mostra: 'rimetti', sposta: 'sposta', 'ordina-sinistra': 'sposta', ripristina: 'ripristina' };
+  function cartaMossa(x, r) {
+    const C = global.SN_CARTE_HOME;
+    // «Annulla» su una disposizione rimessa riporta alla partenza: conta com'è la home adesso.
+    if (x.tipo === 'riprendi') {
+      const partenza = !!C && oggetto(r) && oggetto(r.layout) && C.diPartenza(r.layout);
+      return { type: 'CARTA_HOME', operazione: partenza ? 'ripristina' : 'annulla_ripristino' };
+    }
+    const operazione = Object.hasOwn(OPERAZIONI_CARTA, String(x.tipo)) ? OPERAZIONI_CARTA[x.tipo] : '';
+    if (!operazione) return null;
+    const coll = oggetto(r) && stringa(r.collegamento) ? r.collegamento : '';
+    const carta = coll || (stringa(x.chiave) ? (C && C.nomeDiChiave(x.chiave)) || '' : x.carta);
+    return {
+      type: 'CARTA_HOME', operazione,
+      ...(stringa(carta) ? { carta } : {}),
+      ...(stringa(x.verso) ? { verso: x.verso } : {}),
+      ...(stringa(x.prima) ? { prima_di: x.prima } : {}),
+      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),
+      // Il nome di un collegamento può averlo scelto il sito: chi scrive l'evento lo segna come tale.
+      ...(coll ? { _titolo: coll } : {}),
+    };
+  }
   const GESTI = {
     filo_installa_aggiornamento: {
       azione: () => ({ type: 'INSTALLA_AGGIORNAMENTO' }),
