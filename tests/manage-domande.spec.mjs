@@ -204,7 +204,7 @@ test('rispondere: un’opzione manda la scelta, le parole mandano il testo, «Di
   await expect(page.locator('#mgDomandaDettaglio .mg-dq-msg')).toHaveText('Mandata.');
   expect(await page.evaluate(() => window.__domande)).toEqual([{ type: 'domanda_rispondi', id: 'D-7', scelta: 0 }]);
   // La domanda risposta lascia «Da rispondere» ma resta a schermo col suo esito.
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"] .mg-dq-azione')).toHaveCount(0);
 
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-8"]').click();
