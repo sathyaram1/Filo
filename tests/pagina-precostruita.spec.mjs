@@ -207,6 +207,29 @@ test('passare a un altro link butta la pagina pronta: ce n\'è sempre una sola',
   } finally { await s.chiudi(); }
 });
 
+// #349.3 — la copia di prima mostrerebbe il carrello vuoto, e c'è chi ricompra.
+test('dopo «Metti nel carrello» il carrello già pronto si rifà: il clic lo apre col prodotto dentro', async ({ app, openTab }) => {
+  let s = null;
+  const nelCarrello = () => s.volte('/metti');
+  s = await sito({
+    inizio: '<button id="metti" style="display:block;height:30px" onclick="fetch(\'/metti\', { method: \'POST\' })">Metti nel carrello</button>',
+    pagine: { '/uno': () => `<h1 id="arrivato">prodotti: ${nelCarrello()}</h1>` },
+  });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await page.click('#metti');
+    await expect.poll(nelCarrello).toBe(1);
+    await expect.poll(() => nascoste(app), { timeout: 10_000 }).toEqual([]);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await clic(page);
+    await expect((await davanti(app, '/uno')).locator('#arrivato')).toHaveText('prodotti: 1');
+  } finally { await s.chiudi(); }
+});
+
 // La pagina si costruisce, poi con `opzioni` non più: senza la prima metà il niente non proverebbe niente.
 const nessunaPagina = (opzioni) => async ({ app, openTab }) => {
   const s = await sito();
