@@ -440,8 +440,9 @@
         continue;
       }
       if (!inRange(f && f.createdAt, range)) continue;
-      var kind = creatoreDi(f);
-      if (kind === CREATORE_ILLEGGIBILE) {
+      var kind = MT.origineDi(f);
+      var autore = MT.autoreDi(f);
+      if (autore === MT.AUTORE_SCONOSCIUTO) {
         mittentiIgnoti += 1;
         if (f && f._id) mittentiIgnotiIds.push(f._id);
       }
