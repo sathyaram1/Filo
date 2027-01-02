@@ -669,11 +669,21 @@ function elencoWifiWindows(o) {
     ...(scansione ? { scansione } : { nonViste: ['posizione', 'radio-spenta'].includes(perche) ? perche : 'non-date' }), ...(o.parziale ? { parziale: true } : {}) };
 }
 
-// I nomi delle reti a consumo, o null se il computer non l'ha detto.
-function interpretaConsumo(u, piattaforma) {
+// Le protezioni di un profilo che non si collega mai a un punto d'accesso senza password (né WEP né OWE).
+const PROTEZIONI_VERE = new Set(['wpapsk', 'wpa2psk', 'wpa3sae', 'wpa', 'wpa2', 'wpa3', 'wpa3ent', 'wpa3ent192', // Windows
+  'wpa-psk', 'sae', 'wpa-eap', 'wpa-eap-suite-b-192']); // nmcli
+
+// { consumo, protette }: i nomi delle reti a consumo e di quelle col profilo protetto, o null se il computer non l'ha
+// detto. Due profili con lo stesso nome sono protetti solo se lo sono tutti e due.
+function interpretaProfili(u, piattaforma) {
   if (u.primo('errore') || u.primo('letto') !== '1') return null;
-  if (piattaforma === 'win32') return u.voci.filter((v) => v.k === 'consumo').map((v) => v.v);
-  return u.blocco('reti').map((r) => campiNmcli(r, 4)).filter(([c, , , nome]) => /yes/.test(c) && nome).map(([, , , nome]) => nome);
+  const win = piattaforma === 'win32';
+  const righe = win ? [] : u.blocco('reti').map((r) => campiNmcli(r, 5)).filter((c) => c[4]);
+  const consumo = win ? u.voci.filter((v) => v.k === 'consumo').map((v) => v.v) : righe.filter(([c]) => /yes/.test(c)).map((c) => c[4]);
+  const profili = win ? u.voci.filter((v) => v.k === 'protezione').map(({ v }) => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)]) : righe.map((c) => [c[1], c[4]]);
+  const vera = ([p]) => PROTEZIONI_VERE.has(p.trim().toLowerCase());
+  const no = new Set(profili.filter((x) => !vera(x)).map(([, nome]) => nome));
+  return { consumo, protette: [...new Set(profili.filter(vera).map(([, nome]) => nome))].filter((nome) => !no.has(nome)) };
 }
 
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
