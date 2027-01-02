@@ -267,7 +267,7 @@ test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volt
     const dopo = await app.evaluate(() => globalThis.__home[1]);
     expect(dopo).toContain('Aggiornamento pronto');
     expect(dopo).not.toContain('lento-archivio');
-    // Quel giro non ha scritto nessun messaggio: il nome non deve rientrare da ciò che la home conserva.
+    // Quel giro non ha scritto nessun messaggio: la frase di prima non deve rientrare da ciò che la home conserva.
     // «Aggiorna» sui suggerimenti, che non si fonde col messaggio nel filo: lì si vede cosa riparte.
     await app.evaluate(() => {
       const rq = process.mainModule.require;
