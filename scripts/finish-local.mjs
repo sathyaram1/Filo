@@ -736,19 +736,24 @@ async function main() {
       if (!schermo.ok) senzaSchermo = schermo.motivo;
       else if (schermo.nota) console.log(`\n${schermo.nota}`);
     }
-    // In routine unit e spec girano su più macchine di GitHub insieme (#4475): qui resta ciò che GitHub non dice.
-    const lontano = proveInGithub({ checkOnly, branch, sha: shaProvato, principale, blocking, informative, memoria, tempi, albero });
-    const esitiLontani = lontano ? aspettaGithub(lontano, { fase: corsa.fase, memoria }) : null;
+    let lontani = null;
+    if (inGithub) {
+      corsa.fase('prove in GitHub');
+      lontani = inGithub.attendi();
+      if (memoria) memoria.segna(lontani.verdi);
+      console.log(`\n${testoEsiti(lontani)}`);
+    }
     // 1. Logica pura — veloce, nessuna finestra che si apre.
-    if (!esitiLontani || esitiLontani.unit === 'senza') corsa.fase('controlli di logica');
-    console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
     // Il registro dice quali file rifare se è rossa: gli unit interi girano una volta sola (#4168).
     const registro = join(albero.base, 'unit-del-ramo.jsonl');
-    const unitVerdi = esitiLontani && esitiLontani.unit !== 'senza' ? esitiLontani.unit === 'verdi'
-      : run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir);
-    if (!unitVerdi) {
+    const unitQui = () => {
+      corsa.fase('controlli di logica');
+      console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
+      return run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir);
+    };
+    if (!(lontani && lontani.unit !== 'senza' ? lontani.unit === 'verdi' : unitQui())) {
       if (!lontane) console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
-      const rossi = esitiLontani && esitiLontani.unit === 'rossi' ? rossiDellaCorsaLontana(esitiLontani.righeUnit, albero.dir) : leggiRossiDellaCorsa(registro, albero.dir);
+      const rossi = lontani && lontani.unit === 'rossi' ? rossiDelleRighe(lontani.righeUnit, albero.dir) : leggiRossiDellaCorsa(registro, albero.dir);
       const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato, corsa: rossi });
       const esito = esitoUnitDelRamo({ checkOnly, prova });
       (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
