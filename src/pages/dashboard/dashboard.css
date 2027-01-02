@@ -1385,6 +1385,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
   padding: 0 6px;
   overflow-wrap: anywhere;
 }
+.dash-nome-file { cursor: pointer; }
+.dash-nome-file:is(:hover, :focus-visible) { background: color-mix(in srgb, currentColor 12%, transparent); outline: none; text-decoration: underline; }
 /* Riga a una linea a pezzi (SN_FILO_ATTESA.scriviInRiga): chi ha base 0 prende solo lo spazio avanzato, così si
    accorcia prima ciò che segue il primo riquadro, poi il riquadro, poi le parole prima; ognuno coi puntini (#2662.3). */
 :is(.dash-cambio-testo, .dash-activity-seg-label):has(> .dash-riga-resto) { display: flex; align-items: baseline; white-space: pre; }
