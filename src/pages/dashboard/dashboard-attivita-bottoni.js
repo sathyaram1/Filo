@@ -189,6 +189,12 @@
     if (type === 'PULISCI_TAB') return renderBottoneRiordino(a, activity, chat, gruppo);
     if (type === 'CANCELLA_ARCHIVIO') return renderDeleteArchivePanel(a, activity, chat, gruppo);
     if (type === 'RIAPRI_SCHEDA' && a._output && (a._output.nonRaggiungibile || a._output.tagliato)) return cartaRiassunto(a._output);
+    if (type === 'IN_SOSPESO') {
+      const box = document.createElement('div');
+      const chieste = new Set(a._output.righe);
+      global.SN_SOSPESI.monta(box, { filtro: (r) => chieste.has(r.sigla), decise: a._output.scartata === true });
+      return box;
+    }
     // Azione sospesa in attesa di conferma (#146.2): il main non l'ha eseguita
     // (livello 2 o 3) e ha allegato spiegazione + livello. Il bottone apre il
     // popup OK/Annulla (2) o il box "digita conferma" (3); solo dopo il sì
