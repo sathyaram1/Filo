@@ -433,6 +433,9 @@
     RITIRA_FEEDBACK: (a) => (a._output && Array.isArray(a._output.segnalazioni)
       ? { text: 'Guardate le tue segnalazioni', tipo: 'ELENCO_SEGNALAZIONI' }
       : aPezzi(['Segnalazione ritirata · ', suo(corto(a._titolo, 80)) || 'senza testo'])),
+    IN_SOSPESO: (a) => (a.scarta || a.rimetti
+      ? aPezzi([a.scarta ? 'Scartata' : 'Rimessa in attesa', ...(a._titolo ? [' · ', suo(corto(a._titolo, 80))] : [])])
+      : { text: 'Guardato cosa aspetta te e cosa è stato fermato', tipo: 'ELENCO_SOSPESI' }),
     ONBOARDING: (a) => {
       if (sceltaAutonomia(a)) {
         const o = a._output;
