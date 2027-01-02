@@ -262,7 +262,7 @@
     if (c.griglia) {
       const posti = o && o.forma === c.forma && Array.isArray(o.griglia) ? o.griglia
         : o && Array.isArray(o.elementi) ? dallaColonna(app, o) : grigliaDiPartenza(app);
-      return { ...conGriglia(app, posti), bloccato: !!(o && o.bloccato === true), config: {}, migrato: !!(o && o.migrato), forma: c.forma };
+      return { ...conGriglia(app, posti), bloccato: !!(o && o.bloccato === true), config: {}, migrato: !!(o && o.migrato), forma: c.forma, ...gia };
     }
     const elementi = [];
     const vecchia = !!(c.forma && o && Array.isArray(o.elementi) && o.forma !== c.forma);
