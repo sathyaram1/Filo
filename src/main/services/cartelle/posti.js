@@ -1,6 +1,6 @@
 // I posti dell'app File (#4486): le cartelle personali vere del sistema e i dischi attaccati adesso. Di chi è una
 // cartella (un disco, il sistema, Filo) lo dice questo file, per chi la elenca e per chi ci muove dei file.
-// Prove: tests/unit/cartellePosti.test.mjs.
+// Prove: tests/unit/cartelleElenco.test.mjs.
 
 'use strict';
 
