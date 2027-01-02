@@ -316,10 +316,13 @@
     }
     function conStato(s) {
       const tenuto = bloccato();
+      const sapeva = stato.conosciuta;
       stato = P.normalizza(app, s);
       letto = true;
       if (aperto) conosci();
-      linguetta.rivedi();
+      // «Fammi rivedere il cartellino»: esce subito, su ciò che si ha davanti.
+      if (sapeva && !stato.conosciuta) linguetta.contenutoNuovo();
+      else linguetta.rivedi();
       disegnaElenco();
       if (tenuto !== bloccato()) {
         if (tiene() && !aperto) { apri('bloccato'); return; }
