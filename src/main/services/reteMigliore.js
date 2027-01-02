@@ -269,7 +269,7 @@ function creaRegia(pc) {
     if (p.portale === null && v.misurata && !v.senzaInternet) p.portale = !!(await pc.portale().catch(() => null));
     if (prova !== p) return null;
     const e = R().esitoProva(p, t, { portale: p.portale === true });
-    if (e === 'torna') return torna(prova.cambio);
+    if (e === 'torna') return torna(p.cambio, p.scelta);
     if (e === 'tieni') prova = null;
     return null;
   }
