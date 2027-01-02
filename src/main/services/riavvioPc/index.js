@@ -776,6 +776,7 @@ function frase() {
   if (vivo.fase === 'ferma') return FERMA[vivo.causa] || FERMA.windows;
   return testoDaSolo();
 }
+const GUARDO = 'Guardo chi sta lavorando…';
 function vista() {
   const ora = _dip.adesso();
   const scade = visto.scade > ora;
