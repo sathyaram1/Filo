@@ -87,9 +87,11 @@ async function unaVolta(si) {
 // finestre durante la chiusura, per riconoscere i documenti salvati lì. `recenti`: i documenti recenti di prima.
 const FERMO = () => ({ fase: '', righe: [], nota: '', nome: '', causa: '', da: 'carta', programmi: [], rit: null, recenti: [], mostrati: new Set(), viste: new Map(), chiuso: false, cambiato: false });
 let vivo = FERMO();
-const NIENTE_VISTO = { perche: [], aperti: [], scade: null, dopo: '' };
+const NIENTE_VISTO = { perche: [], aperti: [], perse: [], scade: null, dopo: '' };
 let visto = NIENTE_VISTO;
-const guardato = (f, m, cfg) => ({ perche: m, aperti: nomiDi(f.finestre), scade: f.scade, dopo: R().dopoPiuTardi(m, cfg) });
+// `perse` esce senza i titoli delle pagine: lo leggono il modello e la carta a riposo.
+const senzaTitoli = (perse) => perse.map(({ passa, frase }) => ({ passa, frase }));
+const guardato = (f, m, cfg) => ({ perche: m, aperti: nomiDi(f.finestre), perse: senzaTitoli(f.perse), scade: f.scade, dopo: R().dopoPiuTardi(m, cfg) });
 // Ogni cosa che comincia o si ferma cambia giro: chi stava aspettando si accorge di non valere più.
 let corsa = 0;
 const IN_MOTO = new Set(['chiusura', 'attende', 'avviso', 'riavvio']);
