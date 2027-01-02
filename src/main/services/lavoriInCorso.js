@@ -13,7 +13,13 @@ function elenco(ambito = '') {
 }
 
 // In qualunque finestra: chi sta per chiudere Filo li interromperebbe tutti (#4296).
-const qualcuno = () => lavori.values().next().value || null;
+const tutti = () => [...lavori.values()];
+
+// Di chi è ciò che gira adesso: la risposta che chiede cosa si interrompe, e una chiamata a un modello, sanno dire quale
+// lavoro sono. `reqId`: il turno di chat.
+const diChi = new AsyncLocalStorage();
+const dentro = (fine, reqId, fn) => diChi.run({ id: fine.id, reqId: String(reqId || '') }, fn);
+const mio = () => diChi.getStore() || null;
 
 function annuncia() {
   const MSG = globalThis.SN_MSG && globalThis.SN_MSG.MSG;
