@@ -28,7 +28,7 @@ test('r1 nell’Aiuto, il sì scritto dopo un blocco non è «altra strada»', a
   await openTab('filo://newtab/');
   const url = testServer.html('<title>Sito</title><p>Una pagina.</p>');
   const page = await openTab(url);
-  await prepara(app, [], [{ se: 'INVIA_FEEDBACK', esito: 'blocca', motivo: 'no', volte: 1 }]);
+  await prepara(app, [], [{ se: '', esito: 'blocca', motivo: 'no', volte: 1 }]);
   await app.evaluate(async ({ webContents }, url) => {
     globalThis.SN_FEEDBACK.submit = async () => ({ id: 'finto' });
     const wc = webContents.getAllWebContents().find((w) => w.getURL() === url);
