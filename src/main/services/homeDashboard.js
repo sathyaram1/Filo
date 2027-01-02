@@ -80,9 +80,11 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
       ? globalThis.SN_ESTERNO.imbusta({
         tipo: 'DATI_PAGINA',
         conIntestazione: true,
-        testo: saved.slice(0, 20)
-          .map((p) => `- ${globalThis.SN_ESTERNO.neutralizza(p.title || p.url, { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(p.url, { unaRiga: true })})`)
-          .join('\n'),
+        testo: (await HomeRiservata.pagineSalvate(saved.slice(0, 20), await globalThis.SN_DELICATE.filtroSicuro()))
+          .map((p) => (p.sito
+            ? `- [pagina riservata: solo il sito] ${globalThis.SN_ESTERNO.neutralizza(p.sito, { unaRiga: true })}`
+            : `- ${globalThis.SN_ESTERNO.neutralizza(p.titolo, { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(p.url, { unaRiga: true })})`))
+          .join('\n') || '(nessuno)',
       })
       : '(nessuno)',
     tabAperte: openTabsCount,
