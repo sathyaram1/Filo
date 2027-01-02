@@ -111,7 +111,7 @@
   // Quello che ogni parte riceve: elementi e regole di qui, lo stato come coppie che leggono e scrivono le variabili
   // qui sopra, e ciò che offrono le altre parti.
   const pagina = {
-    mgTabs, mgLavoriServer, mgNoSections, mgListHead, mgListLoading, mgList, mgListEmpty, mgArchiveFilter, mgReevalBar,
+    mgLavoriServer, mgNoSections, mgListHead, mgListLoading, mgList, mgListEmpty, mgArchiveFilter, mgReevalBar,
     mgAlignedBar, mgDetailEmpty, mgDetail, mgForme, mgClasse, mgWorkState, mgSide, mgSideBody, mgOwnerBar, mgActions,
     mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgSezioni, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro,
     FORME_SVG, TAB_LABELS, CHIAVE, FB, MR, ATT, TH, DOMANDE, DOMANDE_TABS, FILA, FIDUCIA_SEGNA,
