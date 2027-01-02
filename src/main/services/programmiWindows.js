@@ -42,10 +42,7 @@ function esegui(nome, args, env = {}) {
     } catch (_) { ok(null); }
   });
 }
-const conPowershell = (tipi) => {
-  const ps = programmaIntero('powershell.exe');
-  return ps ? esegui(ps, ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', PS_TIPI], { FILO_TIPI: tipi }) : Promise.resolve(null);
-};
+const conPowershell = (tipi) => esegui('powershell.exe', ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', PS_TIPI], { FILO_TIPI: tipi });
 
 const avvisa = () => conPowershell('avvisa');
 
