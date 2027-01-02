@@ -1,5 +1,5 @@
 // Le azioni di Filo per tipo, lette da sé dai moduli di services/azioni/: un'azione nuova tocca solo il suo modulo (#3041).
-// Ogni modulo esporta tipo -> esecuzione, più `primaDellUscita` e `prepara` (tipo -> preparazione) se gli servono.
+// Ogni modulo esporta tipo -> esecuzione, più le fasi qui sotto (tipo -> preparazione) se gli servono.
 // Regole: tests/unit/tabellaAzioni.test.mjs.
 
 const fs = require('node:fs');
