@@ -567,6 +567,7 @@ const REGOLE_IMPORT = {
   DECKS: 'contenuto',
   DECKS_UI: 'contenuto',
   MANAGE_UI: 'contenuto',
+  GESTIONE_APP: 'contenuto',
   SCRYFALL_CARDS: 'contenuto',
   SCRYFALL_SYMBOLS: 'contenuto',
   SCRYFALL_PRINTS: 'contenuto',
