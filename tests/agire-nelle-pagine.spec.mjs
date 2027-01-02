@@ -447,7 +447,7 @@ test('#4502 un pulsante che solo il guardiano riconosce come pagamento vale un a
     expect(consenso.needsConfirm).toBe(3);
     expect(consenso.describe).toMatch(/Consenti[\s\S]*Un'altra app legge la tua posta\./);
     expect(consenso.describe).not.toMatch(/Scontrino|tetto/);
-    expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toMatch(/un'altra applicazione chiede l'accesso/);
+    expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toMatch(/posta facile vuole accedere alla tua posta/);
   } finally {
     await tetto(0);
     await livelloAutonomia(app, 'default');
