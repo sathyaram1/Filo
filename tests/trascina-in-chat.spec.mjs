@@ -116,8 +116,10 @@ const conImmagine = (src) => `<!doctype html><html><head><meta charset="utf-8"><
   <img id="foto" src="${src}" alt="gatto" style="position:fixed;left:40px;top:80px;width:160px;height:100px"></body></html>`;
 
 test('#1623.1 Aiuto: un’immagine presa dalla pagina e lasciata sull’Aiuto aperto entra con l’anteprima', async ({ app, openTab, testServer }) => {
-  const src = testServer.asset(await foto(app), 'image/png');
-  const page = await testServer.openReady(openTab, conImmagine(src));
+  // Per l'Aiuto di un sito Filo non scarica dalla rete di casa (#1822): pagina e immagine hanno un nome e un indirizzo pubblici.
+  await chiudiLaRete(app);
+  const src = testServer.asset(await foto(app), 'image/png').replace(testServer.origin, testServer.originPubblico);
+  const page = await testServer.openReady(openTab, conImmagine(src), { pubblico: true });
   await nelMondoDiFilo(app, page, () => { globalThis.SN_SIDEBAR.open(); return 1; });
   const A = await paginaDellAiuto(app, page);
   await A.waitForSelector('.sn-sidebar-input textarea');
