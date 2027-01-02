@@ -1905,7 +1905,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // Un'azione fermata dal guardiano (#4501): il motivo lo leggono l'utente e il modello, che se serve la richiama.
   function fermataDalGuardiano(label, o) {
     const motivo = String(o.motivo || '').trim().replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
-    fermata(`${label}: non fatta${motivo ? `, ${motivo}` : ''}`, null,
+    fermata(o.spezza ? [].concat(o.riga || label).join('') : `${label}: non fatta${motivo ? `, ${motivo}` : ''}`, null,
       `l'azione che avevi chiesto è ${PROMPTS.azioneFermata(o).replace(/\.$/, '')}`, '');
   }
 
