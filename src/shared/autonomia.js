@@ -19,7 +19,7 @@
     }),
     Object.freeze({
       id: 'automatico', nome: 'Automatico', chiedeDa: 4,
-      frase: 'Manda e pubblica da solo quello che gli chiedi.',
+      frase: 'Fa tutto da solo, se è quello che hai chiesto.',
       esempi: 'Risponde ad Anna, prenota e invia un modulo da solo, se gliel\'hai chiesto. Prima di pagare chiede lo stesso.',
     }),
   ]);
