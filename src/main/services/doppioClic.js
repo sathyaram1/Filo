@@ -225,7 +225,7 @@ async function cambia(id, acceso, { soli = null } = {}) {
 // La scelta del codice è un'impostazione, coi suoi tipi: chi la cambia qui o in Preferenze fa la stessa cosa.
 async function scriviTesti(parte) {
   const { editorCodice = {} } = await globalThis.SN_STORAGE.getSettings();
-  await globalThis.SN_STORAGE.updateSettings({ editorCodice: parte });
+  await require('./impostazioniEffettive').applySettingsUpdate({ editorCodice: parte }, { scelta: true });
   const r = await Codice.sincronizza(await globalThis.SN_STORAGE.getSettings());
   // Di un cambio non riuscito avvisa già chi cambia il sistema.
   return { ok: !!r.ok, detto: !r.ok && r.motivo !== 'sviluppo', prima: editorCodice };
