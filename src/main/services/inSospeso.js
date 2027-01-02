@@ -58,7 +58,11 @@ function cambiaStato(fn) {
 }
 const segna = (ids) => cambiaStato((s) => { for (const id of ids) s.via[id] = _dip.adesso(); });
 const togliSegno = (ids) => cambiaStato((s) => { for (const id of ids) delete s.via[id]; });
-const dimenticaRicordi = () => cambiaStato((s) => { s.ricordiDa = _dip.adesso(); }).then(annuncia);
+const dimenticaRicordi = () => {
+  // «Annulla» li riporterebbe.
+  for (const [id, d] of disfare) if (d.riga.tipo === 'ricordo' || d.riga.tipo === 'attesa') disfare.delete(id);
+  return cambiaStato((s) => { s.ricordiDa = _dip.adesso(); }).then(annuncia);
+};
 
 // ── Le righe ────────────────────────────────────────────────────────────────
 // { id, tipo: 'proposta' | 'attesa' | 'ricordo' | 'fermata', testo, perche, origine, quando, … }. `ricordo` e `testo` restano
