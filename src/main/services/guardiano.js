@@ -35,11 +35,14 @@ async function unaChiamata(messages, ms, segnale, chi) {
   }
 }
 
-function inCronologia(c, messages, output) {
+// Di un file di codice restano il nome e quanto è lungo: il testo è già sul disco, e qui peserebbe centinaia di KB.
+const senzaCodice = (testo) => testo.replace(/^\[INIZIO ([0-9a-f]+)\] (.*)\n([\s\S]*?)\n\[FINE \1\]$/gm, (_, s, titolo, codice) => `[${titolo}, ${codice.length} caratteri]`);
+
+function inCronologia(c, messages, output, chi) {
   try {
     globalThis.SN_HISTORY.append({
-      action: ACTIONS.GUARDIANO, provider: c.provider, model: c.model, servedBy: c.servedBy, policyViolation: c.violation,
-      input: { richiesta: messages[messages.length - 1].content }, output, origin: 'filo:guardiano', costEur: c.costEur, usage: c.usage,
+      action: chi.azione, provider: c.provider, model: c.model, servedBy: c.servedBy, policyViolation: c.violation,
+      input: { richiesta: senzaCodice(messages[messages.length - 1].content) }, output, origin: 'filo:guardiano', costEur: c.costEur, usage: c.usage,
     }).catch(() => {});
   } catch (_) {}
 }
