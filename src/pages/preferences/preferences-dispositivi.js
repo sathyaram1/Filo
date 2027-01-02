@@ -123,8 +123,27 @@
     });
   }
 
+  // Le reti a cui Filo non passa da solo (#4309): si aggiungono dall'app Wi-Fi, qui si vedono e si tolgono.
+  let escluse = null;
+  function disegnaEscluse(dati) {
+    const box = $('wifiEscluse');
+    if (!box) return;
+    escluse = LETTO.wifiEscluse(dati);
+    const reti = Object.keys(escluse);
+    $('retiEscluse').hidden = !reti.length;
+    righeConCrocetta(box, reti, {
+      vuoto: '', chiave: 'rete', testo: (k) => (escluse[k] === k ? k : `${escluse[k]} · ${k}`), aria: (t) => `Filo può passare di nuovo a ${t}`, titolo: 'Filo può passarci di nuovo',
+      togli: (k) => {
+        const dopo = { ...escluse };
+        delete dopo[k];
+        salva('wifiEscluse', dopo);
+      },
+    });
+  }
+
   const DISEGNA = {
     avvisiCentroZittiti: disegnaZittiti,
+    wifiEscluse: disegnaEscluse,
     bluetoothPreferiti: disegnaPreferitiBt,
     bluetoothNomi: (v) => disegnaNomi('bluetoothNomi', v),
     wifiNomi: (v) => disegnaNomi('wifiNomi', v),
