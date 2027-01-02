@@ -1605,6 +1605,7 @@
     disegnaConferma();
     disegnaDettaglio();
   }
+  function segnaParole() { evidenzia([$('mgDomandeLista'), $('mgDomandaDettaglio')], ricerca && stato.lette ? trovate().parole : null); }
 
   // La domanda come la vede l'owner, in testo: è quello che Filo legge di una riga trascinata in chat.
   function riferimentoDi(d) {
