@@ -121,7 +121,7 @@
         + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
     }).join('');
     let svg = '';
-    let vociLegenda = elenco;
+    let vociLegenda = legendaVoci || elenco;
     if (linea && linea.punti.length) {
       const max = Math.max(1, ...linea.punti.map((p) => p.v));
       const tratti = [];
