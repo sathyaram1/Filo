@@ -5,10 +5,10 @@
 
 const R = () => globalThis.SN_RETE_MIGLIORE;
 
-// A riposo il router ogni 10 secondi e un indirizzo Internet ogni 20: circa 200 KB in un'ora. Quando va male, o dopo un
-// cambio, ogni 2 secondi; in chiamata ogni 3, perché lì i secondi per accorgersene sono 6.
+// A riposo un indirizzo Internet ogni 10 secondi e il router ogni 20 (se Internet risponde, risponde anche lui): circa
+// 200 KB in un'ora. Quando va male, o dopo un cambio, ogni 2 secondi; in chiamata ogni 3: lì per accorgersene sono 6.
 const RIPOSO_MS = 10_000;
-const INTERNET_MS = 20_000;
+const ROUTER_MS = 20_000;
 const FITTO_MS = 2_000;
 const CHIAMATA_MS = 3_000;
 const MIC_MS = 60_000;
