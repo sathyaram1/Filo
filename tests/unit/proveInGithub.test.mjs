@@ -37,7 +37,7 @@ function corsaFinta({ corsa = {}, jobs, registri = {}, sha = SHA, parti = PARTI 
     if (url.includes('/jobs')) return JSON.stringify({ jobs });
     return JSON.stringify({ id: 7, head_sha: SHA, status: 'completed', ...corsa });
   };
-  const c = lanciaInGithub({ repo: 'io/filo', branch: 'worker/x', sha, parti: PARTI, cartella: casa, gh, ora: () => ms, aspetta: (n) => { ms += n; } });
+  const c = lanciaInGithub({ repo: 'io/filo', branch: 'worker/x', sha, parti, cartella: casa, gh, ora: () => ms, aspetta: (n) => { ms += n; } });
   try { return { esiti: c.attendi(), chiamate, ms }; } finally { togliCartella(casa); }
 }
 
