@@ -203,7 +203,7 @@ function creaSchede({
     const rows = await leggiTutte();
     const perId = new Map();
     const segnalibro = segna(perId, Array.isArray(rows) ? rows : [], '');
-    stato = { perId, segnalibro, pienoAt: inizio, guardateAt: inizio };
+    stato = { perId, segnalibro, pienoAt: inizio, contateAt: inizio, guardateAt: inizio };
     salva();
   }
 
