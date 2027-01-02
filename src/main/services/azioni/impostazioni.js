@@ -563,7 +563,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
     ? { tipo, carta: action.carta, passo: op === 'ingrandisci' ? 1 : -1 }
     : { tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
-  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
+  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tornate: { tipo, prima: esito.prima } } : {});
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
