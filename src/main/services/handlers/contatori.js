@@ -8,6 +8,7 @@ const auth = require('../../auth/google-auth');
 const Servizio = require('../contatori');
 const Finestra = require('../contatoriFinestra');
 const Sicurezza = require('../contatoriSicurezza');
+const Guardiano = require('../contatoriGuardiano');
 const HomePagina = require('../contatoriHomePagina');
 const MisureServizio = require('../contatoriServizio');
 const Strade = require('../contatoriStrade');
