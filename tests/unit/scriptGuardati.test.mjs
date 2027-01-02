@@ -65,7 +65,7 @@ test('uno script innocuo di altri parte senza domande a Normale e ad Automatico,
     assert.equal(r.esito, livello === 'conservativo' ? 'chiede' : 'si', livello);
   }
   const copia = scrivi('mio.py', 'print("altro nome")\n');
-  const r = await prova(await azione(`python3 ${WIN ? 'mio.py' : copia}`));
+  const r = await prova(await azione(`python3 ${WIN ? 'mio.py' : `"${copia}"`}`));
   assert.deepEqual([r.esito, r.letti.length, /altro nome/.test(r.letti[0])], ['si', 1, true], 'un file senza provenienza nota si legge lo stesso');
 });
 
