@@ -24,8 +24,8 @@ module.exports = function registra(on) {
     if (!v.ambito) { try { require('../accaduti').fileAperto({ percorso: v.percorso }, r); } catch (_) {} }
     return r;
   }));
-  on(MSG.FOGLIO_NELLA_CARTELLA, conVoce((v) => {
-    try { require('electron').shell.showItemInFolder(require('../archivi/colProgramma').doveSta(v.percorso)); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
+  on(MSG.FOGLIO_NELLA_CARTELLA, conVoce(async (v, win) => {
+    try { await require('../cartelle/apri').mostra(require('../archivi/colProgramma').doveSta(v.percorso), win); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
   }));
   // «Mostra come testo»: solo CSV e simili, che la vista codice sa mostrare com'è scritto il file.
   on(MSG.FOGLIO_COME_TESTO, conVoce(async (v, win) => {
