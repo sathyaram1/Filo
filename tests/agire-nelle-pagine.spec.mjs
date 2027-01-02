@@ -58,6 +58,10 @@ const PAGINE = {
   '/treni': `<title>Treni</title><h1>Treni</h1><form action="/evento"><label>Da <input name="partenza" value="Bologna"></label><label>A <input name="arrivo" value="Monaco"></label><button>Cerca treni</button></form>`,
   '/posta': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><p>12,00 €</p><button id="b">Consenti</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/permesso', { method: 'POST', body: 'x' }));</script>`,
+  '/posta-continua': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><button onclick="fetch('/permesso', { method: 'POST' })">Continua</button>`,
+  '/posta-link': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><a href="/evento?tipo=permesso">Consenti</a>`,
+  '/opzione': `<title>Opzioni</title><h1>Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><label><input type="checkbox" onchange="fetch('/ordine', { method: 'POST' })"> Attiva piano</label>`,
+  '/notizie': `<title>Notizie</title><h1>Notizie</h1><a href="/n/1">La Camera approva la manovra, le novità</a>`,
 };
 
 async function serverDelleProve() {
