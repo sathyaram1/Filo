@@ -428,8 +428,7 @@
       }))],
     ].filter(([, v]) => v.length);
   }
-  const iconaVoce = (v) => (v.sistema ? (Sistema().descritto(v.id) || {}).icona || ICONA_SISTEMA[v.id] : v.icona);
-  const ICONA_SISTEMA = { ora: 'timer', batteria: 'battery', rete: 'wifi', bluetooth: 'bluetooth', volume: 'volume' };
+  const iconaVoce = (v) => (v.sistema ? (Sistema().descritto(v.id) || {}).icona || v.icona : v.icona);
 
   function disegnaElenco() {
     if (!elenco) {
