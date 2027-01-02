@@ -44,6 +44,8 @@ const cacheCodice = require('./cacheCodice');
 cacheCodice.accendi(app);
 // I contatori del banco (#3182), prima di ogni ipcMain.handle; spenti senza FILO_BANCO.
 require('./misure').installa(require('electron'));
+// Prima di ogni finestra e scheda, che segue dalla nascita (#4469).
+require('./precedenza').installa(require('electron'));
 
 // Gli errori del main dall'avvio, per il feedback che li allega (#2117).
 try { require('./services/diagnosiFeedback').installa(); } catch (_) {}
