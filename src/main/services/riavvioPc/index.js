@@ -669,41 +669,76 @@ async function ricorda(traMs) {
   return { ok: true, quando: st.detti.rimandaA };
 }
 /** «Riavvia stanotte»: non prima di quell'ora, e sempre alle condizioni di chi riavvia da solo. Dice subito cosa lo fermerebbe. */
-async function programma(traMs) {
+async function programma(traMs, { turno = null } = {}) {
   if (!_dip.adatto()) return no(NON_QUI);
   if (IN_MOTO.has(vivo.fase)) return no(GIA);
   await carica();
+  if (vivo.fase) await lascia();
   const ora = _dip.adesso();
   const quando = ora + traMs;
   st.nonPrimaDi = quando;
-  st.permesso = { fino: quando + PERMESSO_MS };
+  st.permesso = { quando, fino: quando + PERMESSO_MS };
+  st.saltato = null;
   await salva();
-  const f = await leggi({ conTurno: false });
+  const f = await leggi({ turno });
   if (!f) return { ok: true, quando, impedisce: ['illeggibile'], aperti: [] };
   const cfg = { ...(await config()), acceso: true, soloAvviso: false };
-  const m = R().motivi(f, cfg, ora).filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k));
+  const { m, sveglia: suona } = await ostacoli(f, quando);
   visto = guardato(f, m, cfg);
-  return { ok: true, quando, impedisce: m, perse: visto.perse, aperti: visto.aperti };
+  // Fra adesso e il primo giro il computer potrebbe già addormentarsi.
+  tieniSveglio(R().mancaSoloTempo(R().motivi(f, cfg, ora), true));
+  if (acceso) prossimo(MINUTO);
+  return { ok: true, quando, impedisce: m, perse: visto.perse, aperti: visto.aperti, sveglia: suona, portatile: f.portatile === true };
 }
-/** «Non riavviare più stanotte»: via l'elenco in attesa e l'ora chiesta. */
-async function disdici() {
+/** «Stanotte non riavviare»: via l'elenco in attesa e l'ora chiesta, e fermo anche il riavvio da solo fino al mattino dopo. */
+async function disdici(traMs = 0) {
   if (!_dip.adatto()) return no(NON_QUI);
   const r = await lascia();
-  if (!r.ok || !st.permesso) return r;
+  if (!r.ok) return r;
+  const ora = _dip.adesso();
   st.permesso = null;
-  st.nonPrimaDi = 0;
+  st.saltato = null;
+  st.nonPrimaDi = traMs > 0 ? ora + traMs : R().finoADomani(ora);
+  tieniSveglio(false);
   await salva();
-  return r;
+  _dip.annuncia();
+  const { scade } = visto;
+  return { ok: true, fino: st.nonPrimaDi, daSolo: await riavviaDaSolo(), scade: scade > ora && scade < st.nonPrimaDi ? scade : null };
+}
+async function riavviaDaSolo() { const c = await config(); return c.acceso && !c.soloAvviso; }
+/** Fin quando il riavvio da solo è fermo, o null: lo mostrano le Preferenze. */
+async function fermo() {
+  if (!_dip.adatto()) return { ok: true, fino: null };
+  await carica();
+  const ora = _dip.adesso();
+  const fino = st.nonPrimaDi > ora && !st.permesso && await riavviaDaSolo() ? st.nonPrimaDi : null;
+  return { ok: true, fino, detto: fino ? R().quandoDetto(fino, ora) : '' };
+}
+/** «Riprendi»: torna a riavviare da solo prima di quel giorno. */
+async function riprendi() {
+  if (!_dip.adatto()) return no(NON_QUI);
+  const { fino } = await fermo();
+  if (!st.permesso) st.nonPrimaDi = 0;
+  await salva();
+  _dip.annuncia();
+  if (acceso) prossimo(1000);
+  return { ok: true, fermo: !!fino, daSolo: await riavviaDaSolo() };
 }
 /** «Perché non hai riavviato?»: i fatti, riletti adesso. */
-async function comeVa() {
+async function comeVa({ turno = null } = {}) {
   if (!_dip.adatto()) return { ok: true, adatto: false };
   await carica();
   const a = await _dip.aspetta();
   const cfg = await config();
-  const f = a.aspetta ? await leggi({ conTurno: false }) : null;
-  const m = f ? R().motivi(f, cfg, _dip.adesso()) : [];
-  return { ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: cfg.acceso ? m : ['spento', ...m], perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], programmato: st.permesso ? st.nonPrimaDi : null, ultimo: st.riga ? st.riga.quando : null };
+  const ora = _dip.adesso();
+  const p = st.permesso;
+  const f = a.aspetta || p ? await leggi({ turno }) : null;
+  const m = !f ? [] : p && p.quando > ora ? (await ostacoli(f, p.quando)).m : R().motivi(f, cfg, ora);
+  return {
+    ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: m.filter((k) => k !== 'rimandato'),
+    perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], sveglia: f ? f.sveglia : null, programmato: p ? st.nonPrimaDi : null, fermo: (await fermo()).fino,
+    saltato: st.saltato ? { quando: st.saltato.quando, motivi: st.saltato.motivi, perse: st.saltato.perse } : null, ultimo: st.riga ? st.riga.quando : null,
+  };
 }
 async function vai(id) {
   const g = vivo.programmi.find((x) => x.chiave === id);
