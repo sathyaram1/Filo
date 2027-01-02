@@ -228,11 +228,15 @@ async function unGiro() {
       st.detti = { ...st.detti, scade: f.scade, ...(f.scade - ora <= R().AVVISO_ORA_MS ? { vicino: f.scade } : {}) };
       const aperti = visto.aperti.length ? ` Salva ciò che hai aperto in ${R().inFila(visto.aperti)}.` : '';
       _dip.notifica(`${R().titoloCarta(f.scade, ora)} per finire un aggiornamento.${aperti}`);
-    } else st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null };
+    } else {
+      st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null, chiesta: !!st.detti.rimandaA };
+      if (st.saltato) st.saltato.detto = true;
+    }
     await salva();
     await mostraCarta();
   } else if (!vivo.fase && await avviso(CARTA)) {
-    if (!cfg.acceso && !(f.scade > ora)) await togliAvviso(CARTA); else await mostraCarta();
+    // A funzione spenta resta solo la carta che l'utente aspetta: il promemoria che ha chiesto, o il riavvio saltato.
+    if (!cfg.acceso && !(f.scade > ora) && !st.detti.chiesta && !st.saltato) await togliAvviso(CARTA); else await mostraCarta();
   }
   _dip.annuncia();
   return f.fermoS + 5 * 60 >= cfg.minuti * 60 ? GIRO_VICINO_MS : GIRO_MS;
