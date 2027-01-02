@@ -604,6 +604,7 @@
       grandezza(l) { Ricordi().lato(l); S.vista = 'miniature'; Ricordi().scrivi(S.qui, { vista: 'miniature' }); disegna(); },
       spegniProposta() { d.proposta.hidden = true; send({ type: MSG().UPDATE_SETTINGS, settings: { appFile: { nomi: false } } }).catch(() => {}); },
     };
+    Ricordi().init();
     Azioni().init(app);
     Barra().init(app);
     Doc().init({ send, host: d.doc, apri: (v) => Azioni().apri(v) });
