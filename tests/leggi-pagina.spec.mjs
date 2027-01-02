@@ -713,7 +713,7 @@ async function ricercaFinta(app, risultati) {
 
 const PREZZO_RE = 'Gemini 2\\.5 Pro \\| ([\\d,]+)';
 
-// La regola vale dopo testo di sconosciuti (decisione su D-20, opzione 3): prima nessuno può aver dettato l'indirizzo.
+// Un indirizzo scritto a memoria lo giudica il guardiano (#4500): se lo lascia passare, parte senza chiedere niente.
 test('in una chat pulita la pagina dei prezzi scritta a memoria si legge alla prima richiesta', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const page = await openTab(NEWTAB);
