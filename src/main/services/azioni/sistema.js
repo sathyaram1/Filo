@@ -25,6 +25,9 @@ async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cart
   // un `cd` resta valido per il comando dopo e il client aggiorna la barra. Dopo un sì è quella della domanda (#3783), e
   // la scheda ci si sposta: l'esito dice al modello dove si trova.
   const cwd = cartella || getAssistantCwd(sender);
+  // Gira proprio il codice letto dai guardiani (#4503): se intanto è cambiato, non parte.
+  const Script = require('../scriptGuardati');
+  if (await Script.cambiato(action)) return { executed: false, kept: true, output: { command: cmd, blocked: 'guardiano', motivo: Script.CAMBIATO } };
   // Un file che il comando sostituirebbe va prima nel cestino (#1313): se non ci va, il comando non parte.
   const Fiducia = require('../terminaleFiducia');
   const prima = await Fiducia.primaDiLanciare(cmd, action._perimetro);
