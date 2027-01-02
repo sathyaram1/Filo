@@ -644,8 +644,7 @@ test('ogni casella di risposta di Gestione prende immagini e file incollati o tr
   expect(await d.locator('.mg-dq-file').getAttribute('accept')).not.toContain('image/*');
 
   // Il pannello del rombo: la risposta a Claude porta l'allegato nella conversazione.
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  await apriScheda(page, 'inbox');
   await page.locator('.mg-item', { hasText: '#805' }).click();
   const rombo = page.locator('#mgSideRispostaText');
   await expect(rombo).toBeVisible();
