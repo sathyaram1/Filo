@@ -118,7 +118,7 @@ async function leggi(p) {
   if (t === 'archivio') {
     const r = await require('../archivi/lavori').elenca(p, {});
     if (!r.ok) return { ok: false, motivo: r.motivo || 'rovinato' };
-    return { ok: true, tipo: 'archivio', totale: r.voci.length, voci: r.voci.slice(0, VOCI_ARCHIVIO).map((v) => ({ n: String(v.nome || ''), c: !!v.cartella, s: Number(v.misura ?? v.peso ?? v.dimensione) || 0 })) };
+    return { ok: true, tipo: 'archivio', totale: r.voci.length, voci: r.voci.slice(0, VOCI_ARCHIVIO).map((v) => ({ n: String(v.nome || ''), c: !!v.cartella, s: v.byte })) };
   }
   if (t === 'altro' || t === 'programma') {
     // Un file senza estensione che dentro è testo (LICENSE, Makefile) si legge lo stesso.
