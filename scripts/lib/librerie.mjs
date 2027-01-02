@@ -235,7 +235,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     chiesto.pkg[campo][nome] = (pkg[campo][nome].startsWith('^') ? '^' : '') + v;
   }
   let dopo;
-  try { dopo = await conNpm(chiesto, comando, adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
+  try { dopo = await conNpm(chiesto, comando, adesso); } catch (e) { return { ...base, ...(await fermata(e, { adesso, semver })) }; }
   base.versione = [...new Set(L.copie(dopo.lock).filter((c) => c.nome === nome).map((c) => c.versione))].join(', ');
   const g = await giudizio(dopo);
   // Coi file lo stesso: col sì dell'owner, `--scrivi` la applica.
