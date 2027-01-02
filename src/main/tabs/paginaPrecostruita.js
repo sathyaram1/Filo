@@ -400,7 +400,9 @@ function ricordaSessione(tab, url, sessione) {
 }
 
 function seguiScheda(tm, tab, wc) {
-  if (tm.incognito || !accesa()) return;
+  if (tm.incognito) return;
+  Scaduto.segui(wc);
+  if (!accesa()) return;
   wc.on('did-start-navigation', (d) => {
     if (!inUso || !d || d.isMainFrame === false || d.isSameDocument || tab.view.webContents !== wc) return;
     const qui = urlDi(wc);
