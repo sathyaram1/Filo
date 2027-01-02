@@ -576,7 +576,7 @@ export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker
  */
 export async function veglia({
   leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, giaUscita = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
-  fetta = FETTA_MS, passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
+  fetta = fettaAttesa(), passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
 } = {}) {
   const prima = giaUscita ? giaUscita() : '';
   if (prima) return { uscita: USCITA_FERMO, testo: prima === 'chiudi' ? TESTO_GIA_CHIUSO : TESTO_GIA_OLTRE };
