@@ -133,7 +133,7 @@
       err.setAttribute('role', 'alert');
       row.appendChild(err);
 
-      (inVoci ? icone : box).appendChild(row);
+      (inVoci ? voci : box).appendChild(row);
       renderTokenRow(name);
     }
   }
