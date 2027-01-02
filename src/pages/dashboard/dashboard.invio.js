@@ -309,6 +309,7 @@ function vociAttesa(target) {
   if (rigaComando) voci.push({ type: 'item', label: 'Copia il comando', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(scrittoDopoIlSegno(rigaComando)) });
   if (uscita) voci.push({ type: 'item', label: 'Copia l\'uscita', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(uscita.textContent) });
   if (trascritto) voci.push({ type: 'item', label: 'Copia la trascrizione', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(trascritto.textContent) });
+  if (tasto && AppFile.lente()) voci.push({ type: 'item', label: 'Chiedi a Filo', onClick: () => inputForm.requestSubmit() });
   const t = turnoVivo;
   if (t && !t.fermato && (tasto || t.attivita.el === blocco)) voci.push({ type: 'item', label: 'Ferma', onClick: () => fermaTurno() });
   if (ripresa && !sending && (tasto || ripresa.blocco === blocco)) voci.push({ type: 'item', label: 'Riprendi da dove si era fermato', onClick: () => riprendi() });
