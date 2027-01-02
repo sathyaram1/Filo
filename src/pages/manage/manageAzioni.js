@@ -106,7 +106,8 @@
       if (mgAcceptComment) {
         const conCommento = azioni.some((a) => a.kind === 'accept' || a.kind === 'reject');
         mgAcceptComment.hidden = !conCommento;
-        mgAcceptComment.value = '';
+        mgAcceptComment.value = bozzeCommento.get(fb._id) || '';
+        mgAcceptComment.dataset.ripresa = mgAcceptComment.value;
         mgAcceptComment.placeholder = azioni.some((a) => a.correzione)
           ? MR.CORREZIONE.segnaposto
           : MR.classifyBlock(fb)
