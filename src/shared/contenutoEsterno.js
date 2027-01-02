@@ -721,6 +721,7 @@
     marcature,
     imbusta,
     imbustaCampi,
+    imbustaCodice,
     neutralizza,
     // Gli invisibili di formattazione che la busta TOGLIE, per chi deve
     // ritrovare nel mondo reale qualcosa che il modello ha letto imbustato: un
