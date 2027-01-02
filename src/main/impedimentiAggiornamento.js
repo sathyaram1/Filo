@@ -56,7 +56,7 @@ function timerVicino(elenco, ora) {
 
 const LAVORO = { frase: 'sto facendo un lavoro che mi hai chiesto', passa: true, riga: () => 'Filo sta facendo un lavoro: si interrompe' };
 
-// `blocca` risponde per tutto Filo, `schede` per le schede di una finestra (`true`: qualcosa che non sta in una scheda).
+// `blocca` risponde per tutto Filo (sì, o le righe di ogni cosa che ferma), `schede` per le schede di una finestra (`true`: qualcosa che non sta in una scheda).
 // `riga`: cosa dice l'elenco del riavvio; chi non ce l'ha riguarda solo l'aggiornamento, o il riavvio lo chiede a modo suo.
 // `passa`: di solito finisce da sé. In fondo le domande che costano: il testo lo dicono le pagine, schermo e batteria un
 // programma del sistema.
