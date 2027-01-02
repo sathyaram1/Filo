@@ -368,7 +368,8 @@
         const bar = TabColor.resolveCssColor(document, 'var(--tab-bg)');
         const page = TabColor.resolveCssColor(document, 'var(--bg)');
         const fg = TabColor.resolveCssColor(document, 'var(--fg)');
-        coloriTema = bar && page && fg ? { bar, page, fg } : null;
+        const soft = TabColor.resolveCssColor(document, 'var(--fg-soft)');
+        coloriTema = bar && page && fg && soft ? { bar, page, fg, soft } : null;
       }
       return coloriTema;
     }
