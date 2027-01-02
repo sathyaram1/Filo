@@ -53,6 +53,7 @@ function crea(nome) {
   function init(dip = {}) {
     if (typeof dip.manda === 'function') manda = dip.manda;
     if (typeof dip.esito === 'function') esito = dip.esito;
+    if (typeof dip.ritirata === 'function') ritirata = dip.ritirata;
     if (Number.isFinite(dip.riprovaMs)) riprovaMs = dip.riprovaMs;
     leggi().then(programma);
   }
