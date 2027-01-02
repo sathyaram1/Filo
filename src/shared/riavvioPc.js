@@ -225,10 +225,15 @@
     if (l.length > max) return `${l.slice(0, max).join(', ')} e altri ${l.length - max}`;
     return l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] || '';
   }
-  // `nomi`: i programmi aperti. Ciò che l'utente può cambiare viene prima di ciò che passa da sé.
-  function perche(m, nomi = []) {
+  // `nomi`: i programmi aperti. `perse`: le voci di Filo dietro a «filo» e «testi», { passa, frase }. Ciò che l'utente può
+  // cambiare viene prima di ciò che passa da sé.
+  function perche(m, nomi = [], perse = []) {
     const ordine = [...m].sort((a, b) => Number(MOTIVI[a].passa) - Number(MOTIVI[b].passa));
-    return ordine.map((k) => (k === 'finestre' && nomi.length ? `${nomi.length > 1 ? 'sono aperti' : 'è aperto'} ${inFila(nomi)}` : MOTIVI[k].perche));
+    const sue = (k) => (k === 'filo' || k === 'testi' ? [...new Set(perse.filter((p) => p.passa === MOTIVI[k].passa).map((p) => p.frase))] : []);
+    return ordine.flatMap((k) => {
+      if (k === 'finestre' && nomi.length) return `${nomi.length > 1 ? 'sono aperti' : 'è aperto'} ${inFila(nomi)}`;
+      return sue(k).length ? sue(k) : MOTIVI[k].perche;
+    });
   }
   const TITOLO = 'Windows vuole riavviarsi per finire un aggiornamento';
   const titoloCarta = (scade, ora = Date.now()) => (noto(scade) && scade > ora ? `Windows si riavvia ${quandoDetto(scade, ora)}` : TITOLO);
