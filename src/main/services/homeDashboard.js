@@ -357,7 +357,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   if (message) {
     try { linkDaConfermare = await linkCheChiedonoOk(message, { ...casa, sempre: true }); } catch (_) { senzaVerdetto = true; }
   }
-  await FiloMem.setDashboardCache({ message: message || cached?.message || '', suggestions, signature: inputs.signature, privacy });
+  // `privacy` timbra anche la frase conservata: una nata con altre scelte non si conserva, o tornerebbe al modello.
+  await FiloMem.setDashboardCache({ message: message || daPrima?.message || '',suggestions, signature: inputs.signature, privacy });
   return { message, suggestions, ts: new Date().toISOString(), ...(linkDaConfermare.length ? { linkDaConfermare } : {}), ...(senzaVerdetto ? { senzaVerdetto } : {}) };
 }
 
