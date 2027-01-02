@@ -118,8 +118,7 @@ test('una Home prende il nome della sua conversazione, lo tiene dopo una ricaric
   // Il titolo che la conversazione riceve dopo va alla Home dove è cominciata.
   await app.evaluate(async () => {
     const [c] = await globalThis.SN_FILO_CHATS.list();
-    await globalThis.SN_FILO_CHATS.setTitle(c.id, 'IVA Bianchi e Rossi');
-    await globalThis.SN_TITOLO_HOME.cambiata(c.id);
+    await globalThis.SN_FILO_CHATS.setUserTriage(c.id, { title: 'IVA Bianchi e Rossi' });
   });
   await expect.poll(nomi, { timeout: 15_000 }).toEqual(['Home', 'IVA Bianchi e Rossi', 'Ricetta del ragù']);
 
