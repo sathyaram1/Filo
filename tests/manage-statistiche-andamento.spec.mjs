@@ -261,7 +261,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(colonna(vuoto)).not.toHaveAttribute('role', 'button');
 });
 
-test('#3115 — il filtro per mittente vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
+test('#3115 — il filtro per origine vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
   const page = await openTab(URL);
   await prepara(page);
   await mostra(page);
