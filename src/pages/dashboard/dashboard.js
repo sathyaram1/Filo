@@ -238,6 +238,7 @@ const lasciateConRighe = new Set();
 const cancellate = new Set();
 Coda.init({
   send,
+  iconaDelSito: (url, opz) => iconaDelSito(url, opz),
   bubblesEl,
   rendiMessaggi: (lista, dove) => rendiMessaggi(lista, dove),
   setBubbleText: (el, t) => setBubbleText(el, t, true),
