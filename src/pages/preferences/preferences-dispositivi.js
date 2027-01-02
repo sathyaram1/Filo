@@ -158,7 +158,7 @@
 
   const salvati = {
     bluetoothPreferiti: () => preferitiBt || [], bluetoothNomi: () => nomiDati.bluetoothNomi || {}, wifiNomi: () => nomiDati.wifiNomi || {},
-    bluetoothAccesiPer: () => accesiBt || {}, avvisiCentroZittiti: () => zittiti || {},
+    bluetoothAccesiPer: () => accesiBt || {}, avvisiCentroZittiti: () => zittiti || {}, wifiEscluse: () => escluse || {},
   };
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {
