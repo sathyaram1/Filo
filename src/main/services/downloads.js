@@ -1253,6 +1253,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     progress(received, total) {
       if (rec._final) return;
       rec.receivedBytes = Number(received) || 0;
+      if (rec._r && rec.receivedBytes > rec._r.massimo) Object.assign(rec._r, { massimo: rec.receivedBytes, volta: 0, rifiutiMs: 0 });
       if (Number(total) > 0) rec.totalBytes = Number(total);
       const now = Date.now();
       if (now - lastPush < MIN_PUSH_MS) return;
