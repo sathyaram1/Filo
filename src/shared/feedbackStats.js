@@ -376,7 +376,8 @@
     // nessun riquadro finge di potersi aprire su quello che avrebbe contato.
     var log = normalizeLog(registroLetto ? p.workerLog : []);
 
-    // ── Indice numero → feedback, e il filtro per creatore ──────────────────
+    // ── Indice numero → feedback, e il filtro per origine ───────────────────
+    var MT = deps().MT;
     var perNumero = Object.create(null);
     var idsPerCreatore = Object.create(null);
     var tenuto = Object.create(null);   // numero → passa il filtro?
