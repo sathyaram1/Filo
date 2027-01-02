@@ -239,10 +239,7 @@ async function unGiro() {
       st.detti = { ...st.detti, scade: f.scade, ...(f.scade - ora <= R().AVVISO_ORA_MS ? { vicino: f.scade } : {}) };
       const aperti = visto.aperti.length ? ` Salva ciò che hai aperto in ${R().inFila(visto.aperti)}.` : '';
       _dip.notifica(`${R().titoloCarta(f.scade, ora)} per finire un aggiornamento.${aperti}`);
-    } else {
-      st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null, chiesta: !!st.detti.rimandaA };
-      if (st.saltato) st.saltato.detto = true;
-    }
+    } else segnaDetta(ora);
     await salva();
     await mostraCarta();
   } else if (!vivo.fase && await avviso(CARTA)) {
