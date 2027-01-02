@@ -147,7 +147,7 @@ test('incollare dove il nome c’è già non copre niente, e spostare, cestinare
   await expect.poll(() => nomi(DOC)).toContain('appunti.txt');
 
   await riga(p, 'appunti.txt').click({ button: 'right' });
-  await menuDi(p).scegli('Sposta nel cestino');
+  await menuDi(p).scegli('Cestino');
   await expect.poll(() => nomi(DOC)).not.toContain('appunti.txt');
   await p.keyboard.press('Control+z');
   await expect.poll(() => nomi(DOC)).toContain('appunti.txt');
