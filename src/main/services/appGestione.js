@@ -484,9 +484,10 @@ function crea({
         ...(inScrittura.has(a.id) ? { scrive: true } : {}),
         ...(a.proposta ? { proposta: { n: a.proposta.n, usd: a.proposta.usd } } : {}),
         ...(v.giudizio ? { giudizio: v.giudizio } : {}),
-        risultato: e.versione === v.creata ? e.risultato || null : null, al: e.al || 0,
-        ...(e.versione === v.creata && e.errore ? { errore: e.errore, dettaglio: e.dettaglio } : {}),
+        risultato: suoi ? e.risultato || null : null, al: e.al || 0,
+        ...(suoi && e.errore ? { errore: e.errore, dettaglio: e.dettaglio } : {}),
         ...(e.di != null ? { su: e.su, di: e.di, incerti: e.incerti || 0 } : {}),
+        ...(suoi && v.giudizio && e.intero === v.giudizio.id ? { intero: true } : {}),
         // eslint-disable-next-line no-await-in-loop
         ...(g && mancano ? { avanza: { fatti: feed.righe.length - mancano, di: feed.righe.length, usd: (await stimaTotale(g, mancano)), ferma: !!a.ferma, nuova: a.inArrivo != null, errore: a.ferma ? '' : inciampo } } : {}),
       });
