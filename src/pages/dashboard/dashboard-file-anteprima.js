@@ -172,7 +172,7 @@
     const w = lavoratore('dashboard-file-foglio.js');
     try {
       const { fogli } = await w.chiedi('apri', { dati, nome: v.n }, typeof dati === 'string' ? [] : [dati.buffer]);
-      const vista = await w.chiedi('vista', { i: 0, stato: { titoli: 0 } });
+      const vista = await w.chiedi('vista', { i: 0, stato: { titoli: -1 } });
       const { righe } = await w.chiedi('finestra', { i: 0, da: 0, a: RIGHE_FOGLIO });
       const scorre = el('div', 'file-foglio');
       const t = el('table');
