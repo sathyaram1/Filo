@@ -1855,7 +1855,7 @@ function cliccatoDi(rec) {
   return rec.site;
 }
 
-const { openFile, openFolder, provenienzaDi } = creaApri({
+const { openFile, openFolder, apriCartella, provenienzaDi } = creaApri({
   records, recordIn, scopeOf, downloadsDir, persist, broadcast, shellToast, finestraDi, chiedeConferma, cliccatoDi, servitoDi, contaProgramma,
 });
 
