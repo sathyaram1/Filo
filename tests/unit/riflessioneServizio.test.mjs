@@ -168,6 +168,23 @@ test('una pagina senza titolo non porta al modello il suo indirizzo', async () =
   assert.doesNotMatch(JSON.stringify(chiamate[0]), /SEGRETO/);
 });
 
+test('una password detta in chat rispondendo a una domanda resta coperta quando Filo ripensa alla giornata (#4496)', async () => {
+  servizio('lettureDelPavimento');
+  const FC = globalThis.SN_FILO_CHATS;
+  const vera = FC.list;
+  const ts = (fa) => new Date(Date.now() - fa).toISOString();
+  FC.list = async () => [{ id: 'ab12', title: 'casa', messages: [
+    { role: 'filo', ts: ts(2000), text: 'Qual è la password del wifi?' }, { role: 'user', ts: ts(1000), text: 'Girasole2024' },
+  ] }];
+  try {
+    await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
+    await parti();
+  } finally { FC.list = vera; }
+  const giornata = chiamate[0].map((m) => m.content).find((t) => String(t).includes('Girasole2024'));
+  assert.ok(giornata, 'la chat non è nel racconto: la prova non guarda niente');
+  assert.doesNotMatch(globalThis.SN_PAVIMENTO.oscura(giornata), /Girasole2024/);
+});
+
 test('con «Manda al modello le pagine visitate» spento la riflessione non ne manda nessuna, e il resto sì', async () => {
   await apri('https://enel.example/', 'La corrente TITOLO-NORMALE');
   await Accaduti.barra({ testo: 'corrente', dove: 'filo', risultati: 0 });
