@@ -117,6 +117,8 @@
 
   // ── fiducia per autore: i progetti e i file arrivati da fuori, e gli autori a cui l'utente ha detto sì ───────
   function arrivato(percorso, c) {
+    // Il codice di questo pezzo l'ha già guardato chi lo legge (#4503): conta il suo giudizio, non di chi è.
+    if (c.letto) return null;
     const f = c.fiducia;
     const trovati = f.arrivati.concat(c.note ? c.note.arrivati : [])
       .filter((a) => a && a.percorso && (a.cartella ? dentro(percorso, a.percorso, c) : chiave(percorso, c) === chiave(a.percorso, c)))
