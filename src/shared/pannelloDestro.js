@@ -604,10 +604,6 @@
       chiudi();
     });
 
-    striscia.addEventListener('click', () => apri('clic'));
-    // Un collegamento o un programma portato sul bordo si lascia fra le app: la barra esce a prenderlo.
-    striscia.addEventListener('dragenter', () => { if (ospite() && !aperto) apri('clic'); });
-    striscia.addEventListener('contextmenu', (e) => { e.preventDefault(); apriMenu(e.clientX - 220, e.clientY, vociStriscia(), striscia); });
     lucchetto.addEventListener('click', () => blocca(!bloccato()));
     function blocca(b) {
       if (aGriglia()) {
