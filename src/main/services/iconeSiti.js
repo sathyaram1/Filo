@@ -48,6 +48,12 @@ function copieDi(voci) {
   return out;
 }
 
+// Il sito ha detto, in una scheda aperta o chiusa, di non avere un'icona: senza chiederglielo di nuovo.
+function senzaIcona(url, note) {
+  const sito = sitoDi(url);
+  return !!sito && note.some((v) => v && v.senzaIcona === true && !v.favicon && stessoSito(v.url, sito));
+}
+
 const Vecchie = () => require('./iconeVecchie');
 
 function crea({
@@ -127,4 +133,4 @@ function crea({
   return { cercaIconaSito };
 }
 
-module.exports = { crea, sitoDi, copieDi, copiaInScheda, ...crea(), MAX_COPIE, RIPROVA_MS };
+module.exports = { crea, sitoDi, copieDi, copiaInScheda, senzaIcona, ...crea(), MAX_COPIE, RIPROVA_MS };

@@ -282,7 +282,13 @@ module.exports = function register(on, ctx) {
     // Un indirizzo che al clic chiede l'OK (#848, #1505): né il suggerimento né la sua icona contattano il sito prima.
     const url = msg && msg.url;
     const soloCopie = (msg && msg.soloCopie === true) || !(await contattabilePrimaDelClic(url, { daFilo: true, proposta: !!(msg && msg.proposta === true) }));
-    const dato = await require('../iconeSiti').cercaIconaSito(msg && msg.url, { ses, schede, voci, incognito, soloCopie });
+    const Icone = require('../iconeSiti');
+    const dato = await Icone.cercaIconaSito(msg && msg.url, { ses, schede, voci, incognito, soloCopie });
+    // Chi guarda solo le copie (una pagina visitata nel filo) riceve l'iniziale di un sito che un'icona non ce l'ha (#4472).
+    // Alla griglia no: la salverebbe come icona del sito.
+    if (!dato && msg && msg.soloCopie === true && Icone.senzaIcona(url, [...schede, ...await ArchivedTabs.list()])) {
+      return { ok: true, dato: require('../../movimento').vestita({ url, senzaIcona: true }).icona };
+    }
     return { ok: true, dato };
   }));
 

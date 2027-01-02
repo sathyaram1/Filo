@@ -207,9 +207,15 @@
     },
     {
       id: 'reorder-tabs', title: 'Riordina le schede per colore', category: 'navigation',
-      desc: 'Riordina al volo tutte le schede aperte per colore, come succede quando riapri Filo, mettendo vicine quelle dello stesso sito o tinta. L’ordine è l’arcobaleno del colore del sito, dal rosso (anche quello che tende al rosa, come Netflix) al magenta: i siti bianchi in testa, quelli neri dopo l’ultimo colore, le schede senza colore in coda.',
+      desc: 'Riordina al volo tutte le schede aperte per colore, come succede quando riapri Filo, mettendo vicine quelle dello stesso sito o tinta. L’ordine è l’arcobaleno del colore del sito, dal rosso (anche quello che tende al rosa, come Netflix) al magenta: i siti bianchi in testa, quelli neri dopo l’ultimo colore, poi i siti senza colore. In coda, insieme, le pagine di Filo e i file, divisi per gruppo di colore.',
       invoke: 'Comando /riordina dalla nuova scheda.',
       doesNot: 'Non chiude né archivia nessuna scheda: le riordina soltanto (per chiudere quelle non più utili c’è /pulisci).',
+    },
+    {
+      id: 'tab-aspetto', title: 'Icone e colori delle schede', category: 'navigation',
+      desc: 'Ogni pagina di Filo ha sulla scheda la stessa icona che ha nella home, e un file l’icona del suo tipo (testo, foglio, foto, audio, video, PDF, codice, archivio). Il colore dice il gruppo: home e chat, scrivere e leggere, memorie e download, ricorrenti e gestione, impostazioni e novità. Solo la Home porta il logo; quando da lì hai scritto in una conversazione, la scheda ne mostra il titolo, o le prime parole che hai scritto lì se la conversazione era cominciata in un’altra Home. Se l’icona di un sito si confonde con la sua scheda, Filo schiarisce o scurisce il fondo finché si vede. Un sito che non ha un’icona mostra la sua iniziale su un colore tutto suo.',
+      invoke: 'Automatico. I colori dei gruppi, quanto tingono il fondo e i quattro interruttori sono in Preferenze → Impostazioni avanzate → «Icone e colori delle schede», o tasto destro su una scheda di Filo o di un file → «Cambia colore»; lo stesso chiedendolo a Filo («fai verdi le schede delle impostazioni», «spegni i colori delle schede di Filo»).',
+      doesNot: 'L’icona di un sito non si cambia né si ritocca. Non c’è un’icona o un nome da scegliere per una scheda sola. In incognito il titolo della conversazione non viene salvato.',
     },
     {
       id: 'drag-tab', title: 'Trascina una scheda', category: 'navigation',
@@ -1333,7 +1339,7 @@
     reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'open-local-file': 'scheda(apri)', 'fogli-di-calcolo': 'scheda(apri)', archives: 'scheda(apri)', 'open-with-filo': 'computer(programma_predefinito)', 'editor-codice': 'scheda(apri)', 'documento-word': 'scheda(apri)', incognito: SOLO_A_MANO,
     fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
     'pannello-strumenti': 'home(pannello)', 'page-zoom': 'scheda(zoom)', 'network-error-page': SOLO_A_MANO,
-    'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'drag-tab': SOLO_A_MANO,
+    'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'tab-aspetto': 'impostazioni(imposta)', 'drag-tab': SOLO_A_MANO,
     'scrivi-nella-fila': 'impostazioni(imposta)', 'scrivi-ovunque': 'impostazioni(imposta)', 'link-su-scheda': 'scheda(apri)',
     'tab-preview': 'impostazioni(imposta)', 'open-in-background': 'scheda(apri)', 'explain-selection': SOLO_A_MANO,
     'translate-selection': SOLO_A_MANO, 'edit-selection': SOLO_A_MANO, 'read-aloud': SOLO_A_MANO, dictate: SOLO_A_MANO,

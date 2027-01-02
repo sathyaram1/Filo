@@ -630,7 +630,7 @@ class EventiSchede {
       if (tab.view && tab.view.webContents === wc) { tab.aiuto = null; tab.pannelloApp = null; RisposteInAttesa.dimentica(tab); }
       // L'icona in volo era del documento di prima; quella mostrata vale ancora solo sullo stesso sito.
       tab._giroIcona = (tab._giroIcona || 0) + 1;
-      if (origineDi(url) !== tab._origineIcona) tab.favicon = '';
+      if (origineDi(userUrl(url)) !== tab._origineIcona) { tab.favicon = ''; tab.senzaIcona = false; }
       // Testo e titolo letti sono della pagina di prima: sotto l'indirizzo nuovo partirebbero col suo nome (#1004).
       // Una pagina senza titolo non lo cambia mai: vale quello del documento nuovo, cioè l'indirizzo, come negli altri browser.
       tab.contentExtract = '';

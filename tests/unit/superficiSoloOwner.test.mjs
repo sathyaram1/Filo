@@ -123,7 +123,7 @@ test('l\'icona, il menu App, la scheda e /help chiamano Gestione con un nome sol
   const nome = / — (.+)<\/title>/.exec(leggi('src', 'pages', 'manage', 'manage.html'))?.[1];
   assert.equal(nome, 'Gestione');
   const shell = leggi('src', 'renderer', 'shell.js');
-  assert.match(shell, new RegExp(`label: '${nome}', icon: '[^']+', url: 'filo://manage/manage\\.html'`), 'il menu App');
+  assert.match(shell, new RegExp(`label: '${nome}', url: 'filo://manage/manage\\.html'`), 'il menu App');
   const disp = leggi('src', 'shared', 'disposizioneIcone.js');
   const chiave = /feedbackApp: \{[^}]*etichetta: '([^']+)'/.exec(disp)?.[1];
   assert.ok(chiave, 'non trovo l\'etichetta dell\'icona');

@@ -165,6 +165,8 @@
       ...(t.tagliato ? { titleTagliato: true } : {}),
       favicon,
       ...(dichiarata ? { faviconDaChiedere: dichiarata } : {}),
+      // Il sito ha detto di non averne (#4472): nel filo la pagina mostra la sua iniziale, non il globo.
+      ...(!favicon && meta.senzaIcona === true ? { senzaIcona: true } : {}),
       // Colore identità del sito (§1.2): serve all'ordine cromatico in archivio.
       identityColor: meta.identityColor || null,
       openedAt: meta.openedAt || null,

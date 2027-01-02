@@ -278,11 +278,20 @@
     guardaLeAvanzate();
     // La sezione chiesta dall'indirizzo (la carta dell'aggiornamento manda a #sec-aggiornamenti) si raggiunge solo
     // adesso: le sezioni costruite qui sopra l'hanno spostata in giù dopo lo scorrimento del browser.
+    vaiAllIndirizzo();
+  }
+
+  // Una sezione si porta in cima; una voce sola («Cambia colore» di una scheda) in mezzo, pronta da cambiare.
+  function vaiAllIndirizzo() {
     try {
-      const sezione = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
-      if (sezione) sezione.scrollIntoView();
+      const dove = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (!dove) return;
+      const voce = dove.matches('input, select');
+      dove.scrollIntoView(voce ? { block: 'center' } : undefined);
+      if (voce) dove.focus({ preventScroll: true });
     } catch (_) {}
   }
+  window.addEventListener('hashchange', vaiAllIndirizzo);
 
   // Un cambio arrivato da altrove: si riscrive solo quello che è davvero
   // cambiato e che l'utente non sta toccando qui, così il cursore non salta.

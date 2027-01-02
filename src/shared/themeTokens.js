@@ -7,6 +7,8 @@
 
   const FONT_DEFAULT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
+  const ACCESO_SPENTO = Object.freeze([{ valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' }]);
+
   // `css`: variabile --sn-* delle superfici; `shellCss`: le gemelle della shell, solo lì;
   // `dashCss`: le gemelle --dash-* della dashboard. `default` può essere { light, dark }.
   const TOKENS = {
@@ -302,6 +304,53 @@
       min: 110,
       max: 1000,
       default: '240px',
+    },
+    // L'aspetto delle schede (#4472): li legge aspettoSchede.js, nessuna variabile CSS. `famiglia`: le sue pagine, che in
+    // Preferenze dice l'hover; `voce` e `aiuto` come per le icone qui sopra.
+    'schede.home': {
+      label: 'Colore delle schede di home e chat', voce: 'Home e chat', famiglia: 'home',
+      type: 'color', default: { light: '#b5532f', dark: '#e08a5f' },
+    },
+    'schede.documenti': {
+      label: 'Colore delle schede per scrivere e leggere', voce: 'Scrivere e leggere', famiglia: 'documenti',
+      type: 'color', default: { light: '#8f6a10', dark: '#d9ae4a' },
+    },
+    'schede.memorie': {
+      label: 'Colore delle schede di memorie e download', voce: 'Memorie e download', famiglia: 'memorie',
+      type: 'color', default: { light: '#2f7468', dark: '#7fb0a6' },
+    },
+    'schede.ricorrenti': {
+      label: 'Colore delle schede di ricorrenti e gestione', voce: 'Ricorrenti e gestione', famiglia: 'ricorrenti',
+      type: 'color', default: { light: '#6552a0', dark: '#a99bd0' },
+    },
+    'schede.impostazioni': {
+      label: 'Colore delle schede di impostazioni e novità', voce: 'Impostazioni e novità', famiglia: 'impostazioni',
+      type: 'color', default: { light: '#75684f', dark: '#b3a68f' },
+    },
+    'schede.fondo': {
+      label: 'Quanto il colore tinge il fondo delle schede di Filo', voce: 'Quanto il colore tinge il fondo',
+      aiuto: 'Da 0 a 1: con 0 le schede di Filo hanno il fondo della barra, con 1 il colore pieno. Il titolo resta leggibile comunque.',
+      type: 'opacity', default: '0.24',
+    },
+    'schede.colori': {
+      label: 'Colori delle schede di Filo', voce: 'Colori delle pagine di Filo',
+      aiuto: 'Spenti, le pagine di Filo hanno la loro icona ma nessun colore.',
+      type: 'scelta', scelte: ACCESO_SPENTO, default: 'acceso',
+    },
+    'schede.titolo': {
+      label: 'Titolo della conversazione sulla scheda della Home', voce: 'Titolo della conversazione sulla Home',
+      aiuto: 'La scheda dice di cosa parla l\'ultima conversazione in cui hai scritto da lì. Spento, c\'è scritto «Home».',
+      type: 'scelta', scelte: ACCESO_SPENTO, default: 'acceso',
+    },
+    'schede.stacco': {
+      label: 'Fondo della scheda che fa risaltare l\'icona del sito', voce: 'Fondo che fa risaltare l\'icona del sito',
+      aiuto: 'Quando l\'icona di un sito si confonde con la sua scheda, Filo schiarisce o scurisce il fondo quanto basta.',
+      type: 'scelta', scelte: ACCESO_SPENTO, default: 'acceso',
+    },
+    'schede.iniziale': {
+      label: 'Iniziale del sito che non ha un\'icona', voce: 'Iniziale dei siti senza icona',
+      aiuto: 'Un sito che non ha un\'icona mostra la sua iniziale su un colore suo. Spenta, hanno tutti lo stesso globo.',
+      type: 'scelta', scelte: ACCESO_SPENTO, default: 'acceso',
     },
     // La griglia delle app della home (#2865): le gemelle --dash-* hanno il predefinito in dashboard.css.
     'home.app.icona': {

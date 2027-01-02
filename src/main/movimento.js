@@ -39,4 +39,10 @@ function fumetto(scuro) {
   };
 }
 
-module.exports = { segui, ms, fattore: () => fattore, variabili, fumetto };
+// Titolo e icona di una scheda come nella barra (aspettoSchede.js), per le superfici che disegna il main.
+function vestita(tab) {
+  const A = globalThis.SN_ASPETTO_SCHEDE;
+  return { titolo: A.nome(tab, override), icona: A.icona(tab, { token: override, scuro: require('electron').nativeTheme.shouldUseDarkColors }) };
+}
+
+module.exports = { segui, ms, fattore: () => fattore, variabili, fumetto, vestita };

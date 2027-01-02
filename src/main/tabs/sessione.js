@@ -11,6 +11,7 @@ const Strade = require('../services/contatoriStrade');
 const { CodaRiapertura, perVicinanza } = require('./codaRiapertura');
 const Storia = require('./storia');
 const Arrivo = require('./arrivoPagina');
+const TitoloHome = require('../services/titoloHome');
 // La sessione scritta per ultima, in JSON: la chiave è una sola per tutte le finestre, quindi anche il ricordo.
 let sessioneScritta = null;
 
@@ -66,6 +67,10 @@ class SessioneSchede {
         title: t.title,
         url: t.url,
         favicon: t.favicon,
+        // Il sito ha detto di non averne una (#4472): la scheda mostra la sua iniziale.
+        senzaIcona: !!t.senzaIcona,
+        // Il titolo della conversazione di una Home, al posto di «Home».
+        conversazione: TitoloHome.titolo(t),
         // In coda la pagina non è pronta (le anteprime aspettano) ma non sta caricando: niente rotella (#1127).
         loading: t.loading && !t._rinviata,
         canBack: t.canBack,
@@ -168,10 +173,12 @@ class SessioneSchede {
     // Indietro e Avanti tornano dopo un riavvio (#2886.3).
     const storie = kept.map((t) => this._storiaDaConservare(t));
     const caselle = kept.map((t) => this.casellaDaConservare(t));
+    const conversazioni = kept.map((t) => TitoloHome.daConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
     return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
-      ...(storie.some(Boolean) ? { storie } : {}), ...(caselle.some(Boolean) ? { caselle } : {}), activeIndex };
+      ...(storie.some(Boolean) ? { storie } : {}), ...(caselle.some(Boolean) ? { caselle } : {}),
+      ...(conversazioni.some(Boolean) ? { conversazioni } : {}), activeIndex };
   }
 
   _sessionKey() {
@@ -246,6 +253,7 @@ class SessioneSchede {
     const basi = [];
     const storie = [];
     const caselle = [];
+    const conversazioni = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
@@ -265,6 +273,7 @@ class SessioneSchede {
         const savedBasi = Array.isArray(saved.basi) ? saved.basi : [];
         const savedStorie = Array.isArray(saved.storie) ? saved.storie : [];
         const savedCaselle = Array.isArray(saved.caselle) ? saved.caselle : [];
+        const savedConversazioni = Array.isArray(saved.conversazioni) ? saved.conversazioni : [];
         saved.tabs.forEach((u, i) => {
           if (typeof u === 'string' && u) {
             urls.push(u);
@@ -281,6 +290,7 @@ class SessioneSchede {
             basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
             storie.push(Storia.perConservare(savedStorie[i]));
             caselle.push(casellaValida(savedCaselle[i]));
+            conversazioni.push(TitoloHome.valida(savedConversazioni[i]));
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
@@ -310,6 +320,7 @@ class SessioneSchede {
         if (!nata) return null;
         if (storie[i]) nata.storia = storie[i];
         nata._casella = caselle[i];
+        nata._conversazione = conversazioni[i];
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
         this.visite.giaVista(nata.view.webContents, url);
         // §1.2/§1.3 — ripristina subito il colore identità salvato: la barra
@@ -347,6 +358,8 @@ class SessioneSchede {
       try { contatori?.sessione({ esito: 'niente' }); } catch (_) {}
       return false;
     }
+    // Il titolo salvato può essere di una conversazione intanto rinominata, nascosta o cancellata.
+    TitoloHome.cambiata().catch((e) => console.warn('[Filo] titolo della home:', e?.message || e));
     ContatoriFinestra.misura('sessione', this, nate);
     try {
       const misura = contatori?.sessione({ esito: 'ripristinata', schede: nate.length, t0 });

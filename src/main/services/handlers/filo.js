@@ -40,12 +40,14 @@ module.exports = function register(on, ctx) {
 
   // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
   const TurniVivi = require('../turniVivi');
+  const TitoloHome = require('../titoloHome');
   const { passaTurno } = require('../turniInCorso');
   const { davanti } = require('../handlersComuni');
   on(MSG.FILO_CHAT, soloFilo((msg, sender) => {
     const ambito = ctx.ambitoDellaFinestra(sender && sender.win);
     // La home che aspettava la risposta è stata chiusa (#4313): la prende una di quelle che mostrano la conversazione.
     const lasciato = (chat) => ctx.broadcastToFiloPages((a) => (a === ambito ? { type: MSG.FILO_TURNO_LASCIATO, chat } : null));
+    if (!msg.internal) TitoloHome.scritta(sender, { chatId: msg.chatId, testo: msg.userMessage }).catch((e) => console.warn('[Filo] titolo della home:', e?.message || e));
     return TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender), { lasciato });
   }));
   on(MSG.FILO_BOZZA, soloFilo(async (msg, sender) => (
@@ -594,6 +596,7 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_CHAT_GET, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
     const chat = await FiloChats.get(msg.id);
+    if (msg.riaperta === true) TitoloHome.riaperta(sender, chat);
     // Riaperta (anche dopo un riavvio), la chat torna a dire cosa aveva letto da fuori prima di ogni clic (#810).
     try { ricordaLettoInChat([], (chat && chat.messages) || []); } catch (_) {}
     // …e i verdetti dei suoi collegamenti (#1505): chi chiedeva l'OK lo chiede ancora, i giudicati si aprono.

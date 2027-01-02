@@ -200,8 +200,36 @@
     const dove = global.SN_FILO_CODA.daAprire(p);
     a.href = dove ? dove.url : '#';
     a.title = dove && dove.sito ? `${dove.url} · indirizzo troppo lungo, si apre il sito` : p.url;
-    a.replaceChildren(el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
+    a._iconaDi = '';
+    a.replaceChildren(el('span', 'dash-pagina-ico'), el('span', 'dash-pagina-titolo', String(p.titolo || '').trim() || sito(p.url)), el('span', 'dash-pagina-sito', `${sito(p.url)} · ${ora(p.ts)}`));
     if (p.altrove) a.append(el('span', 'dash-pagina-sito', 'da un altro dispositivo'));
+  }
+  // L'icona di una pagina visitata, la stessa della sua scheda (#4472). Un sito la prende dalle copie che Filo ha già:
+  // guardare il filo non contatta i siti. Finché non si sa, il globo.
+  function iconaPagina(posto, url, lato = 13) {
+    const metti = (dato) => {
+      const img = el('img');
+      img.alt = '';
+      img.draggable = false;
+      img.width = lato;
+      img.height = lato;
+      img.src = dato;
+      posto.replaceChildren(img);
+    };
+    const A = global.SN_ASPETTO_SCHEDE;
+    const subito = A.icona({ url }, A.daPagina());
+    if (subito) { metti(subito); return; }
+    posto.innerHTML = icona('globe', lato);
+    if (d && d.iconaDelSito) d.iconaDelSito(url, { soloCopie: true }).then((dato) => { if (dato) metti(dato); }, () => {});
+  }
+  // Solo per i gruppi aperti: a ogni avvio la home ne ha decine chiusi, e nessuno guarda quelle icone.
+  function iconeDelGruppo(r) {
+    if (!r.classList.contains('dash-pagine-aperte')) return;
+    for (const a of r.querySelectorAll('.dash-pagina')) {
+      if (!a._pagina || a._iconaDi === a._pagina.url) continue;
+      a._iconaDi = a._pagina.url;
+      iconaPagina(a.querySelector('.dash-pagina-ico'), a._pagina.url);
+    }
   }
   function nuovaRiga(p) {
     const a = el('a', 'dash-pagina');
@@ -251,6 +279,7 @@
       if (n === prima) { prima = n.nextSibling; continue; }
       elenco.insertBefore(n, prima);
     }
+    iconeDelGruppo(r);
   }
   function disegnaGruppo(r, g) {
     r._gruppo = g;
@@ -261,6 +290,7 @@
   }
   function apriGruppo(r, aperta = !r.classList.contains('dash-pagine-aperte')) {
     r.classList.toggle('dash-pagine-aperte', aperta);
+    iconeDelGruppo(r);
     r.querySelector('.dash-pagine-testa').setAttribute('aria-expanded', aperta ? 'true' : 'false');
     r.querySelector('.dash-pagine-testa').title = aperta ? 'Chiudi le pagine' : 'Mostra le pagine';
     r.querySelector('.dash-pagine-elenco').hidden = !aperta;
@@ -965,6 +995,6 @@
   }
 
   global.SN_DASH_CODA = {
-    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, voceCancella, confermaTogliPagine, togliIndirizzo, segnaGiorni, nomeDelGiorno,
+    init, carica, sali, fineRisali, allinea, metti, vaiA, vaiAPagina, richiudiPagine, daCapo, togliChat, rimettiChat, nascondi: nascondiConversazione, nascostaAltrove, cancella: cancellaConversazione, cancellata, voceCancella, confermaTogliPagine, togliIndirizzo, segnaGiorni, nomeDelGiorno, iconaPagina,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

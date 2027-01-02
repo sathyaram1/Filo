@@ -247,7 +247,7 @@
         scriviOvunquePausa: 'scriviOvunque.pausaMs',
       },
       gruppi: {
-        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
+        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', schedeAspetto: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         scriviOvunqueSiti: 'scriviOvunque.siti',
         bluetoothPreferiti: 'bluetoothPreferiti', avvisiCentroZittiti: 'avvisiCentroZittiti',
         scorciatoieFilo: 'scorciatoie.*',

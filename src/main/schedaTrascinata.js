@@ -8,9 +8,11 @@ const ultima = new WeakMap(); // finestra → webContents che ha ricevuto l'ulti
 const vivo = (wc) => !!wc && !wc.isDestroyed();
 const dentro = (b, x, y) => !!b && x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
 
+// Come nella barra, tranne il titolo di una Home: lasciata nella griglia delle app è la Home, non quella conversazione.
 function descrivi(tab) {
-  const icona = typeof tab.favicon === 'string' ? tab.favicon : '';
-  return { id: String(tab.id), titolo: String(tab.title || ''), url: String(tab.url || ''), icona };
+  const { url, title, favicon, senzaIcona } = tab;
+  const { titolo, icona } = require('./movimento').vestita({ url: String(url || ''), title: String(title || ''), favicon, senzaIcona });
+  return { id: String(tab.id), titolo: title || /^filo:/i.test(url || '') ? titolo : '', url: String(url || ''), icona };
 }
 
 // Dove sta nella finestra la pagina di una scheda (`strato`: lo strato dei riquadri sopra di lei) e il suo zoom: l'unico

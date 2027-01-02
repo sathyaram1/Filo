@@ -249,6 +249,16 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `warning` | Triangolo con "!": avviso (stato) |
 | `blocked` | Cerchio barrato: bloccato (stato) |
 | `osserva` | Occhio con tre raggi sopra: Filo di guardia su una scheda, che fa da solo quello che ci arriva |
+| `chip` | Processore con due piedini per lato: la pagina Modelli |
+| `colonne` | Tre colonne di altezza diversa, come una lavagna di lavoro: la pagina Gestione |
+| `correttore` | "A" con la spunta: la correzione del testo |
+| `righeTesto` | Quattro righe di testo, l'ultima corta: un file di testo |
+| `tabella` | Griglia di celle: un foglio di calcolo |
+| `musica` | Due note legate: un file audio |
+| `codice` | Parentesi angolari con la barra: un file di codice |
+| `pdf` | Il ricciolo che tutti associano al PDF: un file PDF |
+| `filmato` | Ciak del cinema: un file video |
+| `foglioVuoto` | Foglio con l'angolo piegato, senza niente scritto: un file di tipo sconosciuto |
 
 ### Icone delle azioni dell'agente
 

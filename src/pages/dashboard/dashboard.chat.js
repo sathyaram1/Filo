@@ -327,7 +327,8 @@ async function adotta(id) {
 // Una conversazione riaperta: il filo va al suo punto e, se è della home e si vuole riprenderla (`riprendi`), da qui
 // si continua lei.
 async function reopenChat(id, { riprendi = true } = {}) {
-  const r = await send({ type: MSG.FILO_CHAT_GET, id });
+  // `riaperta`: la scheda prende il titolo di questa conversazione (#4472).
+  const r = await send({ type: MSG.FILO_CHAT_GET, id, riaperta: riprendi });
   const chat = r && r.ok && r.chat;
   if (!chat || !Array.isArray(chat.messages) || !chat.messages.length) return false;
   const trovata = await Coda.vaiA({ chat: chat.id, app: !!chat.app, ts: chat.messages[0].ts, i: 0 });

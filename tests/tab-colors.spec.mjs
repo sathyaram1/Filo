@@ -291,10 +291,12 @@ test.describe('tinta viva delle schede non attive', () => {
     return last;
   }
 
+  // Qui si misura la tinta: il fondo che si scosta da un'icona dello stesso colore (#4472) ha le sue prove.
+  test.beforeEach(() => setSettings({ themeTokens: { 'schede.stacco': 'spento' } }));
   test.afterEach(async () => {
     await shell.emulateMedia({ colorScheme: 'light' });
     const TC = await app.evaluate(() => globalThis.SN_TAB_COLOR.defaultParams());
-    await setSettings({ tabColor: TC, theme: 'system' });
+    await setSettings({ tabColor: TC, theme: 'system', themeTokens: {} });
   });
 
   test('coi predefiniti la scheda di un favicon rosso è rossa viva, e opacita_tab la governa', async () => {

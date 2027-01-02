@@ -4,41 +4,8 @@
 (function (g) {
   'use strict';
 
-  // Il nome sulla scheda di una pagina interna è quello del TASTO che la apre, senza prefisso:
-  // due nomi per la stessa cosa sono un modo di non farla trovare.
-  const FILO_TAB_LABELS = {
-    'newtab': 'Home',
-    'options/options.html': 'Modelli',
-    'options/altro.html': 'Altro',
-    'security/security.html': 'Sicurezza',
-    'preferences/preferences.html': 'Preferenze',
-    'editor/editor.html': 'Editor',
-    'history/history.html': 'Cronologia AI',
-    'quaderno/quaderno.html': 'Memorie',
-    'home/home.html': 'Aperti per dopo',
-    'spellcheck/spellcheck.html': 'Correttore',
-  };
-
-  function stripFiloPrefix(title) {
-    return String(title || '').replace(/^\s*Filo\s*[—–-]\s*/i, '').trim();
-  }
-
-  function nome(t) {
-    const url = t.url || '';
-    if (url.startsWith('filo://')) {
-      // Chiave = host + path senza slash iniziale: "filo://newtab/" → "newtab".
-      const rest = url.slice('filo://'.length);
-      const noQuery = rest.split(/[?#]/)[0];
-      const key = noQuery.replace(/\/+$/, '');
-      if (FILO_TAB_LABELS[key]) return FILO_TAB_LABELS[key];
-      const host = key.split('/')[0];
-      if (FILO_TAB_LABELS[host]) return FILO_TAB_LABELS[host];
-      // Pagina interna non mappata: almeno via il prefisso.
-      const clean = stripFiloPrefix(t.title);
-      if (clean) return clean;
-    }
-    return t.title || (url.startsWith('filo://newtab/') ? '' : url) || 'Nuova scheda';
-  }
+  // Nome, icona e colore di famiglia di una scheda: la stessa regola di ogni altro posto che la mostra.
+  const Aspetto = g.SN_ASPETTO_SCHEDE;
 
   const tasto = (accel) => (g.SN_TASTI ? g.SN_TASTI.etichetta(accel) : accel);
   const nomeNuova = () => `Nuova scheda (${tasto('Ctrl+T')})`;
@@ -328,20 +295,57 @@
 
     // Il main rispedisce un'icona solo quando cambia (`faviconUguale`): le altre si riprendono dall'ultimo snapshot.
     // Solo byte già scaricati dal main con la sessione della scheda: un indirizzo qui girerebbe nella sessione della barra (#1083).
-    const iconeNote = new Map(); // id → { dato, giro }
+    // `dato`: l'icona del sito; `mostra`: quella disegnata sulla scheda, che cambia `giro`; `sito` e `tavolozze`: gli aspetti
+    // che l'icona ha avuto restando sullo stesso sito.
+    const iconeNote = new Map(); // id → { dato, mostra, giro, sito, tavolozze }
+    const sitoDi = (url) => { try { return new URL(url).host; } catch (_) { return ''; } };
     function conIcone(snap) {
       if (!snap || !Array.isArray(snap.tabs)) return snap;
-      const vive = new Map();
+      const vivi = new Set();
       for (const t of snap.tabs) {
         const id = String(t.id);
-        const prima = iconeNote.get(id);
-        if (t.faviconUguale) t.favicon = prima ? prima.dato : '';
-        const dato = /^data:image\//.test(t.favicon || '') ? t.favicon : '';
-        vive.set(id, prima && prima.dato === dato ? prima : { dato, giro: (prima ? prima.giro : 0) + 1 });
+        vivi.add(id);
+        let nota = iconeNote.get(id);
+        if (!nota) { nota = { dato: '', mostra: '', giro: 0, sito: '', tavolozze: [] }; iconeNote.set(id, nota); }
+        if (t.faviconUguale) t.favicon = nota.dato;
+        nota.dato = /^data:image\//.test(t.favicon || '') ? t.favicon : '';
+        const sito = sitoDi(t.url || '');
+        if (nota.sito !== sito) { nota.sito = sito; nota.tavolozze = []; }
       }
-      iconeNote.clear();
-      for (const [id, nota] of vive) iconeNote.set(id, nota);
+      for (const id of [...iconeNote.keys()]) if (!vivi.has(id)) iconeNote.delete(id);
       return snap;
+    }
+    // I colori di un'icona, letti una volta per icona: il fondo della sua scheda si sceglie perché lei si veda.
+    const TAVOLOZZE_MAX = 4;
+    const LATO_LETTURA = 16;
+    const coloriLetti = new Map(); // dato → tavolozza, null mentre si legge
+    function leggiColori(nota) {
+      const dato = nota.mostra;
+      const aggiungi = (colori) => {
+        if (!colori.length || nota.tavolozze.includes(colori)) return false;
+        nota.tavolozze = [...nota.tavolozze, colori].slice(-TAVOLOZZE_MAX);
+        return true;
+      };
+      const letti = coloriLetti.get(dato);
+      if (letti) { aggiungi(letti); return; }
+      if (letti === null) return;
+      if (coloriLetti.size > 300) coloriLetti.clear();
+      coloriLetti.set(dato, null);
+      const img = new Image();
+      img.onload = () => {
+        let colori = [];
+        try {
+          const tela = document.createElement('canvas');
+          tela.width = tela.height = LATO_LETTURA;
+          const ctx = tela.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, LATO_LETTURA, LATO_LETTURA);
+          colori = TabColor.tavolozza(ctx.getImageData(0, 0, LATO_LETTURA, LATO_LETTURA).data);
+        } catch (_) {}
+        coloriLetti.set(dato, colori);
+        render();
+      };
+      img.onerror = () => { coloriLetti.set(dato, []); };
+      img.src = dato;
     }
     let firmaMisura = '';
     let attivaInVista = null;
@@ -364,7 +368,8 @@
         const bar = TabColor.resolveCssColor(document, 'var(--tab-bg)');
         const page = TabColor.resolveCssColor(document, 'var(--bg)');
         const fg = TabColor.resolveCssColor(document, 'var(--fg)');
-        coloriTema = bar && page && fg ? { bar, page, fg } : null;
+        const soft = TabColor.resolveCssColor(document, 'var(--fg-soft)');
+        coloriTema = bar && page && fg && soft ? { bar, page, fg, soft } : null;
       }
       return coloriTema;
     }
@@ -374,51 +379,70 @@
       return c ? TabColor.rgbCss(c) : null;
     }
 
+    // Il fondo di una scheda dietro, prima di guardare l'icona: la famiglia di Filo, o la tinta del sito mescolata col
+    // neutro della barra quanto dice opacita_tab. null: resta il neutro.
+    function fondoDietro(t, s, tema, scuro) {
+      if (s.famiglia) return Aspetto.fondoFamiglia(s.famiglia, tema.bar, { token: token(), scuro });
+      const params = parametriColore();
+      return t.identityColor && params && params.opacita_tab > 0 ? TabColor.inactiveTabBackground(t.identityColor, tema.bar, params) : null;
+    }
+
     // Tutto ciò che si vede di una scheda: due descrizioni uguali disegnano la stessa scheda.
-    function descriviScheda(t, tinte) {
+    function descriviScheda(t, tema) {
       const attiva = t.id === state.activeId;
       const d = { attiva, classi: [], stili: {} };
+      const s = Aspetto.segno(t);
+      d.titolo = Aspetto.nome(t, token());
       // Con l'anteprima accesa la carta dice già il titolo: il suggerimento di testo sarebbe un doppione.
       if (anteprima()) d.anteprima = true;
-      else d.tip = t.title || t.url || '';
+      else d.tip = s.tipo === 'home' ? d.titolo : t.title || t.url || '';
       const ferma = larghezzeFerme && larghezzeFerme.get(String(t.id));
       if (ferma) d.ferma = ferma;
+      const nota = iconeNote.get(String(t.id));
       // Tab attiva: sempre il colore della cima della pagina, anche bianca, mai il
       // marchio del sito (decisione D63). Inchiostro con la regola delle inattive.
-      if (attiva && t.color) {
-        d.stili['--tab-active'] = t.color;
-        const c = TabColor ? coloriDelTema() : null;
-        const ink = c && TabColor.readableInk([t.color], [c.fg, c.page]);
-        if (ink) {
-          d.classi.push('inked');
-          d.stili['--tab-ink'] = TabColor.rgbCss(ink);
+      const cima = attiva && t.color ? TabColor.parseRgb(t.color) || TabColor.resolveCssColor(document, t.color) : null;
+      if (attiva && t.color) d.stili['--tab-active'] = t.color;
+      if (tema) {
+        const scuro = TabColor.relativeLuminance(tema.bar) < 0.2;
+        const dietro = fondoDietro(t, s, tema, scuro);
+        const mostra = nota ? Aspetto.icona(t, { token: token(), scuro, fondi: [dietro || tema.bar, cima || tema.page] }) : '';
+        if (nota && nota.mostra !== mostra) { nota.mostra = mostra; nota.giro += 1; }
+        // L'icona di un sito che si confonde col fondo: si cambia il fondo, mai lei. L'iniziale ha il suo contorno.
+        const base = attiva ? cima || tema.page : dietro || tema.bar;
+        let bg = attiva ? cima : dietro;
+        if (s.tipo === 'sito' && mostra && mostra === nota.dato && Aspetto.acceso('stacco', token())) {
+          leggiColori(nota);
+          const stacca = TabColor.fondoCheStacca(base, nota.tavolozze);
+          if (stacca.join() !== base.join()) bg = stacca;
         }
-      }
-      // Tab INATTIVE: la tinta del sito mescolata col neutro della barra quanto
-      // dice opacita_tab (tabColor.js). Passa da --tab-bg-eff, non da
-      // `background`, perché l'hover del CSS si calcola sulla stessa variabile.
-      if (!attiva && t.identityColor && tinte) {
-        const bg = TabColor.inactiveTabBackground(t.identityColor, tinte.bar, parametriColore());
-        if (bg) {
-          const { ink, hover } = TabColor.inkAndHover(bg, tinte.fg, tinte.page);
+        if (attiva && bg) {
+          if (bg !== cima) d.stili['--tab-active'] = TabColor.rgbCss(bg);
+          d.classi.push('inked');
+          d.stili['--tab-ink'] = TabColor.rgbCss(TabColor.readableInk([bg], [tema.fg, tema.page]));
+        } else if (bg) {
+          // Passa da --tab-bg-eff, non da `background`, perché l'hover del CSS si calcola sulla stessa variabile.
+          const { ink, hover } = TabColor.inkAndHover(bg, tema.fg, tema.page);
           d.classi.push('tinted', 'inked');
           d.stili['--tab-bg-eff'] = TabColor.rgbCss(bg);
           d.stili['--tab-bg-hover'] = TabColor.rgbCss(hover);
           d.stili['--tab-ink'] = TabColor.rgbCss(ink);
+        } else if (!attiva) {
+          // Il grigio morbido del tema sulla barra chiara sta sotto il 4,5:1 di ogni altro titolo.
+          d.stili['--tab-ink'] = TabColor.rgbCss(TabColor.coloreLeggibile(tema.soft, [tema.bar], 4.5));
         }
       }
       // Audio in riproduzione: bagliore col colore identità della scheda, o l'accento Filo se non ce l'ha.
       const suona = t.audible && !t.muted;
       if (suona) {
         d.classi.push('audible');
-        const glow = hasColorIdentity(t.color) ? t.color : coloreDelSito(t);
+        const glow = hasColorIdentity(t.color) ? t.color : s.famiglia ? null : coloreDelSito(t);
         if (glow) d.stili['--tab-glow-color'] = glow;
       }
       // Nella firma l'icona entra col suo numero di giro: un data: URL da centinaia di KB a ogni ridisegno bloccava la barra.
-      const nota = iconeNote.get(String(t.id));
-      d.icona = t.loading ? null : (nota && nota.dato ? nota.giro : '');
+      // Di una pagina di Filo e di un file l'icona si sa già: la rotella la coprirebbe per un attimo senza dire niente.
+      d.icona = t.loading && !s.famiglia ? null : (nota && nota.mostra ? nota.giro : '');
       d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
-      d.titolo = nome(t);
       d.audio = t.muted ? 'muta' : t.ascolto ? (t.ascolto.suona ? 'pausa' : 'riprendi') : suona ? 'suona' : '';
       if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
       if (t.bloccata) d.bloccata = true;
@@ -492,7 +516,7 @@
       const senzaIcona = d.icona === '';
       p.ico.className = d.icona === null ? 'spinner' : senzaIcona ? 'favicon senza-icona' : 'favicon';
       const nota = d.icona ? iconeNote.get(id) : null;
-      p.ico.style.backgroundImage = nota && nota.dato ? `url("${nota.dato}")` : '';
+      p.ico.style.backgroundImage = nota && nota.mostra ? `url("${nota.mostra}")` : '';
       p.ico.innerHTML = senzaIcona && typeof ICONS.globe === 'function' ? ICONS.globe(14) : '';
 
       // Indicatore "aperta da un altro paese": globo + codice paese accanto al
@@ -592,10 +616,7 @@
       // riordinare i nodi riporterebbe indietro la scheda trascinata. Il broadcast dopo il rilascio ridisegna.
       if (occupata() || premutoSullaStriscia) { ridisegnoRimandato = true; return; }
       ridisegnoRimandato = false;
-      // opacita_tab 0 = nessun colore: la scheda resta identica a una senza favicon.
-      const params = parametriColore();
-      const tinte = TabColor && params && params.opacita_tab > 0
-        && state.tabs.some((t) => t.id !== state.activeId && t.identityColor) ? coloriDelTema() : null;
+      const tema = state.tabs.length ? coloriDelTema() : null;
 
       let cambiata = false;
       const nodi = [];
@@ -606,7 +627,7 @@
         visti.add(id);
         let el = schedeVive.get(id);
         if (!el) { el = creaScheda(id); schedeVive.set(id, el); }
-        const d = descriviScheda(t, tinte);
+        const d = descriviScheda(t, tema);
         const firma = JSON.stringify(d);
         if (el._firma !== firma) {
           applicaScheda(el, d);
@@ -732,5 +753,5 @@
     };
   }
 
-  g.SN_FILA_SCHEDE = { crea, nome, nomeNuova, nomeCroce, cimaAiPulsanti,vicinoAllaCroce, larghezzeDistribuite, MARGINE_CROCE };
+  g.SN_FILA_SCHEDE = { crea, nomeNuova, nomeCroce, cimaAiPulsanti,vicinoAllaCroce, larghezzeDistribuite, MARGINE_CROCE };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
