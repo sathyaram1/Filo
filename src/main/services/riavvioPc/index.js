@@ -140,7 +140,7 @@ async function leggi({ conTurno = true, ultimo = false, perElenco = false } = {}
   const auto = st.auto;
   const giaFatto = !!auto && (st.quali.length && auto.quali.length ? st.quali.every((q) => auto.quali.includes(q)) : ora - auto.quando < RIPETUTO_MS);
   return {
-    ...f, fermoS, lavori, schede: filo,
+    ...conPerse(f, perse), fermoS, schede: filo,
     suona: filo.suona || (fermoS >= ASCOLTA_DOPO_S ? await _dip.suona() : false),
     ascolta: filo.ascolta || f.ascolta,
     filo: lavori.length > 0, incognito: filo.incognito > 0, testi: filo.testi.length > 0,
