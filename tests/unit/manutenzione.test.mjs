@@ -110,17 +110,17 @@ test('con degli allegati la manutenzione si chiede prima di caricarli', async ()
   const images = [{ dataUrl: 'data:image/png;base64,iVBORw0KGgo=' }];
   await assert.rejects(FB.submit({ text: 'ciao', images }), (e) => M.eManutenzione(e));
   assert.equal(viste.upload, 0);
-  assert.equal(viste.create.length, 0);
+  assert.equal(ingresso.ricevuti.length, 0);
 });
 
-test('senza allegati un invio normale non costa una lettura in più, e un 403 vero passa ancora dai ripieghi', async () => {
+test('senza allegati un invio normale non costa una lettura in più, e un token rifiutato davvero passa ancora dalla funzione', async () => {
   const r = await FB.submit({ text: 'ciao', name: 'Titolo' });
   assert.equal(r.seq, 2901);
   assert.equal(viste.stato, 0);
   modo = 'permesso';
-  await assert.rejects(FB.submit({ text: 'ciao', name: 'Titolo' }), /\(403\)/);
+  const rifiutato = await FB.submit({ text: 'ciao', name: 'Titolo' }, { idToken: 't' });
+  assert.deepEqual([rifiutato.authRefused, rifiutato.seq], [403, 2901]);
   assert.equal(viste.stato, 1, 'lo stato si chiede una volta sola per invio');
-  assert.ok(viste.create.length > 3, 'i ripieghi per le regole vecchie ci sono ancora');
 });
 
 test('la coda del riquadro tiene la voce finché dura e la manda intera quando finisce', async () => {
