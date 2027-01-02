@@ -2,6 +2,7 @@
 // finto: la parte del server la provano le sue prove.
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
