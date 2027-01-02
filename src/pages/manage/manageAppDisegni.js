@@ -23,6 +23,8 @@
   /** «10:42» se è di oggi, «2 gen, 10:42» altrimenti. */
   const quando = (t) => (new Date(t).toDateString() === new Date().toDateString() ? ora(t) : giornoOra(t));
 
+  const quandoBreve = (t) => (new Date(t).toDateString() === new Date().toDateString() ? ora(t) : new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' }));
+
   // Un numero lungo sta nella cella rimpicciolendo, mai tagliato.
   const taglia = (testo) => (testo.length <= 4 ? 'g' : testo.length <= 7 ? 'm' : 'p');
 
