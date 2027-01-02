@@ -501,6 +501,13 @@
     try { json = JSON.stringify(out); } catch (_) { return null; }
     return json.length <= MAX_AZIONE ? JSON.parse(json) : null;
   }
+  // Un'azione fermata dal guardiano, com'era: l'elenco delle Preferenze la mostra intera e «Fallo lo stesso» la rifà (#4505).
+  // `_livelloChiesto: 2`: l'utente ha visto un tasto, non la frase da scrivere. Troppo lunga, resta senza `azione`.
+  function rifaiDi(r) {
+    if (!r || typeof r !== 'object' || typeof r.testo !== 'string' || !r.testo) return null;
+    const a = r.azione && typeof r.azione === 'object' ? azioneDi({ ...r.azione, _livelloChiesto: 2 }, { mostrati: true }) : null;
+    return { testo: r.testo.slice(0, MAX_AZIONE), motivo: String(r.motivo || '').slice(0, MAX_RIGA), ...(a ? { azione: a } : {}) };
+  }
   // Il nome di una conferma, dato dal main quando chiede: lo stesso in ogni home che ne mostra il bottone (#1685.2).
   const idConferma = (s) => (typeof s === 'string' && /^[\w-]{1,64}$/.test(s) ? s : '');
   // `domanda`: come chiede il pannello del riordino (#530), che il bottone ridisegnato deve chiedere uguale.
