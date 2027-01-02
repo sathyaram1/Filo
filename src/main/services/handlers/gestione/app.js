@@ -94,6 +94,15 @@ module.exports = function registraApp(on, ctx, { copie }) {
     accetta: ({ id, si }) => motore.accetta({ id, si: si !== false }),
     categoria: ({ id, feedbackId, categoria }) => motore.correggiCategoria({ id, feedbackId, categoria }),
     categorie: ({ id, ids }) => ({ categorie: motore.categorieDi({ id, ids }) }),
+    // Con questo un'app divide i feedback come le liste della pagina, che lo manda quando cambia.
+    async ambiente({ releasedVersion, fusioni, locali, lavoriServer }) {
+      const elenco = (k) => (fusioni && Array.isArray(fusioni[k]) ? fusioni[k] : []);
+      await motore.ambiente({
+        releasedVersion: String(releasedVersion || ''), fusioni: { pending: elenco('pending'), failed: elenco('failed'), recent: elenco('recent') }, fusioniLette: true,
+        locali: locali && typeof locali === 'object' ? locali : null, lavoriServer: lavoriServer === true,
+      });
+      return {};
+    },
     async annulla({ n }) {
       const r = await motore.annulla({ n: Number.isInteger(n) ? n : null });
       if (!r) return { niente: true };
