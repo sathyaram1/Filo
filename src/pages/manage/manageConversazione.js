@@ -130,7 +130,7 @@
       const files = (Array.isArray(fb.files) ? fb.files : [])
         .filter((f) => f && typeof f.url === 'string' && f.url)
         .map((f) => ({ kind: 'file', url: f.url, name: f.name, type: f.type }));
-      // L'autore dalla stessa regola della testata, o le due righe dello stesso dettaglio si contraddicono.
+      // L'origine dalla stessa regola della testata, o le due righe dello stesso dettaglio si contraddicono.
       // Versione ed errori partiti col feedback (#2117), ripiegati sotto il testo: servono a chi lo lavora, non a chi lo legge.
       const diagnosi = typeof fb.diagnosi === 'string' && fb.diagnosi.trim()
         ? `<details class="mg-diagnosi"><summary>Versione ed errori recenti</summary><pre>${esc(fb.diagnosi)}</pre></details>` : '';
