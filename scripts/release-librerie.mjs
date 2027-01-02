@@ -104,7 +104,9 @@ const comandi = {
 };
 
 // Motivi che domani passano da soli: main si è mosso sulle stesse librerie, o GitHub non ha risposto al server.
-const RIPROVA = /^(main_cambiato|main_in_movimento|main_moved|conflict|corsa_assente|rate_limited|github_\w+)$/;
+const RIPROVA = /^(main_cambiato|main_in_movimento|main_moved|conflict|corsa_assente|rate_limited|github_(unreachable|limite|rimandata|5\d\d))$/;
+// Il server non è riuscito a giudicare: ripetuto in silenzio ogni giorno, nessun aggiornamento entrerebbe più.
+const GUASTO = /^(server_error|bad_passphrase|registro_muto|github_\w+)$/;
 
 async function chiediFusione({ ramo, sha }) {
   const r = await chiedi(`${SERVER}/librerieFondi`, {
