@@ -482,6 +482,8 @@ async function leggiAvvio() {
   await salva();
 }
 const appenaRiavviato = () => avvio.then(() => riavviato);
+/** Com'erano la finestra e le schede, se questo Filo torna da un riavvio fatto da lui. */
+const comeEra = () => avvio.then(() => (riavviato && st.ricordo && st.ricordo.comeEra) || null);
 
 async function dopoIlRiavvio() {
   await avvio;
