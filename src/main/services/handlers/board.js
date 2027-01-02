@@ -16,7 +16,7 @@ const { ritiraSegnalazione, perLaPagina } = require('../ritiroSegnalazione');
 const { soloFilo } = require('./origine');
 const InPausa = require('../inPausa');
 const { avvisoNellaFinestra } = require('../avvisoFinestra');
-const Riaperture = require('../codeManutenzione').riaperture;
+const { riaperture: Riaperture, errorePasseggero, rispostaPasseggera } = require('../codeManutenzione');
 const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
