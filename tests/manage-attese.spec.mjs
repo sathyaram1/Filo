@@ -104,7 +104,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgAtteseInput')).toHaveValue('');
 
   // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await conto(page, 'waiting').toBe('0');
   await conto(page, 'queue').toBe('2');
   await tabBtn(page, 'queue').click();
   const riga = page.locator('.mg-item[data-id="f903"]');
@@ -298,7 +298,7 @@ test('un aspettato cancellato non blocca le altre attese: resta', async ({ openT
 test('un’attesa su un compito si legge aperta, non «cancellata», e si scioglie quando il compito chiude', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [fb({ waitsFor: [{ id: 'C-12', num: 'C-12' }] }), ...LISTA.slice(1)], { compitiAperti: ['C-12'] });
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await conto(page, 'waiting').toBe('0');
   const badge = page.locator('.mg-item[data-id="f903"] .mg-attesa-badge');
   await expect(badge).toHaveText('⏳ il compito C-12');
   await expect(badge).toHaveAttribute('title', /il compito C-12 \(aperto\)/);
