@@ -820,8 +820,7 @@
   }
 
   global.SN_FEEDBACK_STATS = {
-    PRESETS, CREATORI, CLASSI_META, GRUPPI_CREATORI, RUOLI_LAVORO, mestiereDi, MOTIVO_RIALLINEAMENTO,
-    CREATORE_ILLEGGIBILE, ETICHETTA_ILLEGGIBILE,
+    PRESETS, RUOLI_LAVORO, mestiereDi, MOTIVO_RIALLINEAMENTO,
     presetOf, rangeOf, inRange, giornoDi, dataBreve, durata, mediana,
     normNum, numeroDi, numeroPadre, normalizeLog,
     creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
