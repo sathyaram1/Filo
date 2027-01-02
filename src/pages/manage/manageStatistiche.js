@@ -326,10 +326,6 @@
         let v = null;
         if (desc.gruppo === 'categorie') v = trova(fsStat.ricevuti.categorie, chiave);
         else if (desc.gruppo === 'creatori') v = trova(fsStat.ricevuti.creatori, chiave);
-        else if (desc.gruppo === 'ruoliRoutine') {
-          const r = trova(fsStat.ricevuti.ruoliRoutine, chiave);
-          v = r ? { ...r, label: `Routine: ${DISEGNI.fsEtichettaRuolo(chiave)}` } : null;
-        }
         else if (desc.gruppo === 'stati') v = trova(fsStat.lavorati.stati, chiave);
         else if (desc.gruppo === 'audit') {
           const ids = (fsStat.auditIds && fsStat.auditIds[chiave]) || [];
