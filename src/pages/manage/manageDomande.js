@@ -1584,7 +1584,11 @@
     scegliSeServe();
     const n = inOrdine(scheda).length;
     const nascoste = !n && soloNonFidate() && tutteDiScheda(scheda).length > 0;
-    const vuoto = n ? '' : (nascoste ? 'Qui sono tutte fidate.' : (VUOTO[scheda] || ''));
+    let vuoto = n ? '' : (nascoste ? 'Qui sono tutte fidate.' : (VUOTO[scheda] || ''));
+    if (!n && scheda === TROVATE) {
+      vuoto = ricerca.chiesto ? 'Cerco…' : `Nessuna domanda con «${ricerca.testo}».`;
+      if (fraFeedback) fraFeedback.hidden = ricerca.chiesto;
+    }
     if (stato.aggiornamento) {
       el0.textContent = `Non riesco ad aggiornare le domande: ${stato.aggiornamento}. Restano quelle dell’ultima lettura.${vuoto ? ` ${vuoto}` : ''}`;
       if (riprova) riprova.hidden = false;
