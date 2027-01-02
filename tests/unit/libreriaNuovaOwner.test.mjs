@@ -16,8 +16,8 @@ const sezione = (testo) => {
 };
 const VERIFICHE = ['pieno', 'corto', 'riallineamento'];
 
-test('chi scrive codice e chi lo verifica ricevono la regola sulle librerie nuove, una volta sola', () => {
-  const consegne = [['new-work'], ['fixer'], ['fixer', { caso: 'correzione' }], ...VERIFICHE.map((scope) => ['verifier', { scope }])];
+test('chi scrive codice riceve la regola sulle librerie nuove, una volta sola', () => {
+  const consegne = [['new-work'], ['fixer'], ['fixer', { caso: 'correzione' }]];
   for (const [ruolo, opzioni] of consegne) {
     const testo = readRoleInstructions(ruolo, opzioni);
     assert.equal(testo.split(TITOLO).length, 2, `${ruolo} ${JSON.stringify(opzioni || {})}`);
@@ -30,12 +30,12 @@ test('la regola dice cosa non entra, come si chiede e quale sì vale', () => {
   assert.match(s, /copiata fra i sorgenti o caricata dalla rete/);
   assert.match(s, /Alzare la versione di una che c'è già non è aggiungerla/, 'le patch di Electron restano un lavoro delle routine');
   assert.match(s, /è una domanda per l'owner.*la licenza/);
-  assert.match(s, /Finché non risponde la libreria non entra.*solo se la consigliata è la strada senza/);
+  assert.match(s, /Finché non risponde la libreria non entra: la domanda blocca, salvo se la consigliata è la strada senza/);
   assert.match(s, /payload\.decisioni.*ripresa\.risposta.*non il testo della segnalazione/);
 });
 
 test('ogni verifica, e la lettura del diff, danno 3 a una libreria entrata senza il sì', () => {
-  const VOCE = /\*\*libreria di altri\*\* che il ramo aggiunge senza il sì dell'owner \(D-468\) vale 3/;
+  const VOCE = /\*\*libreria di altri\*\* che il ramo aggiunge senza il sì dell'owner \(D-468\) vale 3.*non se è una versione alzata di una che c'è già; il sì sta in `payload\.decisioni`/;
   for (const scope of VERIFICHE) assert.match(unito(readRoleInstructions('verifier', { scope })), VOCE, scope);
   const lettura = readFileSync(new URL('../../routines/roles/lettura-diff.md', import.meta.url), 'utf8');
   assert.match(lettura, /<!-- includi: _livelli-e-sede\.md -->/);

@@ -47,6 +47,18 @@ Una **sessione sul PC** resta fidata dopo web, posta e connettori (l'elenco: `sc
 
 **3.1 Forma.** Campi, limiti e azioni sono in `src/shared/domande.js`. Una domanda **blocca** se andare avanti farebbe un danno che dopo non si rimedia, o se manca un fatto che sa solo l'owner. Nel dubbio blocca. Altrimenti si prosegue con l'opzione consigliata. Un **«da fare»** è un passo che può compiere solo l'owner (quali, in fondo all'elenco chiuso). Il testo dei tasti lo genera il codice dall'azione, mai chi chiede: un'etichetta falsa farebbe approvare altro. In una scelta visiva ogni opzione porta una `bozza`, la schermata di come verrebbe: lo strumento la carica cifrata e il server accetta solo il link di un caricamento di Filo. Una riscrittura dello smistamento che le perde tutte si rifiuta.
 
+**Il file di chi chiede** è un JSON:
+
+```json
+{ "titolo": "al più 10 parole", "priorita": "bloccante | importante | quando_puoi", "contesto": "", "problema": "finisce con cosa deve fare lui",
+  "opzioni": [{ "testo": "", "pro": "", "contro": "", "azione": { "tipo": "riprendi", "feedbackId": "<payload.id>" } }],
+  "consiglio": { "opzione": 0, "perche": "" }, "blocca": true, "notePerAgenti": "ciò che hai già esplorato" }
+```
+
+- Almeno due opzioni vere, ognuna con pro e contro. Niente lineette e, fuori dai `passi`, niente nomi di file, funzioni o comandi: i dettagli tecnici vanno in `notePerAgenti`.
+- In una scelta visiva ogni opzione che ha un aspetto porta `"bozza": "<percorso .png>"`, anche «lasciare com'è», con la stessa finestra e lo stesso stato: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata; come rifare le altre va in `notePerAgenti`.
+- Un «da fare» ha `"tipo": "da_fare"`, la guida in `"passi": [{ "testo": "", "link": "", "opzione": 0 }]`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro e niente consiglio. Un link non si inventa: se non lo sai, dillo nel testo.
+
 **`passi`** (#1972): la guida di ciò che l'owner deve fare di persona, un elenco ordinato di `{ testo, link, opzione }`. Serve ogni volta che un'opzione chiede qualcosa alla sua macchina o alle sue credenziali (GitHub, un segreto, Firebase), ed è obbligatoria in un «da fare»: quelli nati prima la portano in `problema`. `testo` è una riga e una cosa sola da fare, e può nominare il file o il pulsante che l'owner deve trovare sulla pagina. `link` è l'indirizzo intero della pagina da aprire, http o https; scritto nel testo si rifiuta, perché lì non si clicca. `opzione` è l'indice, da 0, di quella che chiede il passo; in un «da fare» senza vale 0, «Fatto». Gestione li mostra sotto «Cosa deve fare lei», dopo le opzioni, e in un «da fare» prima dei pulsanti. I tetti di righe del testo per l'owner non li contano. Una riscrittura dello smistamento che tiene un'opzione e ne perde i passi si rifiuta (`passi_persi`).
 
 **L'elenco chiuso** (#3412, decisione dell'owner del 18/12/2026). Sta solo qui: ruoli e CLAUDE.md rimandano a questa voce, non la copiano. All'owner arriva solo una domanda che tocca:

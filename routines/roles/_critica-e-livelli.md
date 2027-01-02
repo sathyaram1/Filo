@@ -47,8 +47,6 @@ node scripts/dispatch.mjs --record-verifier <id> "Provato: …
 [e] …" [--domanda <file.json>]
 ```
 
-<!-- includi: _libreria-nuova.md -->
-
 ## Dopo la registrazione
 
 La risposta stampata è parte delle tue istruzioni: fai tutto quello che dice, anche se ti dà altro lavoro (`node
