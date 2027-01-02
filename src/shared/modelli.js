@@ -126,6 +126,8 @@
     [ACTIONS.TTS]: '',
     [ACTIONS.SAFEBROWSE_JUDGE]: '',
     [ACTIONS.GUARDIANO]: '',
+    // Vuoto, quello del guardiano: funzioneDelModello.
+    [ACTIONS.GUARDIANO_SCRIPT]: '',
     [ACTIONS.GEOBLOCK_CLASSIFY]: '',
     [ACTIONS.CATEGORIA_SITI]: '',
     [ACTIONS.CATEGORIA_PAGINA]: '',
