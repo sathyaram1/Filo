@@ -305,6 +305,8 @@
     SAFEBROWSE_JUDGE: 'safebrowse_judge',
     // #4500 — il guardiano: gli indirizzi scritti da Filo e i ricordi, giudicati da chi non ha letto le pagine.
     GUARDIANO: 'guardiano',
+    // #4503 — il secondo guardiano, che legge per intero il codice scritto da altri prima che parta.
+    GUARDIANO_SCRIPT: 'guardiano_script',
     // Classificatore della coda ambigua del rilevamento geo-block.
     GEOBLOCK_CLASSIFY: 'geoblock_classify',
     // #984 — la categoria di siti scritta a parole che le parole chiave non riconoscono: a quale elenco noto corrisponde.
