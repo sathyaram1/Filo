@@ -117,7 +117,8 @@
       case 'pagina_delicata': return prodotto(CATEGORIE_CONTATE, LAVORI);
       case 'segreto_oscurato': return prodotto(TIPI_SEGRETO, funzioni());
       case 'uscita_fermata': return [...prodotto([CUSTODITO], TIPI_SEGRETO, VERBI), ...prodotto(REGOLE_SENZA_TIPO, VERBI)];
-      case 'tetto_toccato': return [...TETTI_CODICE];      default: return [];
+      case 'tetto_toccato': return [...TETTI_CODICE];
+      default: return [];
     }
   }
 
