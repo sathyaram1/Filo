@@ -347,6 +347,28 @@
         return { partial: { batteriaSuggerimenti: b }, label: `Suggerimenti dell'app Batteria → ${b ? 'attivi' : 'spenti'}` };
       },
     },
+    // #4486 — l'app File della home.
+    ...[
+      ['attiva', 'App File', 'l\'app della home per guardare le cartelle del computer; spenta, «Mostra nella cartella» apre il programma del computer',
+        ['app_file', 'app file', 'file nella home', 'cartelle in filo', 'esplora file in filo']],
+      ['cercaScrivendo', 'Ricerca dei file mentre scrivi', 'nell\'app File le parole scritte nella barra cercano anche i file; spenta, vanno sempre a Filo',
+        ['cerca_file_scrivendo', 'ricerca dei file mentre scrivo', 'cerca i file mentre scrivo']],
+      ['miniature', 'Miniature automatiche', 'le cartelle piene di foto o video si aprono con le miniature invece dell\'elenco',
+        ['miniature_automatiche', 'miniature automatiche', 'miniature delle cartelle', 'miniature nelle cartelle']],
+      ['nomi', 'Proposta di un nome che si capisce', 'nell\'app File, sopra la barra, per i file con un nome che non dice niente',
+        ['proponi_nomi_file', 'proposta del nome dei file', 'dagli un nome che si capisce', 'proponi i nomi dei file']],
+      ['clicAllarga', 'Clic su un file nella colonna', 'nella colonna dell\'app File un clic su un file allarga l\'app a tutta scheda col file in grande; spento, lo seleziona soltanto',
+        ['file_clic_allarga', 'clic su un file allarga', 'allarga file al clic', 'allarga i file con un clic']],
+    ].map(([k, nome, aiuto, keys]) => ({
+      scrive: [`appFile.${k}`],
+      aiuto: `true | false (${aiuto})`,
+      costo: 1,
+      keys: [...keys, `appfile.${k.toLowerCase()}`],
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { appFile: { [k]: b } }, label: `${nome} → ${b ? 'sì' : 'no'}` };
+      },
+    })),
   ];
 
   const VOCI_SHELL = [
