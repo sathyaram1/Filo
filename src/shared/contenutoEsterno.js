@@ -752,6 +752,7 @@
     perCanaleSistema,
     percorsoInFrase,
     contieneMarcatura,
+    nomeDiMarcatura,
     iniziDelleVoci,
     promemoria,
     LIMITI: { MAX_CHARS },
