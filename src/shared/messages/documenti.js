@@ -10,7 +10,7 @@
     // {} → { ok, dalSistema, righe: [{ id, chi: [{ nome, filo, ext }] | null }] }: null se il sistema non risponde;
     // `dalSistema`: si sceglie in una pagina del sistema, non da qui.
     DOPPIO_CLIC_STATO: 'doppio_clic_stato',
-    // { famiglia, fai: 'scegli'|'rimetti', zitto? } → { ok, frase, dalSistema? }; `zitto`: senza avviso nella finestra.
+    // { famiglia, fai: 'scegli'|'rimetti'|'annulla' } → { ok, frase, dalSistema? }; `annulla`: com'era prima dell'ultimo clic.
     DOPPIO_CLIC_SCEGLI: 'doppio_clic_scegli',
     // { percorsi } → { ok }: l'utente ha dato questi file a Filo dalla home; `ok` se è comparsa la proposta.
     DOPPIO_CLIC_PROPONI: 'doppio_clic_proponi',
