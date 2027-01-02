@@ -4,6 +4,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { EDITOR, strumento, pannelloAperto } from './helpers/strumentiEditor.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
