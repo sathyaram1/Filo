@@ -192,6 +192,7 @@ test.describe('nel sito', () => {
       await expect(menu.locator('.sn-menu-segno')).toContainText('Controllo la parola…');
       await expect(menu.primaCorrezione).toContainText('famiglia', { timeout: 10_000 });
       await expect(menu.locator('.sn-menu-segno').filter({ hasText: 'Controllo la parola' })).toHaveCount(0);
+      await expect(menu.primaCorrezione, 'la proposta è quella di prima: il perché dice che il controllo c\'è stato').toContainText('Manca una i.');
       expect(await partite(), 'un clic, una richiesta').toBe(1);
       await menu.superficie.screenshot({ path: `tests/.shots/1589-controllata${campo.slice(1)}.png` }).catch(() => {});
       await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
