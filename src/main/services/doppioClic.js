@@ -216,7 +216,9 @@ async function scegli(id, acceso = true, { win = null, avvisa = true } = {}) {
     return Codice.sincronizza(await globalThis.SN_STORAGE.getSettings());
   }).catch((e) => { console.warn('[Filo] programma predefinito:', e?.message || e); return { ok: false }; });
   cambiato();
-  const frase = !esito.ok ? SPIEGA_ERRORE : acceso ? `${maiuscola(r.plurale)} si aprono con Filo.` : `${maiuscola(r.plurale)} tornano al programma di prima.`;
+  const frase = !esito.ok ? SPIEGA_ERRORE : acceso ? `${maiuscola(r.plurale)} si aprono con Filo.`
+    : esito.solo ? `${maiuscola(r.plurale)}: su questo computer non c'è un altro programma che li apra.`.replace('li apra', r.genere === 'f' ? 'le apra' : 'li apra')
+      : `${maiuscola(r.plurale)} tornano al programma di prima.`;
   // Di un codice non riuscito avvisa già chi cambia il sistema.
   if (avvisa && (esito.ok || id !== 'testi')) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
   return { ok: !!esito.ok, frase };
