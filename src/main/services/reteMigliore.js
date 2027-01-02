@@ -55,7 +55,8 @@ function creaRegia(pc) {
   let giro = 0;
   let mic = { ora: -Infinity, si: false };
   let elenco = { ora: -Infinity, reti: null, volo: null };
-  let consumo = { ora: -Infinity, nomi: [], volo: null };
+  // Delle reti salvate, quali sono a consumo e quali protette: `reti` null se non si è ancora letto, o non si sa.
+  let profili = { ora: -Infinity, reti: null, volo: null };
   let prova = null;
   let inCambio = false;
   let tornata = -Infinity;
