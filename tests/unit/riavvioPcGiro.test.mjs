@@ -261,7 +261,7 @@ for (const sosta of [false, true]) {
 test('uno scaricamento cominciato dopo l’elenco si vede prima del sì; un elenco lasciato lì non spegne il riavvio da solo', async () => {
   c.finestre = [finestra('Excel')];
   await Riavvio.chiedi();
-  c.lavori = ['uno scaricamento'];
+  c.perse = [SCARICA];
   await Riavvio.conferma();
   assert.match(Riavvio.vista().righe[0].testo, /scaricamento/);
   assert.equal(c.chiusi.length, 0);
