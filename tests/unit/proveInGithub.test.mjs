@@ -60,6 +60,34 @@ test('un pezzo rosso fa rosso lo spec intero, e il racconto dice quale prova', (
   assert.match(testoEsiti(esiti), /✗ spec 2: tests\/lungo\n {2}1\) tests\/lungo\.spec\.mjs:3:1 › la casella resta piena\n {4}Error: vuota\n {2}Registro/);
 });
 
+test('accanto a uno spec rosso quelli passati restano verdi, ma solo se il conto del registro torna', () => {
+  const specs = ['tests/buono', 'tests/rotto'];
+  const parti = [{ nome: 'spec 1', lanci: ['tests/buono.spec.mjs tests/rotto.spec.mjs'], specs }];
+  const registro = (coda) => [
+    '  ✓  1 tests/buono.spec.mjs:3:1 › la casella si apre (1.0s)',
+    '  ✘  2 tests/rotto.spec.mjs:3:1 › la casella resta piena (1.0s)',
+    '  ✘  3 tests/rotto.spec.mjs:3:1 › la casella resta piena (retry #1) (1.0s)',
+    '  1) tests/rotto.spec.mjs:3:1 › la casella resta piena ────',
+    ...coda, '##[error]Process completed with exit code 1.',
+  ].map((r) => `2027-01-02T10:00:00.0000000Z ${r}`).join('\n');
+  const esitiCon = (coda) => corsaFinta({ parti, jobs: [job('spec 1', 'failure')], registri: { 'spec 1': registro(coda) } }).esiti;
+  const conto = esitiCon(['  1 failed', '  1 passed (5.0s)']);
+  assert.deepEqual(conto.verdi, ['tests/buono']);
+  assert.match(testoEsiti(conto), /✗ spec 1: tests\/rotto\n/);
+  for (const coda of [[], ['  2 failed', '  1 passed (5.0s)'], ['  1 failed', '  1 did not run', '  1 passed (5.0s)'], ['  1 failed', '  1 passed (5.0s)', '  1 error was not a part of any test, see above for details']]) {
+    assert.deepEqual(esitiCon(coda).verdi, [], coda.join(' | '));
+  }
+});
+
+test('con --solo partono gli spec chiesti e basta: uno che non c\'è ferma, e per fondere non vale', () => {
+  const chiesti = (args, checkOnly = true) => specChiesti(args, { checkOnly, esiste: (f) => f === 'tests/a.spec.mjs' });
+  assert.deepEqual(chiesti(['--solo', 'tests/a.spec.mjs', 'tests\\a.spec.mjs']), { solo: ['tests/a'], ignoti: [], errore: '' });
+  assert.deepEqual(chiesti(['--solo']).solo, []);
+  assert.match(chiesti(['--solo', 'tests/a.spec.mjs', 'tests/z.spec.mjs']).errore, /non ci sono: tests\/z/);
+  assert.match(chiesti(['--solo'], false).errore, /--check/);
+  assert.deepEqual(chiesti(['tests/a.spec.mjs']), { solo: null, ignoti: ['tests/a.spec.mjs'], errore: '' });
+});
+
 test('l\'esito di un altro commit non vale, verde o rosso che sia', () => {
   for (const passo of ['success', 'failure']) {
     const { esiti } = corsaFinta({ corsa: { head_sha: 'b'.repeat(40) }, jobs: PARTI.map((p) => job(p.nome, passo)) });
