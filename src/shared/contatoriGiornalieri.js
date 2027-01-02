@@ -452,17 +452,7 @@
   // mappa, ma ne uniscono valori e chiavi in una stringa sola, che si misura e si confronta. Le regole ne tengono la
   // copia esatta. Le chiavi degli elenchi che crescono a ogni funzione nuova (azioni, impostazioni, tipi d'azione)
   // hanno nelle regole la loro forma, non l'elenco: l'elenco chiuso lo tiene l'app, che ricostruisce ogni documento da lì.
-  const N = '[0-9]{1,9}';
-  const F7 = `${N}(,${N}){6}`;
   const P6 = `${N}(,${N}){5}`;
-  const MOD = '[a-z0-9._:/-]{1,120}';
-  const alternative = (l) => `(${l.join('|')})`;
-  const forma = (voce) => `^${voce}(;${voce})*$`;
-  const USO_FORMA = `^${N};${F7}$`;
-  const VOCE_ERRORE = `${MOD}[|][A-Za-z0-9 ._-]{0,48}[|]${alternative(ERRORI)}[|]${N}`;
-  const ERRORI_FORMA = forma(VOCE_ERRORE);
-  // Usi dei modelli e azioni: quante, attesa fino alla prima cosa visibile, attesa fino alla fine, quante rifatte subito.
-  const MISURA_FORMA = `^${N};${F7};${F7};${N}$`;
   const VOCE_IMPOSTAZIONE = `[A-Za-z0-9_.-]{1,40}[|]${alternative(VIE)}[|]${N}`;
   const IMPOSTAZIONI_FORMA = forma(VOCE_IMPOSTAZIONE);
   // Ricerche: aperture, attesa fino alla scelta, posizione della voce scelta, chiusure senza scelta.
