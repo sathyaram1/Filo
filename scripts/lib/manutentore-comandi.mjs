@@ -306,6 +306,12 @@ export const COMANDI = Object.freeze({
         else console.log(righeSessioni(conto, r.finestra).join('\n'));
         return 0;
       }
+      if (q.spesa) {
+        const conto = contoSpesaAgenti(r.rapporti);
+        if (q.json) stampaJson({ finestra: r.finestra || null, ...conto });
+        else console.log(righeSpesaAgenti(conto, r.finestra).join('\n'));
+        return 0;
+      }
       if (q.dati.somma && !q.json) { console.log(righeCosto(r, leggiSchede(cartella)).join('\n')); return 0; }
       const { ok, ...resto } = r;
       stampaJson(resto);
