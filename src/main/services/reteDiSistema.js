@@ -97,15 +97,9 @@ function conLeDueReti(nodeFetch, { sistema = fetchDiSistema, diretto = (h) => si
     const segnale = init && init.signal;
     const metodo = (init && init.method) || 'GET';
     const dalSistema = async () => {
-      try {
-        const res = await altra(url, init);
-        arrivateDalSistema.add(res);
-        return res;
-      } catch (e) {
-        // Electron dice sempre «annullata»: chi chiama distingue un tempo scaduto dal motivo del segnale.
-        if (segnale && segnale.aborted) throw segnale.reason;
-        throw e;
-      }
+      let res;
+      try { res = await altra(url, init); } catch (e) { throw comeNode(e, segnale); }
+      return conCorpoComeNode(res, segnale);
     };
     let host = '';
     try { host = new URL(url).host; } catch (_) { return nodeFetch(input, init); }
