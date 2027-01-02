@@ -341,7 +341,7 @@
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
     const parte = sceltaCheInvia(x);
     if (parte) return parte;
-    if (linkCheAcconsente(scritta, x)) return esito('ignoto', 'non riconosciuto');
+    if (linkCheAcconsente(scritta, x)) return esito('ignoto', linkSemplice ? LINK_GRAVE : 'non riconosciuto');
     // Quello che Filo ha scritto può partire da un clic qualunque («Avanti» fatto da un link, un pulsante fuori dal
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
