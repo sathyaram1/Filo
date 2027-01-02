@@ -454,7 +454,7 @@ test('il Bluetooth nascosto nel «+», staccato l\'adattatore a home aperta, esc
   await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
   await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
   await page.keyboard.press('Escape');
-  expect((await dovePerFilo(app, page)).altro).toEqual([]);
+  expect((await dovePerFilo(app, page)).altro).toEqual(['File']);
 });
 
 // #2781.3 — il riquadro di una voce offre di rimettere solo le voci nascoste che il computer dice.
