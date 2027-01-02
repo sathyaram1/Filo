@@ -202,7 +202,7 @@
     const quanti = (x) => { const o = {}; for (const v of V) o[v.key] = (x && x[v.key] ? x[v.key].length : 0); return o; };
     const aperti = lettura === 'aperti';
     return grafico({
-      id: 'priorita', titolo: 'Per priorità', nota: 'Con la priorità che hanno adesso: quella di allora non si conserva',
+      id: 'priorita', titolo: 'Per priorità', nota: 'Con la priorità che hanno adesso: quella di allora non si conserva.',
       elenco: V, chip: 'quote', percentuali: pct.quote, comandi: interruttore(), zero: 'Nessun feedback',
       apribile: aperti ? ['aperta', 'aperte'] : ['arrivata', 'arrivate'], finora: A.giornoDi(Date.now()),
       cols: A.colonne(giorni, V, (g) => quanti(per[g])),
