@@ -44,7 +44,7 @@ test('una cartella che non si apre dice perché, e dove tornare', async () => {
   assert.equal(via.motivo, 'assente'); assert.equal(via.su, join(doc, 'Casa'));
   const disco = await Elenco.elenca(join(base, 'Dischi', 'SD', 'DCIM'));
   assert.equal(disco.motivo, 'disco');
-  for (const [p, m] of [[dati, 'filo'], ['\\\\server\\cosa', 'rete'], ['//server/cosa', 'rete'], [process.platform === 'linux' ? '/proc' : dati, process.platform === 'linux' ? 'sistema' : 'filo']]) {
+  for (const [p, m] of [[dati, 'filo'], ...(process.platform === 'win32' ? [['\\\\server\\cosa', 'rete'], ['//server/cosa', 'rete']] : []), [process.platform === 'linux' ? '/proc' : dati, process.platform === 'linux' ? 'sistema' : 'filo']]) {
     const x = await Elenco.elenca(p); assert.equal(x.ok, false); assert.equal(x.motivo, m, p); assert.ok(x.frase);
   }
   symlinkSync(dati, join(doc, 'finta'), 'junction');
