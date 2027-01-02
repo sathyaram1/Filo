@@ -708,14 +708,23 @@
 
   const nomeDiMarcatura = (v) => Object.prototype.hasOwnProperty.call(TIPI, String(v).replace(/^FINE_/, ''));
 
-  // Dove, in un testo composto da Filo, comincia un testo a sé: ogni riga di una busta di `voci`, e quello che la segue.
+  // Le voci [inizio, fine, memoria] di un testo composto da Filo: ogni riga di una busta di `voci` è un testo a sé. Una
+  // memoria può stare su due righe: sotto un titolo («Password wifi:»), o con una parola sola, che da sola non è un fatto.
   const BUSTA_DI_VOCI = new RegExp(`^<<<(${Object.keys(TIPI).filter((t) => TIPI[t].voci).join('|')})>>>\\n[\\s\\S]*?\\n<<<FINE_\\1>>>$`, 'gm');
-  function iniziDelleVoci(testo) {
+  const SEGUE_LA_MEMORIA = /^(?:[-•*] )?(?!<<<)\S*(?<!:)$/;
+  function vociDi(testo) {
     const out = [];
     for (const m of String(testo).matchAll(BUSTA_DI_VOCI)) {
-      out.push(m.index);
-      for (const a of m[0].matchAll(/\n/g)) out.push(m.index + a.index + 1);
-      out.push(m.index + m[0].length);
+      const memoria = TIPI[m[1]].voci === 'memorie';
+      let da = m.index;
+      let sopra = null;
+      for (const riga of m[0].split('\n')) {
+        const fine = Math.min(da + riga.length + 1, m.index + m[0].length);
+        if (memoria && sopra !== null && !riga.startsWith('<<<') && (/:\s*$/.test(sopra) || SEGUE_LA_MEMORIA.test(riga))) out[out.length - 1][1] = fine;
+        else out.push([da, fine, memoria]);
+        da = fine;
+        sopra = riga;
+      }
     }
     return out;
   }
