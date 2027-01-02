@@ -421,10 +421,13 @@
           }
           s.appendChild(righe);
           return s;
-        }).filter(Boolean));
+        }).filter(Boolean);
+        if (extra.coda) extra.coda.before(...gruppi); else elencoEl.append(...gruppi);
       }
-      for (const b of elencoEl.querySelectorAll('.gp-voce')) {
+      for (const b of elencoEl.querySelectorAll('.gp-voce[data-id]')) {
         const dentro = inGriglia(b.dataset.id);
+        const d = def(b.dataset.id);
+        b.querySelector('.gp-voce-conto').textContent = (d && d.conto && d.conto()) || '';
         const motivo = perche(def(b.dataset.id));
         b.classList.toggle('gp-dentro', dentro);
         b.classList.toggle('gp-spenta', !!motivo);
