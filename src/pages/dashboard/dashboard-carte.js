@@ -813,7 +813,7 @@
   // un clic che cade mentre il conto alla rovescia avanza resta sul suo pulsante.
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
-      c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
+      c.principale && c.principale.etichetta, c.principale && c.principale.forte, !!(c.principale && c.principale.spento), c.secondaria && c.secondaria.etichetta,
       c.nota, c.piedeSopra, (c.voci || []).map((v) => [v.testo, v.coda, v.titolo, v.rischio]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
