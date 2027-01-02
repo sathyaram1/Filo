@@ -819,7 +819,7 @@
     PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
-    INVIA_FEEDBACK: 'Segnalazione non inviata', RITIRA_FEEDBACK: 'Segnalazione non ritirata',
+    INVIA_FEEDBACK: 'Segnalazione non inviata', RITIRA_FEEDBACK: 'Segnalazione non ritirata', IN_SOSPESO: 'Niente di cambiato fra le cose in attesa',
     PULISCI_TAB: 'Riordino non riuscito', CANCELLA_ARCHIVIO: 'Archivio non svuotato',
     CHIUDI_SCHEDE: 'Nessuna scheda chiusa',
     POSTA_MEMORIA: 'Memoria della posta non letta', POSTA_VECCHIE: 'Mail più vecchie non lette',
