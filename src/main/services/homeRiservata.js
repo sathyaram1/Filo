@@ -158,4 +158,4 @@ async function riserbo(filtro, { cache = null, noti = null, ora = new Date() } =
   return { nascondi, titolo, privacy, cache: stesse ? cache : null, vale: (ts) => Date.parse(ts) >= Date.parse(privacy.dal) };
 }
 
-module.exports = { provenienza, raccontaIlFile, nomeDelFile, testoDelDownload, pagineSalvate, riserbo };
+module.exports = { provenienza, raccontaIlFile, nomeDelFile, testoDelDownload, pagineSalvate, inUnaScheda, riserbo };
