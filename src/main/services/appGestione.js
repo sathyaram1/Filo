@@ -284,7 +284,7 @@ function crea({
   async function aggiungiVersione(a, app, frase) {
     const annulla = ricorda(foto(a));
     const attuale = versioneDi(a);
-    const v = { capito: app.capito, codice: app.codice, giudizio: app.giudizio, frase, creata: Math.max(adesso(), attuale.creata + 1) };
+    const v = { nome: app.nome, capito: app.capito, codice: app.codice, giudizio: app.giudizio, frase, creata: Math.max(adesso(), attuale.creata + 1) };
     // Dopo un «torna alla versione di prima» le più nuove non si riprendono: si riparte da quella che si vede.
     a.versioni = [...a.versioni.slice(0, a.attiva + 1), v];
     delete a.inArrivo;
