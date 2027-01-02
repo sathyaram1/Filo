@@ -212,6 +212,7 @@ test('i giudizi pagati e le correzioni a mano passano da «Esporta dati» a un a
   const Motore = require('../../src/main/services/appGestione.js');
   const { conIDepositi } = require('../../src/main/services/esportazione.js');
   const lista = { list: async () => [] };
+  process.env.FILO_USER_DATA = cartellaTemporanea('filo-giudizi-');
   Object.assign(globalThis, { SN_ARCHIVED_TABS: lista, SN_HISTORY: lista, SN_AI_CACHE: { esporta: async () => ({}) } });
   const b = banco({ risposte: [{ nome: 'G', capito: '', giudizio: GIUDIZIO, codice: PER_CATEGORIA }] });
   await b.m.nutri([fb(1), fb(2)]);
