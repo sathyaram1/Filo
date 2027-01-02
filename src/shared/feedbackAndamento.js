@@ -21,8 +21,6 @@
     { key: 'sicurezza', label: 'Controlli di sicurezza bocciati' },
     { key: 'fusioni', label: 'Fusioni da approvare' },
   ];
-  // I ruoli di routine che cercano difetti invece di lavorare un feedback.
-  var RUOLI_AUDIT = ['prober', 'secaudit'];
 
   function dueCifre(n) { return n < 10 ? '0' + n : String(n); }
 
