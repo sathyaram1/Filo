@@ -80,10 +80,8 @@ Cookies.osservaRichieste((d) => {
   // Una risposta che non arriva mai non tiene spento il precarico.
   const timer = setTimeout(() => finita(k), LIMITI.AZIONE_ATTESA_MAX_MS);
   timer.unref?.();
-  let url = d.url;
-  if (sitoDi(url) !== sito) url = schede.get(d.webContentsId).wc.getURL();
-  inViaggio.set(k, { sito, url, timer });
-  scade(sito, url);
+  inViaggio.set(k, { sito, timer });
+  scade(sito);
 }, (d) => { if (d) finita(chiaveDi(d)); });
 
 module.exports = { segui, gesto, inCorso, sitoDi, quandoScade: (fn) => { suScaduto = fn; } };
