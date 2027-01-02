@@ -394,11 +394,15 @@
       opts.cambiata();
     }
     function disegnaElenco() {
-      const voci = cat.elementi.filter((e) => def(e.id) && !(def(e.id).manca && def(e.id).manca()));
-      const firma = voci.map((e) => e.id).join();
+      const voci = [...(extra.altre ? extra.altre() : []), ...cat.elementi].filter((e) => def(e.id) && !(def(e.id).manca && def(e.id).manca()));
+      const firma = JSON.stringify(voci.map((e) => [e.id, e.nome]));
       if (elencoEl.dataset.chi !== firma || !elencoEl.firstChild) {
         elencoEl.dataset.chi = firma;
-        elencoEl.replaceChildren(...Object.entries(cat.gruppi).map(([g, titolo]) => {
+        // Testa e coda restano nel documento: chi sta scrivendo nel campo non perde il cursore.
+        for (const n of [...elencoEl.children]) if (n !== extra.testa && n !== extra.coda) n.remove();
+        if (extra.testa && !extra.testa.isConnected) elencoEl.prepend(extra.testa);
+        if (extra.coda && !extra.coda.isConnected) elencoEl.append(extra.coda);
+        const gruppi = Object.entries(cat.gruppi).map(([g, titolo]) => {
           const sue = voci.filter((e) => e.gruppo === g);
           if (!sue.length) return '';
           const s = nodo('div', 'gp-gruppo');
