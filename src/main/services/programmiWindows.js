@@ -32,7 +32,10 @@ foreach ($e in ([string]$env:FILO_TIPI).Split(' ')) {
   if ($e) { [Console]::Out.WriteLine($e + [char]9 + [FiloTipi]::Leggi('.' + $e, 20) + [char]9 + [FiloTipi]::Leggi('.' + $e, 4)) }
 }`;
 
-function esegui(cmd, args, env = {}) {
+// Filo aperto col doppio clic su un file lavora nella cartella di quel file: nessun programma si avvia per nome.
+function esegui(nome, args, env = {}) {
+  const cmd = programmaIntero(nome);
+  if (!cmd) return Promise.resolve(null);
   return new Promise((ok) => {
     try {
       execFile(cmd, args, { timeout: ATTESA_MS, windowsHide: true, maxBuffer: 8 * 1024 * 1024, env: { ...process.env, ...env } }, (e, out) => ok(e ? null : String(out || '')));
