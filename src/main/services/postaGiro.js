@@ -200,7 +200,7 @@ async function segnaAvviso(r, stato, esito) {
   if (esito !== 'ignorata') return;
   // Le domande rimaste lì: «Annulla» fa in tempo a riaverle prima che i contatori le dicano senza risposta.
   for (const p of r.proposte || []) {
-    if (p.stato === 'attesa' && p.conto) contaSe('confermaChiesta', p.id, p.conto.tipo, p.conto.info, p.conto.seguito);
+    if (p.stato === 'attesa' && p.conto) require('./handlersComuni').contaSe('confermaChiesta', p.id, p.conto.tipo, p.conto.info, p.conto.seguito);
   }
 }
 
