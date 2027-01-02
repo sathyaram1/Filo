@@ -73,10 +73,11 @@
     if (o.domandaApri) return ['apriComunque', 'apriCartella', 'lasciaStare'];
     // Senza il file la cosa utile è riaverlo; la cartella resta nel tasto destro.
     if (r.state === 'completed' && !r.missing) return ['apriFile', 'apriCartella', 'rimuovi'];
-    return [...dinuovo(r), 'rimuovi'];
+    return [...perRiaverlo(r).slice(0, 1), 'rimuovi'];
   }
 
   function voce(id) {
+    if (typeof id === 'object') return id;
     const R = global.SN_RINOMINA_UI || {};
     const label = id === 'daiNome' ? R.VOCE : id === 'rimettiNome' ? R.VOCE_RIMETTI : NOMI[id];
     return { id, label: label || '', ...(VERBI[id] ? { verbo: VERBI[id] } : {}), ...(SI.has(id) ? { si: true } : {}) };
