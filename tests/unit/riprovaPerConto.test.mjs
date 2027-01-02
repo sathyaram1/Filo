@@ -65,16 +65,16 @@ test('dallo stesso sito presenta solo l\'origine della pagina, non il suo indiri
 });
 
 test('una pagina che chiede di non dire da dove arrivi non lo dice nemmeno al nuovo tentativo', async () => {
-  await riprovaFinita('', { indirizzo: 'https://cdn.example/a.png', perConto: contesto({ politica: 'no-referrer' }) });
+  await riprovaFinita({indirizzo: 'https://cdn.example/a.png', perConto: contesto({ politica: 'no-referrer' }) });
   assert.equal(passi[0].headers.Referer, '');
   passi = [];
-  await riprovaFinita('', { indirizzo: 'https://cdn.example/b.png', perConto: contesto({ politiche: ['no-referrer'] }) });
+  await riprovaFinita({indirizzo: 'https://cdn.example/b.png', perConto: contesto({ politiche: ['no-referrer'] }) });
   assert.equal(passi[0].headers.Referer, '');
 });
 
 test('un rimando verso la rete di casa da una pagina pubblica si ferma: non parte niente verso casa, e la riga dice non riuscito', async () => {
   rotte['https://cdn.example/c.png'] = { redirect: 'http://interno.example/c.png' };
-  const rec = await riprovaFinita('', { indirizzo: 'https://cdn.example/c.png', perConto: contesto() });
+  const rec = await riprovaFinita({indirizzo: 'https://cdn.example/c.png', perConto: contesto() });
   assert.deepEqual(passi.map((p) => p.url), ['https://cdn.example/c.png']);
   assert.equal(rec.state, 'interrupted');
 });
@@ -82,7 +82,7 @@ test('un rimando verso la rete di casa da una pagina pubblica si ferma: non part
 test('anche il «Riprova» di un link si ferma se il sito lo rimanda verso la rete di casa', async () => {
   rotte['https://cdn.example/d.pdf'] = { redirect: 'http://interno.example/d.pdf' };
   const presentata = { 'https://cdn.example': 'https://pagina.example/' };
-  const rec = await riprovaFinita('', { indirizzo: 'https://cdn.example/d.pdf', nome: 'd.pdf', presentata });
+  const rec = await riprovaFinita({indirizzo: 'https://cdn.example/d.pdf', nome: 'd.pdf', presentata });
   assert.deepEqual(passi.map((p) => [p.url, p.headers.Referer]), [['https://cdn.example/d.pdf', 'https://pagina.example/']]);
   assert.equal(rec.state, 'interrupted');
 });
