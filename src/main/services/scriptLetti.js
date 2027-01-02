@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { dentro: dentroCartella } = require('./dentroCartella');
 
 const G = () => globalThis.SN_GUARDIANO;
 const C = () => globalThis.SN_CMD_CLASSIFY;
