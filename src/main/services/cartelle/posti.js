@@ -141,7 +141,7 @@ const DEL_SISTEMA = {
 const delSistema = () => (DEL_SISTEMA[process.platform] || DEL_SISTEMA.linux)();
 const sotto = (elenco, p) => elenco.some((c) => dentro(c, p));
 // La casa dell'utente vale più di una cartella di sistema che la contiene (/root, una casa sotto /var).
-const inCasa = (p) => dentro(os.homedir(), p, { stretto: true }) || sotto(['/var/folders', '/private/var/folders', '/run/media', os.tmpdir()], p);
+const inCasa = (p) => dentro(os.homedir(), p) || sotto(['/var/folders', '/private/var/folders', '/run/media', os.tmpdir()], p);
 
 /** Perché Filo non apre questa cartella: 'rete' | 'filo' | 'sistema' | ''. La rete si guarda prima di toccare il disco. */
 function chiusa(p) {
