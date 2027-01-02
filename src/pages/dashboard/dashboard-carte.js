@@ -269,7 +269,8 @@
       const fermo = r.state === 'paused';
       let quanto = pct != null ? `${pct}% · ${fmtBytes(r.receivedBytes)} di ${fmtBytes(r.totalBytes)}` : `${fmtBytes(r.receivedBytes)}`;
       // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file.
-      if (r.nota) quanto = pct != null || r.receivedBytes ? `${r.nota.toLowerCase()} · ${quanto}` : r.nota.toLowerCase();
+      const nota = (r.nota || detto).toLowerCase();
+      if (nota) quanto = pct != null || r.receivedBytes ? `${nota} · ${quanto}` : nota;
       // #1287 — quanto va veloce e quanto manca, come nel pannello e nella pagina Download.
       let corsa = '';
       try { corsa = global.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
