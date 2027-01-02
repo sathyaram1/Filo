@@ -412,8 +412,12 @@ function avvia(file, args) {
 }
 /** Riapre un programma coi suoi documenti. Il percorso l'ha letto Filo da Windows, mai una pagina o un modello. */
 async function riapri(g) {
+  const tutti = g.documenti || [];
+  const documenti = tutti.filter(globalThis.SN_RIAVVIO_PC.siRiapre);
+  return await riapriCon(g, documenti) && documenti.length === tutti.length;
+}
+async function riapriCon(g, documenti) {
   const { shell } = require('electron');
-  const documenti = g.documenti || [];
   if (g.app && /^[\w.-]+![\w.-]+$/.test(g.app)) {
     if (!documenti.length) return avvia(path.join(process.env.SystemRoot || process.env.windir || '', 'explorer.exe'), [`shell:AppsFolder\\${g.app}`]);
     const u = await powershell('apri', { FILO_SIS_APP: g.app, FILO_SIS_DOCUMENTI: documenti.join('|') });
