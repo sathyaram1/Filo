@@ -27,7 +27,11 @@ function segui(fn) {
   };
 }
 
-const alLavoro = (ora = Date.now()) => aperte > 0 || ora - ultimaFine < PAUSA_FRA_DUE_MS;
-const inCorso = () => aperte > 0;
+const alLavoro = (ora = Date.now()) => aperte.size > 0 || ora - ultimaFine < PAUSA_FRA_DUE_MS;
+// Le chiamate che nessun lavoro dell'elenco racconta già; `tranne`: quelle del lavoro che chiede.
+function senzaNome(tranne = null) {
+  const detti = new Set([tranne, ...Lavori.tutti().map((l) => l.id)]);
+  return [...aperte].some((c) => !c.lavoro || !detti.has(c.lavoro));
+}
 
-module.exports = { segui, nonContare, alLavoro, inCorso, PAUSA_FRA_DUE_MS };
+module.exports = { segui, nonContare, alLavoro, senzaNome, PAUSA_FRA_DUE_MS };
