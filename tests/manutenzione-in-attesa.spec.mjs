@@ -18,15 +18,15 @@ async function serverFinto(app, { acceso }) {
         const scrive = init.method === 'PATCH' || u.includes(':commit');
         if (u.includes('config/manutenzione')) s.chiesto += 1;
         if (u.includes('config/manutenzione')) return j(200, { fields: { attivo: { booleanValue: s.acceso } } });
-        if (scrive && s.acceso && u.includes(':commit')) s.respinti += 1;
-        if (scrive && s.acceso) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
-        if (u.includes('/counters/')) return j(200, { fields: { value: { integerValue: '2900' } }, updateTime: '2026-12-24T00:00:00Z' });
-        if (u.includes(':commit')) {
-          const w = JSON.parse(init.body).writes[0];
-          s.feedback.push({ id: w.update.name.split('/').pop(), name: w.update.fields.name.stringValue, seq: (w.update.fields.seq || {}).integerValue });
-          return j(200, { writeResults: [{}] });
-        }
+        if (scrive) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
         return j(404, { error: { status: 'NOT_FOUND', message: 'Document not found.' } });
+      }
+      if (/\/accounts:signUp\b/.test(u)) return j(200, { idToken: 'tok-installazione', refreshToken: 'r', expiresIn: '3600', localId: 'uid-installazione' });
+      if (/\/feedbackSubmit$/.test(u)) {
+        if (s.acceso) return j(503, { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } });
+        const { data } = JSON.parse(init.body);
+        s.feedback.push({ id: data.id, name: data.name });
+        return j(200, { result: { ok: true, stato: 'in_coda', id: data.id, num: 2901 } });
       }
       if (/\/ownerDomande$/.test(u)) {
         if (s.acceso) return j(503, { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } });
