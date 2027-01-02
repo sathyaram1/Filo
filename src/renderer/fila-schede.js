@@ -378,33 +378,50 @@
       return c ? TabColor.rgbCss(c) : null;
     }
 
+    // Il fondo di una scheda dietro, prima di guardare l'icona: la famiglia di Filo, o la tinta del sito mescolata col
+    // neutro della barra quanto dice opacita_tab. null: resta il neutro.
+    function fondoDietro(t, s, tema, scuro) {
+      if (s.famiglia) return Aspetto.fondoFamiglia(s.famiglia, tema.bar, { token: token(), scuro });
+      const params = parametriColore();
+      return t.identityColor && params && params.opacita_tab > 0 ? TabColor.inactiveTabBackground(t.identityColor, tema.bar, params) : null;
+    }
+
     // Tutto ciò che si vede di una scheda: due descrizioni uguali disegnano la stessa scheda.
-    function descriviScheda(t, tinte) {
+    function descriviScheda(t, tema) {
       const attiva = t.id === state.activeId;
       const d = { attiva, classi: [], stili: {} };
+      const s = Aspetto.segno(t);
+      d.titolo = Aspetto.nome(t, token());
       // Con l'anteprima accesa la carta dice già il titolo: il suggerimento di testo sarebbe un doppione.
       if (anteprima()) d.anteprima = true;
-      else d.tip = t.title || t.url || '';
+      else d.tip = s.tipo === 'home' ? d.titolo : t.title || t.url || '';
       const ferma = larghezzeFerme && larghezzeFerme.get(String(t.id));
       if (ferma) d.ferma = ferma;
+      const nota = iconeNote.get(String(t.id));
       // Tab attiva: sempre il colore della cima della pagina, anche bianca, mai il
       // marchio del sito (decisione D63). Inchiostro con la regola delle inattive.
-      if (attiva && t.color) {
-        d.stili['--tab-active'] = t.color;
-        const c = TabColor ? coloriDelTema() : null;
-        const ink = c && TabColor.readableInk([t.color], [c.fg, c.page]);
-        if (ink) {
-          d.classi.push('inked');
-          d.stili['--tab-ink'] = TabColor.rgbCss(ink);
+      const cima = attiva && t.color ? TabColor.parseRgb(t.color) || TabColor.resolveCssColor(document, t.color) : null;
+      if (attiva && t.color) d.stili['--tab-active'] = t.color;
+      if (tema) {
+        const scuro = TabColor.relativeLuminance(tema.bar) < 0.2;
+        const dietro = fondoDietro(t, s, tema, scuro);
+        const mostra = nota ? Aspetto.icona(t, { token: token(), scuro, fondi: [dietro || tema.bar, cima || tema.page] }) : '';
+        if (nota && nota.mostra !== mostra) { nota.mostra = mostra; nota.giro += 1; }
+        // L'icona di un sito che si confonde col fondo: si cambia il fondo, mai lei.
+        const base = attiva ? cima || tema.page : dietro || tema.bar;
+        let bg = attiva ? cima : dietro;
+        if (s.tipo === 'sito' && mostra && Aspetto.acceso('stacco', token())) {
+          leggiColori(nota);
+          const stacca = TabColor.fondoCheStacca(base, nota.tavolozze);
+          if (stacca.join() !== base.join()) bg = stacca;
         }
-      }
-      // Tab INATTIVE: la tinta del sito mescolata col neutro della barra quanto
-      // dice opacita_tab (tabColor.js). Passa da --tab-bg-eff, non da
-      // `background`, perché l'hover del CSS si calcola sulla stessa variabile.
-      if (!attiva && t.identityColor && tinte) {
-        const bg = TabColor.inactiveTabBackground(t.identityColor, tinte.bar, parametriColore());
-        if (bg) {
-          const { ink, hover } = TabColor.inkAndHover(bg, tinte.fg, tinte.page);
+        if (attiva && bg) {
+          if (bg !== cima) d.stili['--tab-active'] = TabColor.rgbCss(bg);
+          d.classi.push('inked');
+          d.stili['--tab-ink'] = TabColor.rgbCss(TabColor.readableInk([bg], [tema.fg, tema.page]));
+        } else if (bg) {
+          // Passa da --tab-bg-eff, non da `background`, perché l'hover del CSS si calcola sulla stessa variabile.
+          const { ink, hover } = TabColor.inkAndHover(bg, tema.fg, tema.page);
           d.classi.push('tinted', 'inked');
           d.stili['--tab-bg-eff'] = TabColor.rgbCss(bg);
           d.stili['--tab-bg-hover'] = TabColor.rgbCss(hover);
@@ -415,14 +432,14 @@
       const suona = t.audible && !t.muted;
       if (suona) {
         d.classi.push('audible');
-        const glow = hasColorIdentity(t.color) ? t.color : coloreDelSito(t);
+        const glow = hasColorIdentity(t.color) ? t.color : s.famiglia ? null : coloreDelSito(t);
         if (glow) d.stili['--tab-glow-color'] = glow;
       }
       // Nella firma l'icona entra col suo numero di giro: un data: URL da centinaia di KB a ogni ridisegno bloccava la barra.
-      const nota = iconeNote.get(String(t.id));
-      d.icona = t.loading ? null : (nota && nota.dato ? nota.giro : '');
+      // Di una pagina di Filo e di un file l'icona si sa già: la rotella la coprirebbe per un attimo senza dire niente.
+      d.icona = t.loading && !s.famiglia ? null : (nota && nota.mostra ? nota.giro : '');
+      if (d.icona && mostraDisegno(s, t)) d.disegnata = true;
       d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
-      d.titolo = nome(t);
       d.audio = t.muted ? 'muta' : t.ascolto ? (t.ascolto.suona ? 'pausa' : 'riprendi') : suona ? 'suona' : '';
       if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
       if (t.bloccata) d.bloccata = true;
