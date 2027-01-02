@@ -172,9 +172,9 @@ test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', asy
     // E la pagina non scrolla per colpa di un'altezza scritta a mano.
     expect(geom.scrollH).toBeLessThanOrEqual(geom.viewport + 1);
 
-    // Senza banner (la vista dell'owner) le schede sono la prima cosa e stanno
+    // Senza banner (la vista dell'owner) le aree sono la prima cosa e stanno
     // vicine al bordo.
-    if (!conBanner) expect(geom.tabsTop).toBeLessThanOrEqual(20);
+    if (!conBanner) expect(geom.gridTop).toBeLessThanOrEqual(28);
   }
 });
 
