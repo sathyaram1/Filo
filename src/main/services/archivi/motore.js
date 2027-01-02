@@ -8,7 +8,7 @@ const path = require('node:path');
 
 let modulo = null;
 function compilato() {
-  if (!modulo) modulo = WebAssembly.compile(fs.readFileSync(require.resolve('7z-wasm/7zz.wasm')));
+  if (!modulo) modulo = WebAssembly.compile(fs.readFileSync(require.resolve('filo-7-zip/7zz.wasm')));
   return modulo;
 }
 
