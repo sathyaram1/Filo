@@ -250,6 +250,10 @@
         + (fusione ? ` — ${fusione.titolo.charAt(0).toLowerCase()}${fusione.titolo.slice(1)}` : '')
         + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
         + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
+      // Un archiviato dice perché; un feedback aperto da un'app con un giudizio dice la sua categoria (#4302).
+      const categoria = pagina.currentTab === 'elenco' && pagina.elenco && pagina.elenco.categorie ? pagina.elenco.categorie[fb._id] : null;
+      const motivo = categoria ? categoria.c
+        : (pagina.currentTab === 'archived' && norm.statusReason && !MR.isRitirato(fb) ? MR.reasonText(norm.statusReason) : '');
       const rowHtml = `
         ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
