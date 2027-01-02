@@ -411,7 +411,7 @@ function crea({
     const opts = { ...(sfondo || {}), trovaAtteso: (id) => documenti.get(String(id)) || null };
     opts.memo = globalThis.SN_MEMO_GESTIONE.creaMemo(opts);
     const prima = new Map(nuovi && feed ? feed.righe.map((r) => [r.id, r]) : []);
-    let cambiate = prima.size !== documenti.size;
+    let cambiate = !nuovi || prima.size !== documenti.size;
     const righe = [];
     const f = fetta();
     for (const [id, fb] of documenti) {
