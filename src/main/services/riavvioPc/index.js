@@ -650,7 +650,8 @@ async function rigaVecchia() {
 async function piuTardi() {
   await carica();
   if (IN_MOTO.has(vivo.fase)) return no(GIA);
-  st.detti = { ...st.detti, giorno: R().giornoDi(_dip.adesso()), rimandaA: null };
+  st.detti = { ...st.detti, giorno: R().giornoDi(_dip.adesso()), rimandaA: null, chiesta: false };
+  st.saltato = null;
   await salva();
   await togliAvviso(CARTA);
   return lascia();
