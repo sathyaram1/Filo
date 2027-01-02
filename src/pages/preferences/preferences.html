@@ -204,6 +204,21 @@
       </div>
     </section>
 
+    <section id="sec-rete" data-rete-da-sola hidden>
+      <h2>Rete Wi-Fi</h2>
+      <div class="sn-toggle-row">
+        <label title="Quando la rete in uso va male da 30 secondi, Filo passa a una che conosci e che va meglio. Mai a un hotspot, a una rete a consumo, aperta o nuova. Se ne scegli una tu, la lascia finché risponde. In chiamata cambia solo se non risponde più niente.">
+          <input type="checkbox" id="reteDaSola" />
+          <span>Passa da solo alla rete migliore</span>
+        </label>
+      </div>
+      <div id="retiEscluse" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Reti a cui Filo non passa da solo</p>
+        <div id="wifiEscluse" class="mem-box" data-impostazione="wifiEscluse" role="group" aria-label="Reti a cui Filo non passa da solo"></div>
+        <span id="wifiEscluseHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+    </section>
+
     <section>
       <h2>Anteprima delle schede</h2>
       <p class="sn-muted">Passando il mouse su una scheda vedi cosa contiene, senza aprirla.</p>
