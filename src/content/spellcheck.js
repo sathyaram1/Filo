@@ -3207,12 +3207,15 @@
   }
 
   // Un candidato ancora da giudicare sotto il tasto destro: il controllo rapido parte adesso, e il menu aperto si
-  // aggiorna quando risponde (seguiSegno). Dice se un controllo era già in volo ('in_volo') o parte ora ('partito').
-  function giudicaOra(el, segno) {
+  // aggiorna quando risponde (seguiSegno). `anticipata`: lo chiede il menu aprendosi, non un clic. Torna lo stato adesso
+  // ('in_volo', 'partito', 'aspetta') e la promessa di com'è finita ('fatto', 'fallito', 'aspetta'), o false.
+  function giudicaOra(el, segno, { anticipata = false } = {}) {
     const state = el && monitored.get(el);
     if (!state || !segno || !segno.dubbio || segno.segno !== 'errore' || !modelloErrori()) return false;
+    if (anticipata && chiedeQui) return { stato: 'aspetta', esito: Promise.resolve('aspetta') };
     const k = R().chiaveVerdetto(segno);
-    if (state.inViaggio.some((v) => v.start < segno.end && v.end > segno.start)) return 'in_volo';
+    const inVolo = state.inViaggio.find((v) => v.risposta && v.start < segno.end && v.end > segno.start);
+    if (inVolo) return { stato: 'in_volo', esito: inVolo.risposta.then(esitoDi, () => 'fallito') };
     state.richiesti.add(k);
     // Fuori dalla base, così il pezzo torna nuovo anche se era già stato mandato; ciò che era da giudicare resta.
     const d = testoDaControllare(el);
