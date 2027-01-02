@@ -587,7 +587,7 @@
       const r = el.getBoundingClientRect();
       aperta = id;
       api.anteprima.mostra({
-        id, titolo: window.SN_FILA_SCHEDE.nome(t), x: Math.round(r.left), y: Math.round(r.bottom + 4),
+        id, titolo: window.SN_ASPETTO_SCHEDE.nome(t, tokenShell), x: Math.round(r.left), y: Math.round(r.bottom + 4),
         misura: anteprimaSchede.size, tema: tema(),
       });
     }
