@@ -10,6 +10,9 @@
   const SEGRETO_MIN = 12;
   // Una password nota come tale (#2134) la sceglie l'utente, e 8-11 caratteri sono comuni: lì la soglia scende.
   const PASSWORD_MIN = 8;
+  // Cosa si legge al posto di un dato tolto da un testo diretto ai modelli: pavimento, correttore e file aperti lo
+  // prendono da qui, e da lui riconoscono un testo già ripulito.
+  const SEGNAPOSTO = '[dato riservato]';
 
   // Chi custodisce una password la segna qui: vale col suo minimo anche dove arriva come semplice stringa.
   const PASSWORD_NOTE = new Set();
