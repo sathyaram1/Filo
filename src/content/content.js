@@ -2102,9 +2102,10 @@
       },
     };
   }
-  const NOTE_DEL_CONTROLLO = { attesa: 'spell_controllo_attesa', fatto: 'spell_controllo_niente' };
-  const notaDelControllo = (stato, sopra = []) => ({
-    segno: 'suggerimento', righe: [...sopra, { testo: I18n.t(NOTE_DEL_CONTROLLO[stato] || 'spell_controllo_fallito') }],
+  const NOTE_DEL_CONTROLLO = { attesa: 'spell_controllo_attesa', fatto: 'spell_controllo_niente', senza_proposta: 'spell_errore_generico' };
+  const notaDelControllo = (stato, scritto, sopra = []) => ({
+    segno: 'suggerimento',
+    righe: [...sopra, { testo: I18n.t(NOTE_DEL_CONTROLLO[stato] || 'spell_controllo_fallito', String(scritto || '').trim()) }],
   });
 
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
