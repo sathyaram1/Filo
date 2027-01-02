@@ -26,8 +26,9 @@ async function alfaTornata({ app, shell, openTab, testServer }) {
 }
 const riapri = (app) => conTm(app, 'return tm.riapriPulizia(tm._ultimaPulizia.id)');
 
-test('r2 tornata e lasciata aperta: dopo «Riapri» la scorciatoia non ne apre una seconda copia', async (f) => {
+test('r2 tornata e lasciata aperta: dopo «Riapri» la scorciatoia non ne apre una seconda copia', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
+  const f = { app, shell, openTab, testServer };
   await alfaTornata(f);
   await riapri(f.app);
   await expect.poll(() => titoli(f.shell)).toContain('Beta');
