@@ -49,7 +49,7 @@ test('la risposta registrata da una sessione locale si distingue da quella data 
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
   await apriScheda(page, 'domande-archivio');
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (2)');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('2');
 
   await expect(riga(page, 'D-70').locator('.mg-domanda-sotto')).toHaveText('risposta da una sessione');
   await expect(riga(page, 'D-71').locator('.mg-domanda-sotto')).toHaveCount(0);
