@@ -53,7 +53,7 @@ test('la superata dice in quale domanda è stata assorbita e la apre; quella che
   await assorbita.locator('.mg-dq-esito .mg-dq-legame[data-domanda="D-40"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]')).toBeVisible();
 
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-42"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-42"] .mg-dq-esito')).toHaveText('Assorbita in D-40.');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-43"]').click();
@@ -220,7 +220,7 @@ test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
   await apriScheda(page, 'domande');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
 
   const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
   const scheda = (id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
