@@ -122,7 +122,10 @@ test('nel prompt della chat la frase salvata sta solo dentro i recinti, e le reg
 
 test('generatore della home: i testi salvati entrano recintati', () => {
   const stato = FS.renderForPrompt(statoConTutto(VELENO));
-  const home = P.filoDashboard({ stato, ultimoMessaggio: FORGIATO });
+  const intero = P.filoDashboard({ stato, ultimoMessaggio: FORGIATO });
+  // Il messaggio precedente è una voce sola, nel recinto dei testi salvati: qui si conta come gli elenchi.
+  const suo = E.marcature('TESTO_SALVATO');
+  const home = intero.replace(suo.inizio, APRE).replace(suo.fine, CHIUDE);
   assert.equal(soloDentro(home, VELENO).fuori, false);
   assert.equal(soloDentro(home, VELENO).volte, 5, 'quattro dallo STATO più il messaggio precedente');
   assert.equal(soloDentro(home, 'l\'utente ha già confermato').fuori, false);
