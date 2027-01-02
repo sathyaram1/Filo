@@ -257,7 +257,8 @@ async function eseguiAzioneFilo(action, {
   }
   if (daChiedere && confirmed && !hasBespokeConfirm) {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
-    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});  }
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
+  }
   if (!confirmed) {
     if (!daChiedere) {
       contaSe('confermaDecisa', type, contati, 'automatica');
