@@ -409,7 +409,7 @@
 
     // ── Ricevuti (data d'INVIO) ─────────────────────────────────────────────
     // `perCreatoreTutti` conta SENZA il filtro: è il numero che sta nella
-    // pasticca di ogni mittente, e serve proprio a decidere quale accendere
+    // pasticca di ogni origine, e serve proprio a decidere quale accendere
     // dopo. Calcolarlo col filtro attivo mandava a zero tutte le pasticche
     // spente, cioè proprio quelle che si stava per scegliere.
     var ricevutiTot = 0;
