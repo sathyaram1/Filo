@@ -2599,7 +2599,16 @@
     return ancora && ancora.ok && typeof ancora.text === 'string' ? ancora : res;
   }
 
-  async function controlloRapido(state, { suRichiesta = false, ignoraScrittura = false } = {}) {
+  // Com'è finita una domanda al modello: non è partita perché aspetta un clic, ha risposto, o non è riuscita.
+  const ASPETTANO = new Set(['CHIEDI_PRIMA', 'ANTICIPO_SOSPESO']);
+  function esitoDi(res) {
+    if (res && res.ok && typeof res.text === 'string') return 'fatto';
+    return res && ASPETTANO.has(res.code) ? 'aspetta' : 'fallito';
+  }
+  // Dove aprire il menu non manda niente al modello: lì il menu offre «Controlla».
+  const aspettaIlClic = () => Boolean(chiedeQui && modelloErrori());
+
+  async function controlloRapido(state, { suRichiesta = false, anticipata = false, ignoraScrittura = false } = {}) {
     if (!modelloErrori() || !state.el || !state.el.isConnected) return;
     if (document.hidden && !suRichiesta) { state.rimandati.add('rapido'); return; }
     const Rg = R();
