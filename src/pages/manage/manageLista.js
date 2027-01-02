@@ -70,8 +70,8 @@
       const isArchived = pagina.currentTab === 'archived';
       if (mgArchiveFilter) mgArchiveFilter.hidden = !isArchived;
 
-      // Sottoinsieme della tab corrente, ordinato (logica pura condivisa). La fiducia si filtra dopo con la stessa
-      // funzione che conta le schede: la lista di prima serve al numero sul suo tasto.
+      // Sottoinsieme della tab corrente, ordinato (logica pura condivisa). Fiducia e origine si filtrano dopo, con la
+      // stessa funzione che conta le schede: la lista di prima serve ai numeri sui loro tasti.
       let base;
       if (isArchived) {
         // OFF = solo i feedback `archived`; ON = tutti i preferiti ⭐ (ogni stato).
