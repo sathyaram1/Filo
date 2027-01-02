@@ -409,12 +409,7 @@ async function conUnAltro(percorso, v) {
     const altro = prima || (v.altri || []).find((x) => !eFilo(x));
     return !!altro && (await Codice.esegui('open', ['-b', altro, percorso])).ok;
   }
-  let altri = prima ? [prima] : [];
-  if (!prima) {
-    const r = await Codice.esegui('gio', ['mime', v.chiave]);
-    altri = r.ok ? [...new Set(r.stdout.match(/[^\s:/]+\.desktop/g) || [])].filter((x) => !eFilo(x)) : [];
-  }
-  for (const id of altri) {
+  for (const id of [...(prima ? [prima] : []), ...(await altriLinux([v.chiave]))[v.chiave]]) {
     const voce = voceLinux(id);
     if (voce && (await Codice.esegui('gio', ['launch', voce, percorso])).ok) return true;
   }
