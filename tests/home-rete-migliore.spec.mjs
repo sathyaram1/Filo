@@ -56,7 +56,7 @@ async function computerFinto(app) {
       impostazioni: async () => { const s = await globalThis.SN_STORAGE.getSettings(); return { cfg: R.normalizza(s.reteMigliore), escluse: s.wifiEscluse || {} }; },
       cambiato: async () => { await elenco(); globalThis.SN_RETI_WIFI.avvisa(); }, fraseCambiata: () => globalThis.SN_RETI_WIFI.avvisa(),
     } });
-  }, { reti: RETI, segnali: SEGNALI, nomi: NOMI, modulo: resolve('src', 'main', 'services', 'reteMiglioreComputer.js') });
+  }, { reti: RETI, segnali: SEGNALI, nomi: NOMI, modulo: resolve('src', 'main', 'services', 'reteMiglioreComputer.js'), comandi: resolve('src', 'main', 'services', 'comandiSistema.js') });
 }
 const metti = (app, cambio) => app.evaluate((_e, c) => Object.assign(globalThis.__rete, c), cambio);
 /** Fa passare `secondi` per la regia, un passo ogni due. */
