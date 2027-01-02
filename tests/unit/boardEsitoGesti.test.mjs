@@ -313,3 +313,21 @@ test('«Ancora rotto?» in attesa: ritirata non parte; rifiutata resta fra le se
     assert.ok(detti.some((m) => m.type === MSG.BOARD_REOPEN_FINITA && !m.ok && /già segnalato/.test(m.errore)));
   });
 });
+
+test('«Ancora rotto?» in attesa ritirata dalla riga fra le segnalazioni, o dalla chat: non parte più', async () => {
+  const { ritiraSegnalazione } = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'ritiroSegnalazione.js'));
+  await inSolaLettura(async (stato, righe) => {
+    await riapri();
+    const mie = {
+      elenco: async () => righe.map((r) => ({ stato: 'in_partenza', ...r })),
+      ritirata: async (id) => { righe.find((r) => r.id === id).stato = 'ritirata'; },
+    };
+    const maiChiesto = async () => assert.fail('il server non conosce questa segnalazione');
+    const r = await ritiraSegnalazione(righe[0].id, { mie, coda: { annulla: maiChiesto }, ingresso: { mittente: async () => 'io', ritira: maiChiesto } });
+    assert.deepEqual([r, righe[0].stato, (await inAttesa()).voci], [{ ok: true }, 'ritirata', []]);
+    assert.ok(detti.some((m) => m.type === MSG.BOARD_REOPEN_FINITA && m.id === 'fb-1' && m.ritirata));
+    stato.chiuso = null;
+    await Riaperture.riprova();
+    assert.equal(riaperture, 0);
+  });
+});
