@@ -92,6 +92,7 @@ test('dopo un blocco: il no, l’altra strada, e un sì arrivato quando la doman
   posto = [];
   await azione(b, ELIMINA, { esito: 'blocca', posto });
   assert.equal(await azione(b, { type: 'ELIMINA_FILE', percorsi: ['/home/mario/vecchio.txt'] }, { esito: 'passa', posto }), 'parte');
+  Misure.misura('finita', posto);
   posto = [];
   await azione(b, ELIMINA, { esito: 'blocca', posto });
   await azione(b, ELIMINA, { esito: 'blocca', posto });
