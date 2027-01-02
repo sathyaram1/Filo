@@ -6,7 +6,6 @@
 
 const Archivio = require('./postaArchivio');
 const Giro = require('./postaGiro');
-const { contaSe } = require('./handlersComuni');
 
 const M = () => globalThis.SN_POSTA_MEMORIA;
 const N = () => globalThis.SN_POSTA_NOTIFICHE;
