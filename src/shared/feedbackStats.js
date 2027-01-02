@@ -774,31 +774,16 @@
     return out;
   }
 
-  function creatoriOrdinati(mappa, ids) {
-    var out = [];
-    function voce(k) { return { kind: k, n: mappa[k], ids: (ids && ids[k]) || [] }; }
-    for (var i = 0; i < CREATORI.length; i++) {
-      var k = CREATORI[i];
-      if (mappa[k]) out.push(voce(k));
-    }
-    // Una categoria d'autore che non è nell'elenco (non dovrebbe succedere: la
-    // lista è chiusa) si mostra lo stesso, in fondo. Sparire sarebbe un conto
-    // che non torna, e nessuno saprebbe perché.
-    var chiavi = Object.keys(mappa);
-    for (var j = 0; j < chiavi.length; j++) {
-      if (CREATORI.indexOf(chiavi[j]) < 0) out.push(voce(chiavi[j]));
-    }
-    return out;
-  }
-
-  // I ruoli nell'ordine del modulo dei mittenti, `ignoto` in fondo.
-  function ruoliOrdinati(mappa) {
-    var ordine = (MT0 ? MT0.RUOLI.concat([MT0.RUOLO_IGNOTO]) : []);
-    var out = [];
-    for (var i = 0; i < ordine.length; i++) if (mappa[ordine[i]]) out.push(mappa[ordine[i]]);
-    var chiavi = Object.keys(mappa);
-    for (var j = 0; j < chiavi.length; j++) if (ordine.indexOf(chiavi[j]) < 0) out.push(mappa[chiavi[j]]);
-    return out;
+  // Le origini che hanno contato qualcosa, nell'ordine di shared/mittenti.js; `autori` dal più numeroso.
+  function origini(mappa, ids, autori) {
+    return deps().MT.ORIGINI.filter(function (o) { return mappa[o.key]; }).map(function (o) {
+      var a = (autori && autori[o.key]) || {};
+      return {
+        kind: o.key, n: mappa[o.key], ids: (ids && ids[o.key]) || [],
+        autori: Object.keys(a).map(function (k) { return { autore: k, n: a[k] }; })
+          .sort(function (x, y) { return y.n - x.n || x.autore.localeCompare(y.autore); }),
+      };
+    });
   }
 
   /** Tutti gli id raccolti in una mappa di voci: il numero grande di un riquadro. PURA. */
