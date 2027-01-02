@@ -17,7 +17,10 @@ const nonContare = (fn) => senzaConto.run(true, fn);
 function segui(fn) {
   return function seguita(...args) {
     if (senzaConto.getStore()) return fn.apply(this, args);
-    aperte++;
+    const di = Lavori.mio();
+    const questa = { lavoro: di ? di.id : null };
+    const fine = () => { aperte.delete(questa); ultimaFine = Date.now(); };
+    aperte.add(questa);
     let esito;
     try { esito = fn.apply(this, args); } catch (e) { fine(); throw e; }
     return Promise.resolve(esito).finally(fine);
