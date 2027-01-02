@@ -153,6 +153,7 @@
     const s = settings || {};
     avvisi = s.avvisiCentro || {};
     zittiti = s.avvisiCentroZittiti || {};
+    global.SN_DASH_RETE.applica(s);
     if (!avvisiPossibili) {
       avvisiPossibili = {};
       send({ type: MSG.AVVISI_CENTRO_VOCI }).then((r) => { if (r && r.ok) avvisiPossibili = r.voci; }).catch(() => {});
