@@ -70,8 +70,7 @@
       const v = !!valore;
       if (v === pagina.soloNonFidate) return;
       pagina.soloNonFidate = v;
-      const esitoFidati = document.getElementById('mgFidatiMsg');
-      if (esitoFidati) esitoFidati.textContent = '';
+      togliEsitoFidati();
       renderList();
       if (DOMANDE && typeof DOMANDE.ridisegna === 'function') DOMANDE.ridisegna();
     }
