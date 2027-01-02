@@ -188,7 +188,7 @@
       Mem.getSession(),
       Mem.listTimers(),
       Mem.listNotifications(),
-      Mem.getDashboardCache(),
+      dashboard === undefined ? Mem.getDashboardCache() : dashboard,
       cronometra('saldoMs', readSettimana({ subito })),
       readCambi(),
       conSistema ? cronometra('sistemaMs', readSistema({ subito })) : Promise.resolve(undefined),
