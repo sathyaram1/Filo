@@ -152,10 +152,12 @@
 
   // Una variabile di cmd tagliata o sostituita (`%PATH:~0,0%` vale niente) non è più il valore innocuo: il suo nome
   // esce col `:` e nessuna lista la riconosce (#1994). Lo stesso `$home` in sh, bash e zsh (`posix`): non è `$HOME`, e di solito è vuota.
+  // Gira più volte per ogni parola: senza il segno la ricerca non parte, o un ciclo lungo ferma la finestra (#4607).
   function nomiVariabili(t, { dollaro = true, percento = true, posix = false } = {}) {
     const out = [];
-    if (dollaro) for (const m of String(t).matchAll(DOLLARO_RE)) out.push(posix && m[1] !== m[1].toUpperCase() ? `${m[1]}:` : m[1].toLowerCase());
-    if (percento) for (const m of String(t).matchAll(PERCENTO_RE)) out.push(m[1].toLowerCase() + (m[2] ? ':' : ''));
+    const s = String(t);
+    if (dollaro && s.includes('$')) for (const m of s.matchAll(DOLLARO_RE)) out.push(posix && m[1] !== m[1].toUpperCase() ? `${m[1]}:` : m[1].toLowerCase());
+    if (percento && s.includes('%')) for (const m of s.matchAll(PERCENTO_RE)) out.push(m[1].toLowerCase() + (m[2] ? ':' : ''));
     return out;
   }
 
