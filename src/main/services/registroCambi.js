@@ -320,6 +320,11 @@ async function annullaOra(id, prov = {}) {
         saltati = [r.sparite === 1 ? 'un\'icona' : `${r.sparite} icone`];
         perche = 'perché non sono più sul desktop';
       }
+    } else if (e.tipo === 'file') {
+      const r = await require('./cartelle/operazioni').annullaPassi(e.cambi[0]);
+      riuscito = r.ok;
+      if (!r.ok) motivo = r.motivo;
+      else if (r.saltati.length) { saltati = r.saltati.slice(0, 5); perche = r.perche; }
     } else if (e.tipo === 'gestione') {
       const r = await require('./gestioneDaChat').rimetti(e);
       riuscito = r.ok;
