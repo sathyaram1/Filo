@@ -420,8 +420,8 @@
     // La riga sotto il puntatore, o col fuoco, resta dov'è anche se ne arriva o se ne chiude una più su. Una ricerca nuova
     // no: è un'altra lista, e si guarda dalla prima.
     const PAG = window.SN_FEEDBACK_LIVE_PAGINA;
-    if (ricerca && ricerca.disegnata !== ricerca.testo) {
-      ricerca.disegnata = ricerca.testo;
+    if (ricerca && !ricerca.disegnata) {
+      ricerca.disegnata = true;
       rimetti(lista, nuove);
       lista.parentElement.scrollTop = 0;
       lista.scrollTop = 0;
