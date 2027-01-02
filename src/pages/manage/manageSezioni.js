@@ -11,7 +11,7 @@
   // Quante viste si ripercorrono all'indietro: oltre, un pomeriggio di clic resterebbe in memoria per niente.
   const INDIETRO = 30;
   // Chi prende l'Esc prima di «torna indietro»: ciò che sta aperto sopra la vista.
-  const APERTI = '.sn-select-pop, .fc-box, .sn-menu, .mg-lightbox.open, .gp-elenco:not([hidden])';
+  const APERTI = '.sn-select-pop:not([hidden]), .fc-box, .sn-menu, .mg-lightbox.open, .gp-elenco:not([hidden])';
 
   function init(pagina) {
     const {
