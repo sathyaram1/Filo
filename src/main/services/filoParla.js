@@ -78,9 +78,9 @@ function prendiDownload(conAltri) {
   ultimoDownload = Date.now();
   clearTimeout(attesaDownload);
   attesaDownload = null;
-  if (n <= NOMI_RACCONTATI) return nomi.map((testo) => ({ tipo: 'download', testo }));
-  const visti = nomi.slice(0, NOMI_RACCONTATI - 1).map((x) => x.slice(0, 80));
-  return [{ tipo: 'download', testo: `${visti.join(', ')} e altri ${n - visti.length} file (${n} in tutto)` }];
+  if (n <= NOMI_RACCONTATI) return file.map((x) => ({ tipo: 'download', ...x }));
+  // Il riassunto lo scrive chi compone il prompt: di ognuno dei file nominati decide il livello di privacy.
+  return [{ tipo: 'download', testo: '', file: file.slice(0, NOMI_RACCONTATI - 1).map((x) => ({ ...x, testo: x.testo.slice(0, 80) })), n }];
 }
 
 // Un giro alla volta: il secondo evento arrivato mentre il primo si scriveva trova già il messaggio da fondere.
