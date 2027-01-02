@@ -240,12 +240,14 @@
   const fisicoACaso = (mac) => /^[0-9a-f][26ae]:/i.test(String(mac || ''));
   const sembraTelefono = (c, r) => !!r && (r.telefono === true || (r.casuale === true && !['casa', 'ufficio'].includes(c.icona)));
 
-  // Perché Filo non passa da solo a questa rete; '' se può. `c`: una voce dell'elenco di retiWifi.js.
-  function vietata(c, sto, { escluse = {}, consumo = [] } = {}) {
+  // Perché Filo non passa da solo a questa rete; '' se può. `c`: una voce dell'elenco di retiWifi.js. `protette`: i nomi
+  // delle reti col profilo protetto, null se non ancora letti. La scansione da sola non basta: dice cosa trasmette chi sta
+  // intorno, e un profilo senza password si collega anche a chi ne finge il nome.
+  function vietata(c, sto, { escluse = {}, consumo = [], protette = null } = {}) {
     if (c.icona === 'hotspot' || sembraTelefono(c, sto.reti[c.nome])) return 'hotspot';
     if (c.aConsumo || consumo.includes(c.nome)) return 'consumo';
     if (c.nuova) return 'nuova';
-    if (c.sicurezza === 'aperta') return 'aperta';
+    if (c.sicurezza === 'aperta' || (protette && !protette.includes(c.nome))) return 'aperta';
     if (ha(escluse, c.nome)) return 'esclusa';
     return '';
   }
