@@ -119,8 +119,8 @@
           ? `${fsContoInFrase('senzaData', 1, 'Una segnalazione')} ${esc('non ha una data d\'arrivo leggibile: resta fuori da ogni finestra, «Tutto» compreso.')}`
           : `${fsContoInFrase('senzaData', sd, fsNum(sd))} ${esc('segnalazioni non hanno una data d\'arrivo leggibile: restano fuori da ogni finestra, «Tutto» compreso.')}`);
       }
-      // Senza classe scritta e col mittente assente o cifrato (chiave privata mancante) l'autore non si sa: si dice,
-      // invece di lasciar credere che siano tutte routine.
+      // Senza classe scritta e col mittente assente o non leggibile l'autore non si sa: si dice, invece di lasciar
+      // credere che sia una routine.
       const mi = stat.ricevuti.mittentiIgnoti;
       if (mi > 0) {
         righe.push(mi === 1
