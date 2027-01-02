@@ -9,10 +9,13 @@ const G = () => globalThis.SN_GUARDIANO;
 const TETTO_MS = 15000;
 // Al primo silenzio lungo si riprova, invece di aspettarlo fino in fondo.
 const PRIMO_MS = 8000;
+const SOLITO = Object.freeze({ azione: ACTIONS.GUARDIANO, primo: PRIMO_MS, tetto: TETTO_MS });
+// Un file di codice vicino al limite sono 80.000 token da leggere.
+const SCRIPT = Object.freeze({ azione: ACTIONS.GUARDIANO_SCRIPT, primo: 25000, tetto: 50000 });
 
 const ascoltatori = new Set();
 
-async function unaChiamata(messages, ms, segnale) {
+async function unaChiamata(messages, ms, segnale, chi) {
   const { Gate } = require('./impostazioniEffettive');
   const ctrl = new AbortController();
   const ferma = () => ctrl.abort();
