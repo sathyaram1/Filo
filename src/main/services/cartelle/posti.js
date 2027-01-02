@@ -51,7 +51,8 @@ const esegui = (file, args, { timeout = 8000, env = {} } = {}) => new Promise((o
   execFile(file, args, { timeout, windowsHide: true, maxBuffer: 1024 * 1024, encoding: 'utf8', env: { ...process.env, LC_ALL: 'C', ...env } },
     (e, out) => ok(e ? null : String(out || '')));
 });
-const powershell = (script, env, timeout) => esegui(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
+const WINDOWS = () => process.env.SystemRoot || process.env.windir || '';
+const powershell = (script, env, timeout) => esegui(path.join(WINDOWS(), 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe'),
   ['-NoProfile', '-NonInteractive', '-Command', script], { env, timeout });
 
 const conTempo = (p, ms, riserva) => Promise.race([p, new Promise((r) => { const t = setTimeout(() => r(riserva), ms); if (t.unref) t.unref(); })]);
