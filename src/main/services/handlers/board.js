@@ -343,7 +343,7 @@ module.exports = function register(on, ctx) {
     if (motivo === 'daily_limit') {
       return { ok: false, error: `Hai già segnalato ${r.max} fix ancora rotti nelle ultime 24 ore: riprova domani.` };
     }
-    return { ok: false, error: RIAPERTURA_NON_PARTITA };
+    return { ok: false, error: RIAPERTURA_NON_PARTITA, ...(rispostaPasseggera(r) ? { riprovabile: true } : {}) };
   }
 
   // L'owner riapre con la sua credenziale (admin nelle regole): è il gesto di chi i fix li chiude.
