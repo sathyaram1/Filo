@@ -93,8 +93,9 @@
     const ricevuti = Number(r.receivedBytes) || 0;
     const totale = Number(r.totalBytes) || 0;
     if (!ricevuti && !totale) return '';
-    const fatto = peso(ricevuti);
-    const tutto = totale > 0 ? peso(totale) : '–';
+    const tondo = (n) => peso(n).replace(/,0+(?=\s)/, '');
+    const fatto = tondo(ricevuti);
+    const tutto = totale > 0 ? tondo(totale) : '–';
     const unita = (s) => s.split(/\s/).pop();
     return unita(fatto) === unita(tutto) ? `${fatto.slice(0, -unita(fatto).length).trim()} di ${tutto}` : `${fatto} di ${tutto}`;
   }
