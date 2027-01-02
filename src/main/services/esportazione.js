@@ -7,6 +7,7 @@ async function conIDepositi(dati) {
   const K = globalThis.SN_CONST.STORAGE_KEYS;
   const Mie = globalThis.SN_SEGNALAZIONI_MIE;
   const Posta = require('./postaArchivio');
+  const AppGestione = require('./appGestione');
   const liste = [
     [Posta.CHIAVE_BACKUP, () => Posta.perBackup()],
     [K.ARCHIVED_TABS, () => globalThis.SN_ARCHIVED_TABS.list()],
