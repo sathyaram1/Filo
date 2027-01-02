@@ -722,6 +722,7 @@ module.exports = function creaRiprese(D) {
         if (!rec._aMano || !conPezzo(rec)) continue;
         try {
           const n = grandezza(rec._r.pezzo);
+          if (n === rec._r.sicuri) continue;
           const fh = await fs.promises.open(rec._r.pezzo, 'r+');
           try { await fh.sync(); } finally { await fh.close(); }
           if (rec._aMano && conPezzo(rec)) rec._r.sicuri = n;
