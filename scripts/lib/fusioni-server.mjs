@@ -142,7 +142,7 @@ export async function fusioniServer(dep, { prova = false } = {}) {
   const dopo = fuse.filter((f) => f.app > 0 && !f.appPrima);
   let pubblicato = false;
   if (daGitHub) {
-    dep.log('la pubblicazione la fa GitHub (deploy.yml) sulla spinta di main del server: niente server:pubblica dal PC');
+    dep.log('la pubblicazione la fa GitHub (deploy.yml): niente server:pubblica dal PC');
   } else {
     // Un deploy solo, dopo tutte le fusioni: incorpora il main del server appena mosso e main di Filo con le parti dell'app.
     dep.log('server:pubblica');
