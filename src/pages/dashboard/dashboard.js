@@ -311,6 +311,8 @@ const Batteria = self.SN_DASH_BATTERIA;
 Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Volume = self.SN_DASH_VOLUME;
 Volume.init({ send, MSG, ICONS: self.SN_ICONS, host: $('volumeApp'), chat: inputEl });
+// Le cartelle del computer (#4486), nella colonna o a tutta scheda: la barra resta questa.
+const AppFile = self.SN_DASH_FILE;
 Term.init({
   dashDir,
   inputEl,
