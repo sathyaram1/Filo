@@ -8,7 +8,7 @@
     const {
       liveSources, mgListLoading, mgList, mgListEmpty, LIVE, aggiornaSeguiti, live, sendToMain, caricaLocali,
       setManageMsg, reindexByClient, domandeRileggonoLista, ridisegnaListaAlSuoPosto, renderList, closeDetailIfGone,
-      ridisegnaRispettandoLaBozza,
+      ridisegnaRispettandoLaBozza, aggiornaSegnoFerma,
     } = pagina;
 
     // ── Caricamento dati ──────────────────────────────────────────────────────
