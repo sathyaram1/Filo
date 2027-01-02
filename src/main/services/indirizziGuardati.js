@@ -11,7 +11,7 @@ const LETTURE = new Set(['LEGGI_PAGINA', 'NAVIGA', 'TRASCRIVI_MEDIA', 'RITAGLIA_
 const ALTRE = new Set(['SALVA_PER_DOPO', 'BARRA_SITI']);
 
 // → null (non lo riguarda), { libero }, { muto } o { fermo: l'esito dell'azione, che non parte }. `conto`, per i contatori:
-// { livello, costo } dell'azione e la richiesta in corso, { posto, domanda }.
+// { livello, costo } dell'azione e la richiesta in corso, { posto, domanda, giro }.
 async function giudica(action, { type, chatId = '', parole = '', azioni = null, provenienza = null, segnale = null, conto = {} } = {}) {
   if (!LETTURE.has(type) && !ALTRE.has(type)) return null;
   const indirizzo = String(globalThis.SN_URL_EXFIL.indirizzoInUscita(action) || '');
