@@ -162,8 +162,9 @@ function allUscita() {
 // Il cambio da solo si offre dove il sistema dice le reti in vista e quali sono a consumo (macOS no): altrove resta lo
 // storico.
 const possibile = async () => process.platform === 'win32' || (process.platform !== 'darwin' && Reti().viste());
-// Leggere le reti in vista farebbe chiedere a Windows il permesso della posizione: da solo Filo non lo chiede.
-const daPermettere = async () => process.platform === 'win32' && !(await Reti().lettaPrima());
+// Leggere le reti in vista farebbe chiedere a Windows il permesso della posizione, o l'utente l'ha già negato: da solo
+// Filo non lo chiede.
+const daPermettere = async () => process.platform === 'win32' && !(await Reti().viste()) && !(await Sonde.posizioneLibera());
 
 const api = { avvia, ferma, allUscita, possibile, daPermettere, regia: () => regia, senzaInternet: () => require('./reteMiglioreChat').senzaInternet(), CHIAVE };
 globalThis.SN_RETE_MIGLIORE_MAIN = api;
