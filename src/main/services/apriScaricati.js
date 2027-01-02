@@ -172,7 +172,6 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
       let dirThere = false;
       try { dirThere = fs.existsSync(dir); } catch (_) {}
       if (!dirThere) return { ok: false, missing: true, missingFolder: true, error: opts.scaduto ? CERCATO_TROPPO_TEXT : MISSING_FOLDER_TEXT };
-      const r = electron().shell.openPath(dir);
       // ok:true + missing:true = «cartella aperta, ma il file dentro non c'è più»; `avviso` lo dice alle superfici.
       // Se la cartella c'è e il sistema non l'ha aperta è un'altra storia, e va detta com'è.
       const aperta = { ok: true, missing: true, avviso: `${opts.scaduto ? CERCATO_TROPPO_TEXT : 'Il file non c’è più'}: ho aperto la cartella dov’era` };
