@@ -286,7 +286,10 @@ function creaRegia(pc) {
     }
     // Prima di staccare: una chiamata appena cominciata, e se quella rete si paga a consumo.
     if (!mic.si && mic.ora < t) { mic = { ora: t, si: (await pc.microfono()) === true }; if (mic.si) { prossimo = t; return; } }
-    if (t - consumo.ora >= CONSUMO_MS) { await leggiConsumo(t); if (consumo.nomi.includes(d.cambia.nome)) return; }
+    if (t - consumo.ora >= CONSUMO_MS) await leggiConsumo(t);
+    // Se il computer non dice quali reti si pagano a consumo, non si rischia.
+    if (!consumo.nomi) { con.fermo = { fermo: 'nessuna', motivo: d.motivo }; return; }
+    if (consumo.nomi.includes(d.cambia.nome)) return;
     await cambia(d);
   }
 
