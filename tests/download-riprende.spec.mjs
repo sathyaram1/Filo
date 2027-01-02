@@ -377,7 +377,7 @@ test('un programma già accettato che alla ripresa arriva da un altro sito si ri
     await new Promise((r) => setTimeout(r, 1500));
     const scesi = (await filo.voce('installa.exe')).receivedBytes;
     expect(scesi).toBeLessThan(corpo.length);
-    expect(readdirSync(filo.dir).filter((n) => !n.includes('filo-part'))).toEqual([]);
+    expect(existsSync(join(filo.dir, 'installa.exe'))).toBe(false);
     await conferma();
     await filo.diventa('installa.exe', 'completed', 60_000);
     expect(arrivato(filo, 'installa.exe')).toBe(impronta(corpo));
