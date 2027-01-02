@@ -473,7 +473,7 @@
     // Da qui in giù i testi salvati: nomi, notifiche, frasi della chat e della
     // home. Li può aver scritti un modello che leggeva una pagina (#592.4).
     const pulite = (righe) => righe.map((r) => E.neutralizza(r, { unaRiga: true }));
-    const salvati = (righe) => E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: pulite(righe).join('\n') });
+    const salvati = (righe) => E.imbusta({ tipo: 'VOCI_SALVATE', conIntestazione: true, testo: pulite(righe).join('\n') });
     {
       const righe = ['PROCESSI ATTIVI'];
       let voci = [];
