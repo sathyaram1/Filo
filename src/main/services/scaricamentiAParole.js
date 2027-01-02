@@ -65,8 +65,10 @@ async function esegui(win, cmd, cerca) {
   if (cmd === 'download_link') {
     if (!(await require('./copiaUnica').scrivi({ testo: r.url }))) return { ok: false, error: 'gli appunti del computer non hanno preso il collegamento' };
   } else if (cmd === 'download_pause') DL.pause(r.id, scope);
-  else if (cmd === 'download_resume') DL.resume(r.id, scope);
-  else DL.cancel(r.id, scope);
+  else if (cmd === 'download_resume') {
+    const esito = r.state === 'paused' ? DL.resume(r.id, scope) : DL.riprova(r.id, scope);
+    if (!esito.ok) return { ok: false, error: esito.error };
+  } else DL.cancel(r.id, scope);
   return { ok: true, fra: trovati.length };
 }
 
