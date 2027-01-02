@@ -50,7 +50,7 @@
     }
 
     return {
-      autoreTesto, origineTesto, origineHtml, rangoOrigine, senderKeyOf,
+      autoreTesto, origineTesto, parolaOrigineHtml, rangoOrigine, senderKeyOf,
       chiaveServerMittente, mittenteDaChiave, reindexByClient,
     };
   }
