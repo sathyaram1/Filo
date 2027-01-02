@@ -7,8 +7,17 @@ name: Banco delle prestazioni
 on:
   push:
     branches: [main]
-  # Per provare un ramo: gh workflow run banco.yml --ref <ramo>.
+  # Per provare un ramo: gh workflow run banco.yml --ref <ramo> [-f scenari="scrivi-chat scrivi-sito"] [-f contro=origin/main].
   workflow_dispatch:
+    inputs:
+      scenari:
+        description: "I nomi degli scenari, separati da spazi (vuoto: tutti)"
+        type: string
+        default: ""
+      contro:
+        description: "Il commit con cui alternare la corsa, per esempio origin/main (vuoto: il ramo da solo)"
+        type: string
+        default: ""
 
 # Una corsa partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa.
 concurrency:
