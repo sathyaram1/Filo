@@ -29,7 +29,6 @@ const daChiedere = (decisione, origine, riga) => ({
 // → { decisione } oppure { fermo }, l'esito dell'azione che non parte.
 async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false, sePaga = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
-  delete action._effetto;
   let decisione = decidi(ing);
   if (decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
   const fatti = globalThis.SN_ACTION_LEVELS.fattiFor(action);
