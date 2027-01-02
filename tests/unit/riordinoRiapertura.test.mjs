@@ -147,6 +147,8 @@ for (const [strada, torna] of [
 ]) {
   test(`«Riapri» non riporta la scheda già tornata ${strada} e richiusa; la scorciatoia la ridà una volta`, async () => {
     const tm = gestore();
+    // La pila è una per tutte le finestre: le prove di prima ci hanno lasciato le loro chiuse.
+    tm._pilaChiuse().dimentica(null);
     const aperte = [];
     tm.openTab = (url) => { aperte.push(url); tm.tabs.push({ id: `r${aperte.length}`, url, view: {} }); return `r${aperte.length}`; };
     await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive' })) }),
