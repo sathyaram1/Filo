@@ -527,7 +527,7 @@
       }
       aperta = ora;
       if (ora) {
-        andamento = rigaAndamento(def, r);
+        andamento = rigaAndamento(def, r, { nelTempo, conDettaglio });
         tr.after(andamento);
         tr.classList.add('mg-ct-riga--aperta');
         tr.setAttribute('aria-expanded', 'true');
