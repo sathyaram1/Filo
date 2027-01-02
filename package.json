@@ -244,7 +244,7 @@
     "dictionary-en": "4.0.0",
     "dictionary-en-gb": "3.0.0",
     "electron-updater": "^6.8.12",
-    "filo-7-zip": "https://raw.githubusercontent.com/sathyaram1/Filo/0000000000000000000000000000000000000000/filo-7-zip-26.06-r1.tgz",
+    "filo-7-zip": "https://raw.githubusercontent.com/sathyaram1/Filo/757acab96c0910a110235938ef1f091da9860c6a/filo-7-zip-26.06-r1.tgz",
     "hash-wasm": "4.12.0",
     "hunspell-wasm": "0.3.0",
     "jpeg-js": "^0.4.4",
