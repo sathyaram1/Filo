@@ -70,6 +70,26 @@ async function modelloDelCorrettore(app) {
       return { text: '[famigla][famiglia][Manca una i.][errore]', model: 'stub', provider: 'openrouter', usage: {} };
     };
   });
+}
+const mandatiColNome = (app) => app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('Mario Rossi')).length);
+
+test('r1: in un riquadro di sanità dentro un altro sito, il tasto destro su una parola non manda il testo al modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await modelloDelCorrettore(app);
+  const dentro = testServer.html('<!doctype html><title>Prenota</title><body style="margin:0;padding:30px"><input id="riga" lang="it" style="width:600px;font:22px monospace">').replace('127.0.0.1', SANITA);
+  const page = await openTab(testServer.html(`<!doctype html><title>Comune</title><body style="margin:0"><iframe src="${dentro}" style="width:900px;height:400px;border:0"></iframe>`).replace('127.0.0.1', NEUTRO));
+  await page.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
+  const riga = page.frameLocator('iframe').locator('#riga');
+  await riga.click();
+  await page.keyboard.type('esami Mario Rossi famigla ', { delay: 15 });
+  await riga.click({ button: 'right', position: { x: 13.2 * 21, y: 14 } });
+  await expect(menuDi(page).voce('Controlla')).toHaveCount(1, { timeout: 10_000 });
+  expect(await mandatiColNome(app)).toBe(0);
+});
+
+test('r1: in un modulo che il portale apre in una scheda sua, il tasto destro su una parola non manda il testo al modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await modelloDelCorrettore(app);
   const page = await openTab(testServer.html(`<!doctype html><title>Portale</title><body style="padding:40px"><button id="b">Apri il modulo</button>
     <script>document.getElementById('b').onclick = () => window.open(URL.createObjectURL(new Blob(['<title>Modulo</title><body style="margin:0;padding:30px"><input id="riga" lang="it" style="width:600px;font:22px monospace;display:block">'], { type: 'text/html' })));</script></body>`).replace('127.0.0.1', SANITA));
   const arriva = page.context().waitForEvent('page', { timeout: 15_000 });
