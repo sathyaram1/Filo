@@ -495,7 +495,7 @@
   monta(window.SN_MANAGE_DETTAGLIO.init(pagina));
   monta(window.SN_MANAGE_APP_SCRITTE.init(pagina));
   monta(window.SN_MANAGE_APP.init(pagina));
-  const { LIST_TABS, RIGHE, SORT_MODES, segniMittente } = pagina;
+  const { RIGHE, SORT_MODES, segniMittente } = pagina;
 
   // Dall'etichetta al feedback vero, già in questa dashboard. Per id quando c'è: un numero può essere di più documenti
   // (#1517), e il sì dell'owner vale per l'id. Senza id vale il numero, solo se è di uno. Se non è in lista, nulla.
