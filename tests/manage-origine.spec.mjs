@@ -144,7 +144,7 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
 test('aprire il lavoro di partenza non perde il commento né il motivo di riapertura scritti a metà (#4395)', async ({ openTab }) => {
   const chi = { clientId: 'routine:verifier', senderProof: 'server', mittenteClasse: 'routine', mittenteRuolo: 'verifier', apertoDurante: { tipo: 'feedback', id: 'A', num: '4101' } };
   const page = await apri(openTab);
-  await page.evaluate((l) => window.__mgTest.setData(l), [
+  await page.evaluate((l) => { window.__mgTest.setReleasedVersion('9.9.9'); window.__mgTest.setData(l); }, [
     { ...fb('A', 4101, 'Il lavoro di partenza', { clientId: 'anon-1', mittenteClasse: 'utente' }), status: 'design' },
     fb('ver', 4102, 'Trovato verificando', chi),
     { ...fb('fat', 4103, 'Già uscito', chi), status: 'complete' },
