@@ -6,8 +6,10 @@
 
   function init(pagina) {
     const {
-      mgLivelliFiltro, MR, DOMANDE, mgFiduciaFiltro, LIST_TABS, renderList, opzSezioni, sezioniAttendibili, countText,
+      mgLivelliFiltro, mgOriginiFiltro, MR, DOMANDE, mgFiduciaFiltro, LIST_TABS, renderList, opzSezioni,
+      sezioniAttendibili, countText, esc,
     } = pagina;
+    const M = window.SN_MITTENTI;
 
     const mgStarFilter    = document.getElementById('mgStarFilter');
     const mgConfirmedFilter = document.getElementById('mgConfirmedFilter');
