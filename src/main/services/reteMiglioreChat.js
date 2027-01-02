@@ -7,7 +7,7 @@ const Comandi = () => require('./comandiSistema');
 const ATTESA_ELENCO_MS = 8000;
 
 const PERCHE_MAI = {
-  hotspot: 'Filo non ci passa da solo: è l\'hotspot di un telefono', consumo: 'Filo non ci passa da solo: è a consumo', aperta: 'Filo non ci passa da solo: è aperta',
+  hotspot: 'Filo non ci passa da solo: è l\'hotspot di un telefono', consumo: 'Filo non ci passa da solo: è a consumo', aperta: 'Filo non ci passa da solo: non risulta protetta da una password',
 };
 const DA_DIRE = 'Di\' prima la causa, poi cosa ha fatto Filo o cosa può fare. Le misure mancanti non si sanno: non inventarle.';
 
