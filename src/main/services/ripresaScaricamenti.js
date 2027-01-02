@@ -658,6 +658,15 @@ module.exports = function creaRiprese(D) {
           Object.assign(rec._r, { pezzo: p, sicuri: n, totale: item.getTotalBytes() || 0, etag: item.getETag() || '', lastModified: item.getLastModifiedTime() || '', preso: n > 0 });
         } catch (_) {}
       }
+      for (const rec of records.values()) {
+        if (!rec._aMano || !conPezzo(rec)) continue;
+        try {
+          const n = grandezza(rec._r.pezzo);
+          const fh = await fs.promises.open(rec._r.pezzo, 'r+');
+          try { await fh.sync(); } finally { await fh.close(); }
+          if (rec._aMano && conPezzo(rec)) rec._r.sicuri = n;
+        } catch (_) {}
+      }
       salva();
     } finally { inSalvataggio = false; }
   }
