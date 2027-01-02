@@ -116,7 +116,7 @@ module.exports = function creaCopie() {
   let chiEra = auth.getProfile?.()?.email || '';
   auth.suAccount?.(() => {
     const chi = auth.getProfile()?.email || '';
-    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); }
+    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); require('../../appGestione').attuale()?.dimentica(); }
     chiEra = chi;
   });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
