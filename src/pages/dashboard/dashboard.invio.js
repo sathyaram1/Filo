@@ -258,15 +258,20 @@ function aggiornaTasto() {
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();
   const quadrato = sending || (ripresa && vuoto && appenaFermato());
-  const modo = aspettaInvio && !quadrato ? 'aspetta' : ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
+  // Con l'app File aperta Invio può portare a un file invece che a Filo: lo dice la lente, anche mentre Filo lavora.
+  const lente = AppFile.lente();
+  const modo = lente ? 'lente' : aspettaInvio && !quadrato ? 'aspetta' : ripresa && vuoto && !quadrato ? 'riprendi' : 'invia';
   if (sendBtn.dataset.modo !== modo) {
     sendBtn.dataset.modo = modo;
-    sendBtn.innerHTML = { riprendi: GLIFO_RIPRENDI, aspetta: '' }[modo] ?? GLIFO_INVIO;
-    sendBtn.setAttribute('aria-label', { riprendi: 'Riprendi', aspetta: 'Parte appena le immagini sono pronte' }[modo] || 'Invia');
-    sendBtn.title = { riprendi: 'Riprendi da dove si era fermato', aspetta: 'Parte appena le immagini sono pronte: clic per annullare' }[modo] || 'Invia';
+    sendBtn.innerHTML = { riprendi: GLIFO_RIPRENDI, aspetta: '', lente: self.SN_ICONS.search(16) }[modo] ?? GLIFO_INVIO;
+    sendBtn.setAttribute('aria-label', { riprendi: 'Riprendi', aspetta: 'Parte appena le immagini sono pronte', lente: 'Vai al file' }[modo] || 'Invia');
+    sendBtn.title = {
+      riprendi: 'Riprendi da dove si era fermato', aspetta: 'Parte appena le immagini sono pronte: clic per annullare',
+      lente: `Vai al file. ${self.SN_TASTI.etichetta('Ctrl+Invio')}: chiedi a Filo`,
+    }[modo] || 'Invia';
   }
-  sendBtn.disabled = quadrato;
-  sendBtn.hidden = quadrato;
+  sendBtn.disabled = quadrato && !lente;
+  sendBtn.hidden = quadrato && !lente;
   if (quadrato && stopBtn.hidden) stopBtn.dataset.comparso = String(Date.now());
   stopBtn.hidden = !quadrato;
   stopBtn.disabled = !turnoVivo || turnoVivo.fermato;
