@@ -31,13 +31,13 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
   // Il titolo è ciò che il manutentore legge quando sceglie la priorità: un difetto noto sta lì, non solo nel testo.
   const titolo = (verbo) => (avvisi.length ? `Difetto di sicurezza in ${nome}: l'aggiornamento ${verbo}` : `L'aggiornamento ${gruppo ? 'delle librerie indirette' : `di ${nome}`} ${verbo}`);
   const rotta = avvisi.length ? `La versione di oggi ha un difetto di sicurezza noto: ${avvisi.map((a) => (a.startsWith('CVE-') ? `https://nvd.nist.gov/vuln/detail/${a}` : `https://github.com/advisories/${a}`)).join(' ')}` : '';
-  const applica = nome === 'filo-7-zip' ? 'scrivere la versione nuova in package.json e alzare la revisione in `scripts/7-zip/costruisci.sh`: la spinta fa partire la costruzione, e il registro della corsa dice l\'indirizzo da mettere' : `\`node scripts/release-librerie.mjs prepara ${nome} ${tipo} --scrivi\` scrive l'aggiornamento in package.json e nel lock, poi \`npm ci\``;
+  const applica = nome === 'filo-7-zip' ? 'scrivere la versione nuova in package.json e alzare la revisione in `scripts/7-zip/costruisci.sh`: la spinta fa partire la costruzione, e il registro della corsa dice l\'indirizzo da mettere' : `\`node scripts/release-librerie.mjs prepara ${nome} ${tipo}${tipo === 'avviso' ? ` ${versione.replaceAll(', ', ',')}` : ''} --scrivi\` scrive l'aggiornamento in package.json e nel lock, poi \`npm ci\``;
   // Davanti a un avviso `ferme` da solo non conta: la versione col difetto verrebbe riproposta.
-  const ferma = `Se ${chi} deve restare indietro, scriverlo col motivo in \`scripts/librerie-ferme.json\` (\`ferme\`${tipo === 'avviso' ? ', e i suoi avvisi in `avvisiAccettati`' : ''}): senza, il controllo la ripropone.`;
+  const ferma = `Se ${gruppo ? 'una di loro' : nome} deve restare indietro, scriverla col suo nome e il motivo in \`scripts/librerie-ferme.json\` (\`ferme\`${tipo === 'avviso' ? ', e i suoi avvisi in `avvisiAccettati`' : ''}): senza, il controllo la ripropone.`;
   const casi = {
     rossa: {
-      titolo: `L'aggiornamento di ${chi} rompe le prove`,
-      corpo: `Con ${nome === 'indirette' ? `queste versioni: ${versione}` : `${nome} ${versione}${da}`} sono rossi ${(corsa?.rossi || []).map((l) => COSA_DICONO[l] || l).join(', ')}: l'aggiornamento non è entrato.\nCorsa: ${corsa?.url || ''}\n\nDa fare: ${applica}. Poi adattare Filo alla versione nuova, e consegnare le due cose insieme. ${ferma}`,
+      titolo: titolo('rompe le prove'),
+      corpo: `Con ${quale} sono rossi ${(corsa?.rossi || []).map((l) => COSA_DICONO[l] || l).join(', ')}: l'aggiornamento non è entrato.\nCorsa: ${corsa?.url || ''}\n\nDa fare: ${applica}. Poi adattare Filo alla versione nuova, e consegnare le due cose insieme. ${ferma}`,
     },
     libreria_nuova: {
       titolo: `L'aggiornamento di ${chi} porta una libreria nuova`,
