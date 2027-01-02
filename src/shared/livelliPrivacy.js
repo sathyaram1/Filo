@@ -16,7 +16,13 @@
   // Le categorie su cui «Tutto in anticipo» può comunque chiedere. La sanità chiede di serie finché un legale non dice il
   // contrario: i dati sanitari sono una categoria speciale del GDPR (decisione D-72).
   const CATEGORIE = Object.freeze(['posta', 'banche', 'sanita', 'pa', 'campi']);
-  const PREDEFINITA = Object.freeze({ livello: 'anticipo', incognito: 'sempre', chiedi: Object.freeze(['sanita']), sitiAnticipo: Object.freeze([]) });
+  // Il livello di serie è scritto in un posto solo, nelle impostazioni di serie dell'app.
+  if (!(global.SN_CONST && global.SN_CONST.DEFAULT_SETTINGS) && typeof require === 'function') require('./constants.js');
+  const DI_SERIE = global.SN_CONST.DEFAULT_SETTINGS.security.privacy;
+  const PREDEFINITA = Object.freeze({
+    livello: DI_SERIE.livello, incognito: DI_SERIE.incognito,
+    chiedi: Object.freeze([...DI_SERIE.chiedi]), sitiAnticipo: Object.freeze([...DI_SERIE.sitiAnticipo]),
+  });
 
   const NOMI_CATEGORIE = Object.freeze({
     posta: 'posta', banche: 'banca', sanita: 'sanità', pa: 'enti pubblici', campi: 'pagine con una password',
