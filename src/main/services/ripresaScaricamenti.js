@@ -345,7 +345,7 @@ module.exports = function creaRiprese(D) {
   const chiudiCorpo = async (x) => { try { await x.body?.cancel?.(); } catch (_) {} };
 
   async function tenta(rec, { manuale = false } = {}) {
-    if (rec._motore || D.liveItems.has(rec.id) || deposito.chiuso()) return;
+    if (rec._motore || D.liveItems.has(rec.id) || deposito.chiuso() || Date.now() - (rec._rifacendo || 0) < RIFA_VIDEO_MS) return;
     const g = { ac: new AbortController() };
     rec._motore = g;
     const prima = rec._fine;
