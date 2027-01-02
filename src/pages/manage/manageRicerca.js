@@ -288,21 +288,18 @@
       mgList.hidden = false;
     }
 
+    // «Archiviato · doppione · ultimo cambio 12/03/2026»: la risposta a «che fine ha fatto la 3871?».
+    function doveSta(fb) {
+      const leggibile = sezioniAttendibili() && statoLeggibile(fb);
+      const motivo = leggibile ? MR.reasonText(MR.normalizeStatus(fb).statusReason) : '';
+      return [leggibile ? TAB_LABELS[MR.manageTabFor(fb, opzSezioni())] : '', motivo,
+        `arrivato il ${formatDate(fb.createdAt)}`, fb.updatedAt ? `ultimo cambio ${formatDate(fb.updatedAt)}` : ''].filter(Boolean).join(' · ');
+    }
+
     async function runSearch(rawQuery) {
       if (!pagina.searchMode || !SRCH) return;
       const query = String(rawQuery || '').trim();
-      if (!query) {
-        // Campo svuotato: torna all'invito — e il numero se ne va con i risultati.
-        searchSeq++;
-        stopClassify();
-        showClassifyProgress(null);
-        setListHead('Ricerca', null);
-        mgList.hidden = true; mgList.innerHTML = '';
-        resultCards = new Map();
-        mgListEmpty.hidden = false; mgListEmpty.textContent = 'Scrivi cosa cerchi e premi Invio.';
-        setSearchMsg('', null);
-        return;
-      }
+      if (!query) { invita(); return; }
       const my = ++searchSeq;
       stopClassify();
       showClassifyProgress(null);
