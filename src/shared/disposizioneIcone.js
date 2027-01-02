@@ -162,7 +162,7 @@
     rotate: v('Ruota', 'ruota', 'r', 'ruotare', ['ruota']),
     wallpaper: v('Sfondo', 'image', 'w', 'mettere come sfondo', ['sfondo']),
     eject: v('Togli chiavetta', 'disco', 't', 'togliere la chiavetta', ['togli in sicurezza']),
-    search2: v('Cerca qui', 'searchWeb', 'f', 'cercare nel testo', ['cerca anche nel testo']),
+    searchInside: v('Cerca qui', 'searchWeb', 'f', 'cercare nel testo', ['cerca anche nel testo']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
