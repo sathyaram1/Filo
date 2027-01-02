@@ -9,7 +9,7 @@ const path = require('node:path');
 const Codice = require('../associazioniCodice');
 const Windows = require('./programmiWindows');
 
-const CHIAVE = 'sn_doppio_clic'; // { proposta: true, precedenti: { famiglia: { mime o uti: programma } } }
+const CHIAVE = 'sn_doppio_clic'; // { proposta: true, precedenti: { famiglia: { mime o uti: programma } }, nomi: { famiglia: nome } (Windows) }
 // Chi non ha ancora letto la proposta la ritrova in Preferenze: non serve che resti sopra la pagina.
 const PROPOSTA_SEC = 30;
 // Quanto si aspetta che l'utente torni dalla pagina di Windows.
