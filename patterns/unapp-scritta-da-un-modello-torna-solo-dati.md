@@ -19,6 +19,9 @@ indirizzo» o contenere markup. Se l'app potesse disegnare HTML o chiamare coman
 - **Chi scrive il codice non vede i testi veri**: riceve la domanda dell'utente, la forma dei dati ed esempi inventati.
 - **Un giudizio sul testo lo chiede Filo**, e al codice arriva una categoria da un elenco chiuso. Una risposta fuori
   elenco diventa «non classificato»: il testo più ostile arriva solo alla categoria sbagliata.
+- **Un numero che l'app ha già nello schermo non si riconta nel codice scritto**: ogni riga porta il gruppo in cui Filo
+  la mostra (`gruppoDi`), così un'app e la lista di fianco dicono lo stesso numero.
+- **Un risultato che non è di adesso lo dice**: resta a schermo più chiaro, con l'ora o con «200 di 361».
 
 Dove vive: il contratto in `src/shared/appGestione.js`, il recinto in `src/main/services/recintoApp.js`, il motore in
 `src/main/services/appGestione.js`. Prove: `tests/manage-recinto.spec.mjs`, `tests/unit/appGestione.test.mjs`.
