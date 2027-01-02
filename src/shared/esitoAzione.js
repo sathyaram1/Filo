@@ -478,6 +478,8 @@
     // Dove gira il comando, quale cambio si rimette, cosa si preme nella pagina, e se bastava un OK (2) o serviva la
     // parola (3) (#3783); quale piano per sistemare il computer.
     cartella: '_cwd', idCambio: '_idCambio', clic: '_visto', livello: '_livelloChiesto', piano: '_piano',
+    // In quale cartella vanno i file, o nasce quella nuova.
+    verso: '_verso',
   };
   const CAMPI_MOSTRATI = Object.values(MOSTRATI);
   function mostratiDi(action) {
