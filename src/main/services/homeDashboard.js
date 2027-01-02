@@ -5,6 +5,7 @@ const { BrowserWindow } = require('electron');
 const PageRead = require('./pageRead');
 const VerdettiUscite = require('./verdettiUscite');
 const ContestoFilo = require('./contestoFilo');
+const HomeRiservata = require('./homeRiservata');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
