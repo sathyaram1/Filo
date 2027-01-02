@@ -809,7 +809,7 @@ function vista() {
     aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
     perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse, visto.sveglia, ora))}` : '',
     righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
-    chiude: vivo.programmi.length > 0, piuTardi: visto.dopo,
+    chiude: vivo.programmi.length > 0, piuTardi: visto.dopo, aggiornamento: !!(st && st.aspettaDa),
   };
 }
 /** Le notifiche per la home: la carta e la riga portano lo stato di adesso. */
