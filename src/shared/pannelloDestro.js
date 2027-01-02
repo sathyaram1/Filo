@@ -681,7 +681,8 @@
       const cambia = n !== app;
       app = n;
       cat = c;
-      if (cambia) stato = P.normalizza(app, null);
+      // `extra.prima`: lo stato già letto da chi la chiede, così la griglia nasce al suo posto invece di rifarsi.
+      if (cambia || extra.prima) stato = P.normalizza(app, extra.prima || null);
       pannello.setAttribute('aria-label', etichetta());
       forma();
       disegnaElenco();
