@@ -296,9 +296,15 @@ test('le letture vere: ciò che Windows, macOS e Linux scrivono davvero', () => 
   assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe', 'Zoom.exe')), true);
   assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe')), false, 'chiuso di colpo: non è una chiamata');
 
-  // Le reti a consumo, com'è il costo del profilo in Windows e in NetworkManager.
-  const { interpretaConsumo } = require('../../src/main/services/wifiSistema.js');
-  assert.equal(interpretaConsumo({ errore: 'non-detto' }, 'darwin'), null);
+  // Le reti a consumo: il profilo di Windows, e «connection.metered» davanti alla riga di nmcli.
+  const C = require('../../src/main/services/comandiSistema.js');
+  const consumo = (testo, dove) => require('../../src/main/services/wifiSistema.js').interpretaConsumo(C.leggiUscita(testo), dove);
+  assert.deepEqual(consumo('FILO:consumo=Chiavetta\r\nFILO:letto=1\r\n', 'win32'), ['Chiavetta']);
+  assert.deepEqual(consumo('FILO:blocco=reti\n| yes:802-11-wireless:0a1b2c3d-0000-4000-8000-000000000001:Sim\\: mia\n| unknown:802-11-wireless:0a1b2c3d-0000-4000-8000-000000000002:Casa\nFILO:letto=1\n', 'linux'), ['Sim: mia']);
+  assert.equal(consumo('FILO:errore=non-detto\n', 'darwin'), null, 'non detto non vuol dire nessuna');
+  // Il permesso della posizione, che decide se Filo può guardare le reti da solo.
+  assert.equal(S.permessa(riga('', 'HKEY_CURRENT_USER\\Software\\…\\location', '    Value    REG_SZ    Allow', '')), true);
+  assert.equal(S.permessa(riga('', 'HKEY_CURRENT_USER\\Software\\…\\location', '    Value    REG_SZ    Deny', '')), false);
 });
 
 test('lo storico dice quale rete è instabile e quale va peggio del solito, e si cancella', async () => {
