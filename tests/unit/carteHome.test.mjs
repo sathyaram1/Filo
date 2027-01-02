@@ -287,7 +287,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cronologia', verso: 'su' }).layout.griglia[0], 'cronologia');
   assert.equal(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'dopo' }).layout.griglia[1], 'cerca');
   assert.match(C.applica(p, { tipo: 'sposta', carta: 'cerca', verso: 'su' }).errore, /bordo/);
-  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[12], 'perDopo');
+  assert.equal(C.applica(p, { tipo: 'sposta', carta: 'perDopo', prima: 'batteria' }).layout.griglia[13], 'perDopo');
   for (const cella of [-1, 20, 1.5, '3']) assert.ok(C.applica(p, { tipo: 'sposta', carta: 'cerca', cella }).errore, String(cella));
 });
 
