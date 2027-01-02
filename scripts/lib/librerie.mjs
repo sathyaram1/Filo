@@ -163,8 +163,9 @@ export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, corrett
   const p = copia(pkg);
   const l = copia(lock);
   for (const c of L.copie(lock).filter((x) => x.nome === nome && rotte.includes(x.versione))) {
-    const F = versioneCorretta(c.versione, schedaDi, avvisi, semver);
-    if (!F) return null;
+    const scelta = versioneCorretta(c.versione, schedaDi, avvisi, { corrette, adesso, semver });
+    if (!scelta || scelta.attesa) return scelta;
+    const F = scelta.versione;
     const m = schedaDi.versions[F];
     const { dev, optional, devOptional, peer } = lock.packages[c.percorso];
     l.packages[c.percorso] = JSON.parse(JSON.stringify({
