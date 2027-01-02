@@ -2623,7 +2623,7 @@
     const regione = Rg.conRiaperta(Rg.regioneNuova(state.baseRapido, d.testo), riaperta, d.testo);
     state.restaParola = !!(scrive && regione && scrive.start < regione.end && scrive.end > regione.start);
     const g = Rg.daGiudicare(state.baseRapido, d.testo, { inScrittura: scrive, regione });
-    if (!g) return;
+    if (!g) return 'fatto';
     const baseDiPrima = state.baseRapido;
     state.baseRapido = g.base;
     state.riaperte.rapido = null;
