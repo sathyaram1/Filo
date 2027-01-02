@@ -4,41 +4,8 @@
 (function (g) {
   'use strict';
 
-  // Il nome sulla scheda di una pagina interna è quello del TASTO che la apre, senza prefisso:
-  // due nomi per la stessa cosa sono un modo di non farla trovare.
-  const FILO_TAB_LABELS = {
-    'newtab': 'Home',
-    'options/options.html': 'Modelli',
-    'options/altro.html': 'Altro',
-    'security/security.html': 'Sicurezza',
-    'preferences/preferences.html': 'Preferenze',
-    'editor/editor.html': 'Editor',
-    'history/history.html': 'Cronologia AI',
-    'quaderno/quaderno.html': 'Memorie',
-    'home/home.html': 'Aperti per dopo',
-    'spellcheck/spellcheck.html': 'Correttore',
-  };
-
-  function stripFiloPrefix(title) {
-    return String(title || '').replace(/^\s*Filo\s*[—–-]\s*/i, '').trim();
-  }
-
-  function nome(t) {
-    const url = t.url || '';
-    if (url.startsWith('filo://')) {
-      // Chiave = host + path senza slash iniziale: "filo://newtab/" → "newtab".
-      const rest = url.slice('filo://'.length);
-      const noQuery = rest.split(/[?#]/)[0];
-      const key = noQuery.replace(/\/+$/, '');
-      if (FILO_TAB_LABELS[key]) return FILO_TAB_LABELS[key];
-      const host = key.split('/')[0];
-      if (FILO_TAB_LABELS[host]) return FILO_TAB_LABELS[host];
-      // Pagina interna non mappata: almeno via il prefisso.
-      const clean = stripFiloPrefix(t.title);
-      if (clean) return clean;
-    }
-    return t.title || (url.startsWith('filo://newtab/') ? '' : url) || 'Nuova scheda';
-  }
+  // Nome, icona e colore di famiglia di una scheda: la stessa regola di ogni altro posto che la mostra.
+  const Aspetto = g.SN_ASPETTO_SCHEDE;
 
   const tasto = (accel) => (g.SN_TASTI ? g.SN_TASTI.etichetta(accel) : accel);
   const nomeNuova = () => `Nuova scheda (${tasto('Ctrl+T')})`;
