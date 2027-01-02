@@ -160,7 +160,7 @@
     if (collegato) opt.classList.add('dash-sis-attuale');
     opt._riga = { cosa: 'wifi', v, questo, collegato };
     opt._collega = () => collega(opt, questo, v);
-    S().trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}, rete Wi-Fi${collegato ? ' collegata' : v.nuova ? ' nuova' : ''}`);
+    S().trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}, rete Wi-Fi${collegato ? ' collegata' : v.nuova ? ' nuova' : ''}${come ? `. ${come}` : ''}`);
     if (questo && questo.decoraRiga) questo.decoraRiga(opt);
     return opt;
   }
