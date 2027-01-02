@@ -195,7 +195,7 @@ test('lo storico dice quale rete è instabile e quale va peggio del solito, e si
   await c.passa(3600 * 2);
   assert.equal(c.regia.perLaHome('Casa').frase, '');
   c.reti.Casa = { router: 5, internet: 300 };
-  await c.passa(3600);
+  await c.passa(3500);
   const h = c.regia.perLaHome('Casa');
   assert.equal(h.frase, 'Oggi più lenta del solito');
   assert.match(h.hover, /Di solito risponde in 20 ms.*adesso in 300 ms/);
