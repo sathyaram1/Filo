@@ -99,6 +99,7 @@ async function apriVideo(win, percorsi) {
   const FD = require('./services/fileDelComputer');
   let aperti = false;
   for (const p of percorsi) aperti = (await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok || aperti;
+  proponi(win, percorsi);
   return aperti;
 }
 
