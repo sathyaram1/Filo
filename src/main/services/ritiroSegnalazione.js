@@ -51,6 +51,16 @@ async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => f
   if (voce.stato === 'ritirata') return { ok: true };
   if (!siRitira(voce, await segnoDiQui(Ingresso))) return { ok: false, error: nonSiRitira(voce, { dallOwner }) };
 
+  // Un «Ancora rotto?» scritto in manutenzione (#2825) aspetta in una coda sua, che quella dei feedback non conosce.
+  const inAttesa = await riaperture.trova((d) => d.voce === voce.id);
+  if (inAttesa) {
+    if (await riaperture.ritira(inAttesa)) {
+      await Mie.ritirata(voce.id);
+      return { ok: true };
+    }
+    voce = (await trova()) || voce; // partita mentre la si ritirava: da qui la ritira il server, col suo id
+  }
+
   const doc = voce.feedbackId || voce.id;
   const inCoda = await Coda.annulla(voce.id);
   if (inCoda.tolta) {
