@@ -334,7 +334,7 @@ test('le porte nuove sono chiuse ai siti, e da Filo si apre un documento ma non 
     expect((await filo({ type: 'file_apri', percorso: join(dir, 'fattura.pdf') })).ok).toBe(true);
     const exe = await filo({ type: 'file_apri', percorso: join(dir, 'fattura.pdf.exe') });
     expect(exe.ok).toBe(false);
-    expect(exe.frase).toMatch(/solo documenti e immagini/);
+    expect(exe.frase).toMatch(/solo documenti, immagini/);
     expect(await app.evaluate(() => globalThis.__aperti)).toEqual([join(dir, 'fattura.pdf')]);
     const sparito = await filo({ type: 'file_apri', percorso: join(dir, 'mai-esistito.pdf') });
     expect(sparito.frase).toMatch(/non c’è più/);
