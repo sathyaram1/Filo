@@ -450,7 +450,6 @@ async function lascia() {
   if (chiuso) await riapriChiusi(programmi);
   return { ok: true };
 }
-const chiavi = (finestre) => new Set(R().programmi(finestre, []).map((g) => g.chiave));
 // Chi ha appena ricevuto la X può metterci qualche secondo ad andarsene: si riguarda per un po', mentre l'utente fa altro.
 const CODA_MS = 10 * 1000;
 async function riapriChiusi(programmi) {
