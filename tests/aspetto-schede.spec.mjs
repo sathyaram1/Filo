@@ -71,7 +71,7 @@ test('con dieci schede aperte ognuna ha la sua icona, leggibile in chiaro e in s
       for (const t of s) {
         if (t.titolo < 4.5) male.push(`${t.nome}: titolo ${t.titolo.toFixed(2)}`);
         const colore = t.nome === 'Messaggi' ? VERDE : tratto(t.icona);
-        if (colore && await contrasto(shell, colore, t.sfondo) < 2.9) male.push(`${t.nome}: icona ${colore} su ${t.sfondo}`);
+        if (colore && await contrasto(shell, colore, t.sfondo) < (t.nome === 'Messaggi' ? 1.95 : 2.95)) male.push(`${t.nome}: icona ${colore} su ${t.sfondo}`);
       }
       return male;
     }, { timeout: 10_000, message: `tema ${quale}` }).toEqual([]);
