@@ -88,7 +88,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
     // pagina, e la riga non la può forgiare chi scrive il titolo.
     salvati: saved.length
       ? globalThis.SN_ESTERNO.imbusta({
-        tipo: 'DATI_PAGINA',
+        tipo: 'VOCI_PAGINE',
         conIntestazione: true,
         testo: (await HomeRiservata.pagineSalvate(saved.slice(0, 20), filtro))
           .map((p) => (p.sito
