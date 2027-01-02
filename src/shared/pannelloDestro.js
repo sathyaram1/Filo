@@ -639,7 +639,7 @@
     function rispostaInAttesa(v) {
       if (risposta === !!v) return;
       risposta = !!v;
-      disegnaStato();
+      linguetta.attesa(risposta);
       manda({ type: MSG().RISPOSTA_IN_ATTESA, fonte: 'app', attesa: risposta });
     }
 
