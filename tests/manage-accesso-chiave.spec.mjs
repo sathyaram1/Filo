@@ -133,9 +133,9 @@ test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si 
   await expect(avviso).toBeHidden({ timeout: 20_000 });
   const ms = Date.now() - t0;
   test.info().annotations.push({ type: 'misura', description: `chiave caricata e lista riletta in ${ms} ms` });
-  expect(await testoScheda(page, 'inbox')).toBe('Ricevuti (2)');
-  expect(await testoScheda(page, 'queue')).toBe('Fila (6)');
-  expect(await testoScheda(page, 'archived')).toBe('Archiviati (6)');
+  await expect.poll(() => contoScheda(page, 'inbox')).toBe('2');
+  await expect.poll(() => contoScheda(page, 'queue')).toBe('6');
+  await expect.poll(() => contoScheda(page, 'archived')).toBe('6');
   await page.screenshot({ path: 'tests/.shots/manage-chiave-caricata.png' });
 
   // 5. La chiave sta solo cifrata nel suo file: non in storage.json, non in nessun messaggio verso la pagina.
