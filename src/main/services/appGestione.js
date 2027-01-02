@@ -473,7 +473,11 @@ function crea({
       const v = versioneDi(a) || {};
       const g = giudizioUsato(a);
       const e = esiti.get(a.id) || {};
-      const mancano = g && feed ? mancanti(g).length : 0;
+      const fuori = g && feed ? mancanti(g) : [];
+      const mancano = fuori.length;
+      // A giro finito chi è rimasto fuori ci ha provato e non è riuscito: dirlo «in corso» lo lascerebbe lì per sempre.
+      const guasto = inciampo || (classe ? '' : fuori.map((r) => (tentativi.get(chiaveDi(g.id, r.id)) || {}).frase).find(Boolean) || '');
+      const suoi = e.versione === v.creata;
       app.push({
         id: a.id, nome: a.nome, domanda: a.domanda, creata: a.creata, capito: v.capito || '', versioni: a.attiva + 1,
         ...(a.eliminata ? { eliminata: a.eliminata } : {}),
