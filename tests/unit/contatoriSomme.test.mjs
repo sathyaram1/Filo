@@ -274,8 +274,8 @@ test('la lettura chiede l’intervallo e i soli campi che somma, pagina dopo pag
   assert.deepEqual(q.where.compositeFilter.filters.map((f) => [f.fieldFilter.op, f.fieldFilter.value.stringValue]),
     [['GREATER_THAN_OR_EQUAL', '2026-10-14'], ['LESS_THAN_OR_EQUAL', '2026-10-20']]);
   assert.equal(q.startAt, undefined);
-  assert.deepEqual(chieste[1].q.startAt.values[0], { stringValue: '2026-10-15' });
-  assert.match(chieste[1].q.startAt.values[1].referenceValue, /contatori-giornalieri\//);
+  assert.deepEqual(sue[1].q.startAt.values[0], { stringValue: '2026-10-15' });
+  assert.match(sue[1].q.startAt.values[1].referenceValue, /contatori-giornalieri\//);
   assert.deepEqual(riga(r.chiedi, 'explain').principale, { n: 1000, copie: 6 });
   assert.equal(r.completo, true);
   // Un filtro diverso sulla stessa finestra non rilegge; «Rileggi» sì, e dopo dieci minuti anche.
