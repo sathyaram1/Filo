@@ -546,7 +546,7 @@ async function rimedia(id, scope = '', win = null) {
   if (!url || !tm) return { ok: false, error: 'Non so da quale pagina arrivava questo file', ...elenco(scope) };
   if (rec.paese) {
     // La scheda va instradata prima di aprire la pagina: nessuna richiesta esce dalla connessione normale.
-    const vuota = tm.openTab('filo://newtab/', { activate: true });
+    const vuota = tm.openTab('filo://newtab/', { activate: true, allowDuplicate: true });
     const r = await tm.setTabProxy(vuota, rec.paese.country, { tier: rec.paese.tier, conseguenza: true });
     if (!r || !r.ok) { tm.closeTab(vuota); return { ok: false, error: PROXY_ASSENTE_TEXT, ...elenco(scope) }; }
     const sua = tm.tabs.find((t) => t.id === vuota);
