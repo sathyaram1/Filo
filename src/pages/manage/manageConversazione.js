@@ -18,12 +18,12 @@
       return v.find((x) => x && x.judge === name) || null;
     }
 
-    // `side` decide il lato, `who` è l'etichetta sopra il testo, `bodyHtml` è GIÀ escapato dal
+    // `side` decide il lato, `who` è l'etichetta sopra il testo e `whoHover` il suo hover, `bodyHtml` è GIÀ escapato dal
     // chiamante.
-    function appendBubble(side, who, bodyHtml, attachments) {
+    function appendBubble(side, who, bodyHtml, attachments, whoHover) {
       const b = document.createElement('div');
       b.className = `mg-bubble mg-bubble--${side}`;
-      let html = `<div class="mg-bubble-who">${esc(who)}</div>`;
+      let html = `<div class="mg-bubble-who"${whoHover ? ` title="${esc(whoHover)}"` : ''}>${esc(who)}</div>`;
       html += `<div class="mg-bubble-body">${bodyHtml}</div>`;
       const atts = Array.isArray(attachments) ? attachments : [];
       const imgs = atts.filter((a) => a && a.kind !== 'file' && a.url);
