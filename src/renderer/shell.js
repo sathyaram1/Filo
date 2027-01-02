@@ -193,24 +193,24 @@
   // Bacheca e Deck builder in pausa (#1592): li vede l'owner, o tutti se l'owner li ha aperti. Con la Bacheca in
   // pausa le segnalazioni mandate restano raggiungibili: la voce porta alla sola parte che è dell'utente.
   let inPausaVisibili = { bacheca: false, mazzi: false };
+  // L'icona di una voce è quella della scheda che apre.
+  const voce = (label, url, altro = {}) => ({ label, icon: window.SN_ASPETTO_SCHEDE.iconaPagina(url), url, ...altro });
   function buildApps() {
     const entries = [
-      { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
-      { label: 'Chat pura', icon: 'models', url: 'filo://chatpura/chatpura.html' },
-      ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
-      { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
-      { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
-      { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
-      { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
-      { label: 'Ricorrenti', icon: 'repeat', url: 'filo://ricorrenti/ricorrenti.html' },
+      voce('Editor', 'filo://editor/editor.html'),
+      voce('Chat pura', 'filo://chatpura/chatpura.html'),
+      ...(inPausaVisibili.mazzi ? [voce('Deck builder MTG', 'filo://decks/decks.html')] : []),
+      voce('Scacchissimi', 'filo://scacchissimi/scacchissimi.html'),
+      voce('Aperti per dopo', 'filo://home/home.html'),
+      voce('Download', 'filo://downloads/downloads.html'),
+      voce('Memorie', 'filo://quaderno/quaderno.html'),
+      voce('Ricorrenti', 'filo://ricorrenti/ricorrenti.html'),
       { type: 'separator' },
       inPausaVisibili.bacheca
-        ? { label: 'Bacheca', icon: 'board', url: 'filo://board/board.html' }
-        : { label: 'Le tue segnalazioni', icon: 'feedback', url: 'filo://board/board.html#segnalazioni' },
+        ? voce('Bacheca', 'filo://board/board.html')
+        : voce('Le tue segnalazioni', 'filo://board/board.html#segnalazioni'),
     ];
-    if (isAdmin) {
-      entries.push({ label: 'Gestione', icon: 'feedback', url: 'filo://manage/manage.html' });
-    }
+    if (isAdmin) entries.push(voce('Gestione', 'filo://manage/manage.html'));
     return entries;
   }
   // Voci del menu Impostazioni (ingranaggio): uguali per tutti. Le impostazioni
