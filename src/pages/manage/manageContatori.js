@@ -519,7 +519,7 @@
     let andamento = null;
     const apriChiudi = () => {
       const ora = aperta === chiave ? '' : chiave;
-      const prima = el.blocchi.querySelector('.mg-ct-andamento');
+      const prima = el.dati.querySelector('.mg-ct-andamento');
       if (prima) {
         const suaRiga = prima.previousElementSibling;
         if (suaRiga) { suaRiga.classList.remove('mg-ct-riga--aperta'); suaRiga.setAttribute('aria-expanded', 'false'); }
