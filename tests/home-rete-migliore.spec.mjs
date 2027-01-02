@@ -198,3 +198,48 @@ test('#4309 «Come va» dice come va una rete e si cancella con ritorno; «Non p
   await expect(pref.locator('#reteCancellaEsito')).toHaveText('Rimesso.');
   expect(await app.evaluate(() => globalThis.SN_RETE_MIGLIORE_MAIN.regia().conosciute().includes('TIM-1234'))).toBe(true);
 });
+
+test('#4309 su Windows senza il permesso di vedere le reti vicine, Preferenze e chat lo dicono, e «Permetti» lo dà', async ({ app, openTab }) => {
+  await computerFinto(app);
+  await app.evaluate(({ shell }, comandi) => {
+    const M = globalThis.SN_RETE_MIGLIORE_MAIN;
+    const C = process.mainModule.require(comandi);
+    const P = { manca: true, risponde: false, aperti: [], prima: [M, M.daPermettere, M.possibile, shell.openExternal, C.comanda] };
+    globalThis.__permesso = P;
+    M.possibile = async () => true;
+    M.daPermettere = async () => P.manca;
+    shell.openExternal = async (uri) => { P.aperti.push(uri); };
+  }, resolve('src', 'main', 'services', 'comandiSistema.js'));
+  try {
+    const chat = () => app.evaluate(async (_e, f) => (await process.mainModule.require(f).leggi()).righe.join('\n'), resolve('src', 'main', 'services', 'reteMiglioreChat.js'));
+    expect(await chat()).toMatch(/Filo non può ancora cambiare rete da solo/);
+    const pref = await openTab('filo://preferences/preferences.html#sec-rete');
+    const manca = pref.locator('#retePermesso');
+    await expect(manca).toBeVisible({ timeout: 8_000 });
+    await pref.locator('#sec-rete').scrollIntoViewIfNeeded();
+    await pref.locator('#sec-rete').screenshot({ path: join(SHOTS, '4309-permesso.png') });
+    // Già negato: Windows non chiede più, e si concede da lui.
+    await pref.locator('#retePermetti').click();
+    await expect.poll(() => app.evaluate(() => globalThis.__permesso.aperti)).toEqual(['ms-settings:privacy-location']);
+    await expect(manca).toContainText('Consenti alle app desktop di accedere alla posizione');
+    await pref.locator('#sec-rete').screenshot({ path: join(SHOTS, '4309-permesso-negato.png') });
+    await app.evaluate(() => { globalThis.__permesso.manca = false; });
+    await pref.locator('#retePermetti').click();
+    await expect(manca).toBeHidden();
+    await expect(pref.locator('#reteDaSola')).toBeVisible();
+    expect(await chat()).toMatch(/Filo passa da solo a una rete conosciuta migliore/);
+  } finally {
+    await app.evaluate(({ shell }) => { const [M, da, po, apri] = globalThis.__permesso.prima; Object.assign(M, { daPermettere: da, possibile: po }); shell.openExternal = apri; });
+  }
+});
+
+test('#4309 chi guarda un film senza toccare mouse e tastiera c\'è, e Filo bada alla sua rete', async ({ app, openTab }) => {
+  await openTab('filo://newtab/');
+  const presente = (suona) => app.evaluate(({ BrowserWindow }, a) => {
+    globalThis.SN_SISTEMA_MAIN._perProve.inattivita('idle');
+    const wc = BrowserWindow.getAllWindows().find((x) => x._filoTabs)._filoTabs.tabs[0].view.webContents;
+    wc.isCurrentlyAudible = () => a.suona;
+    try { return process.mainModule.require(a.modulo).computerVero().presente(); } finally { delete wc.isCurrentlyAudible; globalThis.SN_SISTEMA_MAIN._perProve.inattivita(); }
+  }, { suona, modulo: resolve('src', 'main', 'services', 'reteMiglioreComputer.js') });
+  expect([await presente(true), await presente(false)]).toEqual([true, false]);
+});
