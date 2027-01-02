@@ -103,6 +103,6 @@ function installa(electron) {
 }
 
 /** Un'altra scheda è venuta davanti: il fuoco da solo non lo dice, se resta sulla fila delle schede. */
-const schedaDavanti = () => attiva?.programma();
+const schedaDavanti = () => attiva?.schedaDavanti();
 
 module.exports = { crea, installa, schedaDavanti };
