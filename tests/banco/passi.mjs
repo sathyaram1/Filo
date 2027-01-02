@@ -80,7 +80,9 @@ export const PASSI = {
   },
 
   /** Una scheda nuova su `indirizzo`, finché `pronta` (un selettore) si vede. */
-  async apri(ctx, { indirizzo, pronta }) {
+  async apri(ctx, { indirizzo: chiesto, pronta }) {
+    // Una barra davanti: una pagina del server del banco, che cambia porta a ogni corsa.
+    const indirizzo = chiesto.startsWith('/') ? `${ctx.origine}${chiesto}` : chiesto;
     const aperta = await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), indirizzo);
     if (!aperta?.id) throw new Error(`banco: Filo non ha aperto ${indirizzo}`);
     ctx.pagina = await paginaDi(ctx, aperta.id, indirizzo.split('/').slice(0, 3).join('/'));
