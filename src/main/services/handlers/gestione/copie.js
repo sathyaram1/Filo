@@ -16,6 +16,10 @@ const fileGestione = (nome) => {
 // Senza un portachiavi vero restano in memoria. Le schede no: sono già pubbliche.
 const LISTA = 'gestione-lista.json';
 const CHIARO = 'gestione-chiaro.json';
+// I risultati delle app (#4302): dentro possono esserci titoli di feedback, quindi valgono le stesse regole.
+const RISULTATI = 'gestione-app-risultati.json';
+// I giudizi comprati: solo id e nomi di categoria. Restano anche senza l'owner, o si ripagherebbero a ogni accesso.
+const GIUDIZI = 'gestione-giudizi.json';
 const portachiavi = {
   disponibile: () => auth.isAdmin() && portachiaviVero(require('electron').safeStorage),
   custodisci: (chiave) => require('electron').safeStorage.encryptString(chiave.toString('base64')).toString('base64'),
