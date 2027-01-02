@@ -182,7 +182,7 @@
   // cerca quando serve. Una costante invece esiste solo da quando la sua parte è montata: l'ordine qui sotto conta.
   const offerte = {};
   for (const nome of [
-    'authorKindOf', 'authorMetaOf', 'authorIconHtml', 'senderLabel', 'senderKeyOf', 'chiaveServerMittente',
+    'autoreTesto', 'origineTesto', 'parolaOrigineHtml', 'senderKeyOf', 'chiaveServerMittente',
     'mittenteDaChiave', 'reindexByClient',
     'roleLabel', 'renderWorkerLog', 'loadWorkerLog', 'renderChannelLog',
     'toast',
