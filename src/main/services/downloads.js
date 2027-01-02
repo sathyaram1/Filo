@@ -1938,6 +1938,8 @@ module.exports = {
   pause,
   resume,
   riprova,
+  rimedia,
+  usaSessione: (ses) => Riprese.usaSessione(ses),
   riscarica,
   salvaDalMenu,
   quandoRiprovaStreaming,
