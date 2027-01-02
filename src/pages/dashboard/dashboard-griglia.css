@@ -57,7 +57,7 @@
 .grande > .dash-carta .dash-carta-voce:hover, .grande > .dash-carta .dash-carta-voce:focus-visible { background: var(--dash-line); }
 /* Il foglio bianco: senza documenti lo spazio è quello in cui se ne comincia uno, non un vuoto. */
 .grande:not([data-misura$="x1"]) > .dash-carta .dash-carta-voci:has(> .foglio) { display: flex; margin-top: 8px; }
-.grande:not([data-misura$="x1"]) > .dash-carta .foglio { flex: 1 1 auto; display: flex; }
+.grande:not([data-misura$="x1"]) > .dash-carta .foglio { flex: 1 1 auto; height: auto; margin-bottom: 8px; display: flex; }
 .grande:not([data-misura$="x1"]) > .dash-carta .foglio > .dash-carta-voce {
   flex: 1 1 auto; margin: 0; align-items: center; justify-content: center; border: 1px solid var(--dash-line); border-radius: 10px; background: var(--dash-card);
 }
