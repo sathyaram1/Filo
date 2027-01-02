@@ -24,12 +24,6 @@ async function scrivi(ed, testo) {
   await ed.click('#doc');
   await ed.keyboard.type(testo);
 }
-// Col puntatore, come l'utente: un clic sulla striscia apre il pannello «di passaggio», che si chiude uscendone.
-async function apriDallaStriscia(ed) {
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => pannelloAperto(ed)).toBe(true);
-}
 async function contaCaratteri(ed, bottone = '#cfgSave') {
   await strumento(ed, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
   await menuDi(ed).scegli('Impostazioni di');
