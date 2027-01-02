@@ -192,7 +192,8 @@ const num = (v, cosa) => (numeroDi(v) ? '' : `${cosa}: «${String(v ?? '').slice
 const rif = (v, cosa) => (rifDi(v) ? '' : num(v, cosa));
 const ignote = (c, argv) => {
   const x = opzioniIgnote(c, argv);
-  const senzaValore = x.some((o) => OPZIONI_SERVER.includes(o.split('=')[0])) ? '; --server non prende valori, si scrive da solo' : '';
+  const sola = x.map((o) => o.split('=')[0]).find((o) => SENZA_VALORE.includes(o) && OPZIONI_DI[c].includes(o));
+  const senzaValore = sola ? `; ${sola} non prende valori, si scrive da solo` : '';
   return x.length ? `${c} non conosce ${x.map((o) => o.slice(0, 30)).join(', ')} (conosce ${OPZIONI_DI[c].join(', ')})${senzaValore}` : '';
 };
 const validaFiltro = (argv) => { const f = filtroDaArgomenti(argv); return f.ok ? '' : f.motivo; };
