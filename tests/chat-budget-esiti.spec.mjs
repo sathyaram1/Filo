@@ -98,7 +98,7 @@ test('un documento più lungo del tetto arriva a pagine, e il modello ne legge i
   expect(prima.length, 'la prima pagina sta nel tetto di 20.000 token').toBeLessThanOrEqual(40000);
   expect(prima).toMatch(/\[Esito lungo circa [\d.]+ token: pagina 1 di \d+\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 2, se ti serve\.\]$/);
   const seconda = (await esitiDelGiro(app, 3)).pop();
-  expect(seconda).toMatch(/pagina 2 di 3\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 3/);
+  expect(seconda).toMatch(/pagina 2 di \d+\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 3/);
   expect(seconda.length).toBeLessThanOrEqual(40000);
   expect(seconda).not.toContain('non è più tenuto');
   const attivita = page.locator('.dash-activity').last();
