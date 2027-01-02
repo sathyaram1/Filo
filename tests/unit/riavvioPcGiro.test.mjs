@@ -265,7 +265,7 @@ test('uno scaricamento cominciato dopo l’elenco si vede prima del sì; un elen
   await Riavvio.conferma();
   assert.match(Riavvio.vista().righe[0].testo, /scaricamento/);
   assert.equal(c.chiusi.length, 0);
-  c.lavori = [];
+  c.perse = [];
   c.finestre = [];
   await giri(8);
   assert.equal(c.riavvii, 1);
