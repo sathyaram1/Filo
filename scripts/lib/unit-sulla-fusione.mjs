@@ -376,8 +376,10 @@ export function rossiDellaCorsa(righe, dir, attesi) {
   return { rossi, file: bastano ? file : null };
 }
 
-/** rossiDellaCorsa sul registro scritto in `dest` da una corsa dell'albero `dir`. */
-export const leggiRossiDellaCorsa = (dest, dir) => rossiDellaCorsa(leggiRighe(dest), dir, collectTestFiles(join(dir, 'tests', 'unit')));
+/** rossiDellaCorsa sulle righe di una corsa dell'albero `dir`, fatta qui o sullo stesso commit altrove. */
+export const rossiDelleRighe = (righe, dir) => rossiDellaCorsa(righe, dir, collectTestFiles(join(dir, 'tests', 'unit')));
+/** Lo stesso, dal registro scritto in `dest`. */
+export const leggiRossiDellaCorsa = (dest, dir) => rossiDelleRighe(leggiRighe(dest), dir);
 
 /**
  * `npm run test:unit` dell'albero provato, con l'uscita su file; con `file`, solo quei file (la riprova dei rossi).

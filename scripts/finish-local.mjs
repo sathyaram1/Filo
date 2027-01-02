@@ -63,6 +63,7 @@
 
 import { execFileSync, spawnSync } from './lib/lanci-nascosti.cjs';
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serverDelRamo, verdictForCurrentBranch, readState, registraPunteScritte, writeState } from './verify-local.mjs';
@@ -73,10 +74,13 @@ import { lottiPerRigaDiComando } from './lib/riga-di-comando.mjs';
 import { readKnownRed, splitKnownRed } from './lib/rossi-noti.mjs';
 import { chiaveDelContenuto, leggiSpecVerdi, memoriaSpecVerdi, rigaVerdi as rigaDeiVerdi, segnaSpecVerdi, specDaRiprendere } from './lib/spec-verdi.mjs';
 import { cambiatiPerLaScelta, mainUgualeAlRamo, testoRamoUgualeAMain } from './lib/confronto-con-main.mjs';
-import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta } from './lib/spec-che-usano.mjs';
+import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDellaScelta, specChiesti } from './lib/spec-che-usano.mjs';
 import { leggiMappa, testoDellaMappa } from './lib/mappaDelRamo.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
-import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, rossiDelleRighe, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { proveInGithub, testoEsiti } from './lib/prove-in-github.mjs';
+import { pushRamoCorrente } from './lib/canale-spedizione.mjs';
+import { repoDaRemoto } from './rossi-della-suite.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { motivoNonSpedibile, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
@@ -169,8 +173,8 @@ function git(args, opts = {}) {
 }
 
 /**
- * Spedisce il ramo su origin e controlla che lì ci sia `cur`. '' = fatto, se no il perché. È l'unico punto in cui
- * questa macchina scrive su origin: qualunque cosa sia successa prima, il ramo principale non parte.
+ * Spedisce il ramo su origin e controlla che lì ci sia `cur`. '' = fatto, se no il perché. Dal PC dell'owner è l'unico
+ * punto che scrive su origin: qualunque cosa sia successa prima, il ramo principale non parte.
  */
 function spedisciIlRamo({ branch, cur, principale }) {
   // Una copia dei dati del server (#1108) o un segreto (#3154) nei commit da spedire ferma: qui la storia non si riscrive, è quella controllata.
@@ -187,6 +191,18 @@ function spedisciIlRamo({ branch, cur, principale }) {
   if (!rem.ok) return `Ho spedito '${branch}' ma su origin non lo trovo:\n${rem.out.slice(0, 300)}`;
   if (rem.out !== cur) return `Su origin '${branch}' è a ${rem.out.slice(0, 8)}, qui siamo a ${cur.slice(0, 8)}.`;
   return '';
+}
+
+/**
+ * In routine, prima delle prove in GitHub: il ramo parte come al rilascio, anche riscritto da un rebase, che la
+ * spedizione qui sopra rifiuta (chi riallinea restava a correre tutto qui). '' = su origin c'è `sha`, se no il perché.
+ */
+function spedisciPerLeProve(branch, sha) {
+  const arrivato = () => git(['ls-remote', 'origin', `refs/heads/${branch}`]).out.startsWith(sha);
+  if (arrivato()) return '';
+  const p = pushRamoCorrente(ROOT);
+  if (!p.ok || p.skipped) return p.reason;
+  return arrivato() ? '' : `su origin '${branch}' non è a ${sha.slice(0, 8)}`;
 }
 
 /** Il ramo di default di origin secondo il repo ('' se non lo sa). */
@@ -209,8 +225,8 @@ function cartellaMossa(sha) {
   return ora !== sha ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
 }
 
-function testoCheckPassato(branch, sha, mossa) {
-  return `\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
+function testoCheckPassato(branch, sha, mossa, solo = null) {
+  return `\n✓ ${solo ? `Passati gli unit${solo.length ? ` e ${solo.length} spec` : ''}` : 'Controlli passati'} (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
 }
 
 /** Scarica main su origin/main: i controlli fondevano e sceglievano gli spec su un main vecchio senza dirlo (#2237.3). */
@@ -559,6 +575,8 @@ async function main() {
     '  (nessun argomento)   chiude il lavoro: controlli, verifica, richiesta di fusione',
     '  --check              esegue i controlli e si ferma prima di chiedere la fusione',
     '                       (con npm: `npm run finish -- --check`, oppure `npm run finish:check`)',
+    '  --solo [spec…]       con --check: gli unit e gli spec scritti qui, niente altro. Per chi corregge o riallinea:',
+    '                       `npm run finish:check -- --solo tests/a.spec.mjs tests/b.spec.mjs`',
     '  --feedback <N>       la pratica di questo lavoro (numero o id): senza, quella scritta da',
     '                       verify-local start --feedback. Senza nessuna delle due non si chiude.',
     '                       Un lavoro locale provato, o approvato da te, non aspetta il sì.',
@@ -568,6 +586,7 @@ async function main() {
     '',
     `Dentro Claude Code un lancio si ferma da sé dopo ${TETTO_LANCIO_MIN} minuti, fra un lotto di spec e l'altro, ed esce`,
     `con ${USCITA_A_META}: rilanciato sullo stesso commit riprende dai verdi. ${VAR_TETTO}=<minuti> cambia il tetto, 0 lo toglie.`,
+    'Nelle routine --check manda unit e spec in GitHub, su più macchine: FILO_PROVE_QUI=1 li tiene qui.',
   ].join('\n');
   if (argv.includes('--help') || argv.includes('-h')) { console.log(AIUTO); return; }
   // Un argomento che non conosciamo NON fa partire la chiusura: prima faceva
@@ -579,14 +598,14 @@ async function main() {
   // a chi voleva solo i controlli. L'opzione resta scritta nell'ambiente: da
   // lì ce ne accorgiamo e ci fermiamo (feedback #565).
   const { argomentiDaNpm, opzioneStorpiata } = await import('./lib/argomenti.mjs');
-  const storpiata = opzioneStorpiata(process.env, ['--check', '--feedback']);
+  const storpiata = opzioneStorpiata(process.env, ['--check', '--solo', '--feedback']);
   if (storpiata) {
     console.error(`${storpiata}
 `);
     console.error(AIUTO);
     process.exit(1);
   }
-  const daNpm = argomentiDaNpm(process.env, { opzioni: ['--check', '--feedback'], conValore: ['--feedback'] });
+  const daNpm = argomentiDaNpm(process.env, { opzioni: ['--check', '--solo', '--feedback'], conValore: ['--feedback'] });
   if (daNpm.errore) { console.error(daNpm.errore); process.exit(1); }
   if (daNpm.nota) { console.error(daNpm.nota); argv.push(...daNpm.args); }
   // Prima dell'elenco degli sconosciuti: a chi prova la vecchia scorciatoia
@@ -603,13 +622,13 @@ async function main() {
     const rif = parseRiferimento(opzFeedback.valore);
     if (!rif.ok) { console.error(`${rif.motivo} — non ho toccato niente.`); process.exit(1); }
   }
-  const ignoti = opzFeedback.resto.filter((a) => !['--check', '--help', '-h'].includes(a));
-  if (ignoti.length) {
-    console.error(`Argomento sconosciuto: ${ignoti.join(' ')} — non ho toccato niente.\n`);
+  const checkOnly = argv.includes('--check');
+  const { solo, ignoti, errore: erroreSolo } = specChiesti(opzFeedback.resto.filter((a) => a !== '--check'), { checkOnly, esiste: (f) => existsSync(join(ROOT, f)) });
+  if (erroreSolo || ignoti.length) {
+    console.error(`${erroreSolo || `Argomento sconosciuto: ${ignoti.join(' ')}`} — non ho toccato niente.\n`);
     console.error(AIUTO);
     process.exit(1);
   }
-  const checkOnly = argv.includes('--check');
   const inizio = Date.now();
   const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
   if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
@@ -652,6 +671,7 @@ async function main() {
   if (morta) console.log(`\n▸ Il lancio precedente: ${guastoDellaCorsa(morta, letturaMemoria()).slice(PREFISSO_CORSA.length)}`);
   const corsa = apriCorsa(ROOT, { sha: shaProvato });
   // Ogni corsa arrivata in fondo è la misura che un ramo largo non va oltre il tetto dei comandi (#2571).
+  process.on('exit', () => console.log(`\n▸ Durata delle fasi: ${corsa.durate()}.`));
   process.on('exit', () => console.log(`\n▸ Memoria della corsa: ${corsa.bilancio().replace(/^memoria: /, '')}`));
   const albero = apriProvaSulCommit({ root: ROOT, sha: shaProvato });
   if (albero.errore) { console.error(`\n✗ ${albero.errore}`); process.exit(1); }
@@ -698,18 +718,19 @@ async function main() {
     // adesso e non dopo gli unit test.
     if (!spec.rilancia) console.log(`\n${spec.nota}`);
     const delRamo = cambiatiPerLaScelta({ base, root: albero.dir });
-    const changed = spec.rilancia ? delRamo : [];
-    const android = proveAndroid({ cambiati: delRamo, lontane });
+    const changed = spec.rilancia && !solo ? delRamo : [];
+    const android = proveAndroid({ cambiati: solo ? [] : delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
-    const letta = changed.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
-    const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
-    const rigaMappa = testoDellaMappa({ letta, daMappa });
+    // Con --solo la mappa serve per i tempi, con cui gli spec si dividono fra le macchine.
+    const letta = changed.length || solo?.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
+    const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = solo ? { specs: solo } : specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
+    const rigaMappa = solo ? '▸ Solo gli unit e gli spec chiesti: gli altri spec del ramo, le prove importanti e quelle Android restano fuori.' : testoDellaMappa({ letta, daMappa });
     if (rigaMappa) console.log(`\n${rigaMappa}`);
-    const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length }) : '';
+    const motivo = spec.rilancia && !solo ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
-    const divisi = specDelPc({ lontane, specs, dir: albero.dir });
+    const divisi = specDelPc({ lontane: lontane && !solo, specs, dir: albero.dir });
     if (divisi.nota) console.log(`\n${divisi.nota}`);
     const qui = divisi.qui;
     const { blocking, informative } = splitKnownRed(qui, readKnownRed(albero.dir));
@@ -720,7 +741,14 @@ async function main() {
     const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
     const tempi = new Map((letta?.mappa?.prove || []).map((p) => [p.spec, p.ms]));
     if (tetto) tetto.tempi = tempi;
-    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
+    // In routine unit e spec girano insieme su più macchine di GitHub (#4475): qui si corre ciò che da lì non ha un esito.
+    const inGithub = proveInGithub({
+      checkOnly, repo: repoDaRemoto(git(['remote', 'get-url', 'origin']).out), branch, sha: shaProvato, blocking, informative,
+      verdi: memoria ? memoria.verdi : new Set(), tempi, dir: albero.dir, cartella: tmpdir(),
+      spingi: () => spedisciPerLeProve(branch, shaProvato),
+    });
+    if (inGithub) process.on('exit', inGithub.chiudi);
+    else console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: il report ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
@@ -729,14 +757,26 @@ async function main() {
       if (!schermo.ok) senzaSchermo = schermo.motivo;
       else if (schermo.nota) console.log(`\n${schermo.nota}`);
     }
+    let lontani = null;
+    if (inGithub) {
+      // Il nome di una fase che il server conosce: un altro gli arriverebbe «non riconosciuto» (#3248).
+      corsa.fase('spec delle aree toccate');
+      lontani = inGithub.attendi();
+      if (memoria) memoria.segna(lontani.verdi);
+      console.log(`\n${testoEsiti(lontani)}`);
+    }
     // 1. Logica pura — veloce, nessuna finestra che si apre.
-    corsa.fase('controlli di logica');
-    console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
     // Il registro dice quali file rifare se è rossa: gli unit interi girano una volta sola (#4168).
     const registro = join(albero.base, 'unit-del-ramo.jsonl');
-    if (!run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir)) {
+    const unitQui = () => {
+      corsa.fase('controlli di logica');
+      console.log(`\n▸ ${testoMemoria(letturaMemoria())}`);
+      return run(process.execPath, [join(albero.dir, 'scripts', 'run-unit-tests.mjs'), ...flagDelRegistro(registro, process.stdout.isTTY ? 'spec' : 'tap')], 'Controlli di logica', undefined, albero.dir);
+    };
+    if (!(lontani && lontani.unit !== 'senza' ? lontani.unit === 'verdi' : unitQui())) {
       if (!lontane) console.log('\n▸ Controlli di logica rossi sul ramo da solo: prima di giudicarli li provo come arriverebbero su main');
-      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato, corsa: leggiRossiDellaCorsa(registro, albero.dir) });
+      const rossi = lontani && lontani.unit === 'rossi' ? rossiDelleRighe(lontani.righeUnit, albero.dir) : leggiRossiDellaCorsa(registro, albero.dir);
+      const prova = lontane ? { delRamo: true } : provaUnitSullaFusione({ root: ROOT, punta: shaProvato, corsa: rossi });
       const esito = esitoUnitDelRamo({ checkOnly, prova });
       (esito.rosso ? console.error : console.log)(`\n${esito.messaggio}`);
       if (esito.ferma) process.exit(1);
@@ -759,8 +799,12 @@ async function main() {
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
-    if (blocking.length) {
-      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
+    const rossiInGithub = (noti) => new Set((lontani ? lontani.rosse : []).filter((p) => p.specs && !!p.noti === noti).flatMap((p) => p.specs));
+    const giaVerdi = new Set(lontani ? lontani.verdi : []);
+    const fermano = blocking.filter((s) => !giaVerdi.has(s));
+    const nonFermano = informative.filter((s) => !giaVerdi.has(s) && !rossiInGithub(true).has(s));
+    if (fermano.length || rossiInGithub(false).size) {
+      if (rossiInGithub(false).size || !runSpecsALotti(fermano, `Spec delle aree toccate (${fermano.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
         if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
@@ -768,10 +812,10 @@ async function main() {
         process.exit(1);
       }
     }
-    if (informative.length) {
+    if (nonFermano.length) {
       // Rossi noti su questa macchina (tests/rossi-noti.json): si vedono, non
       // fermano. Se uno diventa verde, è ora di toglierlo dall'elenco.
-      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
+      const ok = runSpecsALotti(nonFermano, `Spec fra i rossi noti (${nonFermano.length},non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
       if (!tetto || !tetto.rimasti.length) {
         console.log(ok
           ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
@@ -787,7 +831,7 @@ async function main() {
     }
     // 2b. Le prove importanti (#2501), su ogni ramo: decidono la pubblicazione, col loro tetto di durata.
     const importanti = join(albero.dir, 'scripts', 'test-importanti.mjs');
-    const conLeProve = existsSync(importanti) && existsSync(join(albero.dir, 'tests', 'importanti.spec.mjs'));
+    const conLeProve = !solo && existsSync(importanti) && existsSync(join(albero.dir, 'tests', 'importanti.spec.mjs'));
     if (conLeProve) corsa.fase('prove importanti');
     if (conLeProve && !run(process.execPath, [importanti], 'Prove importanti', undefined, albero.dir)) {
       console.error('\n✗ Prove importanti rosse, o sopra il tetto di durata: non pubblico. Sistema e rilancia.');
@@ -828,7 +872,7 @@ async function main() {
   if (unitRossi || androidRosso) process.exit(1);
   const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
-    console.log(testoCheckPassato(branch, shaProvato, mossa));
+    console.log(testoCheckPassato(branch, shaProvato, mossa, solo));
     return;
   }
   // Si spedisce e si chiede di fondere solo il commit provato.

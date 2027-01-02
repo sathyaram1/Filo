@@ -29,8 +29,8 @@ altre le corre chi verifica. I criteri della verifica:
 
 ## Consegna
 
-Prima, in sottofondo, `npm run test:unit` e gli spec che riguardano i file della correzione, compresa quella che hai
-trovato già fatta. Non `finish:check`: rifarebbe le prove di tutto il ramo. Il report dice cosa hai corretto, cosa hai
+Prima, in sottofondo, `npm run finish:check -- --solo` con gli spec che riguardano i file della correzione, compresa
+quella che hai trovato già fatta: intero rifarebbe le prove di tutto il ramo. Il report dice cosa hai corretto, cosa hai
 applicato della risposta e cosa hai lasciato com'era.
 
 ```bash

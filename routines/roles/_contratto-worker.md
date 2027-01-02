@@ -93,6 +93,9 @@ controlli già verdi che elenca dispatch non si rifanno finché il ramo non camb
   controlli ripetuti di un sotto-agente.
 - I sotto-agenti si lanciano in primo piano (`run_in_background: false`), più d'uno nello stesso messaggio se sono
   indipendenti.
+- Gli unit interi non li lanci tu: nel contenitore durano 11 minuti, `finish:check` li corre in GitHub in circa 5. Alla
+  prima consegna è `npm run finish:check`; dopo aver corretto un rilievo o riallineato il ramo è
+  `npm run finish:check -- --solo tests/a.spec.mjs tests/b.spec.mjs`, gli unit e i soli spec che scrivi (anche nessuno).
 - `finish:check` o `prova-test-nuovi` che esce 40 è «a metà»: rilancialo, riprende da dove era.
 - Il battito lo tiene dispatch. Venti minuti senza un passo tuo o di un tuo processo, e il lavoro ti viene tolto.
 
