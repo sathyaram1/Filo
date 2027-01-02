@@ -16,7 +16,8 @@
   // #912: il server riscrive così un nome riservato arrivato senza prova.
   const NON_PROVATO = 'non-provato:';
   const RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  const CIFRATO_RE = /^FENC1:/;
+  // Il testo cifrato, o il segnaposto che l'app mette dove la chiave dell'owner manca.
+  const CIFRATO_RE = /^(FENC|\[cifrato)/;
   const TEST_RE = /^(test|verifica)([:_-]|$)/i;
   // L'allarme della costruzione, l'unico mittente che il server scrive a nome suo.
   const SERVER_AGENTE = 'costruzione';
