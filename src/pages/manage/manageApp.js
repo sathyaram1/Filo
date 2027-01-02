@@ -99,7 +99,7 @@
           if (misura === '1x1') return D.cella({ nome: 'Cerca', icona: BOX.icona('search', 26) });
           const c = nodo('span', 'ga-cella ga-cella--cerca');
           c.innerHTML = BOX.icona('search', 18);
-          c.append(nodo('span', '', 'Un numero, o parole'));
+          c.append(nodo('span', '', 'Numero o parole'));
           return c;
         });
       },
