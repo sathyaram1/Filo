@@ -108,7 +108,7 @@ async function giroOra(subito) {
   const ultimo = corrente && corrente.messages[corrente.messages.length - 1];
   const fondi = !!(ultimo && ultimo.spontaneo && ultimo.role === 'filo') && await Coda.siFonde(corrente.id);
   const motivi = [...(fondi && Array.isArray(ultimo.motivi) ? ultimo.motivi : []), ...nuovi];
-  const r = await app.genera({ eventi: motivi, fondi, precedente: fondi ? String(ultimo.text || '') : '' });
+  const r = await app.genera({ eventi: motivi, fondi, precedente: fondi ? String(ultimo.text || '') : '', scritto: fondi ? ultimo.ts : '' });
   const testo = String((r && r.message) || '').trim();
   if (!testo) return r || null;
   const chat = corrente ? corrente.id : require('node:crypto').randomUUID();
