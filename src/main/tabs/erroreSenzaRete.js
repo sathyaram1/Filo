@@ -41,11 +41,20 @@ function riapriAlRitorno(wc, failedUrl, { stato = statoHost, ogni = RIPROVA_MS }
       return !!p && p.senzaRete && p.target === failedUrl;
     } catch (_) { return false; }
   };
+  // #4309 — la pagina non ha canali col main: che Filo sta per cambiare rete glielo dice lui, e solo quando cambia.
+  let detto = false;
+  const diceIlCambio = () => {
+    const M = globalThis.SN_RETE_MIGLIORE_MAIN;
+    const sta = !!(M && M.regia() && M.regia().staPerCambiare());
+    if (sta === detto) return;
+    detto = sta;
+    try { wc.executeJavaScript(`window.filoCambiaRete && window.filoCambiaRete(${sta})`).catch(() => {}); } catch (_) {}
+  };
   const giro = async () => {
     if (!ancoraQui()) return;
     const ancoraGiu = await senzaRete(failedUrl, { stato });
     if (!ancoraQui()) return;
-    if (ancoraGiu) { setTimeout(giro, ogni); return; }
+    if (ancoraGiu) { diceIlCambio(); setTimeout(giro, ogni); return; }
     attese.delete(wc);
     try { wc.loadURL(failedUrl); } catch (_) {}
   };
