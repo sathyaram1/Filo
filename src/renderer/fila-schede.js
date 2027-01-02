@@ -613,10 +613,7 @@
       // riordinare i nodi riporterebbe indietro la scheda trascinata. Il broadcast dopo il rilascio ridisegna.
       if (occupata() || premutoSullaStriscia) { ridisegnoRimandato = true; return; }
       ridisegnoRimandato = false;
-      // opacita_tab 0 = nessun colore: la scheda resta identica a una senza favicon.
-      const params = parametriColore();
-      const tinte = TabColor && params && params.opacita_tab > 0
-        && state.tabs.some((t) => t.id !== state.activeId && t.identityColor) ? coloriDelTema() : null;
+      const tema = state.tabs.length ? coloriDelTema() : null;
 
       let cambiata = false;
       const nodi = [];
