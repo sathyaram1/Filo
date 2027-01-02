@@ -1175,7 +1175,8 @@
     const type = String((a && a.type) || '').toUpperCase();
     const o = a && a._output;
     if (ROW_AND_BUTTON.includes(type) && a._executed !== false) return true;
-    if (type === 'ESEGUI_COMANDO' && o && o.blocked) return true;
+    // Fermato dal guardiano ha già la sua riga: un riquadro vuoto col «$» lo direbbe partito.
+    if (type === 'ESEGUI_COMANDO' && o && o.blocked && o.blocked !== 'guardiano') return true;
     if (type === 'COMANDO_FINESTRA' && o && o.already) return true;
     // #845.1 — una pagina tolta a parole ha il suo «Annulla», come «Rimuovi» nella lista.
     if (type === 'TOGLI_SALVATA' && o && o.tolta && a._executed !== false) return true;
