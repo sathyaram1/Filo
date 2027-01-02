@@ -182,8 +182,8 @@ test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da f
   await titolo(page).toBe('1 da decidere, 1 da fare');
   // Restano solo cose da decidere: il numero torna quello di sempre.
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi')], RIF]);
-  await expect(tab).toHaveText('Da rispondere (1)');
-  await expect(tab).toHaveAttribute('title', '1 da rispondere');
+  await conto(page).toBe('1');
+  await titolo(page).toBe('1 da rispondere');
 });
 
 test('trascinata in una chat, la riga di un «da fare» porta il segno e le sue sezioni: perché, cosa fare, quando hai finito', async ({ openTab }) => {
