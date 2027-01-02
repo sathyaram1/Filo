@@ -73,7 +73,7 @@ test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla bar
   assert.deepEqual({ ...A.arriviIds(fbs, ['2026-12-09'], ['tu'])['2026-12-09'] }, { tu: ['o1'] });
   // Il conto delle barre è la lunghezza di questi elenchi, non un conto a parte.
   const conti = A.arrivi(fbs, ['2026-12-09'], []);
-  assert.deepEqual({ ...conti['2026-12-09'] }, { utenti: 2, owner: 1 });
+  assert.deepEqual({ ...conti['2026-12-09'] }, { utenti: 2, tu: 1 });
 });
 
 test('un anno sotto il cento resta quello scritto: giorni, etichette e arrivi', () => {
