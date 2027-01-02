@@ -9,10 +9,6 @@ const { sitoDiretto } = require('./hostResolve');
 // Oltre, uno script del proxy che non risponde fermerebbe ogni chiamata.
 const ATTESA_PROXY_MS = 1000;
 
-const arrivateDalSistema = new WeakSet();
-/** Vero se questa risposta l'ha portata la rete del sistema. */
-const viaSistema = (res) => Boolean(res) && typeof res === 'object' && arrivateDalSistema.has(res);
-
 function fetchDiSistema() {
   try {
     const { app, net } = require('electron');
