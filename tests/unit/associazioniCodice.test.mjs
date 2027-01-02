@@ -52,7 +52,6 @@ test('Windows: spento rimette il programma di prima dove c\'era, e Filo resta in
   assert.doesNotMatch(reg, /\[-|OpenWithProgids/, 'l\'offerta non dipende dalla scelta');
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.py\]\r\n@="Python\.File"/);
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\]\r\n@=-/);
-  assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\\OpenWithProgids\]\r\n"Filo\.Codice"=-/);
   assert.doesNotMatch(reg, /@="Filo\.Codice"/);
   assert.equal(A.leggiRegQuery('\r\nHKEY_CURRENT_USER\\Software\\Classes\\.py\r\n    (Predefinito)    REG_SZ    Python.File\r\n'), 'Python.File');
   assert.equal(A.leggiRegQuery('    (Default)    REG_SZ    Filo.Codice'), null, 'il valore di Filo non è un programma di prima');
