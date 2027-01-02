@@ -606,7 +606,6 @@ export async function inviaSpinte({ root, deps = {}, attesaMs = ATTESA_TURNO_MS 
   const turno = await prendiTurno(dir, attesaMs, deps.sleep);
   if (!turno) return Object.assign(out, { restano: vociInCoda(dir).length, occupata: true });
   try {
-    if (deps.attendiMs) await (deps.sleep || dormi)(deps.attendiMs);
     const tenute = new Set();
     for (let giro = 0; giro < 5; giro += 1) {
       const voci = vociInCoda(dir).filter((v) => !tenute.has(v._file));
