@@ -73,6 +73,14 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     const editor = async () => { let ed; await expect.poll(() => { ed = app.windows().find((w) => w.url().startsWith('filo://editor')); return !!ed; }, { timeout: 15_000 }).toBe(true); return ed; };
     await (await editor()).locator('#doc').click();
     await (await editor()).keyboard.type('Nacqui a Cuneo.');
+    // La scheda silenziata e la chat accanto alla pagina tornano com'erano.
+    await app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      t.toggleMute(t.tabs.find((s) => s.url === u).id);
+      t.activate(t.tabs.find((s) => s.url === u).id);
+      t.chatAccanto.comanda('apri');
+    }, url);
+    await expect.poll(() => accantoAperta(app)).toBe(true);
     await davanti(app, casa);
     await casa.locator('#input').click();
     await casa.keyboard.type('domani ricordami di');
