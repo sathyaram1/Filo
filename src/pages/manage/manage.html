@@ -2364,11 +2364,8 @@
     /* Ancora più bassa (zoom al 249% su una finestra minima): una riga per barra, che scorre di lato invece di andare
        a capo, e la frase del riquadro di sola lettura su una riga, intera all'hover. */
     @media (max-height: 300px) {
-      .mg-sezioni, .mg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
       .mg-banner { flex-wrap: nowrap; }
       .mg-banner > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mg-sezione { padding: 3px 8px; }
-      .mg-tab { padding: 4px 10px; }
     }
     /* Più stretta delle colonne al loro minimo: scorrono le aree di lato, non la pagina, che perderebbe in fondo
        l'altezza della barra di scorrimento. */
