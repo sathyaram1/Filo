@@ -10,8 +10,8 @@ const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /**
- * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
- * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, sessioni, json } | { ok:false, motivo }. PURA.
+ * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni | --spesa] [--cursore C] [--limite L] [--tutte] [--json]`
+ * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, sessioni, spesa, json } | { ok:false, motivo }. PURA.
  */
 export function richiestaRapporti(argv, nowMs = Date.now()) {
   const [n, altro] = senzaOpzioni((argv || []).slice(1));
