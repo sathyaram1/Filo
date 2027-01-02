@@ -253,9 +253,10 @@ async function mostra(wc, chiave) {
   if (p === null) return diRete;
   if (!p) return nonCe;
   try {
-    if (esiste(p)) { require('electron').shell.showItemInFolder(p); return { ok: true }; }
+    const Apri = require('./cartelle/apri');
+    if (esiste(p)) { await Apri.mostra(p, finestraDi(wc)); return { ok: true }; }
     const dir = path.dirname(p);
-    if (fs.statSync(dir).isDirectory()) { require('electron').shell.showItemInFolder(dir); return { ok: true, mancaIlFile: true }; }
+    if (fs.statSync(dir).isDirectory()) { await Apri.cartella(dir, finestraDi(wc)); return { ok: true, mancaIlFile: true }; }
   } catch (_) {}
   return nonCe;
 }
