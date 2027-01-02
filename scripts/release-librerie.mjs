@@ -128,6 +128,6 @@ async function chiediFusione({ ramo, sha }) {
   return { ...esito, riprova };
 }
 
-const [comando, nome, tipo, opzione] = process.argv.slice(2);
+const [comando, ...argomenti] = process.argv.slice(2);
 if (!comandi[comando]) { console.error(`Comandi: ${Object.keys(comandi).join(', ')}`); process.exit(2); }
-await comandi[comando](nome, tipo, opzione === '--scrivi');
+await comandi[comando](...argomenti);
