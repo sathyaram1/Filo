@@ -214,6 +214,7 @@
       if (!src) return null;
       accendi(true);
       const k = chiave || src;
+      if (!corrente || corrente.k !== k) daPresentare = true;
       if (corrente && corrente.k !== k) corrente.sess.sospendi();
       zoom = { k: 1, x: 0, y: 0 };
       img.dataset.originale = src;
