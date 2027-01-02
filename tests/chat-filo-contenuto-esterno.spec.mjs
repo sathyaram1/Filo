@@ -162,7 +162,7 @@ test('il titolo di una pagina salvata per dopo arriva imbustato al generatore de
   }, titolo);
 
   expect(prompt).toContain(titolo);
-  expect(await dentroLaBusta(app, prompt, 'DATI_PAGINA', titolo)).toBe(true);
+  expect(await dentroLaBusta(app, prompt, 'VOCI_PAGINE', titolo)).toBe(true);
 
   await page.close().catch(() => {});
 });
