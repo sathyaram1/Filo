@@ -2,7 +2,8 @@
 
 **Interno** (`i`) è un difetto che riguarda l'**obiettivo** del feedback, coi suoi esempi e i casi ovvi, o che **questo
 ramo ha introdotto** (si controlla con `git diff origin/main...HEAD -- <file>`). Prende un livello. **Esterno** (`e`) è
-tutto il resto, anche in un file che il ramo tocca: niente livello, esce in un feedback nuovo. «C'era già su main» si
+tutto il resto, anche in un file che il ramo tocca: niente livello, esce in un feedback nuovo. Un esterno che spiega
+una falla di sicurezza non si scrive nella critica: lo apri con `segnala --sicurezza` (contratto § segnala). «C'era già su main» si
 prova su `origin/main` appena scaricato; ciò che main ha corretto dopo la partenza del ramo, o una riga di novità rimasta
 sotto una versione uscita intanto, non è un rilievo.
 
