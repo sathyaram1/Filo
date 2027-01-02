@@ -14,6 +14,7 @@
         { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
         { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },
         { testo: 'Se Filo ti chiede il permesso di premere un pulsante dal nome lunghissimo, ne vedi l\'inizio e la fine coi puntini in mezzo, e lo leggi intero passandoci sopra.', segnalazione: 349 },
+        { testo: 'Dove il tuo livello di privacy chiede prima, aprire il tasto destro su una parola che hai scritto non manda più niente: la correzione arriva quando premi «Controlla». E la home, delle pagine salvate e dei file scaricati da lì, conosce solo il nome del sito.', segnalazione: 1589, apri: 'filo://security/security.html' },
       ],
     },
     {
