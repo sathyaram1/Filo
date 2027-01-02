@@ -23,9 +23,9 @@ test('il main lancia un comando scritto a mano solo dopo la risposta di SN_AUTON
   const decide = start.indexOf('decisioneComandoAMano(');
   const exec = start.indexOf('ComandiAMano.lancia(');
   assert.ok(decide > 0 && exec > decide, 'la decisione viene prima della shell');
-  assert.match(start.slice(decide, exec), /risposta !== 'si'[\s\S]*DaConfermare\.leggi\(gettone\)[\s\S]*return \{ ok: false/,
+  assert.match(start.slice(decide, exec), /risposta !== 'si'[\s\S]*const valido = [^;]*&& buona &&[\s\S]*if \(!valido\) \{[\s\S]*return \{ ok: false/,
     'quello che chiede parte solo col gettone dato dalla domanda');
-  assert.match(start.slice(decide, exec), /c\.comando === command\.trim\(\)/, 'il gettone vale per quel comando e basta');
+  assert.match(start.slice(0, decide), /DaConfermare\.leggi\(gettone\)[\s\S]*const buona = [^;]*c\.comando === command\.trim\(\)/, 'il gettone vale per quel comando e basta');
   const vaglia = corpoDa(ipc, "ipcMain.handle('shell:vaglia'", "ipcMain.on('shell:annulla'");
   assert.match(vaglia, /decisioneComandoAMano\(/);
 });
