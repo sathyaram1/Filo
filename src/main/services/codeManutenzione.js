@@ -149,6 +149,8 @@ function crea(nome) {
 }
 
 module.exports = {
+  errorePasseggero,
+  rispostaPasseggera,
   risposte: crea('RISPOSTE_PENDENTI'),
   riaperture: crea('RIAPERTURE_PENDENTI'),
 };
