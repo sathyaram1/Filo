@@ -1686,7 +1686,7 @@ function remove(id, scope = '') {
   // quarantena se ne va con lei, invece di restare su disco senza più nessuno
   // che possa deciderne la sorte (#588).
   const rec = records.get(id);
-  if (rec) rimuoviQuarantena(rec);
+  if (rec) { Riprese.dimentica(rec); rimuoviQuarantena(rec); }
   records.delete(id);
   liveItems.delete(id);
   liveManual.delete(id);
