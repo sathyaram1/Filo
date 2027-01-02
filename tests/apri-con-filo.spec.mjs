@@ -187,22 +187,17 @@ test.describe('dalla chat', () => {
     await scatta(page, 'apri-con-filo-chat');
   });
 
-  test('fuori da Windows la chat non apre niente e dice dove si sceglie', async ({ app }) => {
-    await app.evaluate(({ shell }) => {
-      const rq = process.mainModule.require;
-      rq(rq('node:path').join(process.cwd(), 'src/main/aperturaDalSistema.js'))._perProve.usaPiattaforma('darwin');
-      globalThis.__aperti2871 = [];
-      shell.openExternal = async (u) => { globalThis.__aperti2871.push(u); };
-    });
+  test('su Linux la chat cambia subito solo i tipi chiesti', async ({ app }) => {
+    await sistema(app, 'linux');
     const page = await home(app);
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'p1', name: 'PROGRAMMA_PREDEFINITO', arguments: '{}' }] },
-      { text: 'Su Mac si sceglie dal Finder.' },
+      { toolCalls: [{ id: 'p1', name: 'PROGRAMMA_PREDEFINITO', arguments: '{"operazione":"scegli","famiglie":["pagine"]}' }] },
+      { text: 'Fatto, le pagine si aprono qui.' },
     ]);
     await chiedi(page, 'apri gli html con filo');
-    await expect(page.locator('.dash-bubble-filo', { hasText: 'Su Mac si sceglie dal Finder' })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto, le pagine si aprono qui' })).toBeVisible({ timeout: 10_000 });
     expect(await app.evaluate(() => globalThis.__aperti2871)).toEqual([]);
-    const giri = await chiamateAlModello(app);
-    expect(JSON.stringify(giri[1])).toContain('Tutte le applicazioni');
+    expect(await fatti(app)).toEqual([{ assegna: { 'text/html': 'filo-apri.desktop', 'application/xhtml+xml': 'filo-apri.desktop' } }]);
+    expect(JSON.stringify((await chiamateAlModello(app))[1])).toContain('Le pagine web si aprono con Filo.');
   });
 });
