@@ -12,6 +12,8 @@ function percorsoFilo(host, rel) {
   if (host === 'shared') return `src/shared/${r}`;
   // Il codice portato chiama chrome.runtime.getURL('src/...') e lo shim costruisce filo://src/..., che atterra qui.
   if (host === 'src') return `src/${r}`;
+  // Il solo file di una dipendenza che una pagina carica: il PDF.js che Filo usa già per leggerli, per disegnarne le pagine.
+  if (host === 'libreria' && r === 'pdfjs.mjs') return 'node_modules/unpdf/dist/pdfjs.mjs';
   return `src/pages/${host}/${r || `${host}.html`}`;
 }
 
