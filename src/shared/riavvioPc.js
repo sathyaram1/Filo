@@ -92,8 +92,12 @@
 
   const giornoDi = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function domani(ms) { const d = new Date(ms); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); return d.getTime(); }
-  // Fin quando vale un riavvio annullato: a mezzanotte e mezza chi l'ha fermato alle 23:50 è ancora lì.
-  function finoADomani(ms) { const d = new Date(ms); if (d.getHours() >= 8) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return Math.max(d.getTime(), domani(ms)); }
+  // Fin quando vale un riavvio annullato: le 8 del mattino dopo. Prima delle 5 la notte è ancora quella di ieri.
+  function finoADomani(ms) { const d = new Date(ms); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime(); }
+  // Un promemoria dopo l'ora di Windows non servirebbe: torna un'ora prima, o a metà del tempo che resta.
+  function oraDelPromemoria(quando, scade, ora = Date.now()) {
+    return noto(scade) && scade > ora && quando >= scade ? Math.max(scade - AVVISO_ORA_MS, ora + (scade - ora) / 2) : quando;
+  }
 
   /**
    * Va detto adesso con la carta? '' no, 'carta' la volta al giorno, 'ora' l'ora fissata da Windows (che non aspetta il
