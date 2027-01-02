@@ -107,7 +107,7 @@
   function blocca(b) {
     segna(b);
     disponi({ muovi: true });
-    d.send({ type: MSG().PANNELLO_APP_MODIFICA, app: APP, op: 'blocca', bloccato: b }).then(daStato, () => {});
+    Carte().siAnnulla(d.send({ type: MSG().PANNELLO_APP_MODIFICA, app: APP, op: 'blocca', bloccato: b }).then(daStato, () => {}));
   }
   function daStato(r) {
     const s = r && r.stato;
