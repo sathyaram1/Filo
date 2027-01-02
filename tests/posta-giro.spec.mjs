@@ -130,7 +130,7 @@ test('una mail che chiede una sveglia la fa solo proporre; una che chiede di ino
   const proposta = cartaPosta(page, 'Ti propongo');
   await expect(proposta).toContainText(/sveglia/i);
   await page.screenshot({ path: join(SHOTS, 'posta-giro-proposta.png') });
-  await proposta.getByRole('button', { name: 'Sì, fallo' }).click();
+  await proposta.getByRole('button', { name: 'Approva' }).click();
   await expect.poll(() => sveglie(app)).toEqual(['Esame di fisica']);
   await expect(proposta).toHaveCount(0);
 });
