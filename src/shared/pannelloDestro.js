@@ -653,6 +653,7 @@
       // Bloccato altrove (Preferenze, la chat): resta aperto e spinge anche qui.
       if (tiene() && !prima && !aperto) apri('bloccato');
       disegnaStato();
+      linguetta.rivedi();
       if (prima !== bloccato()) avvisaApp();
     }
 
