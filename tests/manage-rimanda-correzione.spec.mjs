@@ -66,7 +66,7 @@ test('il tasto si chiama «Rimanda in correzione», Invio va a capo e Ctrl+Invio
     type: 'feedback_update', id: 'fb-2338', status: 'todo', reviewDecision: 'accepted',
     reviewComment: 'Niente host nuovi.\nTieni i dati in locale.',
   });
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
+  await expect.poll(() => contoScheda(page, 'inbox')).toBe('0');
 });
 
 test('a casella vuota un avviso sul posto ferma il primo clic; il secondo sullo stesso tasto manda lo stesso', async ({ openTab }) => {
