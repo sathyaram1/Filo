@@ -19,6 +19,12 @@ async function apriServer() {
   const tenuto = new Promise((r) => { rilascia = r; });
   const srv = createServer(async (req, res) => {
     const nome = (String(req.url || '').split('?')[0].split('/').pop()) || 'file.pdf';
+    if (nome.endsWith('.docx')) {
+      const corpo = docx(['Referto', 'Esito']);
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': corpo.length, 'Content-Disposition': `attachment; filename="${nome}"` });
+      res.end(corpo);
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': `attachment; filename="${nome}"` });
     if (!nome.startsWith('lento')) { res.end(PDF); return; }
     res.write(PDF.subarray(0, 1024));
