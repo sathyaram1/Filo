@@ -25,8 +25,7 @@ function regWindows(acceso, { eseguibile, argomenti = [], ext, precedenti = {} }
   const righe = ['Windows Registry Editor Version 5.00', ''];
   if (acceso) {
     const cmd = [eseguibile, ...argomenti].map((a) => `"${a}"`).join(' ');
-    righe.push(`[${CLASSI}\\${PROGID}]`, `@=${regStringa('File di codice')}`, '');
-    righe.push(`[${CLASSI}\\${PROGID}\\DefaultIcon]`, `@=${regStringa(`"${eseguibile}",0`)}`, '');
+    // Nome e icona del tipo li scrive aperturaDalSistema.js, con quelli delle altre famiglie.
     righe.push(`[${CLASSI}\\${PROGID}\\shell\\open\\command]`, `@=${regStringa(`${cmd} "%1"`)}`, '');
     for (const e of ext) {
       righe.push(`[${CLASSI}\\.${e}]`, `@=${regStringa(PROGID)}`, '');
