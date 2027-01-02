@@ -419,7 +419,7 @@
     }
     S.collega({ avvisa: () => { if (!acceso) return; S.tieniConti(); aggiorna(); } });
 
-    // La chat e la home aprono un'app di qui.
+    // La chat apre un'app nella pagina già aperta.
     window.filo?.onBroadcast?.((m) => { if (m && m.type === M.GESTIONE_APP_APRI && acceso && m.id) { mostraTutteLeApp(false); selectTab(String(m.id)); } });
 
     return {
