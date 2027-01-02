@@ -138,9 +138,12 @@
   }
 
   // ── Sveglie ────────────────────────────────────────────────────────────────
-  // In pausa un timer non suona finché l'utente non lo riprende.
+  // In pausa un timer non suona finché l'utente non lo riprende. `ora` può essere più avanti di adesso: una sveglia che si
+  // ripete e prima di allora suona già conta per la volta dopo.
   function prossimaSveglia(timers, ora = Date.now()) {
-    const quando = (Array.isArray(timers) ? timers : []).filter((t) => t && !t.paused).map((t) => Date.parse(t.endsAt)).filter((x) => x > ora);
+    const M = global.SN_FILO_MEMORY;
+    const quando = (Array.isArray(timers) ? timers : []).filter((t) => t && !t.paused)
+      .map((t) => { const x = Date.parse(t.endsAt); return x > ora || !(M && M.isRecurring(t)) ? x : M.nextAlarmOccurrence(t, ora); }).filter((x) => x > ora);
     return quando.length ? Math.min(...quando) : null;
   }
 
