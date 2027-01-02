@@ -533,7 +533,7 @@ function crea({
       esiti.clear();
       risultati.togli();
     },
-    fermo: async () => { while (giroIn || classe) { await (giroIn || pausa(5)); } }, // eslint-disable-line no-await-in-loop
+    fermo: async () => { do { await giroIn; await classifica0; } while (giroIn || classe); }, // eslint-disable-line no-await-in-loop
   };
 }
 
