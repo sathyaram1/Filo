@@ -429,6 +429,7 @@
     if (!c || !d) return null;
     const esatto = c.elementi.find((e) => e.id === String(detto).trim() || piano(e.nome) === d || e.parole.some((p) => piano(p) === d));
     if (esatto) return esatto.id;
+    if (c.altre && c.altre.id.test(String(detto).trim())) return String(detto).trim();
     const contiene = c.elementi.filter((e) => d.includes(piano(e.nome)) || e.parole.some((p) => d.includes(piano(p))));
     return contiene.length === 1 ? contiene[0].id : null;
   }
