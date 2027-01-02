@@ -332,7 +332,17 @@ test('in incognito, di serie, la descrizione del tasto destro aspetta il clic', 
   await expect.poll(tasto, { timeout: 10_000 }).toBe('Descrivi');
   await pausa(800);
   expect(await immaginiMandate(app)).toBe(0);
+  // Il clic spende: vale solo quello vero del mouse, non uno fabbricato dal codice della pagina.
   await nellaScheda(`window.__sezione.querySelector('button').click()`);
+  await pausa(500);
+  expect(await immaginiMandate(app), 'un clic finto non manda l\'immagine').toBe(0);
+  const punto = await nellaScheda(`(() => { const r = window.__sezione.querySelector('button').getBoundingClientRect();
+    return { x: Math.round(r.x + r.width / 2), y: Math.round(r.y + r.height / 2) }; })()`);
+  await app.evaluate(({ BrowserWindow }, { url, punto }) => {
+    const tm = BrowserWindow.getAllWindows().find((w) => w._filoIncognito && w._filoTabs)._filoTabs;
+    const { webContents } = tm.tabs.find((t) => t.url === url).view;
+    for (const type of ['mouseDown', 'mouseUp']) webContents.sendInputEvent({ type, ...punto, button: 'left', clickCount: 1 });
+  }, { url, punto });
   await expect.poll(() => immaginiMandate(app), { timeout: 10_000 }).toBe(1);
 });
 
