@@ -511,8 +511,11 @@
     for (const col of def.colonne) tr.appendChild(cellaTd(col, r));
     tbody.appendChild(tr);
     const chiave = `${def.id}|${r.id}`;
-    // L'andamento c'è solo con più di un periodo, e per una riga che si mostra: se no, la riga non finge.
-    const apribile = !sotto(r.principale) && Array.isArray(r.periodi) && somme.periodi.length > 1;
+    // L'andamento c'è solo con più di un periodo, e per una riga che si mostra: se no, la riga non finge. Un'azione di Filo
+    // apre anche il suo dettaglio, che c'è pure in un giorno solo.
+    const nelTempo = !sotto(r.principale) && Array.isArray(r.periodi) && somme.periodi.length > 1;
+    const conDettaglio = !sotto(r.principale) && !!(r.dettaglio && r.dettaglio.length);
+    const apribile = nelTempo || conDettaglio;
     let andamento = null;
     const apriChiudi = () => {
       const ora = aperta === chiave ? '' : chiave;
