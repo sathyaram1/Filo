@@ -272,7 +272,7 @@
     }
 
     // ── «Cosa vuoi sapere?», in cima all'elenco di tutte le app ──
-    const testa = nodo('form', 'ga-nuova');
+    const testaNuova = nodo('form', 'ga-nuova');
     const domanda = nodo('input');
     Object.assign(domanda, { type: 'text', placeholder: 'Cosa vuoi sapere?', autocomplete: 'off' });
     domanda.setAttribute('aria-label', 'Cosa vuoi sapere? Filo ne fa un’app');
