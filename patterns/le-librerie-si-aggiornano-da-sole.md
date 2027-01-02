@@ -20,8 +20,12 @@ Il giudizio sta in un posto solo, `src/shared/librerie.js`: lo usano lo script e
 - Una libreria da tenere indietro (`ferme`), o un avviso che non tocca Filo (`avvisiAccettati`, anche i CVE di 7-Zip), si
   scrive col motivo in `scripts/librerie-ferme.json`. Davanti a un avviso `ferme` da solo non conta.
 - «Non è fra le versioni colpite» non basta a saltare l'attesa: un avviso senza correzione dice «fino alla 2.0.1», e la
-  2.0.2 può averla pubblicata chi si è impossessato della libreria.
+  2.0.2 può averla pubblicata chi si è impossessato della libreria. Se la versione indicata ha un altro difetto, vale quella
+  che indica l'avviso su di lei.
+- Una versione nuova col difetto, dove la nostra non ne ha, si aspetta senza aprire un lavoro.
+- Dalle sessioni delle routine gli avvisi di GitHub non si leggono: il lavoro porta le versioni corrette nel comando.
 - Le indirette vanno in un gruppo: i loro padri ne fissano gli intervalli, e una corsa di prove per ognuna durerebbe giorni.
+  Chi si ferma resta fuori da solo, col suo lavoro.
 - La major di una diretta si prova a parte: se è rossa, le correzioni della major di adesso continuano ad arrivare.
 - Dove c'è un segreto non si installa niente: npm rifà solo il lock, e le prove girano in un'altra corsa, su un ramo.
 - `npm ci` in GitHub gira senza gli script di installazione. Una libreria che comincia ad averne uno si ferma.
