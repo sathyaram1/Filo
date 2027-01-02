@@ -253,6 +253,7 @@ class SessioneSchede {
     const basi = [];
     const storie = [];
     const caselle = [];
+    const conversazioni = [];
     let activeIndex = 0;
     try {
       const saved = await globalThis.SN_STORAGE?.getRaw?.(this._sessionKey(), null);
