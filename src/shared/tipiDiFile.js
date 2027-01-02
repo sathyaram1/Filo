@@ -94,10 +94,10 @@
     ]);
   }
 
-  // «.jpg, .png e .gif»: le prime, poi quante ne restano.
+  // «.jpg, .png e .gif»: le prime, poi quante ne restano. Se ne resta una sola si scrive lei.
   function elenca(ext, max = 4) {
     const v = ext.map((e) => `.${e}`);
-    if (v.length > max) return `${v.slice(0, max).join(', ')} e altre ${v.length - max}`;
+    if (v.length > max + 1) return `${v.slice(0, max).join(', ')} e altre ${v.length - max}`;
     return v.length > 1 ? `${v.slice(0, -1).join(', ')} e ${v[v.length - 1]}` : v[0] || '';
   }
 
