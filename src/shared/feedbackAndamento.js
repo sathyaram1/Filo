@@ -295,6 +295,8 @@
       colonne: cols.map(function (c) {
         if (!c.voci) return { giorno: c.giorno, vuota: true, segmenti: [], totale: null, altezza: 0 };
         var scala = percentuali ? c.totale : max;
+        var presenti = c.voci.filter(function (v) { return v.n > 0; });
+        var parti = quote(presenti.map(function (v) { return v.n; }), c.totale);
         return {
           giorno: c.giorno,
           vuota: false,
