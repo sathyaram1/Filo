@@ -311,7 +311,7 @@ function creaRegia(pc) {
     if (!d) return;
     if (d.fermo) {
       // Senza un'alternativa la si cerca quando serve davvero, non a ogni richiesta lenta.
-      if (d.fermo !== 'scelta' && !(d.fermo === 'chiamata' && con.st.mutoDa === null)) prepara(t);
+      if (d.fermo !== 'scelta' && !(d.fermo === 'chiamata' && con.st.mutoDa === null)) { prepara(t); leggiProfili(t); }
       if (d.fermo === 'nessuna' && elenco.volo) { await elenco.volo; }
       return;
     }
