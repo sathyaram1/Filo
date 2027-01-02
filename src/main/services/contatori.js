@@ -1038,6 +1038,7 @@ function crea(dip = {}) {
   const homePagina = finestra;
   const strade = finestra;
   const tempi = finestra;
+  const guardiano = finestra;
   const impostazioniViste = () => ultimeImpostazioni;
 
   // ── I gesti della personalizzazione (#1471) ─────────────────────────────
