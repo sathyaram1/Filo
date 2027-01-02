@@ -539,6 +539,7 @@
     nomiDiLettura: () => ({ level1: [...LEVEL1], ps: [...PS_READ], git: [...GIT_READ] }),
     // Per la sentinella che prova ogni segno interno scritto a mano.
     segniInterni,
+    scaricaEdEsegue: P.scaricaEdEsegue, CODICE_NEL_NOME: P.CODICE_NEL_NOME,
     cancellaPerSempre, PROGRAMMI_RETE, hostNelleLetture: P.hostNelleLetture,
     // Per chi cerca dove un comando va in rete (indirizziDelComando.js): la stessa lettura delle parole e delle opzioni.
     perLaRete: () => ({
