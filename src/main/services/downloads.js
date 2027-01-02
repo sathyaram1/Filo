@@ -37,6 +37,7 @@ const { stessoPercorso } = require('./stessoPercorso');
 const { safeName, shortName } = require('./nomiScaricamento');
 const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
+const Provenienza = require('./provenienzaScaricati');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
