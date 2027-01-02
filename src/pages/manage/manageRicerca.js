@@ -247,6 +247,7 @@
     function renderSearchResults(results, opts) {
       const fallback = !!(opts && opts.fallback);
       const running = !!(opts && opts.running);
+      mostrati = { results, opts };
       hideTabBars();
       mgListLoading.hidden = true;
       // Il motivo del main dice anche dove si imposta il modello: senza, l'owner lo cercava dove non c'è più (#465).
