@@ -556,7 +556,7 @@ class RiordinoSchede {
     if (!this._ultimaPulizia) return;
     const segna = (u) => {
       for (const { voce, riserva } of (this._ultimaPulizia ? this._ultimaPulizia.schede : [])) {
-        if (chiavePagina(riserva.url) === chiavePagina(u)) this._tornataDallaPila(voce);
+        if (chiaveDoppione(riserva.url) === chiaveDoppione(u))this._tornataDallaPila(voce);
       }
     };
     segna(url);
