@@ -433,6 +433,8 @@ const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
 const Riavvio = self.SN_DASH_RIAVVIO;
 Riavvio.init({ send, errore: Carte.avvisoErrore, apri: Carte.apri, disegna: Carte.disegna, aggiorna: () => refreshLive() });
+const casellaAlSicuro = self.SN_CASELLE.crea();
+casellaAlSicuro.registra('casella', diCasella);
 const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
 Suggerimenti.init({
   onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
