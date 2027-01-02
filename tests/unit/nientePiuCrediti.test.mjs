@@ -80,7 +80,7 @@ test('il controllo vede una scritta coi crediti e lascia stare i nomi interni', 
   assert.equal(vede('f(`Ti restano ${n} crediti`)'), 1);
   assert.equal(vede("f('Crediti')"), 1);
   assert.equal(vede("f('crediti', 'mg-crediti'); // i crediti di Filo"), 0);
-  assert.equal(vede("q('.mg-tab[data-tab=\"crediti\"] span')"), 0);
+  assert.equal(vede("q('.gp-app[data-id=\"crediti\"] span')"), 0);
   assert.equal(scritteHtml('<!-- i crediti --><p title="I tuoi crediti">Uso</p>').filter((t) => CREDITI.test(t)).length, 1);
 });
 
