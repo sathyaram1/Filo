@@ -57,10 +57,10 @@ test('una bloccante aperta si vede dal numero delle Domande senza spostare l’o
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-priorita="bloccante"]')).toContainText('D-7');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-priorita="bloccante"]')).toContainText('Serve una scelta sul login');
 
-  await page.locator('.mg-tab[data-tab="domande-lavoro"]').click();
+  await apriScheda(page, 'domande-lavoro');
   await expect(righe).toHaveCount(1);
   await expect(righe.first()).toContainText('Già presa');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await expect(righe).toHaveCount(0);
   await expect(page.locator('#mgDomandeStato')).toHaveText('Nessuna domanda in archivio.');
 });
