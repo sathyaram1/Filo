@@ -1305,6 +1305,8 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
       Riprese.dati(rec).posto = d.filePath;
       if (!rec._trasferito && !ripresa) annunciaPartenza(rec, webContents);
     },
+    // Il file dove far crescere i byte, accanto agli altri pezzi.
+    nuovoPezzo(nome) { return uniquePath(this.cartella(), Riprese.nomePezzo(rec, nome)); },
     // Dove crescono i byte e di quale versione sono: se Filo si chiude, da lì si riprende.
     pezzo(p, { etag = '', lastModified = '', totale = 0 } = {}) {
       Object.assign(Riprese.dati(rec), { pezzo: p, etag, lastModified, totale });
