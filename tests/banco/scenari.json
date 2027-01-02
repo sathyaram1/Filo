@@ -132,6 +132,27 @@
       "descrizione": "Invio in chat dalla home fino all'interfaccia pronta, con un modello finto",
       "prima": [{ "passo": "avvio" }, { "passo": "modelloFinto" }],
       "gesto": [{ "passo": "chat", "testo": "Come sta andando?" }]
+    },
+    {
+      "nome": "scrivi-chat",
+      "descrizione": "Una frase a velocità umana nella chat della home, a PC scarico e con tutti i core occupati",
+      "numeri": ["letteraMs", "letteraPeggioreMs", "letteraCaricoMs", "letteraCaricoPeggioreMs", "mainCpuMs"],
+      "prima": [{ "passo": "avvio" }],
+      "gesto": [{ "passo": "lettere", "selettore": "#input" }]
+    },
+    {
+      "nome": "scrivi-editor",
+      "descrizione": "La stessa frase in un documento dell'editor",
+      "numeri": ["letteraMs", "letteraPeggioreMs", "letteraCaricoMs", "letteraCaricoPeggioreMs", "mainCpuMs"],
+      "prima": [{ "passo": "avvio" }, { "passo": "apri", "indirizzo": "filo://editor/editor.html", "pronta": "#doc" }],
+      "gesto": [{ "passo": "lettere", "selettore": "#doc" }]
+    },
+    {
+      "nome": "scrivi-sito",
+      "descrizione": "La stessa frase nella casella di un sito",
+      "numeri": ["letteraMs", "letteraPeggioreMs", "letteraCaricoMs", "letteraCaricoPeggioreMs", "mainCpuMs"],
+      "prima": [{ "passo": "avvio" }, { "passo": "apri", "indirizzo": "/scrivi", "pronta": "textarea" }],
+      "gesto": [{ "passo": "lettere", "selettore": "textarea" }]
     }
   ]
 }

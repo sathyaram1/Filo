@@ -9,6 +9,7 @@ import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
 import { stratoAperto, menuAperto } from '../helpers/menuContestuale.mjs';
 import { copiaDelModello } from './profilo.mjs';
+import { occupaICore, scriviMisurando, riassuntoLettere } from './lettere.mjs';
 
 const TETTO = 60_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -80,7 +81,9 @@ export const PASSI = {
   },
 
   /** Una scheda nuova su `indirizzo`, finché `pronta` (un selettore) si vede. */
-  async apri(ctx, { indirizzo, pronta }) {
+  async apri(ctx, { indirizzo: chiesto, pronta }) {
+    // Una barra davanti: una pagina del server del banco, che cambia porta a ogni corsa.
+    const indirizzo = chiesto.startsWith('/') ? `${ctx.origine}${chiesto}` : chiesto;
     const aperta = await ctx.shell.evaluate((u) => window.filoShell.tabs.open(u), indirizzo);
     if (!aperta?.id) throw new Error(`banco: Filo non ha aperto ${indirizzo}`);
     ctx.pagina = await paginaDi(ctx, aperta.id, indirizzo.split('/').slice(0, 3).join('/'));
@@ -223,6 +226,22 @@ export const PASSI = {
     await p.locator(selettore).first().click({ timeout: TETTO });
     await p.keyboard.type(String(testo || ''));
     if (attendi) await p.locator(attendi).first().waitFor({ state: 'visible', timeout: TETTO });
+  },
+
+  /** Una frase a velocità umana in `selettore`, a PC scarico e poi con tutti i core occupati: l'attesa di ogni lettera. */
+  async lettere(ctx, a) {
+    const testo = a.testo || 'domani mattina porto la macchina dal meccanico e poi ti chiamo ';
+    const p = dove(ctx, a);
+    const scarico = riassuntoLettere(await scriviMisurando(p, a.selettore, testo));
+    const libera = await occupaICore();
+    let carico;
+    try { carico = riassuntoLettere(await scriviMisurando(p, a.selettore, testo)); } finally { libera(); }
+    ctx.lettere = {
+      letteraMs: scarico.mediana, letteraPeggioreMs: scarico.peggiore,
+      letteraCaricoMs: carico.mediana, letteraCaricoPeggioreMs: carico.peggiore,
+      pezzi: { scarico: scarico.pezzi, carico: carico.pezzi },
+    };
+    console.log(`[banco] lettera: scarico ${scarico.mediana} ms (peggiore ${scarico.peggiore}), carico ${carico.mediana} ms (peggiore ${carico.peggiore}); pezzi [mediana, peggiore] ${JSON.stringify(ctx.lettere.pezzi)}`);
   },
 
   /** La barra laterale aperta col suo motivo, finché il suo pannello ha le icone. */

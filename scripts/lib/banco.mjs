@@ -22,6 +22,11 @@ export const NUMERI = Object.freeze([
   { chiave: 'tempoMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'dal gesto al frame' },
   { chiave: 'scriptMs', famiglia: 'tempi', esatto: false, minimo: 5, unita: 'ms', nome: 'CPU degli script nelle pagine' },
   { chiave: 'mainCpuMs', famiglia: 'tempi', esatto: false, minimo: 10, unita: 'ms', nome: 'CPU del main' },
+  // Solo gli scenari che scrivono (#4469). Il motore arrotonda a 8 ms e disegna ogni 16: sotto un frame non si guarda.
+  { chiave: 'letteraMs', famiglia: 'tempi', esatto: false, minimo: 16, unita: 'ms', nome: 'lettera a PC scarico, mediana' },
+  { chiave: 'letteraPeggioreMs', famiglia: 'tempi', esatto: false, minimo: 32, unita: 'ms', nome: 'lettera a PC scarico, la peggiore' },
+  { chiave: 'letteraCaricoMs', famiglia: 'tempi', esatto: false, minimo: 16, unita: 'ms', nome: 'lettera a PC carico, mediana' },
+  { chiave: 'letteraCaricoPeggioreMs', famiglia: 'tempi', esatto: false, minimo: 50, unita: 'ms', nome: 'lettera a PC carico, la peggiore' },
   { chiave: 'heapPagineKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.01, unita: 'KB', nome: 'heap JS delle pagine' },
   { chiave: 'heapMainKB', famiglia: 'memoria', esatto: false, minimo: 256, minimoRel: 0.03, unita: 'KB', nome: 'heap JS del main' },
   { chiave: 'memoriaKB', famiglia: 'memoria', esatto: false, minimo: 4096, minimoRel: 0.003, unita: 'KB', nome: 'memoria dei processi' },
@@ -64,6 +69,9 @@ export function erroriScenari(dati, passi) {
         if (!p || typeof p.passo !== 'string') errori.push(`${dove}, ${campo} ${j + 1}: manca «passo»`);
         else if (noti.size && !noti.has(p.passo)) errori.push(`${dove}, ${campo} ${j + 1}: passo sconosciuto «${p.passo}» (noti: ${[...noti].join(', ')})`);
       });
+    }
+    if (s.numeri !== undefined && !(Array.isArray(s.numeri) && s.numeri.length && s.numeri.every((k) => PER_CHIAVE.has(k)))) {
+      errori.push(`${dove}: «numeri» vuole un elenco di chiavi fra ${[...PER_CHIAVE.keys()].join(', ')}`);
     }
     // L'avvio è il gesto dello scenario di avvio, o il primo passo di «prima»: ogni ripetizione parte da un Filo nuovo.
     const primo = (s.prima && s.prima[0]) || (s.gesto && s.gesto[0]);
@@ -146,11 +154,12 @@ export function riassumiNumero(chiave, a, b) {
 
 const arrotonda = (x, cifre = 0) => { const k = 10 ** cifre; return Math.round(x * k) / k; };
 
-/** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }. PURA. */
-export function riassumiScenario(ripetizioniA, ripetizioniB) {
+/** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }; `soli`: le sole chiavi. PURA. */
+export function riassumiScenario(ripetizioniA, ripetizioniB, soli) {
   const numeri = {};
   const instabili = [];
   for (const { chiave } of NUMERI) {
+    if (soli && !soli.includes(chiave)) continue;
     const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]));
     if (!r) continue;
     numeri[chiave] = r;

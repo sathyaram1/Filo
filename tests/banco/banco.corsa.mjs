@@ -80,8 +80,8 @@ function deltaPagine(prima, dopo, chiave) {
 
 const somma = (s, k) => s.pagine.reduce((a, p) => a + p[k], 0);
 
-async function ripetizione(scenario, modello, radiceApp) {
-  const ctx = { modello, radiceApp };
+async function ripetizione(scenario, modello, radiceApp, origine) {
+  const ctx = { modello, radiceApp, origine };
   try {
     let s0 = null;
     for (const p of scenario.prima || []) await PASSI[p.passo](ctx, p);
@@ -115,6 +115,7 @@ async function ripetizione(scenario, modello, radiceApp) {
       heapMainKB: Math.round(s2.mainHeap / 1024),
       memoriaKB: processi.reduce((a, p) => a + p.kb, 0),
       processi: processi.length,
+      ...(ctx.lettere || {}),
       // Come i canali per i messaggi: dice quale processo è in più fra due ripetizioni.
       tipiProcessi: processi.reduce((t, p) => ({ ...t, [p.tipo]: (t[p.tipo] || 0) + 1 }), {}),
       // Senza quiete prima o dopo, i conteggi dipendono dall'attimo in cui si leggono: lo scenario va corretto.
@@ -189,7 +190,7 @@ test('banco delle prestazioni', async () => {
     const g = grezzi[albero.nome][s.nome] || (grezzi[albero.nome][s.nome] = { A: [], B: [] });
     // Uno scenario rotto non ferma gli altri: resta senza numeri, col suo errore, e la corsa finisce rossa.
     try {
-      const r = await ripetizione(s, modelli[albero.nome], albero.cartella);
+      const r = await ripetizione(s, modelli[albero.nome], albero.cartella, server.origine);
       g[passata].push(r);
       console.log(`[banco] ${albero.nome} ${passata} ${s.nome} #${g[passata].length}: ${r.tempoMs} ms, ${r.richieste} richieste, ${r.messaggi} messaggi`);
       return true;
@@ -199,6 +200,8 @@ test('banco delle prestazioni', async () => {
       return false;
     }
   };
+  // Su quale numero si decide se bastano le ripetizioni: il primo che lo scenario tiene, di serie il tempo del gesto.
+  const tempiDi = (s, ripetute) => ripetute.map((x) => x[s.numeri?.[0] || 'tempoMs']);
   // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
   const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
@@ -212,7 +215,7 @@ test('banco delle prestazioni', async () => {
           for (;;) {
             if (guasti[s.nome]) break;
             const g = grezzi.base[s.nome] || { A: [], B: [] };
-            if (passata === 'B' ? g.B.length >= g.A.length : bastano(g.A.map((x) => x.tempoMs), quante)) break;
+            if (passata === 'B' ? g.B.length >= g.A.length : bastano(tempiDi(s, g.A), quante)) break;
             if (passata === 'A' && fuoriTempo(g.A.length, quante.min)) break;
             if (!(await prova(s, alberi[0], passata, modelli))) break;
           }
@@ -224,7 +227,7 @@ test('banco delle prestazioni', async () => {
       const doppie = { ...quante, min: 2 * quante.min, max: Math.max(2 * quante.min, quante.max) };
       for (const s of scelti.scenari) {
         for (let k = 0; ; k += 1) {
-          const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? [...g.A, ...g.B].map((x) => x.tempoMs) : []; });
+          const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? tempiDi(s, [...g.A, ...g.B]) : []; });
           if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
           const ordine = k % 2 ? [...alberi].reverse() : alberi;
           let ok = true;
@@ -237,7 +240,7 @@ test('banco delle prestazioni', async () => {
     await server.chiudi();
     const esiti = Object.fromEntries(alberi.map((a) => [a.nome, {
       scenari: Object.fromEntries(Object.entries(grezzi[a.nome]).filter(([n]) => !guasti[n])
-        .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }])),
+        .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B, scelti.scenari.find((s) => s.nome === nome).numeri), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }])),
       guasti,
     }]));
     const comune = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio };

@@ -17,6 +17,12 @@ function paragrafi(i) {
 /** Il server delle pagine delle schede: stesse pagine a ogni richiesta. */
 export async function serverDellePagine() {
   const server = createServer((req, res) => {
+    if (req.url === '/scrivi') {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Scrivi</title></head><body>
+        <h1>Lascia un commento</h1><form><textarea name="commento" rows="6" cols="60"></textarea></form><main>${paragrafi(0)}</main></body></html>`);
+      return;
+    }
     const m = /^\/pagina-(\d+)/.exec(req.url || '');
     if (!m) { res.writeHead(404); res.end('non c\'è'); return; }
     const i = Number(m[1]);
