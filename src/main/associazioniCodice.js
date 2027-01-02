@@ -253,7 +253,7 @@ function sincronizza(settings) {
     if (!r.ok) {
       if (r.motivo !== 'sviluppo') {
         avvisa(voluto
-          ? 'Non sono riuscito a rendere Filo il programma per i file di codice. Riprova dalle Preferenze, in Funzioni.'
+          ? 'Non sono riuscito a rendere Filo il programma per i file di codice. Riprova dalle Preferenze, in «Apri i file con Filo».'
           : 'Non sono riuscito a rimettere i programmi di prima per i file di codice. Riprova dalle Preferenze, in Funzioni.');
       }
       return r;
