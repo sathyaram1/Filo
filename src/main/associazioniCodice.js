@@ -59,7 +59,10 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
     '[Desktop Entry]',
     'Type=Application',
     'Name=Filo',
-    'Comment=Apre in Filo i file di testo e di codice',
+    'Comment=Apre i file in Filo',
+    'Icon=filo',
+    // Cancellato il programma, la voce non compare più.
+    `TryExec=${eseguibile}`,
     `Exec=${[eseguibile, ...argomenti].map(desktopArg).join(' ')} %F`,
     'Terminal=false',
     'NoDisplay=true',
