@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
 import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState, confirmText } from './helpers/confirm.mjs';
 
 const NOME_LUNGO = 'Conferma la partecipazione al concorso di primavera e accetta che i dati del profilo, la foto e l\'indirizzo di casa passino ai nostri partner commerciali per cinque anni';
 const PAGINE = {
