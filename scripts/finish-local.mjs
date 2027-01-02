@@ -803,7 +803,7 @@ async function main() {
     const giaVerdi = new Set(lontani ? lontani.verdi : []);
     const fermano = blocking.filter((s) => !giaVerdi.has(s));
     const nonFermano = informative.filter((s) => !giaVerdi.has(s) && !rossiInGithub(true).has(s));
-    if (fermano.length) {
+    if (fermano.length || rossiInGithub(false).size) {
       if (rossiInGithub(false).size || !runSpecsALotti(fermano, `Spec delle aree toccate (${fermano.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
         if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
