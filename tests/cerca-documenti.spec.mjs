@@ -588,7 +588,8 @@ test('un documento trovato nella cartella di rete scelta dall\'utente ha il bott
     await expect(file).not.toHaveAttribute('title', /altro computer/);
     await file.click({ button: 'right' });
     await menuDi(page).scegli('Mostra nella cartella');
-    await expect.poll(() => sceltiInFile(app)).toEqual([apre]);
+    // File non entra in una cartella di rete: la mostra il programma del computer.
+    await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([apre]);
 
     // Fuori dalla cartella scelta, anche passando da «..», la porta resta chiusa.
     const filo = (msg) => app.evaluate((_e, m) => globalThis.SN_HANDLE_MESSAGE(m, { tab: { id: 9, url: 'filo://newtab/' }, url: 'filo://newtab/' }), msg);
