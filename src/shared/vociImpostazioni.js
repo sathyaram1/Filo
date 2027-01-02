@@ -249,7 +249,7 @@
       gruppi: {
         tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         scriviOvunqueSiti: 'scriviOvunque.siti',
-        bluetoothPreferiti: 'bluetoothPreferiti', avvisiCentroZittiti: 'avvisiCentroZittiti',
+        bluetoothPreferiti: 'bluetoothPreferiti', avvisiCentroZittiti: 'avvisiCentroZittiti', wifiEscluse: 'wifiEscluse',
         scorciatoieFilo: 'scorciatoie.*',
         'sec-scorciatoie': 'combinazioni',
         doppioToccoLettere: 'doppioTocco.lettere',
