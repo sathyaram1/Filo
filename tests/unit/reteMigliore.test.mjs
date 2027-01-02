@@ -66,11 +66,12 @@ test('una rete lenta per 20 secondi non fa cambiare, per 40 con una migliore fa 
 
 test('la nuova va peggio: torna indietro una volta e non rimbalza', async () => {
   const c = casa({ reti: { Casa: LENTA, Ufficio: { router: 5, internet: 2500 } } });
+  while (c.cambi.length < 2) await c.passa(1);
+  // Il ritorno entro la prova non è una seconda notizia.
+  assert.equal(c.regia.taciSimbolo(), true);
   await c.passa(600);
   assert.deepEqual(c.cambi, ['Ufficio', 'Casa']);
   assert.equal(c.attuale, 'Casa');
-  // Il ritorno entro la prova non è una seconda notizia.
-  assert.equal(c.regia.taciSimbolo('Ufficio', 'Casa'), true);
   assert.match(c.regia.comeVa('Ufficio').cambi[0].testo, /andava peggio, sono tornato indietro/);
 });
 
