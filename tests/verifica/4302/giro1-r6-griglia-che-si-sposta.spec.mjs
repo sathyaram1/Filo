@@ -10,7 +10,7 @@ test('r6 — la griglia resta dov’è passando da un’app corta a una che scor
       await page.waitForTimeout(1500);
       return (await cella('inbox').boundingBox()).x;
     };
-    const ferma = await x('oggi');
+    const ferma = await x('utenti');
     expect(await x('automation')).toBe(ferma);
   });
 });
