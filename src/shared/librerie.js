@@ -180,12 +180,15 @@
           quando: oggetto(s.time)[v] || '',
           integrity: String(oggetto(oggetto(oggetto(s.versions)[v]).dist).integrity || ''),
           vulnerabile: male.has(`${c.nome}@${v}`),
+          corretta: buone.includes(v),
         });
       }
     }
     for (const c of cambiate.filter((x) => x.nome === SETTE_ZIP)) {
-      for (const v of [c.versione, ...c.prima]) note.set(`${c.nome}@${v}`, await fattiSetteZip(v, leggi));
-      note.get(`${c.nome}@${c.versione}`).integrity = await improntaSetteZip(c);
+      for (const v of [c.versione, ...c.prima]) note.set(`${c.nome}@${v}`, await fattiSetteZip(v, leggi, accettati));
+      const nuova = note.get(`${c.nome}@${c.versione}`);
+      nuova.corretta = c.prima.some((v) => note.get(`${c.nome}@${v}`).corrette.includes(ufficiale(c.versione)));
+      nuova.integrity = await improntaSetteZip(c);
     }
     return (nome, versione) => note.get(`${nome}@${versione}`) || null;
   }
