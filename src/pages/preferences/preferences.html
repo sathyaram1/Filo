@@ -1085,7 +1085,7 @@
 
       <section id="sec-pannello">
         <h2>Pannello degli strumenti</h2>
-        <p class="sn-muted">Il pannello che si apre dal bordo destro delle app di Filo, come l'Editor, con gli strumenti dell'app. Resta sempre raggiungibile dalla striscia sul bordo e con la scorciatoia.</p>
+        <p class="sn-muted">Il pannello che si apre dal bordo destro delle app di Filo, come l'Editor, con gli strumenti dell'app. Resta sempre raggiungibile con la scorciatoia.</p>
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="pannelloSpinta" />
@@ -1095,8 +1095,20 @@
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="pannelloStriscia" />
-            <span>Mostra la striscia sottile sul bordo destro</span>
+            <span>Bordo di carta che esce quando il mouse si avvicina</span>
           </label>
+        </div>
+        <div id="pannelloCartaRighe">
+          <div class="sn-toggle-row">
+            <label>
+              <input type="checkbox" id="pannelloCartellino" />
+              <span>Cartellino la prima volta, finché non apri il pannello</span>
+            </label>
+          </div>
+          <label for="pannelloSporge" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto sporge la carta (pixel, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="pannelloSporge" step="1" style="width:120px;" />
+          <label for="pannelloDa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Da dove compare (percento della larghezza della finestra, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="pannelloDa" step="5" style="width:120px;" />
         </div>
         <div class="sn-toggle-row">
           <label>

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const EDITOR = 'filo://editor/editor.html';
@@ -95,7 +96,7 @@ test('il lucchetto tiene aperto il pannello e il foglio si restringe; sbloccato 
   const destroTesto = () => ed.evaluate(() => document.getElementById('doc').getBoundingClientRect().right);
   const prima = await destroTesto();
 
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.waitForTimeout(400);
   expect(await destroTesto(), 'sbloccato il pannello copre, il testo non si sposta').toBe(prima);
@@ -135,7 +136,7 @@ test('il «+» mostra tutti gli strumenti: uno trascinato dentro resta dopo il r
   };
   try {
     let { app, ed } = await avvia();
-    await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+    await ed.evaluate(() => document.querySelector('.pd-carta').click());
     await expect.poll(() => aperto(ed)).toBe(true);
     await ed.click('.pd-piu');
     await expect(ed.locator('.pd-catalogo')).toBeVisible();
@@ -170,7 +171,7 @@ test('il «+» mostra tutti gli strumenti: uno trascinato dentro resta dopo il r
     await ed.click('#doc');
     await ed.keyboard.type('forte');
     await ed.keyboard.press('Control+A');
-    await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+    await ed.evaluate(() => document.querySelector('.pd-carta').click());
     await ed.locator('.pd-elemento[data-elemento="bold"] .ed-fmt-btn').dispatchEvent('mousedown', { button: 0 });
     await expect(ed.locator('#doc b, #doc strong')).toHaveText('forte');
     // Col tasto destro si toglie.
@@ -232,7 +233,7 @@ test('la chat è l\'Aiuto: vede il documento e una richiesta ne cambia la format
   await expect(ed.locator('.ed-toast-action', { hasText: 'Annulla' })).toBeVisible();
 
   // Aiuto e pannello aperti insieme: il pannello sta alla sinistra dell'Aiuto.
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.waitForTimeout(350);
   const aiuto = await ed.locator('.sn-sidebar').boundingBox();
@@ -310,7 +311,7 @@ test('bloccato, con l\'Aiuto aperto accanto il foglio si stringe fino al pannell
     doc.innerHTML = Array.from({ length: 12 }, () => '<p>Una riga di testo abbastanza lunga da arrivare fino al bordo destro della colonna centrale del foglio, e anche oltre.</p>').join('');
     doc.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await ed.click('.pd-lucchetto');
   await expect.poll(() => ed.evaluate(() => document.documentElement.classList.contains('pd-bloccato'))).toBe(true);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help'));
@@ -483,7 +484,7 @@ test('Commenta col testo già selezionato apre subito il commento su quel testo'
   await ed.click('#doc');
   await ed.keyboard.type('alfa beta gamma delta');
   await ed.keyboard.press('Control+A');
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.locator('.pd-elemento[data-elemento="comment"] .ed-cm-nuovo').click();
   await expect(ed.locator('#cmText')).toBeVisible();
@@ -493,8 +494,8 @@ test('Commenta col testo già selezionato apre subito il commento su quel testo'
   await expect(ed.locator('#doc [data-comment-id]').first()).toHaveText('alfa beta gamma delta');
 });
 
-// Un clic sulla striscia o sul vuoto del pannello lascia la selezione al foglio: gli strumenti di formattazione la usano.
-test('aperto con un clic sulla striscia o cliccato sul vuoto, il pannello formatta il testo selezionato nel foglio', async ({ app, openTab }) => {
+// Un clic sulla linguetta o sul vuoto del pannello lascia la selezione al foglio: gli strumenti di formattazione la usano.
+test('aperto dalla linguetta o cliccato sul vuoto, il pannello formatta il testo selezionato nel foglio', async ({ app, openTab }) => {
   const ed = await apriEditor(openTab);
   for (const el of ['bold', 'align']) await app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'PANNELLO_APP', operazione: 'aggiungi', elemento: x }), el);
   await ed.waitForSelector('.pd-elemento[data-elemento="align"]', { state: 'attached' });
@@ -503,9 +504,7 @@ test('aperto con un clic sulla striscia o cliccato sul vuoto, il pannello format
   await ed.keyboard.press('Enter');
   await ed.keyboard.type('secondo paragrafo');
   await ed.keyboard.press('Control+A');
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await apriDallaLinguetta(ed);
   await ed.locator('.pd-elemento[data-elemento="align"] button[data-align="right"]').click();
   await expect.poll(() => ed.evaluate(() => [...document.querySelectorAll('#doc > *')].map((n) => getComputedStyle(n).textAlign))).toEqual(['right', 'right']);
   const t = await ed.locator('.pd-testa').boundingBox();
@@ -515,13 +514,11 @@ test('aperto con un clic sulla striscia o cliccato sul vuoto, il pannello format
 });
 
 // Chi scrive in un campo del pannello ci sta lavorando anche col mouse sul foglio: il pannello resta, la tastiera pure.
-test('aperto dalla striscia, si scrive in Cerca col mouse sul foglio: il pannello resta aperto e le lettere vanno nel campo', async ({ openTab }) => {
+test('aperto dalla linguetta, si scrive in Cerca col mouse sul foglio: il pannello resta aperto e le lettere vanno nel campo', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await ed.click('#doc');
   await ed.keyboard.type('il gatto e il cane e il topo');
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await apriDallaLinguetta(ed);
   const campo = ed.locator('.pd-elemento[data-elemento="search-replace"] [data-sr="find"]');
   await campo.click();
   await ed.keyboard.type('il');
@@ -536,24 +533,21 @@ test('aperto dalla striscia, si scrive in Cerca col mouse sul foglio: il pannell
   await expect.poll(() => aperto(ed)).toBe(false);
 });
 
-test('con l\'Aiuto aperto la striscia sta alla sua sinistra: un clic la apre e il pannello resta sotto il puntatore', async ({ app, openTab }) => {
+test('con l\'Aiuto aperto la linguetta sta alla sua sinistra: apre la barra e il pannello resta sotto il puntatore', async ({ app, openTab }) => {
   const ed = await apriEditor(openTab);
   await ed.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1' && typeof window.SN_SIDEBAR?.open === 'function');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help'));
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
-  // Finito di entrare, l'Aiuto non copre la striscia: sta dove si apre il pannello, a un passo da lui.
+  await expect.poll(() => ed.evaluate(() => !document.querySelector('.sn-sidebar').getAnimations().length)).toBe(true);
+  await ed.mouse.move(600, 300);
+  // Esce dove si apre il pannello, a un passo dall'Aiuto, che non la copre.
   await expect.poll(() => ed.evaluate(() => {
-    const s = document.querySelector('.pd-striscia').getBoundingClientRect();
-    const aiuto = document.querySelector('.sn-sidebar');
-    const a = aiuto.getBoundingClientRect();
-    return !aiuto.getAnimations().length && Math.abs(s.right + 8 - a.left) < 1
-      && document.elementFromPoint(s.left + s.width / 2, 400) === document.querySelector('.pd-striscia');
+    const s = document.querySelector('.pd-linguetta').getBoundingClientRect();
+    return Math.abs(s.right + 8 - document.querySelector('.sn-sidebar').getBoundingClientRect().left) < 1;
   })).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
-  await ed.screenshot({ path: `${SHOTS}/pannello-destro-striscia-con-aiuto.png` });
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await ed.screenshot({ path: `${SHOTS}/pannello-destro-linguetta-con-aiuto.png` });
+  await apriDallaLinguetta(ed);
   await ed.waitForTimeout(900);
   expect(await aperto(ed), 'il puntatore fermo dove ha cliccato non lo chiude').toBe(true);
 });

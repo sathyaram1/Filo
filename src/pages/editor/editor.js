@@ -605,6 +605,7 @@
     // caricamento non è una modifica a mano.
     clearTimeout(manualSnapTimer);
     setManualBaseline(serializeDocModel(doc));
+    if (pannello) pannello.contenutoNuovo();
   }
 
   function switchToFile(id) {

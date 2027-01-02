@@ -37,7 +37,7 @@
     api.cambiaApp(APP, {}, {
       larghezza: LARGHEZZA, trattieni, sotto, tieni: () => blocca(true), suCambio: cambiata,
       appartiene: (t) => !!(t.closest && t.closest(SUOI)),
-      riquadroAperto: null, lasciata: null, subito: null, menu: null, avviso: null,
+      riquadroAperto: null, lasciata: null, subito: null, menu: null, avviso: null, pronto: null, scorrevole: () => d.filo,
     });
   }
   // Rientrata da un tasto o dalla chat con un'app aperta: l'app si chiude con lei.

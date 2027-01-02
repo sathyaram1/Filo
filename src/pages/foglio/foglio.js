@@ -616,7 +616,7 @@
   });
   function creaPannello() {
     pannello = window.SN_PANNELLO_DESTRO && window.SN_PANNELLO_DESTRO.crea({
-      app: 'foglio', elementi: strumenti.elementi, tieniAperto: true,
+      app: 'foglio', elementi: strumenti.elementi, tieniAperto: true, scorrevole: () => tabella,
     });
   }
   async function strumento(quale) {

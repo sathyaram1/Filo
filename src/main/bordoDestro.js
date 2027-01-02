@@ -1,5 +1,5 @@
-// Il bordo destro delle pagine di Filo che hanno un pannello (#1433): la sosta del puntatore, la striscia che si
-// accende mentre aspetta, il tasto e la chiusura di chi se ne va senza entrare. Il pannello lo disegna la pagina.
+// Il bordo destro delle pagine di Filo che hanno un pannello (#1433): la sosta del puntatore, la carta che
+// esce mentre aspetta, il tasto e la chiusura di chi se ne va senza entrare. Il pannello lo disegna la pagina.
 // Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md
 
 // Le stesse misure della barra di sinistra (barraLaterale.js): la fascia del sistema e la zona di chi si avvicina.
@@ -14,7 +14,7 @@ const TREMOLIO = 2;
 
 const opzioniDi = (v) => (globalThis.SN_CONST && globalThis.SN_CONST.opzioniPannelloDestro
   ? globalThis.SN_CONST.opzioniPannelloDestro(v)
-  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false });
+  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false });
 
 class BordoDestro {
   // `barra`: la barra laterale della stessa finestra, da cui arrivano i gesti della pagina e della fila delle schede.
