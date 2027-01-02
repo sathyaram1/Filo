@@ -460,6 +460,8 @@
         }, a);
         const riga = makeActivityRow(chiave, parti || text, cambi, title);
         segnaSistema(riga, a);
+        const fermato = a && a._output && a._output.blocked === 'guardiano' ? a._output.file : '';
+        if (fermato) global.SN_DASH_ATT_FILE.nomeCheApre(riga.querySelector('.dash-altrui'), fermato);
         // Un'azione, una riga: la domanda o la proposta diventa la sua risposta (OK, no, guasto) nello stesso posto, come
         // nella chat riaperta. Due frasi che si contraddicono no (#2789).
         if (gia && gia.voce.riga && gia.voce.riga.isConnected) gia.voce.riga.replaceWith(riga);
