@@ -51,7 +51,7 @@ test('lista, dettaglio, filtro e statistiche danno la stessa origine, e l’hove
 
   const idsDi = (origine) => Object.keys(ATTESI).filter((id) => ATTESI[id][0] === origine).sort();
   const filtro = page.locator('#mgOriginiFiltro');
-  await expect(filtro.locator('button')).toHaveText([/^Utenti 1$/, /^Tu 2$/, /^Routine 3$/]);
+  await expect(filtro.locator('button')).toHaveText(['Utenti (1)', 'Tu (2)', 'Routine (3)']);
   for (const [chiave, origine] of [['utenti', 'Utenti'], ['tu', 'Tu'], ['routine', 'Routine']]) {
     const voce = filtro.locator(`[data-origine="${chiave}"]`);
     await voce.click();
