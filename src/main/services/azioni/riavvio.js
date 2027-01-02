@@ -66,7 +66,7 @@ function perModello(o) {
   }
   if (o.operazione === 'riprendi') {
     return o.daSolo ? `${o.fermo ? 'Il riavvio da solo è di nuovo attivo' : 'Il riavvio da solo non era fermo'}: quando un aggiornamento lo chiede e nessuno usa il PC, Filo riavvia.`
-      : 'Il riavvio da solo è spento nelle Preferenze (riavvioPc.acceso): chiedigli se vuole riaccenderlo.';
+      : `${spento}, quindi Filo da solo non riavvia: chiedigli se vuole cambiarlo.`;
   }
   if (!o.adatto) return 'Su questo computer non si può sapere se un aggiornamento aspetta un riavvio: Filo lo fa solo su Windows.';
   const perche = [sveglia, frasi(ferma.filter((k) => !(k === 'sveglia' && sveglia)))].filter(Boolean).join(', e ');
