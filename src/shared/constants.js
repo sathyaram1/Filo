@@ -1123,8 +1123,7 @@
     riassuntoSchede: { enabled: true },
     // #1299 — le pagine visitate nel contesto della chat (D56: acceso di serie). La regola: SN_FILO_CONTESTO.pagineAlModello.
     pagineAlModello: { enabled: true },
-    // #818 — la spiegazione che parte appena selezioni un testo, così al tasto destro è già pronta. Spenta, parte
-    // solo dal tasto destro: si aspetta un po' e si spende meno.
+    // #818 — la spiegazione parte appena selezioni un testo; spenta, solo dal tasto destro: si aspetta e si spende meno.
     spiegaAnticipata: { enabled: true },
     // #1985 — a rete ferma Filo precarica i link a schermo della pagina. Il precarico al passaggio del mouse non si spegne.
     // `paginaPronta` (#1986): la pagina del link sotto il mouse già costruita, 'spina' (solo a corrente), 'sempre' o 'mai'.
