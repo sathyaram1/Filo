@@ -28,7 +28,7 @@ const daChiedere = (decisione, origine, riga) => ({
 // conta fra i blocchi della richiesta. `voci`: una funzione, perché la conversazione si legge solo se serve.
 // `sePaga`: cosa fare quando è il guardiano a dire che l'azione paga (il tetto di spesa) → un esito che la ferma, o null.
 // → { decisione } oppure { fermo }, l'esito dell'azione che non parte.
-async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false, sePaga = null } = {}) {
+async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', giro = null, insiste = '', ricordo = false, sePaga = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
   let decisione = decidi(ing);
   if (decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
