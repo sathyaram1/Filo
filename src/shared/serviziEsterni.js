@@ -444,7 +444,7 @@
       base: [], indirizzo: '1.1.1.1, 8.8.8.8 e 9.9.9.9, a turno',
       quando: 'periodico',
       occasione: 'col Wi-Fi collegato e il computer in uso, per sapere quanto ci mette la rete a rispondere. Si spegne togliendo in Preferenze sia «Passa da solo alla rete migliore» sia «Tieni lo storico delle reti»',
-      riceve: 'niente di tuo: una connessione aperta e chiusa subito, senza dentro niente',
+      riceve: 'niente di tuo: una connessione aperta e chiusa subito, senza dentro niente. Il server dei nomi della tua rete riceve la richiesta dell’indirizzo di uno dei tre, per sapere se trova i siti',
       frase: 'Cloudflare, Google e Quad9',
       dove: ['src/main/services/reteSonde.js'],
     },
