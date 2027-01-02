@@ -304,6 +304,7 @@ Bluetooth.init({ send, MSG, ICONS: self.SN_ICONS, host: $('bluetoothApp'), chat:
 // #2400 — il Wi-Fi allo stesso modo, dalla voce della rete.
 const Wifi = self.SN_DASH_WIFI;
 Wifi.init({ ICONS: self.SN_ICONS, host: $('wifiApp'), chat: inputEl });
+self.SN_DASH_RETE.init({ send, MSG, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Batteria = self.SN_DASH_BATTERIA;
 Batteria.init({ send, MSG, ICONS: self.SN_ICONS, host: $('batteriaApp'), chat: inputEl, chiedi: (t, opz) => chiediDallaColonna(t, opz) });
 const Volume = self.SN_DASH_VOLUME;
