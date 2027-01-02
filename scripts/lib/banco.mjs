@@ -154,7 +154,7 @@ export function riassumiNumero(chiave, a, b) {
 
 const arrotonda = (x, cifre = 0) => { const k = 10 ** cifre; return Math.round(x * k) / k; };
 
-/** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }. PURA. */
+/** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }; `soli`: le sole chiavi. PURA. */
 export function riassumiScenario(ripetizioniA, ripetizioniB, soli) {
   const numeri = {};
   const instabili = [];
