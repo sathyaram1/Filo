@@ -39,7 +39,8 @@ const salva = (files) => storage.set({ [CHIAVE]: { files: files.slice(0, MAX_ELE
 
 /**
  * Dove va un foglio, da qualunque strada arrivi: 'lettore'; con l'interruttore delle preferenze spento 'testo' per i CSV
- * (la vista codice dell'Editor); '' se tocca al suo programma, o se non è un foglio.
+ * (la vista codice dell'Editor); '' se tocca al suo programma, o se non è un foglio. `datoAFilo`: l'utente l'ha dato a
+ * Filo («Apri con», il doppio clic): rimandarlo al suo programma, che può essere Filo, lo farebbe rimbalzare.
  */
 async function doveVa(percorso, { datoAFilo = false } = {}) {
   if (!L() || !L().eFoglio(percorso)) return '';
