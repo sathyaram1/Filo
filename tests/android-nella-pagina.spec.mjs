@@ -43,7 +43,9 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     // Una casella disegnata dal sito non dice cosa accende, come sul PC.
     conto('Notifiche').replace('<button', '<button role="checkbox"'),
     `<div><p>Totale 55,80 €</p>${tasto('Weiter')}</div>`,
-    '<a href="/app/approva?id=3">Autorizza</a>',
+    '<a href="/app/approva?id=3">Autorizza</a>', '<a href="/app/approva?id=3">Genehmigen</a>',
+    // #4502 — dove un'app chiede di entrare in un account, andare avanti dice di sì, anche con un link.
+    ...[tasto('Continua'), '<a href="/ok">Consenti</a>', '<a href="/ok">Continua</a>'].map((t) => `<h1>Posta Facile vuole accedere alla tua posta</h1>${t}`),
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
