@@ -64,7 +64,7 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
     'Type=Application',
     'Name=Filo',
     'Comment=Apre i file in Filo',
-    'Icon=filo',
+    `Icon=${iconaLinux()}`,
     // Cancellato il programma, la voce non compare più.
     `TryExec=${eseguibile}`,
     `Exec=${[eseguibile, ...argomenti].map(desktopArg).join(' ')} %F`,
