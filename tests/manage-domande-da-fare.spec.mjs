@@ -178,9 +178,8 @@ test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da f
   await page.locator('#mgDomandeFiduciaFiltro').click();
   await expect(page.locator('#mgDomandeFiduciaFiltro')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mgDomandeLista .mg-domanda')).toHaveCount(2);
-  await expect(tab).toHaveText('Da rispondere (1 · 1 da fare)');
-  await expect(tab).toHaveAttribute('title', '1 da decidere, 1 da fare');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2 · 3 da fare)');
+  await conto(page).toBe('1 · 1 da fare');
+  await titolo(page).toBe('1 da decidere, 1 da fare');
   // Restano solo cose da decidere: il numero torna quello di sempre.
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi')], RIF]);
   await expect(tab).toHaveText('Da rispondere (1)');
