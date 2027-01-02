@@ -20,7 +20,7 @@ const MINUTI_MAI_MISURATO = 1.5;
 // GitHub ne ha date 28 insieme senza coda, e main di solito ne usa da 11 a 17.
 export const PARTI_SPEC_MAX = 10;
 // Gli unit sono circa 28 minuti di prove, che una macchina corre a tre per volta.
-export const PARTI_UNIT = 6;
+export const PARTI_UNIT = 8;
 // Una macchina libera parte in meno di mezzo minuto: dopo tre c'è coda, e correre qui costa meno che aspettare.
 export const ATTESA_MACCHINA_MS = 3 * 60_000;
 // Oltre, qualcosa è appeso. Largo: la parte più lunga prevista sta sotto i dieci minuti.
