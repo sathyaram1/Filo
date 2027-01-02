@@ -577,8 +577,10 @@ class RiordinoSchede {
     }
     const colore = (t) => t.identityColor || (!t._identitaNota && noti.get(chiaveColore(t.url))) || null;
     // Le bloccate restano al loro posto (#2086): si riordinano le altre, negli spazi che lasciano.
-    const withIdx = before.map((t, i) => ({ t, i, c: colore(t) })).filter((x) => !x.t.bloccata);
-    withIdx.sort((a, b) => compareRainbow(a.c, b.c) || a.i - b.i);
+    // Le pagine di Filo e i file stanno insieme in coda, per famiglia (#4472): col loro colore finirebbero fra i siti.
+    const posto = globalThis.SN_ASPETTO_SCHEDE.posto;
+    const withIdx = before.map((t, i) => ({ t, i, c: colore(t), p: posto(t) })).filter((x) => !x.t.bloccata);
+    withIdx.sort((a, b) => a.p - b.p || (a.p < 0 ? compareRainbow(a.c, b.c) : 0) || a.i - b.i);
     const sciolte = withIdx.map((x) => x.t);
     const next = before.map((t) => (t.bloccata ? t : sciolte.shift()));
     const changed = next.some((t, i) => t !== before[i]);
