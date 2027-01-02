@@ -1,6 +1,6 @@
-// #1589.9, giro 3 — le schede aperte nel messaggio che la home scrive da sola. r1: un referto che il portale apre in una
-// scheda sua (blob:, about:blank) porta il titolo al modello. r2: dove il livello chiede prima, della rete di casa parte
-// il nome del sito.
+// #1589.9, giro 3. r1: una pagina di sanità in una scheda aperta dal sito (blob:, about:blank) o nel riquadro di un altro
+// sito non conta come delicata. r2: dove il livello chiede prima, della rete di casa parte il nome del sito. r3: la frase
+// di prima torna al modello dopo un giro senza messaggio.
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
