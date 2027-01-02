@@ -871,6 +871,6 @@ async function wifi(q, aiuti) {
 
 module.exports = {
   CS_WLAN, CS_WLAN_ELENCO, script, campiNmcli, sicurezzaWindows, sicurezzaNmcli, scansioneMac, interpretaWifiElenco, elencoWifiWindows,
-  erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
+  erroreWlan, interpretaConsumo, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
   PROVA_PORTALE, CANONICO, scegliRete, candidatiDi, wifi,
 };
