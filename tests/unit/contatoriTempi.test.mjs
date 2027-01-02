@@ -28,8 +28,8 @@ const PC = () => ({ ram: 'g8', core: 'c4' });
 
 test('gli elenchi chiusi sono copie del codice: icone, schede di Gestione, pagine e selettori', () => {
   assert.deepEqual([...T.ICONE], Object.keys(globalThis.SN_DISPOSIZIONE_ICONE.ICONE), 'le icone di SN_DISPOSIZIONE_ICONE');
-  const tabs = [...leggi('src/pages/manage/manage.html').matchAll(/class="mg-tab[^"]*" data-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...T.SCHEDE_GESTIONE].sort(), [...new Set(tabs)].sort(), 'le schede di Gestione');
+  const app = globalThis.SN_PANNELLI_APP.catalogo('gestione').elementi.map((e) => e.id);
+  assert.deepEqual([...T.SCHEDE_GESTIONE].sort(), [...app].sort(), 'le app di Gestione');
   const cartelle = readdirSync(join(ROOT, 'src', 'pages')).filter((d) => statSync(join(ROOT, 'src', 'pages', d)).isDirectory());
   for (const d of cartelle) {
     if (['menu', 'riquadri', 'dashboard'].includes(d)) continue;
