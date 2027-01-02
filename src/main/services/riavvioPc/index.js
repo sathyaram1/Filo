@@ -230,7 +230,7 @@ async function daSolo(cfg) {
   } finally { a.chiudi(); }
 }
 async function annullato() {
-  st.nonPrimaDi = R().domani(_dip.adesso());
+  st.nonPrimaDi = R().finoADomani(_dip.adesso());
   st.permesso = null;
   await salva();
   riposa();
