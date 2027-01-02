@@ -448,7 +448,11 @@
     S.collega({ avvisa: () => { if (!acceso) return; S.tieniConti(); aggiorna(); } });
 
     // La chat apre un'app nella pagina già aperta.
-    window.filo?.onBroadcast?.((m) => { if (m && m.type === M.GESTIONE_APP_APRI && acceso && m.id) { mostraTutteLeApp(false); selectTab(String(m.id)); } });
+    window.filo?.onBroadcast?.((m) => {
+      if (!m || m.type !== M.GESTIONE_APP_APRI || !acceso || !m.id) return;
+      mostraTutteLeApp(false);
+      if (m.id === 'aggiornato') aggiornaOra(); else selectTab(String(m.id));
+    });
 
     return {
       contiCambiati, accendiGriglia, ricordaMossa, mostraTutteLeApp,
