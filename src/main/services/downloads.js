@@ -1230,8 +1230,7 @@ function annunciaStreaming(rec, state) {
 
 // `webContents`: la scheda da cui parte, per aprire la domanda nella sua finestra.
 // `via: 'streaming'` (#1488): la voce la riempie salvaVideoStreaming.js, e «Riprova» passa da lui. `riusa`: l'id della
-// voce chiusa da riempire di nuovo, quella su cui l'utente ha premuto «Riprova». `pagina` e `sessione` valgono senza
-// scheda; `annuncia`: via, arrivo e fallimento si dicono come per un link.
+// voce da riempire di nuovo, per «Riprova» o per la ripresa da sola. `sessione` vale senza scheda.
 // `via: 'clip'` (#3076): una clip tagliata da un video, con `clip` = { da, a, formato, titolo }; «Riprova» la ritaglia.
 // `paese`: quello del lavoro rifatto, se la sessione non ne dice uno. `perConto`: il contesto della pagina con cui un
 // «Salva immagine/video come…» ha chiesto i byte (perContoDellaScheda.contestoDi, senza sessione), per rifarli uguali.
