@@ -4,6 +4,7 @@
 // uno stato che non si legge non si afferma niente.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
