@@ -34,7 +34,7 @@ async function contaCaratteri(ed, bottone = '#cfgSave') {
 }
 const conteggio = (ed) => strumento(ed, 'word-count').locator('.ed-wc').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
 
-test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia aperto il pannello e mostra subito i caratteri', async ({ openTab }) => {
+test('aperto dalla linguetta, Salva nelle impostazioni del Conteggio lascia aperto il pannello e mostra subito i caratteri', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
   await apriDallaLinguetta(ed);
@@ -49,7 +49,7 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
   await expect.poll(() => pannelloAperto(ed)).toBe(false);
 });
 
-test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
+test('aperto dalla linguetta, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
   await apriDallaLinguetta(ed);
