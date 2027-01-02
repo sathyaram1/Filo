@@ -288,7 +288,7 @@
     }
     function scritteCambiate() {
       const ids = pagina.scritte.map((a) => a.id);
-      for (const id of Object.keys(definizioni)) if (/^g-/.test(id) && !ids.includes(id)) delete definizioni[id];
+      for (const id of Object.keys(definizioni)) if (P.eScritta(id) && !ids.includes(id)) delete definizioni[id];
       for (const id of ids) if (!definizioni[id]) definizioni[id] = definizioneScritta(id);
       disegnaEliminate();
       const g = griglia();
