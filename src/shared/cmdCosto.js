@@ -368,7 +368,8 @@
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
     const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
-    return metti(det, costo, motivo);
+    // Un pacchetto lanciato fa ciò che vuole lui, qualunque sia il motivo che si mostra.
+    return inst.lancio ? { ...metti(det, costo, motivo), ignoto: motivo, noto: costo } : metti(det, costo, motivo);
   }
 
   // ── lanciare quello che sta scritto dopo (`npx tsx f.ts`, `yarn exec …`, `npx -c "…"`), #3782 ───────────────
