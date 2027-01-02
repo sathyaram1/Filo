@@ -84,7 +84,7 @@ function creaRegia(pc) {
 
   function nuova(nome, firma, t) {
     con = { nome, da: t, firma, st: R().nuovo(), router: null, routerVisto: false, cercato: false, sondaOk: false, web: false, fermo: null, caduta: false, regData: 0, segnale: null };
-    lettaInternet = 0;
+    lettoRouter = 0;
     raffica = 0;
     prossimo = t;
     elenco = { ...elenco, ora: -Infinity };
