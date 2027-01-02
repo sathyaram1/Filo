@@ -384,12 +384,10 @@
       if (desc.tipo === 'creatore') {
         // Il numero della pasticca è quello SENZA filtro, e si apre su quelle.
         const tutti = (fsStat.ricevuti.creatoriTutti || []);
-        const gr = FS.GRUPPI_CREATORI.find((x) => x.key === chiave);
         let ids = [];
         let titolo = '';
-        if (chiave === '__tutti') { ids = tutti.reduce((a, c) => a.concat(c.ids || []), []); titolo = 'Tutti i mittenti'; }
-        else if (gr) { ids = tutti.filter((c) => gr.kinds.indexOf(c.kind) >= 0).reduce((a, c) => a.concat(c.ids || []), []); titolo = gr.label; }
-        else { const v = tutti.find((c) => c.kind === chiave); ids = (v && v.ids) || []; titolo = DISEGNI.fsEtichettaCreatore(chiave); }
+        if (chiave === '__tutti') { ids = tutti.reduce((a, c) => a.concat(c.ids || []), []); titolo = 'Tutte le origini'; }
+        else { const v = tutti.find((c) => c.kind === chiave); ids = (v && v.ids) || []; titolo = MT.etichettaOrigine(chiave); }
         if (!ids.length) return null;
         return { ...desc, titolo, ids };
       }
