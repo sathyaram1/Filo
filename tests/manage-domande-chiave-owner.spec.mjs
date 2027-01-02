@@ -106,6 +106,6 @@ test('la risposta della chiave owner-non-fidato si distingue da quella data qui,
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-60' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
   await expect(k.locator('.mg-dq-esito--chiave')).toHaveCount(0);
 });
