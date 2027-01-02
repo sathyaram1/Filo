@@ -75,7 +75,7 @@ async function modifica(app, op) {
     if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, prima, cambiato: false, valida: true };
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
-    if (prima.griglia && op.op !== 'blocca') dellaMossaPrima.set(chiave, prima.griglia);
+    if (prima.griglia && op.op !== 'blocca' && op.op !== 'conosci')dellaMossaPrima.set(chiave, prima.griglia);
     if (P().catalogo(app).ospite) require('./carteHome').ricordaLucchetto(prima.bloccato);
     return { stato: dopo, prima, cambiato: true, valida: true };
   });
