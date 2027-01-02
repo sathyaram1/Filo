@@ -283,6 +283,8 @@ function fermaTurno() {
   aggiornaTasto();
   send({ type: MSG.FILO_CHAT_STOP, reqId: t.reqId }).catch(() => {});
 }
+const scrittoDopoIlSegno = (riga) => riga.textContent.replace(/^\$ /, '');
+
 // Il tasto destro sul blocco che lavora e sul tasto d'invio (letto da src/content/content.js): le stesse cose dei
 // tasti, negli stessi momenti. Su un blocco finito, srotolare e riavvolgere come col clic sul gomitolo.
 function vociAttesa(target) {
@@ -291,8 +293,15 @@ function vociAttesa(target) {
   const tasto = el && el.closest('#stopBtn, #sendBtn');
   const nodo = el && el.closest('.dash-activity-seg, .dash-esito-trascritto');
   const trascritto = nodo && nodo.querySelector('.dash-activity-trascritto');
-  if (!blocco && !tasto && !trascritto) return [];
+  // Un comando, mentre gira e dopo (#4313): si copia, e quello partito da un «sì» si ferma dal suo riquadro.
+  const comando = (el && el.closest('.dash-cmd-result')) || (nodo && nodo.querySelector('.dash-cmd-result'));
+  const rigaComando = comando && comando.querySelector('.dash-cmd-line');
+  const uscita = comando && comando.querySelector('.dash-cmd-output:not(.dash-cmd-output-empty)');
+  if (!blocco && !tasto && !trascritto && !rigaComando && !uscita) return [];
   const voci = [];
+  if (comando && comando._ferma) voci.push({ type: 'item', label: 'Ferma', onClick: () => comando._ferma() });
+  if (rigaComando) voci.push({ type: 'item', label: 'Copia il comando', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(scrittoDopoIlSegno(rigaComando)) });
+  if (uscita) voci.push({ type: 'item', label: 'Copia l\'uscita', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(uscita.textContent) });
   if (trascritto) voci.push({ type: 'item', label: 'Copia la trascrizione', onClick: () => window.SN_AZIONI_MESSAGGIO.copiaTesto(trascritto.textContent) });
   const t = turnoVivo;
   if (t && !t.fermato && (tasto || t.attivita.el === blocco)) voci.push({ type: 'item', label: 'Ferma', onClick: () => fermaTurno() });
@@ -425,6 +434,8 @@ async function riprendiSeguitiOrfani() {
 // La home ricaricata mentre Filo lavora (#1700.1): il turno che la pagina di prima ha lasciato riprende qui dov'è, col suo
 // filo, il quadrato e la risposta che scorre.
 let riaggancioSospeso = false;
+// Di una home chiusa mentre questa è dietro: lo riprende arrivando davanti (#4313).
+let turnoLasciato = false;
 async function riagganciaTurno() {
   if (!chatId || Accoglienza.isActive()) return;
   // Chi ha già mandato altro da questa pagina ha la sua risposta davanti: quella di prima si riprende dopo.
@@ -432,6 +443,7 @@ async function riagganciaTurno() {
   if (sending) return;
   const id = chatId;
   const r = await send({ type: MSG.FILO_CHAT_RIAGGANCIA, chatId: id });
+  turnoLasciato = r?.lasciato === true;
   if (r?.arrivata) {
     // Finita mentre la pagina si apriva: la coda e lo storico letti prima non ce l'hanno.
     await Coda.allinea({ daAltrove: true });

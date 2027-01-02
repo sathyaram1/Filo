@@ -21,7 +21,7 @@ test('il main lancia un comando scritto a mano solo dopo la risposta di SN_AUTON
   const ipc = leggi('src', 'main', 'ipc.js');
   const start = corpoDa(ipc, "ipcMain.handle('shell:start'", "ipcMain.handle('shell:which'");
   const decide = start.indexOf('decisioneComandoAMano(');
-  const exec = start.indexOf('session.exec(');
+  const exec = start.indexOf('ComandiAMano.lancia(');
   assert.ok(decide > 0 && exec > decide, 'la decisione viene prima della shell');
   assert.match(start.slice(decide, exec), /risposta !== 'si'[\s\S]*DaConfermare\.leggi\(gettone\)[\s\S]*return \{ ok: false/,
     'quello che chiede parte solo col gettone dato dalla domanda');

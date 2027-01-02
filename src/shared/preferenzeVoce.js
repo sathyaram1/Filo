@@ -147,6 +147,30 @@
         return { partial: { dictation: { ripulisci: b } }, label: `Dettatura ripulita → ${b ? 'attiva' : 'spenta'}` };
       },
     },
+    {
+      scrive: ['dictation.lungoSec'],
+      aiuto: 'secondi 10-600 (dopo quanto silenzio si chiude «Detta» nei campi di testo; parlando non si chiude mai)',
+      costo: 1,
+      keys: ['silenzio_dettatura', 'silenzio dettatura', 'silenzio della dettatura', 'pausa dettatura', 'durata dettatura',
+        'silenzio che chiude detta', 'dictation.lungosec'],
+      build(v) {
+        const n = durataDetta(v, 's');
+        if (n == null || n.rifiuto) return n;
+        const { lungoSec } = global.SN_CONST.dictationTimes({ lungoSec: n });
+        return { partial: { dictation: { lungoSec } }, label: `Silenzio che chiude «Detta» → ${String(lungoSec).replace('.', ',')} s` };
+      },
+    },
+    {
+      scrive: ['dictation.suonoFine'],
+      aiuto: 'true | false (un suono breve quando Filo smette di ascoltare da solo mentre detti: silenzio lungo o trascrizione interrotta)',
+      costo: 1,
+      keys: ['suono_fine_dettatura', 'suono fine dettatura', 'suono della dettatura', 'suono dettatura', 'dictation.suonofine'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        return { partial: { dictation: { suonoFine: b } }, label: `Suono quando Filo smette di ascoltare → ${b ? 'attivo' : 'spento'}` };
+      },
+    },
   ];
 
   global.SN_PREFERENZE_VOCE = { VOCI_LETTURA, VOCI_MICROFONO };

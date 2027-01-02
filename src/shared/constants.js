@@ -352,9 +352,9 @@
   const MODELLI = global.SN_MODELLI.crea({ ACTIONS, POLITICA });
   const { PROVIDER_SORTS, DEFAULT_PROVIDER, DEFAULT_EXCLUDED_PROVIDERS, DEFAULT_MODELS, DEFAULT_MODEL_REGISTRY } = MODELLI;
 
-  // I tempi del microfono delle chat (settings.dictation), dentro limiti che lo lasciano usabile: sotto un
-  // secondo di pausa ogni respiro chiude la frase, oltre otto (dieci per annullare) sembra rotto. PURA.
-  const DICTATION_LIMITS = Object.freeze({ silenceSec: [1, 8, 2], cancelSec: [0, 10, 2.5] });
+  // I tempi del microfono (settings.dictation). Nelle chat sotto un secondo di pausa ogni respiro chiude la frase, oltre
+  // otto sembra rotto; `lungoSec` chiude «Detta», e il suo tetto evita un microfono dimenticato acceso per ore. PURA.
+  const DICTATION_LIMITS = Object.freeze({ silenceSec: [1, 8, 2], cancelSec: [0, 10, 2.5], lungoSec: [10, 600, 60] });
   function dictationTimes(d) {
     const out = {};
     for (const [k, [min, max, def]] of Object.entries(DICTATION_LIMITS)) {
@@ -891,7 +891,8 @@
     // dopo un attimo per annullare (true) o il testo resta nella casella da correggere (false).
     // silenceSec: quanto silenzio vuol dire «ho finito»; cancelSec: l'attimo per annullare. Limiti in dictationTimes.
     // ripulisci (#1369): ogni frase dettata passa dal modello della dettatura ripulita prima di entrare nel campo.
-    dictation: { autoSend: true, silenceSec: 2, cancelSec: 2.5, ripulisci: true },
+    // lungoSec: il silenzio che chiude «Detta»; suonoFine: un suono quando Filo smette di ascoltare da solo.
+    dictation: { autoSend: true, silenceSec: 2, cancelSec: 2.5, ripulisci: true, lungoSec: 60, suonoFine: true },
     // #868 — quanto filo la chat ha davanti: gli ultimi giorni, fino a un tetto in token (vince il minore). Vuoto vale
     // come nei Modelli predefiniti dell'owner; valori del codice e limiti in src/shared/filoContesto.js.
     // `cache`: quanto vive la cache della parte fissa della chat ('5m' o '1h', solo coi modelli Anthropic).

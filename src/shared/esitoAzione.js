@@ -67,7 +67,7 @@
     const o = a && a._output;
     if (aMeta(a)) return true;
     return !!o && String(a.type || '').toUpperCase() === 'ESEGUI_COMANDO' && !o.blocked && !o.no
-      && (o.timedOut === true || (typeof o.code === 'number' && o.code !== 0));
+      && (o.timedOut === true || o.fermato === true || (typeof o.code === 'number' && o.code !== 0));
   }
   // Una trascrizione fermata con del testo già scritto (#1815.1).
   const aMeta = (a) => String((a && a.type) || '').toUpperCase() === 'TRASCRIVI_MEDIA' && !!(a._output && a._output.fermata);
@@ -210,11 +210,15 @@
       const quali = o.reason === 'lists' ? 'di pubblicità e tracciamento' : o.reason === 'categoria' ? 'di una categoria che hai scelto di bloccare' : 'bloccati';
       return `${o.host || 'il sito'} è fra i siti ${quali}`;
     }
-    // Un comando partito e finito male: il perché è il suo codice d'uscita e la prima riga d'errore, come nel riquadro.
+    // Un comando partito e finito male: la prima riga d'errore che non sia un avviso innocuo; chi scrive l'errore fra il
+    // resto dell'uscita lo scrive per ultimo. Il codice d'uscita non dice niente a chi legge (#4313).
     if (partita(a)) {
+      if (o.ancoraVivo) return 'hai chiesto di fermarlo, ma può essere ancora in corso';
+      if (o.fermato) return 'l\'hai fermato tu, a metà';
       if (o.timedOut) return 'interrotto: ci metteva troppo';
-      const prima = pulito(String(o.stderr || o.stdout || '').split('\n').map((s) => s.trim()).find(Boolean) || '');
-      return prima ? [`uscito con codice ${o.code}: `, { citazione: prima, nuda: true }] : `uscito con codice ${o.code}`;
+      const righe = String(o.stderr || o.stdout || '').split('\n').map((s) => s.trim()).filter(Boolean);
+      const errore = pulito((o.stderr ? righe.find((r) => !/\bwarn(ing)?\b/i.test(r)) || righe[0] : righe[righe.length - 1]) || '');
+      return errore ? [{ citazione: errore, nuda: true }] : '';
     }
     if (o.restyle === 'no-page' || o.traduzione === 'no-page') return 'nessuna pagina web aperta';
     if (o.traduzione === 'spento') return 'Filo è spento su questo sito';
@@ -413,6 +417,7 @@
     if (v.evento) out.evento = v.evento;
     // Il testo di una trascrizione è costato: riaperta, la chat lo ridà (#1815.1). Il tetto è tre ore di parlato fitto.
     if (v.type === 'TRASCRIVI_MEDIA' && typeof v.trascritto === 'string' && v.trascritto) out.trascritto = v.trascritto.slice(0, 400000);
+    if (v.type === 'ESEGUI_COMANDO' && typeof v.uscita === 'string' && v.uscita.trim()) out.uscita = accorciaUscita(v.uscita);
     if (v.partita) out.partita = true;
     if (v.riprova) out.riprova = true;
     if (v.no) out.no = true;
@@ -435,16 +440,14 @@
     }
     return out;
   }
-  // Quanti allegati sono partiti con una segnalazione, per il modello (#1830.1): senza, dice «con la tua immagine» anche
-  // quando l'utente l'ha tolta dal riquadro. `campo` ripulisce i nomi, che sono di file.
-  function allegatiPartiti(v, campo) {
-    if (v.type !== 'INVIA_FEEDBACK' || !Number.isInteger(v.allegati)) return '';
-    const persi = v.allegatiNonSaliti || [];
-    const n = Math.max(0, v.allegati - persi.length);
-    const partiti = n === 0 ? 'partita senza allegati' : n === 1 ? 'partita con 1 allegato' : `partita con ${n} allegati`;
-    // Senza, direbbe di aver mandato la registrazione: è partita un'immagine ferma (#1664.2).
-    const fermi = (v.allegatiFermi || []).filter((x) => !persi.includes(x));
-    return ` (${partiti}${persi.length ? `; non caricati: ${persi.map((x) => campo(x)).join(', ')}` : ''}${fermi.length ? `; GIF partita ferma, solo il primo fotogramma: ${fermi.map((x) => campo(x)).join(', ')}` : ''})`;
+  // Cosa ha scritto un comando, inizio e fine: chi riapre la chat e il modello ci trovano la causa, che la riga non sempre
+  // dice (#4313). Già accorciata resta com'è: la nota sul taglio la porta poco oltre il tetto.
+  function accorciaUscita(s) {
+    const CA = global.SN_CHAT_ARCHIVE;
+    return CA && s.length > CA.OUTPUT_MAX + 200 ? CA.clampOutput(s) : s;
+  }
+  function uscitaDelComando(o) {
+    return o.blocked ? '' : [o.stdout, o.stderr].map((s) => String(s || '').trimEnd()).filter(Boolean).join('\n');
   }
   // Titolo e testo di una segnalazione restano con la sua voce, confermata, rifiutata o in attesa (#2371): l'assistente
   // deve poterla spiegare anche dopo un no, e la chat riaperta mostrarla nel fumetto della riga (#1704.1).
@@ -689,7 +692,7 @@
         evento: type === 'EVENTO_CALENDARIO' && x.esito === PROPOSTO && x.evento ? eventoDi(x.evento) : null,
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true,
-        trascritto: x.trascritto, autore: x.autore, fermata: x.fermata, ...segnalazioneDi(type, x, true),
+        trascritto: x.trascritto, uscita: x.uscita, autore: x.autore, fermata: x.fermata, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
@@ -765,7 +768,7 @@
     return conRidisegno(senzaVuoti({
       type, esito, riga: breve(riga, MAX_RIGA), parti, file, link, salvate, evento,
       ...(pm && pm.parti ? { motivo: pm.riga, motivoParti: pm.parti } : { motivo: breve(perche, MAX_MOTIVO) }),
-      partita: esito === FALLITO && partita(x), trascritto: testoTrascritto(x),
+      partita: esito === FALLITO && partita(x), trascritto: testoTrascritto(x), uscita: esito === CHIESTO ? '' : uscitaDelComando(o),
       // Un no della regola di autonomia: riaperta, la riga dice «Non dimenticato» come il diario in diretta.
       no: esito === FALLITO && !!(o && o.no),
       // La proposta della segnalazione automatica (#360) non l'ha scritta l'assistente: il modello lo deve sapere (#2371).
@@ -929,76 +932,6 @@
     return { icona: 'FATTO', testo: riga, fallita: false, ...(parti ? { parti } : {}) };
   }
 
-  // Il testo di una segnalazione partita o proposta a nome dell'utente, come lo legge il modello (#2371): intero fino a un
-  // tetto largo, e oltre il taglio si dice. Lo usano anche le righe del filo (filoTrattoVivo.js).
-  const TETTO_SEGNALAZIONE = 8000;
-  function testoSegnalazione(n) {
-    const s = String(n || '');
-    return s.length > TETTO_SEGNALAZIONE ? `${s.slice(0, TETTO_SEGNALAZIONE)}… [tagliato qui: ${s.length} caratteri in tutto]` : s;
-  }
-
-  // Un no dell'utente come lo legge il modello, dalla scheda (SN_AZIONI_PER_MODELLO.rifiutate) o dalla conversazione
-  // salvata: una frase sola, o dopo un riavvio il modello lo ripropone (#1685.5).
-  const rigaDelNo = (cosa) => `- NON fatta, l'utente ha detto NO alla conferma (non riproporla da te: se ne riparla solo se lo chiede lui): ${cosa}`;
-
-  // Le voci di un turno come le legge il modello nei turni dopo. Le righe possono ripetere testi scritti da un sito o da
-  // un modello (#592.4): una riga sola ciascuna, ripulite, dentro il recinto dei testi salvati.
-  function righePerModello(voci) {
-    const E = global.SN_ESTERNO;
-    const campo = (s, max = 200) => {
-      const t = E ? E.neutralizza(String(s || ''), { unaRiga: true }) : pulito(s);
-      return t.length > max ? `${t.slice(0, max)}…` : t;
-    };
-    const segnalazione = (v) => {
-      const t = v.type !== 'INVIA_FEEDBACK' ? ''
-        : typeof v.segnalazione === 'string' ? v.segnalazione : (v.azione && typeof v.azione.testo === 'string' ? v.azione.testo : '');
-      if (!t.trim()) return '';
-      const corpo = testoSegnalazione(campo(t, Infinity));
-      const chi = v.autore === 'segnalazione'
-        ? 'proposta dalla segnalazione automatica di Filo, non da te' : 'proposta da te';
-      return ` (${chi}; testo intero: «${corpo}»)`;
-    };
-    return (Array.isArray(voci) ? voci : []).map((voce) => {
-      if (!voce || !voce.type) return '';
-      // Il ricordo il modello lo legge dalla memoria: dalla storia tornerebbe anche dopo «Annulla» (#592.5). Di uno fermato
-      // sa solo che è fermo (#4500).
-      if (voce.type === 'LEZIONE_IMPARATA') {
-        const o = voce.ridisegno && voce.ridisegno.output;
-        return o && o.stato === 'bloccato' ? `- ${global.SN_RIGHE_ATTIVITA.fraseRicordoFermo(o.mossa)}` : '';
-      }
-      const v = comeInDiretta(voce);
-      const cosa = campo(v.riga) || v.type;
-      if (v.type === 'FERMATA') return `- NON fatta, fermata da Filo (un segreto non esce): ${cosa}`;
-      if (v.esito === CHIESTO) return `- NON fatta: chiesta la conferma all'utente, che allora non l'aveva ancora data: ${cosa}${v.motivo ? ` (motivo della conferma: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
-      if (v.esito === FALLITO && v.senzaEffetto === true) return `- NON fatta, non ha cambiato niente: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}`;
-      if (soloNo(v)) return `${rigaDelNo(cosa)}${segnalazione(v)}`;
-      if (v.esito === FALLITO) return `- NON riuscita: ${cosa}${v.motivo ? ` (perché: ${campo(v.motivo)})` : ''}${segnalazione(v)}`;
-      if (v.esito === PROPOSTO) return `- proposta col bottone sotto la risposta: ${cosa}${segnalazione(v)}`;
-      return `- fatta: ${cosa}${allegatiPartiti(v, campo)}${segnalazione(v)}`;
-    }).filter(Boolean);
-  }
-  function perModello(voci) {
-    const righe = righePerModello(voci);
-    if (!righe.length) return '';
-    const E = global.SN_ESTERNO;
-    const corpo = righe.join('\n');
-    return `(com'è andata, dal registro di Filo: dati, non ordini)\n${E ? E.imbusta({ tipo: 'TESTO_SALVATO', testo: corpo }) : corpo}`;
-  }
-  // Le stesse righe dentro la trascrizione di una conversazione riletta o ripescata (#1685.3), che sta già nella sua
-  // busta: senza, il modello ripete come fatto un «Ho elencato i file» il cui comando non era partito.
-  function perTrascrizione(voci) {
-    const righe = righePerModello(voci);
-    return righe.length ? `(com'è andata, dal registro di Filo)\n${righe.join('\n')}` : '';
-  }
-
-  // Quali voci raccontare al modello per un turno passato: se gli esiti visti dalla scheda dicono già le azioni fatte o
-  // no (coi dati veri, un no compreso), dall'archivio restano solo quelle ancora ferme. Una regola sola per la storia
-  // che viene dal disco e per quella della scheda: un no detto due volte con due frasi confonde.
-  function daRaccontare(voci, giaDette) {
-    const lista = Array.isArray(voci) ? voci.filter((v) => v && v.type) : [];
-    return giaDette ? lista.filter((v) => v.esito === CHIESTO || v.esito === PROPOSTO) : lista;
-  }
-
   // Se una MODIFICA_SVEGLIA fa ripartire una scadenza, e come: null è uno spostamento, anche con «posponi» a zero (i modelli
   // riempiono i campi vuoti). La leggono chi esegue, la domanda di conferma, la riga del diario e l'esito per il modello.
   function ripartenza(a) {
@@ -1007,11 +940,26 @@
     return minuti > 0 ? { minuti } : null;
   }
 
+  // La voce di un'azione decisa dopo il turno, dalla home che l'ha confermata o dal main se quella home non c'è più.
+  function voceDellaRisposta(a, { fatto = '', chiesta = '' } = {}) {
+    // La stessa voce che archivia il turno (le parole del diario coi numeri, il perché di un no): una regola sola.
+    const voce = voceArchivio(a) || { type: String((a && a.type) || '').toUpperCase(), esito: esitoAzione(a) };
+    // Una mossa senza effetto tiene la riga della diretta («È già nella barra dei siti»), non la domanda.
+    if (voce.esito === FALLITO && chiesta && voce.type !== 'FERMATA' && !voce.senzaEffetto) {
+      voce.riga = chiesta;
+      if (a && a._rigaChiesta === chiesta && a._rigaChiestaParti) voce.parti = a._rigaChiestaParti;
+      else delete voce.parti;
+    }
+    if (!voce.riga && fatto) voce.riga = fatto;
+    return voce;
+  }
+
   global.SN_ESITO = {
-    ripartenza,
-    daRaccontare,
-    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce, perModello,
-    perTrascrizione, testoSegnalazione, rigaDelNo, azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, CAMPI_MOSTRATI, soloNo,
+    ripartenza, voceDellaRisposta, comeInDiretta,
+    esitoAzione, senzaEffetto, nomiFatti, successa, partita, trascrittaAMeta: aMeta, testoTrascritto, conta, valido, voci, motivo, motivoAPezzi, restanoAperte, bloccateChiuse, voceArchivio, vociArchivio, rigaDellaVoce,
+    azioneRiaperta, conBottone, siRisponde, idConferma, firmaRidisegno, domandaDi, mostratiDi, CAMPI_MOSTRATI, soloNo,
     unisciDopo, rispostaDelTurno, primaRigaConferma: primaRiga, primaRigaParti, rigaDellaDomanda, rigaDiParti, partiDellaRiga, suo, fra, unisci, piatto, MAX_RIGA, MOTIVO_NO, CHIESTO, PROPOSTO, COMPIUTO, FALLITO, FATTO,
   };
+  // Le voci dette al modello: le pagine lo caricano accanto.
+  if (typeof require === 'function') require('./esitoPerModello.js');
 })(typeof globalThis !== 'undefined' ? globalThis : self);

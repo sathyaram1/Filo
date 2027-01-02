@@ -96,15 +96,12 @@
       executedSteps: [],
       rawUserMessages: [],
       feedbackShown: false,
-      webSearchCount: 0,
-      documentiCount: 0,
-      commentiCount: 0,
       // Per i contatori (#1467): l'esito dell'ultimo turno (null finché è in corso) e i passi, mai cosa c'era nella pagina.
       esito: null,
       passiDaSolo: 0,
       passiCliccati: 0,
       nonTrovati: 0,
-      // I documenti davvero cercati: `documentiCount` conta anche le ricerche rifiutate, per il tetto.
+      // Le ricerche fra i documenti riuscite: una rifiutata dall'utente non conta.
       documentiLetti: 0,
       // Chiusa con la × mentre una risposta arrivava: finita prima, qualunque cosa dica poi la risposta.
       chiusaPrima: false,
@@ -132,13 +129,10 @@
     try { Popup?.conta?.({ misura: 'in-corso', cosa: 'aiuto', ...datiSessione(s) }); } catch (_) {}
   }
   try { window.addEventListener('pagehide', () => contaSessione()); } catch (_) {}
-  // Cap difensivo: il prompt dice «max 2» ma l'AI può insistere; le ricerche oltre il
-  // limite si ignorano in silenzio.
-  const MAX_WEB_SEARCHES_PER_SESSION = 2;
   // Ogni raccolta può far leggere centomila caratteri a un modello (#3063); la seconda sulla stessa pagina non la riscarica.
-  const MAX_COMMENTI_PER_SESSIONE = 5;
+  const MAX_COMMENTI_PER_DOMANDA = 5;
   // Ogni passo che l'Aiuto fa da solo è una chiamata pagata, e una pagina può chiederne all'infinito (#1049): oltre il
-  // tetto di fila si ferma e chiede. Largo, perché aprire una a una trenta sezioni è un uso vero e costa solo un clic.
+  // tetto di fila si ferma e chiede, ricerche comprese. Largo, perché aprire una a una trenta sezioni è un uso vero e costa solo un clic.
   const MAX_PASSI_DA_SOLO = 20;
   let passiDaSolo = 0;
   let continuaAperto = null;
@@ -2003,7 +1997,6 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   // ---------- Documenti dell'utente (#947.3) ----------
   // La ricerca la fa il main, su un sito solo dopo il sì nel popup di Filo sopra la scheda. Qui arrivano nomi,
   // cartelle coi nomi di Filo e chiavi a caso: le chiavi restano in questo mondo, nel documento del sito c'è il bottone.
-  const MAX_DOCUMENTI_PER_SESSIONE = 4;
   const NOTA_DOCUMENTI = 'ho cercato fra i documenti dell\'utente come avevi chiesto; i candidati te li rimando qui sotto come '
     + 'contenuto esterno, fra le marcature. Procedi ora con il JSON normale e, se uno è quello giusto, aggiungi "file": <il suo numero>';
   let documenti = null;
@@ -2380,13 +2373,14 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
   }
   // Tutti i commenti della pagina (#3063), raccolti dal main. → { riga, nota, commenti } per chi guarda e per il modello.
   async function tuttiICommenti(domanda, vivo) {
-    if (session && session.commentiCount >= MAX_COMMENTI_PER_SESSIONE) {
+    const { catena } = vivo;
+    if ((catena.commenti || 0) >= MAX_COMMENTI_PER_DOMANDA) {
       return {
-        riga: `tutti i commenti: già chiesti ${MAX_COMMENTI_PER_SESSIONE} volte in questa conversazione`,
-        nota: 'limite di raccolte dei commenti raggiunto per questa conversazione: rispondi con quello che hai già letto.',
+        riga: `tutti i commenti: già chiesti ${MAX_COMMENTI_PER_DOMANDA} volte per questa domanda`,
+        nota: 'limite di raccolte dei commenti raggiunto per questa domanda: rispondi con quello che hai già letto.',
       };
     }
-    if (session) session.commentiCount += 1;
+    catena.commenti = (catena.commenti || 0) + 1;
     vivo.turno = `c${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
     vivo.attesa?.azione(rigaCommenti({}));
     let r = null;
@@ -2622,17 +2616,6 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // L'AI ha chiesto una ricerca: si esegue e si rilancia un turno coi risultati come nota
       // di sistema, così l'AI può produrre il JSON normale.
       if (parsed.kind === 'web_search') {
-        if (session && session.webSearchCount >= MAX_WEB_SEARCHES_PER_SESSION) {
-          attesa?.fine();
-          appendActionLog('ricerca web: limite raggiunto, ignorata', catena);
-          try { Popup?.conta?.({ misura: 'ricerca-web-tetto' }); } catch (_) {}
-          passo({
-            userAction: 'limite di ricerche web raggiunto per questa sessione. Rispondi ora con il JSON normale usando solo ciò che già sai (pagina, llms.txt, percorsi noti).',
-            preActionUrl: urlPrimaDelPasso(),
-          }, 50);
-          return;
-        }
-        if (session) session.webSearchCount += 1;
         // #593 — I RISULTATI NON SONO UNA NOTA DI FILO.
         //
         // Titolo, indirizzo e riassunto di ogni risultato li scrive chi
@@ -2708,15 +2691,6 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
           ricorda({ role: 'assistant', content: parsed.display });
         }
         ricorda({ role: 'assistant', content: `(ho chiesto di cercare fra i documenti dell'utente: "${Esterno.perCanaleSistema(parsed.cosa)}")` });
-        if (session && session.documentiCount >= MAX_DOCUMENTI_PER_SESSIONE) {
-          appendActionLog('ricerca fra i documenti: limite raggiunto, ignorata');
-          passo({
-            userAction: 'limite di ricerche fra i documenti raggiunto per questa conversazione. Rispondi ora con il JSON normale usando solo ciò che già sai',
-            preActionUrl: urlPrimaDelPasso(),
-          }, 50);
-          return;
-        }
-        if (session) session.documentiCount += 1;
         const r = await cercaDocumenti(parsed);
         if (finito(mia)) return;
         if (!r || !r.ok) {

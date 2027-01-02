@@ -80,6 +80,31 @@ function mazzo() {
   return d;
 }
 
+// #4313: un vincolo detto all'inizio deve valere anche molto dopo.
+test('il vincolo del primo messaggio arriva al modello al ventesimo, e oltre il peso cadono le risposte, non le richieste', async () => {
+  const d = mazzo();
+  const scambi = (n, risposta) => Array.from({ length: n }, (_, i) => [
+    { role: 'user', content: i ? `richiesta ${i + 1}` : 'massimo 50 euro, niente carte che cercano nel mazzo' },
+    { role: 'assistant', content: `risposta ${i + 1}. ${risposta}` },
+  ]).flat();
+  giri = [{ text: 'ok' }];
+  await chat({ deckId: d.id, text: 'richiesta 20', history: scambi(19, 'Eccole.') });
+  const corta = chiamate[0].messages;
+  assert.equal(corta.length, 1 + 38 + 1, 'una chat normale arriva intera');
+  assert.match(corta[1].content, /niente carte che cercano nel mazzo/);
+  assert.doesNotMatch(corta[0].content, /LA CONVERSAZIONE È PIÙ LUNGA/);
+
+  chiamate.length = 0;
+  await chat({ deckId: d.id, text: 'richiesta 41', history: scambi(40, 'x'.repeat(10_000)) });
+  const lunga = chiamate[0].messages;
+  assert.match(lunga[1].content, /niente carte che cercano nel mazzo/);
+  assert.equal(lunga.filter((m) => m.role === 'user').length, 41, 'le richieste ci sono tutte');
+  const risposte = lunga.filter((m) => m.role === 'assistant').map((m) => Number(/risposta (\d+)/.exec(m.content)[1]));
+  assert.ok(risposte.length >= 5 && risposte.length < 40);
+  assert.deepEqual(risposte, risposte.map((_, i) => 41 - risposte.length + i), 'restano le più recenti, senza buchi');
+  assert.match(lunga[0].content, new RegExp(`mancano, dall'inizio, ${40 - risposte.length} tue risposte\\.`));
+});
+
 beforeEach(() => { disco.azzera(); giri = []; chiamate.length = 0; eventi.length = 0; scarta = []; criteri.length = 0; aperte.length = 0; });
 
 test('due strumenti in fila: l\'esito del primo torna al modello e il secondo lo usa; il mazzo si scrive una volta', async () => {

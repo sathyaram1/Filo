@@ -298,42 +298,8 @@
     return { via: true, gettone: v.gettone };
   }
 
-  // `daFuori`: true se la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1); false se l'ha
-  // scritta la persona. Chi non lo sa non lo dice: un valore di serie farebbe passare per scritta a mano una incollata.
-  async function runShellCommand(command, chat, { daFuori } = {}) {
-    if (!command) return false;
-    // La conversazione a cui il comando e il suo esito appartengono è questa,
-    // anche se l'esito arriva fra dieci secondi e intanto l'utente se n'è andato.
-    const chatDelComando = chat || chatDellaRiga();
-    // Dove e con quale shell è girato: la proposta dopo un errore legge i percorsi da lì, non da dove si è poi.
-    const cwdDelComando = currentCwd;
-    const shellDelComando = terminalShell;
-    const permesso = await chiediPrimaDiLanciare(command, { cwd: cwdDelComando, shell: shellDelComando, daFuori });
-    if (!permesso.via) return false;
-    if (document.body.dataset.state !== 'thread') goThread();
-    comandoInChat = true;
-    applyTerminalMode();
-
-    // #525 — il comando e il suo esito sono battute di QUESTA conversazione:
-    // l'utente li legge qui, in mezzo alle altre, e riaprendo la chat da
-    // Cronologia li deve ritrovare. Prima restavano solo sullo schermo e la
-    // chat si rileggeva con un buco dentro, proprio dove c'era la riga che si
-    // torna a cercare («qual era il comando di ieri?»).
-    archiviaRiga(`/${command}`, 'user', chatDelComando);
-
-    // Bolla "comando" (stile utente) con il prompt digitato.
-    const cmdBubble = makeBubble({ role: 'user', text: '' });
-    // Nata vuota sarebbe una bolla «solo azioni», senza fondo: il comando in chiaro su chiaro non si vedeva.
-    cmdBubble.classList.remove('dash-bubble-actions-only');
-    cmdBubble.classList.add('dash-term-cmd');
-    const promptLine = document.createElement('span');
-    promptLine.className = 'dash-term-prompt';
-    promptLine.textContent = '/ ';
-    cmdBubble.appendChild(promptLine);
-    cmdBubble.appendChild(document.createTextNode(command));
-    bubblesEl.appendChild(cmdBubble);
-
-    // Bolla output (monospace) con controlli.
+  // La bolla dell'uscita di un comando della conversazione `chat`: il testo coi suoi colori, la casella e lo Stop.
+  function bollaDellUscita(chat) {
     const out = document.createElement('div');
     out.className = 'dash-bubble dash-bubble-filo dash-term';
     const pre = document.createElement('pre');
@@ -355,8 +321,6 @@
     controls.appendChild(stdinInput);
     controls.appendChild(stopBtn);
     out.appendChild(controls);
-    bubblesEl.appendChild(out);
-    bubblesEl.scrollTop = bubblesEl.scrollHeight;
 
     // Stato di stile ANSI per QUESTA bolla (attraversa i chunk: un colore
     // aperto in un chunk resta valido nei successivi finché non c'è un reset).
@@ -424,7 +388,7 @@
     };
 
     let finished = false;
-    const finish = (label) => {
+    const finish = (label, { nota = '' } = {}) => {
       if (finished) return;
       finished = true;
       // Se il focus era sui controlli che sto per rimuovere (es. campo stdin),
@@ -436,6 +400,7 @@
         const tag = document.createElement('div');
         tag.className = 'dash-term-exit';
         tag.textContent = label;
+        if (nota) tag.title = nota;
         out.appendChild(tag);
       }
       bubblesEl.scrollTop = bubblesEl.scrollHeight;
@@ -446,49 +411,121 @@
       const CA = global.SN_CHAT_ARCHIVE;
       const corpo = `${testoEsito}${label ? `\n${label}` : ''}`.replace(/\s+$/, '');
       const daScrivere = corpo.trim() ? corpo : '(nessun esito)';
-      archiviaRiga(CA ? CA.clampOutput(daScrivere) : daScrivere, 'filo', chatDelComando, 'comando');
+      archiviaRiga(CA ? CA.clampOutput(daScrivere) : daScrivere, 'filo', chat, 'comando');
     };
 
+    // `attacca(ascolti)` collega la bolla al comando: lanciato adesso, o rimasto dalla home di prima.
+    const collega = (attacca, { allaFine = () => {} } = {}) => {
+      const handle = attacca({
+        onStart: ({ testoAlComando }) => { if (testoAlComando) stdinInput.style.visibility = ''; },
+        onData: ({ chunk, stream }) => appendOut(chunk, stream === 'stderr'),
+        onExit: (fine) => {
+          finish(fine.etichetta, { nota: fine.code ? `codice d'uscita ${fine.code}` : '' });
+          allaFine(fine);
+        },
+        onError: ({ message, etichetta }) => {
+          appendOut(`\n${message || 'Errore di esecuzione.'}`, true);
+          finish(etichetta || '(comando non avviato)');
+        },
+      });
+      stopBtn.addEventListener('click', () => {
+        handle.abort();
+        finish('(interrotto)');
+      });
+      stdinInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handle.sendInput(stdinInput.value + '\n');
+          appendOut(stdinInput.value + '\n', false);
+          stdinInput.value = '';
+        }
+      });
+      return handle;
+    };
+    return { out, appendOut, finish, collega };
+  }
+
+  // #4313 — i comandi rimasti dalla home chiusa continuano sotto la loro riga «/…», se è qui davanti. Gli altri
+  // aspettano: il main scrive il loro esito nella conversazione.
+  const inRipresa = new Set();
+  async function riprendiLasciati() {
+    if (document.visibilityState !== 'visible') return;
+    const lasciati = await window.filo?.shellLasciati?.().catch(() => []);
+    for (const c of Array.isArray(lasciati) ? lasciati : []) {
+      const riga = [...bubblesEl.querySelectorAll('.dash-bubble-user')].reverse()
+        .find((b) => b.dataset.chat === c.chat && b.textContent.includes(`/${c.comando}`));
+      if (!riga || inRipresa.has(c.id)) continue;
+      inRipresa.add(c.id);
+      const bolla = bollaDellUscita(c.chat);
+      bolla.out.dataset.chat = c.chat;
+      const inFondo = bubblesEl.scrollHeight - bubblesEl.scrollTop - bubblesEl.clientHeight < 40;
+      const handle = bolla.collega((ascolti) => window.filo.shellRiprendi({ id: c.id, ...ascolti }));
+      if (await handle.preso) {
+        riga.after(bolla.out);
+        if (inFondo) bubblesEl.scrollTop = bubblesEl.scrollHeight;
+      }
+      inRipresa.delete(c.id);
+    }
+  }
+  let ripresaInArrivo = null;
+  // Il filo disegna una riga alla volta: si guarda una volta sola, quando ha finito.
+  function righeDisegnate() {
+    clearTimeout(ripresaInArrivo);
+    ripresaInArrivo = setTimeout(() => riprendiLasciati().catch(() => {}), 0);
+  }
+
+  // `daFuori`: true se la riga è stata incollata o trascinata, e conta come scritta da altri (#892.1); false se l'ha
+  // scritta la persona. Chi non lo sa non lo dice: un valore di serie farebbe passare per scritta a mano una incollata.
+  async function runShellCommand(command, chat, { daFuori } = {}) {
+    if (!command) return false;
+    // La conversazione a cui il comando e il suo esito appartengono è questa,
+    // anche se l'esito arriva fra dieci secondi e intanto l'utente se n'è andato.
+    const chatDelComando = chat || chatDellaRiga();
+    // Dove e con quale shell è girato: la proposta dopo un errore legge i percorsi da lì, non da dove si è poi.
+    const cwdDelComando = currentCwd;
+    const shellDelComando = terminalShell;
+    const permesso = await chiediPrimaDiLanciare(command, { cwd: cwdDelComando, shell: shellDelComando, daFuori });
+    if (!permesso.via) return false;
+    if (document.body.dataset.state !== 'thread') goThread();
+    comandoInChat = true;
+    applyTerminalMode();
+
+    // #525 — il comando e il suo esito sono battute di questa conversazione: riaprendola da Cronologia si ritrovano.
+    archiviaRiga(`/${command}`, 'user', chatDelComando);
+
+    // Bolla "comando" (stile utente) con il prompt digitato.
+    const cmdBubble = makeBubble({ role: 'user', text: '' });
+    // Nata vuota sarebbe una bolla «solo azioni», senza fondo: il comando in chiaro su chiaro non si vedeva.
+    cmdBubble.classList.remove('dash-bubble-actions-only');
+    cmdBubble.classList.add('dash-term-cmd');
+    const promptLine = document.createElement('span');
+    promptLine.className = 'dash-term-prompt';
+    promptLine.textContent = '/ ';
+    cmdBubble.appendChild(promptLine);
+    cmdBubble.appendChild(document.createTextNode(command));
+    bubblesEl.appendChild(cmdBubble);
+
+    const { out, appendOut, finish, collega } = bollaDellUscita(chatDelComando);
+    bubblesEl.appendChild(out);
+    bubblesEl.scrollTop = bubblesEl.scrollHeight;
     if (permesso.no) {
       appendOut(permesso.no, true);
       finish('(non eseguito)');
       return true;
     }
-    const handle = window.filo.shellExec({
+    collega((ascolti) => window.filo.shellExec({
       command,
       cwd: cwdDelComando,
       shell: shellDelComando,
       chat: chatDelComando,
       gettone: permesso.gettone,
       daFuori,
-      onStart: ({ testoAlComando }) => { if (testoAlComando) stdinInput.style.visibility = ''; },
-      onData: ({ chunk, stream }) => appendOut(chunk, stream === 'stderr'),
-      onExit: ({ code, cwd, avanzi }) => {
+      ...ascolti,
+    }), {
+      allaFine: ({ code, cwd }) => {
         if (cwd) setCwd(cwd);
-        // Il testo mandato che il comando non ha letto la shell lo scarta (#892.3): lo si dice, non sparisce muto.
-        const scartate = avanzi > 0
-          ? `(il comando non ha letto ${avanzi === 1 ? '1 riga che gli hai mandato: scartata' : `${avanzi} righe che gli hai mandato: scartate`})`
-          : '';
-        finish([code === 0 ? '' : `(uscita con codice ${code})`, scartate].filter(Boolean).join(' ') || null);
-        if (code !== 0) proponiVirgolette({ command, cwd: cwdDelComando, shell: shellDelComando, out, chat: chatDelComando, daFuori });
+        if (code) proponiVirgolette({ command, cwd: cwdDelComando, shell: shellDelComando, out, chat: chatDelComando, daFuori });
       },
-      onError: ({ message }) => {
-        appendOut(`\n${message || 'Errore di esecuzione.'}`, true);
-        finish('(comando non avviato)');
-      },
-    });
-
-    stopBtn.addEventListener('click', () => {
-      handle.abort();
-      finish('(interrotto)');
-    });
-    stdinInput.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') {
-        e.preventDefault();
-        handle.sendInput(stdinInput.value + '\n');
-        appendOut(stdinInput.value + '\n', false);
-        stdinInput.value = '';
-      }
     });
     // Il cursore resta nella barra principale così l'utente può digitare subito
     // il comando successivo senza ricliccare. Il campo "Invio testo al comando…"
@@ -524,6 +561,8 @@
     applySettings,
     initCwd,
     runShellCommand,
+    riprendiLasciati,
+    righeDisegnate,
     virgoletteSuInserito,
     rilascioNellaRiga,
     percorsiNellaRiga,

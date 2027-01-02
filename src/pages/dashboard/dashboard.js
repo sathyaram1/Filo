@@ -159,7 +159,7 @@ const Carte = self.SN_DASH_CARTE;
 const Sistema = self.SN_DASH_SISTEMA;
 const Conferme = self.SN_DASH_CONFERME;
 
-Conferme.init(Att.perLeConferme);
+Conferme.init({ send, ...Att.perLeConferme });
 Att.init({
   send,
   iconaDelSito: (url) => iconaDelSito(url),
@@ -810,6 +810,13 @@ chrome.runtime.onMessage.addListener((msg) => {
     notaFermata(String(msg.frase), vicino);
   } else if (msg?.type === MSG.FILO_CONFERMA_RISPOSTA) {
     Conferme.annuncio(msg, PAGINA);
+  } else if (msg?.type === MSG.FILO_TURNO_LASCIATO) {
+    if (msg.chat === chatId) riagganciaTurno().catch(() => {});
+    Term.righeDisegnate();
+  } else if (msg?.type === MSG.TAB_IN_VISTA && msg.inVista) {
+    if (turnoLasciato) riagganciaTurno().catch(() => {});
+    Conferme.riprendiLasciate();
+    Term.righeDisegnate();
   } else if (msg?.type === MSG.FILO_LIVE_UPDATED) {
     refreshLive().catch(() => {});
   } else if (msg?.type === MSG.ICONA_SCHEDA) {

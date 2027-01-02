@@ -112,6 +112,50 @@ test('il persistito sopravvive a un "riavvio" (nuova istanza legge la coda)', as
   assert.ok(state.calls.some((c) => c.submissionId === 's3'), 'il feedback salvato è stato inviato');
 });
 
+// #4313.3 — scritta il venerdì senza rete, il lunedì veniva tolta senza un tentativo, allegati compresi.
+const dopoGiorni = (store, giorni) => store.set('feedbackOutbox', [{
+  id: 'v1', prepared: true, queuedAt: Date.now() - giorni * 24 * 60 * 60 * 1000, attempts: 0,
+  payload: { submissionId: 'v1', text: 'scritta senza rete', images: [{ dataUrl: 'data:image/png;base64,AAAA' }] },
+}]);
+function riavvia(OB, opzioni = {}) { OB._reset(); OB._setAuto(false); OB.init({ backoffMin: 999999, ...opzioni }); }
+
+test('#4313.3 una segnalazione vecchia, di tre giorni o di due mesi, parte appena c’è la rete, coi suoi allegati', async () => {
+  for (const giorni of [3, 60]) {
+    const { OB, state, store } = setup();
+    dopoGiorni(store, giorni);
+    state.online = true;
+    riavvia(OB);
+    assert.equal(await OB.flush(), true);
+    assert.equal(state.calls.length, 1, `${giorni} giorni: una volta sola`);
+    assert.equal(state.calls[0].images.length, 1, 'con gli allegati');
+  }
+});
+
+test('#4313.3 senza rete resta un mese; dopo si rinuncia solo a tentativi ripetuti, e lo si dice', async () => {
+  const { OB, store } = setup();
+  const scadute = [];
+  dopoGiorni(store, 29);
+  riavvia(OB, { onScaduta: (it) => scadute.push(it.id) });
+  for (let i = 0; i < 12; i++) await OB.flush();
+  assert.equal(OB.size(), 1, 'dentro il mese non scade');
+  dopoGiorni(store, 31);
+  riavvia(OB, { onScaduta: (it) => scadute.push(it.id) });
+  await OB.flush();
+  assert.equal(OB.size(), 1, 'al primo tentativo la rete può non esserci ancora');
+  for (let i = 0; i < 12; i++) await OB.flush();
+  assert.deepEqual(scadute, ['v1']);
+  assert.equal(OB.size(), 0);
+});
+
+test('#4313.3 a coda piena la nuova è rifiutata dicendolo, e nessuna delle vecchie esce', async () => {
+  const { OB, store } = setup();
+  for (let i = 0; i < 50; i++) await OB.enqueue({ submissionId: `p${i}`, text: 'x' });
+  await assert.rejects(() => OB.enqueue({ submissionId: 'nuova', text: 'y' }), (e) => e.codaPiena === true && /50/.test(e.message));
+  const ids = store.get('feedbackOutbox').map((x) => x.id);
+  assert.equal(ids.length, 50);
+  assert.equal(ids[0], 'p0');
+});
+
 // #602 — LA CODA NON PUÒ CIFRARE: SI RINUNCIA SUBITO, E SI DICE.
 //
 // Dal #602 una segnalazione che non si può cifrare non parte. La coda però

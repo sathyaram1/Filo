@@ -160,7 +160,7 @@ test('#1072.3 — il comando dell\'assistente passa da chi ricorda le lettere co
   const src = readFileSync(join(servizi, 'azioni', 'sistema.js'), 'utf8');
   const da = src.indexOf('async function azioneEseguiComando(');
   const esegui = src.slice(da, src.indexOf('\n}\n', da));
-  assert.match(esegui, /require\('\.\.\/unitaDiRete'\)\.comando\(\(\) => runCommand\(cmd, \{ shell, cwd, trackCwd: true, confermato \}\)\)/);
+  assert.match(esegui, /require\('\.\.\/unitaDiRete'\)\.comando\(\(\) => runCommand\(cmd, \{ shell, cwd, trackCwd: true, confermato[,\s]/);
 });
 
 // La ricerca dei documenti ha la sua regola (#1499): un disco di rete, anche dell'utente, solo dalle sue cartelle.

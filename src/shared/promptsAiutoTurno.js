@@ -169,13 +169,27 @@
       const note = [];
       if (out.fermata) note.push('L\'utente ha FERMATO la ricerca mentre Filo leggeva i documenti nuovi: i risultati vengono solo da quelli già letti. Dillo in una riga.');
       if (ind.troppi) note.push('Le cartelle hanno più documenti di quanti Filo ne guardi in un giro: alcuni possono mancare.');
+      const finoA = (x) => (x && x.lette && x.pagine ? `fino a pagina ${x.lette} di ${x.pagine}` : 'solo l\'inizio');
+      const r = Array.isArray(out.risultati) ? out.risultati.filter(Boolean) : [];
+      // Col documento fra i candidati lo dice la sua riga; per gli altri «non c'è» sarebbe falso, anche se qualcosa combacia.
+      const parz = ind.parziali || {};
+      const giaDetti = r.filter((x) => x.parziale);
+      const quanti = (parz.quanti || 0) - giaDetti.length;
+      if (quanti > 0) {
+        const primi = (Array.isArray(parz.primi) ? parz.primi : []).filter((x) => x && !giaDetti.some((g) => g.nome === x.nome))
+          .slice(0, quanti).map((x) => `«${E.perCanaleSistema(x.nome || '')}» (${finoA(x)})`);
+        const altri = quanti - primi.length;
+        note.push(`Filo ha letto SOLO IN PARTE ${primi.length ? primi.join(', ') + (altri > 0 ? ` e altri ${altri}` : '') : `${quanti} ${quanti === 1 ? 'documento' : 'documenti'}, troppo lunghi`}: `
+          + (r.length ? 'se nessun candidato è quello giusto, ' : '')
+          + 'all\'utente dì che non l\'hai trovato nelle parti lette, e quali sono letti in parte, mai che non c\'è.');
+      }
+      if (r.some((x) => x.parziale)) note.push('Se citi un documento letto solo in parte, dillo all\'utente con le pagine lette: il resto Filo non l\'ha guardato.');
       const negate = Array.isArray(ind.negate) ? ind.negate : [];
       if (negate.length) {
         note.push(`Il sistema NON lascia leggere a Filo ${negate.map((c) => E.perCanaleSistema((c && (c.nome || c.percorso)) || '')).join(', ')}: lì non ha guardato, `
           + `quindi non dire che il documento non c'è. Spiega all'utente che manca il permesso e come darlo (${E.perCanaleSistema(ind.comePermesso || '')}), poi di richiedere.`);
       }
       const coda = note.length ? ` ${note.join(' ')}` : '';
-      const r = Array.isArray(out.risultati) ? out.risultati.filter(Boolean) : [];
       if (!r.length) {
         return `[Nessun documento combacia con "${cercato}" fra i ${conti} ${dove}. `
           + 'Riprova con altre parole che quel documento conterrebbe (l\'ente che lo manda, il tipo, il mese scritto in numeri, l\'anno) prima di '
@@ -185,14 +199,14 @@
         const tipo = x.tipo === 'pdf' ? `PDF${x.pagine ? `, ${x.pagine} ${x.pagine === 1 ? 'pagina' : 'pagine'}` : ''}` : (x.tipo || '');
         const stato = x.scansione ? ' · SCANSIONE: niente testo, trovato solo per il nome'
           : (x.senzaTesto === 'nuvola' ? ' · sta solo nel cloud (OneDrive, iCloud): Filo non lo scarica per leggerlo, trovato solo per il nome'
-            : (x.senzaTesto ? ' · testo non leggibile da Filo, trovato solo per il nome' : ''));
+            : (x.senzaTesto ? ' · testo non leggibile da Filo, trovato solo per il nome' : (x.parziale ? ` · LETTO SOLO IN PARTE: ${finoA(x.parziale)}` : '')));
         // Nell'Aiuto il numero lo dà il main e prosegue fra le ricerche (#947.5): uno solo per documento nella conversazione.
         const n = Number.isInteger(x.n) && x.n > 0 ? x.n : i + 1;
         return [
           `${n}. ${x.nome} · ${dataBreve(x.data)} · ${tipo}${stato}`,
           aiuto ? (x.dove ? `   cartella: ${x.dove}` : '') : `   percorso: ${x.percorso}`,
           x.inizio ? `   inizio: ${x.inizio}` : '',
-          x.squarcio ? `   testo: ${x.squarcio}` : '',
+          x.squarcio ? `   testo${x.pagina ? ` (pagina ${x.pagina})` : ''}: ${x.squarcio}` : '',
           Array.isArray(x.trovati) && x.trovati.length ? `   combacia con: ${x.trovati.join(', ')}` : '',
         ].filter(Boolean).join('\n');
       });

@@ -173,6 +173,8 @@
     'dictation.silenceSec': { nome: 'pausa che chiude il microfono delle chat', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.cancelSec': { nome: 'tempo per annullare l\'invio vocale', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.ripulisci': { nome: 'dettatura ripulita', valore: ATTIVA, livello: 1 },
+    'dictation.lungoSec': { nome: 'silenzio che chiude «Detta»', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'dictation.suonoFine': { nome: 'suono quando Filo smette di ascoltare da solo', valore: ATTIVA, livello: 1 },
     'contestoFilo.giorni': {
       nome: 'giorni di conversazioni che la chat ricorda',
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${numero(v)} ${Number(v) === 1 ? 'giorno' : 'giorni'}`),

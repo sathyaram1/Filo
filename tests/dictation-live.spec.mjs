@@ -122,4 +122,26 @@ test('Dettatura: le frasi arrivano nel campo mentre si parla, nell\'ordine detto
     expect(c.bytes).toBeGreaterThan(44 + 16000); // più di mezzo secondo a 16 kHz
     expect(c.model).toBe('openai/whisper-large-v3-turbo');
   }
+
+  // Nessuno parla più: si chiude da sola dopo il silenzio scelto, lo scrive e la finestra suona (#4313).
+  await app.evaluate(async ({ BrowserWindow }) => {
+    const url = 'filo://preferences/preferences.html';
+    await globalThis.SN_HANDLE_MESSAGE({ type: globalThis.SN_MSG.MSG.UPDATE_SETTINGS, settings: { dictation: { lungoSec: 10 } } }, { url });
+    globalThis.__suoni = [];
+    for (const w of BrowserWindow.getAllWindows()) {
+      const send = w.webContents.send.bind(w.webContents);
+      w.webContents.send = (canale, ...a) => { if (canale === 'shell:suona') globalThis.__suoni.push(a[0]); return send(canale, ...a); };
+    }
+  });
+  await page.locator('#campoDetta').click({ button: 'right' });
+  await expect(menuDi(page).locator('.sn-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => window.SN_TTS.startDictation());
+  await expect(pill).toBeVisible({ timeout: 5_000 });
+  await page.waitForTimeout(1800);
+  await voce(false);
+  await expect(page.getByText('Ho smesso di ascoltare: non sentivo più niente.')).toBeVisible({ timeout: 20_000 });
+  await expect(pill).toHaveCount(0, { timeout: 10_000 });
+  expect((await campo()).length).toBeGreaterThan(finale.length);
+  await expect.poll(() => app.evaluate(() => globalThis.__suoni.length)).toBe(1);
 });

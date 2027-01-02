@@ -166,6 +166,9 @@
   font-size: 12.5px;
   line-height: 1.5;
 }
+/* Cosa ha scritto un comando: il riquadro di quello dal vivo, che qui non ha la riga del comando sopra a chiuderlo. */
+.dash-esito-trascritto > .dash-cmd-result { margin: 4px 0 0 24px; }
+.dash-esito-trascritto .dash-cmd-output { max-height: 240px; border-top: 1px solid var(--dash-ink); border-radius: 3px; }
 .dash-activity-esiti { display: flex; flex-direction: column; gap: 4px; color: var(--dash-ink-mute); }
 .dash-activity-esiti:empty { display: none; }
 .dash-activity-esiti:not(:first-child) { border-top: 1px solid var(--dash-line); padding-top: 7px; }

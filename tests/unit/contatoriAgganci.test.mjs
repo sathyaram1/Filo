@@ -69,7 +69,7 @@ test('i gesti contati nelle pagine mandano solo nomi da elenchi chiusi e numeri'
     + leggi('src', 'shared', 'ascolto.js') + sorgenteHome();
   for (const m of tutto.matchAll(/misura: '([a-z-]+)'/g)) {
     assert.ok(['azione', 'icona', 'ricerca', 'proposta', 'annullato', 'chiesto', 'avviso', 'errore-modello', 'intervista',
-      'tasto-annulla', 'anticipo-aperto', 'conferma', 'gesto', 'reazione', 'copia', 'aiuto', 'ricerca-web-tetto', 'dettatura', 'lettura',
+      'tasto-annulla', 'anticipo-aperto', 'conferma', 'gesto', 'reazione', 'copia', 'aiuto', 'dettatura', 'lettura',
       'suggerimento', 'in-corso', 'riquadro', 'comando-home', 'risali', 'risali-fine', 'automatismo', 'strada', 'a-vuoto', 'menu-nativo',
       'contesto-box'].includes(m[1]), m[1]);
     assert.match(leggi('src', 'main', 'services', 'handlers', 'contatori.js'), new RegExp(`case '${m[1]}':|misura === '${m[1]}'`), `il main riceve «${m[1]}»`);
@@ -106,9 +106,7 @@ test('le attività contate nelle pagine mandano solo i campi della loro misura',
     assert.deepEqual(chiavi.sort(), [...campi[misura]].sort(), `${misura}: ${chiavi}`);
   }
   // Chi manda le attività le compone da lì, e da nessun'altra parte.
-  assert.doesNotMatch(leggi('src', 'content', 'sidebar.js'), /misura: 'aiuto', (?!\.\.\.datiSessione)/);
-  assert.match(leggi('src', 'content', 'sidebar.js'), /misura: 'ricerca-web-tetto' \}/, 'il tetto delle ricerche dell’Aiuto non porta la query');
-});
+  assert.doesNotMatch(leggi('src', 'content', 'sidebar.js'), /misura: 'aiuto', (?!\.\.\.datiSessione)/);});
 
 // Gli avvisi d'errore che non nascono in una pagina web (quelli che il main manda a tutte le schede, quelli delle
 // pagine di Filo) si contano anche loro, per chiave dell'elenco chiuso.

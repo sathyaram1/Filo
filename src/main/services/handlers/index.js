@@ -11,6 +11,7 @@ const DOMINI = [
   () => require('./storage'),
   () => require('./pages'),
   () => require('./ai'),
+  () => require('./dettatura'), // #4313 — il suono di quando l'ascolto si chiude da solo
   () => require('./filo'),
   () => require('./auth'),
   () => require('./partenze'), // #3072 — le partenze delle impostazioni che l'owner cambia per tutti

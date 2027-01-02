@@ -153,5 +153,7 @@
     TTS_STOP: 'tts_stop',
     // Main -> la sola pagina della chat che l'ha chiesto (#1619): leggi questa frase con questa voce. { testo, voce, sistema }
     TTS_PROVA: 'tts_prova',
+    // Da content -> background: l'ascolto si è chiuso senza che la persona lo chiedesse. Il main suona, se l'utente lo vuole. {}
+    DETTATURA_CHIUSA: 'dettatura_chiusa',
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

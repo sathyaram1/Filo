@@ -62,10 +62,10 @@ function fraseRimessa(payload) {
     + `${allegati ? ' Gli allegati vanno rimessi.' : ''}`;
 }
 
-/** L'avviso di una segnalazione che la coda butta dopo un giorno di tentativi, con dove ritrovare il testo. PURA. */
+/** L'avviso di una segnalazione che la coda butta dopo un mese di tentativi, con dove ritrovare il testo. PURA. */
 function fraseScaduta(payload) {
   const dove = fraseRimessa(payload);
-  return `La tua segnalazione non è partita: per un giorno Filo non è riuscito a mandarla.${dove ? ` ${dove}` : ''}`;
+  return `La tua segnalazione non è partita: per un mese Filo non è riuscito a mandarla.${dove ? ` ${dove}` : ''}`;
 }
 
 /** Mette il testo della segnalazione dove il riquadro di quel sito lo ritrova. Ritorna true se l'ha messo. */

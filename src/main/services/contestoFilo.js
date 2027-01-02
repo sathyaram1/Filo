@@ -575,7 +575,7 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     intervista,
     ...(memo.tardive || []).map((x) => {
       const azioni = senzaTolti(x.azioni);
-      if (azioni !== x.azioni) Object.assign(x, tardiva(x.m, azioni));
+      if (azioni !== x.azioni) Object.assign(x, tardiva(x.m, azioni, x.voci));
       return x.testo;
     }),
     !soloQuesta && Array.isArray(memo.ricordi) && memo.ricordi.length ? FC().rendiRicordi(memo.ricordi.filter((r) => r && r.tratto && vivi.chat(r.tratto.chat))) : '',
@@ -695,11 +695,21 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
   const tardive = [];
   for (const m of f.visti) {
     const k = FC().chiave(m);
-    const s = m.role !== 'user' ? dallaScheda.get(k) : null;
-    const r = s ? reseUsate.get(k) : null;
+    const r = m.role !== 'user' ? reseUsate.get(k) : null;
     if (!r) continue;
+    const s = dallaScheda.get(k) || { azioni: [] };
     const viste = (r.giro ? r.giro.azioni : r.azioni) || [];
     const memo = memoDi(k);
+    // Un comando confermato e finito senza la sua scheda: l'esito ce l'ha solo la conversazione (#4313).
+    viste.filter((a) => a && !a._auto).forEach((vista, i) => {
+      const voce = Array.isArray(m.esiti) ? m.esiti[i] : null;
+      if (!vista._confirm || !voce || voce.type !== vista.type || !voce.uscita) return;
+      const id = vista._callId || `#${i}`;
+      const detta = `${id}|uscita`;
+      const giaDetta = [...(memo.dette || [])].some((x) => x === detta || x.startsWith(`${id}|s`));
+      if (giaDetta || s.azioni.some((a, j) => segnoDopo(a) && (a._callId || `#${j}`) === id)) return;
+      tardive.push({ m, memo, detta, voce });
+    });
     s.azioni.forEach((a, i) => {
       const segno = segnoDopo(a);
       if (!segno) return;
@@ -709,17 +719,17 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
       tardive.push({ m, memo, detta, azione: a });
     });
   }
-  function tardiva(m, azioni) {
+  function tardiva(m, azioni, voci = []) {
     // Un OK finito male si dice solo qui, dove il giro lo dà ancora in attesa: in una risposta senza giro lo dicono le
     // voci salvate, che un testo in più fra le osservazioni nasconderebbe (SN_ESITO.daRaccontare).
-    const o = [osserva(azioni), AM().fallite(azioni, { ricordi })].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
-    return { m, azioni, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
+    const o = [osserva(azioni), AM().fallite(azioni, { ricordi }), globalThis.SN_ESITO.perModello(voci)].map((x) => String(x || '').trim()).filter(Boolean).join('\n\n');
+    return { m, azioni, voci, testo: o ? `Dopo la tua risposta ${FC().intestazione(m.ts, m.chat)}:\n${o}` : '' };
   }
   function rendiTardive(lista) {
     if (!lista.length || typeof osserva !== 'function') return [];
     const perRisposta = new Map();
-    for (const t of lista) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t.azione]);
-    return [...perRisposta].map(([m, azioni]) => tardiva(m, senzaTolti(azioni))).filter((x) => x.testo);
+    for (const t of lista) perRisposta.set(t.m, [...(perRisposta.get(t.m) || []), t]);
+    return [...perRisposta].map(([m, t]) => tardiva(m, senzaTolti(t.map((x) => x.azione).filter(Boolean)), t.map((x) => x.voce).filter(Boolean))).filter((x) => x.testo);
   }
   // La coda della scheda che il tratto rimanda già non si ripete.
   const giaInCoda = new Set(f.visti.flatMap((m) => codaDopo(m).map((v) => v.firma)));
@@ -777,6 +787,8 @@ async function componi({ chatId = null, inVista = null, userMessage = '', storia
     fissaCoda,
     // Per un turno senza domanda nel filo (la ripresa dopo l'OK): le legge senza consumarle, la domanda dopo le fissa.
     tardive: rendiTardive(tardive).map((x) => x.testo).join('\n\n'),
+    // Le righe dei comandi la cui uscita sta già lì: la ripresa non la ripete.
+    usciteTardive: new Set(tardive.map((t) => (t.voce || (t.azione._output && t.azione._voce) || {}).riga).filter(Boolean)),
     nuova: !chatMsgs.length,
     tutti,
     token: f.token,

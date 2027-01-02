@@ -20,6 +20,7 @@ require('../../src/shared/cambi.js');
 require('../../src/shared/actionLevels.js');
 require('../../src/shared/actionTools.js');
 require('../../src/shared/sistema.js');
+require('../../src/shared/esitoAzione.js');
 require('../../src/shared/filoState.js');
 require('../../src/shared/filoAccaduti.js');
 require('../../src/shared/urlNav.js');

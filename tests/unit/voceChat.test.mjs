@@ -55,10 +55,12 @@ test('«invia da solo» e «lascia il testo da correggere» si chiedono anche a 
 test('la pausa che chiude e l\'attimo per annullare sono dell\'utente: si chiedono a Filo, restano nei limiti e hanno un nome', () => {
   const C = globalThis.SN_CONST;
   const P = globalThis.SN_PREF;
-  assert.deepEqual(C.dictationTimes(C.DEFAULT_SETTINGS.dictation), { silenceSec: 2, cancelSec: 2.5 });
-  assert.deepEqual(C.dictationTimes(undefined), { silenceSec: 2, cancelSec: 2.5 });
-  assert.deepEqual(C.dictationTimes({ silenceSec: 0.2, cancelSec: 99 }), { silenceSec: 1, cancelSec: 10 });
-  assert.deepEqual(C.dictationTimes({ silenceSec: 'boh', cancelSec: 0 }), { silenceSec: 2, cancelSec: 0 });
+  assert.deepEqual(C.dictationTimes(C.DEFAULT_SETTINGS.dictation), { silenceSec: 2, cancelSec: 2.5, lungoSec: 60 });
+  assert.deepEqual(C.dictationTimes(undefined), { silenceSec: 2, cancelSec: 2.5, lungoSec: 60 });
+  assert.deepEqual(C.dictationTimes({ silenceSec: 0.2, cancelSec: 99, lungoSec: 1 }), { silenceSec: 1, cancelSec: 10, lungoSec: 10 });
+  assert.deepEqual(C.dictationTimes({ silenceSec: 'boh', cancelSec: 0 }), { silenceSec: 2, cancelSec: 0, lungoSec: 60 });
+  assert.equal(P.buildPreferencePartial('silenzio_dettatura', '2 minuti').partial.dictation.lungoSec, 120);
+  assert.equal(P.buildPreferencePartial('suono_fine_dettatura', 'no').partial.dictation.suonoFine, false);
   assert.equal(P.buildPreferencePartial('pausa_microfono', '4 secondi').partial.dictation.silenceSec, 4);
   assert.equal(P.buildPreferencePartial('attesa_invio_vocale', '0').partial.dictation.cancelSec, 0);
   assert.equal(P.buildPreferencePartial('attesa_invio_vocale', '3,5').partial.dictation.cancelSec, 3.5);

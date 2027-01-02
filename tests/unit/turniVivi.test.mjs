@@ -68,6 +68,28 @@ test('un\'altra scheda e un\'altra conversazione non prendono il turno', async (
   await t.risposta;
 });
 
+test('chiusa la home a metà, il turno lo prende quella davanti sulla stessa conversazione, una sola volta (#4313)', async () => {
+  const wc = scheda();
+  const dietro = scheda();
+  const avanti = scheda();
+  const lasciati = [];
+  let finisci;
+  const risposta = T.conduci({ reasoningReqId: 'r8', chatId: 'c1', userMessage: 'copia' }, wc, () => new Promise((ok) => { finisci = ok; }), { lasciato: (c) => lasciati.push(c) });
+  T.manda('r8', wc, 'filo:action', { kind: 'start', type: 'ESEGUI_COMANDO' });
+  wc.emit('destroyed');
+  assert.deepEqual(lasciati, ['c1']);
+  assert.deepEqual(await T.trova(dietro, 'c1'), { turno: null, arrivata: false, lasciato: true });
+  assert.deepEqual(await T.trova(avanti, 'c2', { diNessuno: true }), { turno: null, arrivata: false });
+  assert.equal((await T.trova(avanti, 'c1', { diNessuno: true })).turno.reqId, 'r8');
+  assert.equal((await T.trova(dietro, 'c1', { diNessuno: true })).turno, null, 'è già di un\'altra');
+  const ripresa = T.riprendi('r8', avanti);
+  T.manda('r8', wc, 'filo:answer', { delta: 'Copiate.' });
+  finisci({ ok: true, text: 'Copiate.' });
+  await risposta;
+  assert.equal((await ripresa).text, 'Copiate.');
+  assert.deepEqual(avanti.visti.map((e) => e.kind || e.delta), ['start', 'Copiate.', 'fine']);
+});
+
 test('finita mentre la pagina si apriva: nella conversazione la mostra il filo, un guasto resta da dire', async () => {
   const wc = scheda();
   const buona = turno(wc, 'r4');

@@ -103,23 +103,23 @@ test('il bottone dopo l\'OK e la riga dell\'annullo dicono il valore del modello
 
 test('un comando finito male: la riga d\'errore del programma sta nel riquadro, in diretta e riaperta', () => {
   const a = { type: 'ESEGUI_COMANDO', comando: 'ls x', _executed: false, _output: { code: 1, stderr: `\n  ls: ${F}\nseconda riga` } };
-  assert.equal(E.motivo(a), `uscito con codice 1: ls: ${F}`);
+  assert.equal(E.motivo(a), `ls: ${F}`);
   const r = RA.riga(a);
-  assert.equal(r.text, `Comando non riuscito · uscito con codice 1: ls: ${F}`);
+  assert.equal(r.text, `Comando non riuscito · ls: ${F}`);
   assert.doesNotMatch(paroleDiFilo(r.parti), /controllato/);
   const v = E.voceArchivio(a);
-  assert.equal(v.motivo, `uscito con codice 1: ls: ${F}`);
+  assert.equal(v.motivo, `ls: ${F}`);
   const riletta = E.voceArchivio(JSON.parse(JSON.stringify(v)));
   const riga = E.rigaDellaVoce(riletta);
-  assert.equal(riga.testo, `Comando non riuscito · uscito con codice 1: ls: ${F}`);
+  assert.equal(riga.testo, `Comando non riuscito · ls: ${F}`);
   assert.deepEqual(dentro(riga.parti), [`ls: ${F}`]);
   assert.doesNotMatch(paroleDiFilo(riga.parti), /controllato/);
   // Il modello legge il perché per intero.
-  assert.match(E.perModello([riletta]), /perché: uscito con codice 1: ls: Filo l'ha già controllato/);
+  assert.match(E.perModello([riletta]), /perché: ls: Filo l'ha già controllato/);
   // Un perché tutto di Filo resta una frase; pezzi salvati che non lo dicono non valgono.
   const spento = E.voceArchivio({ type: 'ESEGUI_COMANDO', _executed: false, _output: { blocked: 'disabled' } });
   assert.equal(spento.motivoParti, undefined);
-  const falso = E.voceArchivio({ ...riletta, motivoParti: ['uscito con codice 1: ', { citazione: 'altro', nuda: true }] });
+  const falso = E.voceArchivio({ ...riletta, motivoParti: [{ citazione: 'altro', nuda: true }] });
   assert.equal(falso.motivoParti, undefined);
   assert.equal(E.rigaDellaVoce(falso).parti, undefined);
 });
