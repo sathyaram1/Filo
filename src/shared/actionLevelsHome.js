@@ -65,13 +65,10 @@
     if (op === 'annulla_ripristino') return fatto ? 'Carte della home rimesse come le aveva disposte l\'utente' : 'Rimettere le carte della home come le aveva disposte l\'utente';
     if (op === 'annulla') return fatto ? 'La home è com\'era prima dell\'ultima mossa' : 'Annullare l\'ultima mossa sulla home';
     if (op === 'ingrandisci' || op === 'riduci') return fatto ? frase('App', op === 'riduci' ? ' rimpicciolita' : ' ingrandita') : frase(op === 'riduci' ? 'Rimpicciolire' : 'Ingrandire', ' nella home');
-    // `_output`, com'è finita davvero: nel «+» (`altro`), o fuori dal «+» (`inVista`), e il nome del collegamento toccato.
+    // `_output`, com'è finita davvero: nel «+» (`altro`), o fuori dal «+» (`inVista`), e se era un `collegamento`. Il suo
+    // nome non si dice: può averlo scelto il sito, e chi rilegge la frase la prende per parole di Filo.
     const esito = (fatto && a && a._output) || {};
-    if (esito.collegamento) {
-      const suo = (dopo) => piatto(['Collegamento ', cit(String(esito.collegamento).slice(0, 60)), dopo]);
-      if (op === 'togli') return suo(' messo nel «+»');
-      return suo(esito.inVista || op !== 'sposta' ? ' rimesso in vista' : ' spostato nella home');
-    }
+    if (esito.collegamento) return `Collegamento ${op === 'togli' ? 'messo nel «+»' : esito.inVista || op !== 'sposta' ? 'rimesso in vista' : 'spostato nella home'}`;
     // Una voce del computer nella griglia (#2781): togliere la nasconde.
     if (def && !C.carta(id) && !C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Voce', ' nascosta dalla home') : frase('Nascondere la voce', ' dalla home');
