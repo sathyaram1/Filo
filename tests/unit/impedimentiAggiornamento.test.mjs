@@ -20,9 +20,8 @@ function finestra(extra = {}, schede = {}) {
   return {
     isVisible: () => true, isFullScreen: () => false,
     _filoTabs: {
-      tabs: [SCHEDA], schedaCheSuona: () => null, schedaInRipresa: () => null, schedaConAiutoAperto: () => null, schedaConMessaggioAMeta: async () => false,
-      schedaCheNonSiRiapre: async () => null, schedaCheEsce: () => null,
-      schedaConTestoDaPerdere: async () => null, schedaCheAvvisa: async () => null, ...schede,
+      tabs: [SCHEDA], ...Object.fromEntries(['schedeCheSuonano', 'schedeInRipresa', 'schedeConAiutoAperto', 'schedeConMessaggioAMeta',
+        'schedeCheNonSiRiaprono', 'schedeCheEscono', 'schedeConTestoDaPerdere', 'schedeCheAvvisano'].map((d) => [d, () => []])), ...schede,
     },
     ...extra,
   };
