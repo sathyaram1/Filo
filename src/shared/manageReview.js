@@ -2620,7 +2620,7 @@
     SEZIONI, sezioneDiScheda, schedaPredefinita, schedaDaIndirizzo, leggiSceltaSezione, sezioneDiApertura,
     schedaDomanda, contaDomande, contaDaRispondere, bloccanteAperta,
     LIVELLI_RICEVUTI, FORMA_DI_LIVELLO, livelloRicevuti, filtraLivelli, contaLivelliRicevuti,
-    filtraFiducia, contaNonFidate, segnoFiducia, segnoFiduciaNota,
+    filtraFiducia, filtraVista, contaNonFidate, segnoFiducia, segnoFiduciaNota,
     vistaConsegna,
   };
 
