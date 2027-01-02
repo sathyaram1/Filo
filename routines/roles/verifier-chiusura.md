@@ -9,7 +9,8 @@ Rilievi, commit approvato e comandi per la differenza stanno in fondo, sotto «P
 
 1. **La differenza.** Leggila per prima, tutta (in questo giro il diff si guarda). Se tocca parti che i rilievi e la
    risposta non chiedevano di toccare, o riscrive il lavoro, questo controllo non basta: verifica la richiesta intera,
-   usando Filo, e dillo nella prima riga del riassunto.
+   usando Filo, e dillo nella prima riga del riassunto. Le prove dei giri tolte non contano: escono dal ramo quando il
+   lavoro passa.
 2. **Ogni rilievo è chiuso**: rifai la strada che descrive, e le altre che portano alla stessa causa. Se con i rilievi c'è
    una risposta, il lavoro la segue.
 3. **Ciò che la correzione tocca funziona ancora**: provalo usando Filo coi passi dell'utente, e applica i criteri qui
