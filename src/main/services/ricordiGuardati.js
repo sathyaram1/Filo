@@ -378,7 +378,7 @@ const GESTI = {
     const riga = rigaScritta(p, w, { utente: true });
     if (!riga) return { errore: SPARITA };
     await scarta(p);
-    if (o.stato === 'bloccato' && o.motivo !== SCELTA_TUA) misura('siDopoIlBlocco', 'ricordo');
+    if (o.stato === 'bloccato' && o.motivo !== SCELTA_TUA) misura('dopoIlBlocco', tipoDi(p.mossa), await infoDi(p), 'si');
     return riga;
   },
   async lascia(o, { chat }) {
