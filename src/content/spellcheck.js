@@ -2524,7 +2524,10 @@
       esiti.set(chiave, r);
       return Promise.resolve(r);
     }
-    let p = ripeti ? null : domandeInViaggio.get(chiave);
+    const chiesta = suRichiesta && !anticipata;
+    const viaggia = ripeti ? null : domandeInViaggio.get(chiave);
+    // Il clic non si accoda a una domanda partita da sola: quella può tornare indietro senza essere partita.
+    let p = viaggia && (viaggia.chiesta || !chiesta) ? viaggia.p : null;
     if (!p) {
       p = Promise.resolve(chrome.runtime.sendMessage({
         type: MSG.AI_REQUEST, action, payload,
