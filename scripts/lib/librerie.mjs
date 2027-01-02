@@ -296,6 +296,9 @@ async function indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati
     if (g.ok) return { ...base, ...dopo, esito: 'pronta', cambiate: g.cambiate.length, versione: g.cambiate.map((c) => `${c.nome} ${c.versione}`).join(', ') };
     if (g.motivo === 'niente') return { ...base, esito: 'niente' };
     if (!g.nome || esclusi.has(g.nome)) return { ...base, esito: ESITI[g.motivo] || 'non_riuscita', dettaglio: g.dettaglio };
+    // Una versione troppo giovane o con un difetto si aspetta; il resto da sé non si sistema, e vuole un lavoro.
+    const c = cambiate.find((x) => x.nome === g.nome);
+    if (g.motivo === 'fuori_regola') fuori.push({ nome: g.nome, versione: c?.versione || '', prima: c?.prima || [], esito: 'non_riuscita', dettaglio: g.dettaglio, avvisi: [] });
     esclusi.add(g.nome);
   }
   return { ...base, esito: 'non_riuscita', dettaglio: 'troppe librerie da lasciare indietro' };
