@@ -365,7 +365,7 @@ test('una domanda passata al manutentore non è da rispondere, e in archivio dic
     conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'smistamento', fiducia: 'fidato' }, ora: ora - 500, tipo: 'esito', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
   });
   await apriDomande(page, [passata, IMPORTANTE]);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
   await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
@@ -380,7 +380,7 @@ test('una domanda chiusa come doppione dice di quale e il collegamento apre quel
   const doppia = domanda(22, { stato: 'chiusa', titolo: 'Tenere Haiku o passare a Kimi?', esito: { ok: true, smistata: 'doppione', doppioneDi: 'D-8' } });
   const senzaNumero = domanda(23, { stato: 'chiusa', titolo: 'Stessa scelta', esito: { ok: true, smistata: 'doppione' } });
   await apriDomande(page, [doppia, senzaNumero, IMPORTANTE]);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
   await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-23"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-23"] .mg-dq-esito')).toHaveText('Chiedeva la stessa scelta di un’altra domanda: rispondi lì.');
