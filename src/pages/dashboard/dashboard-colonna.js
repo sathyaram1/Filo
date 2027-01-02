@@ -64,7 +64,7 @@
       cambio = true;
       try { attuale.chiudi(); } finally { cambio = false; }
     }
-    attuale = { nome, host, chiudi, clicFuori, colonna };
+    attuale = { nome, host, chiudi, clicFuori, colonna, prima };
     if (!tornando) {
       if (nostra()) global.history.replaceState({ ...global.history.state, filoColonna: nome }, '');
       else segna(nome);
