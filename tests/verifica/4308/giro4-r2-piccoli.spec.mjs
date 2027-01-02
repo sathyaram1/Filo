@@ -1,5 +1,8 @@
 // #4308, giro 4 — il documento sbagliato, l'annullamento a ridosso della mezzanotte, la riga con due cose da dire.
-import { test, expect } from '../../fixtures/electron.mjs';
+import { test, expect, argomentiScala, chiudiApp } from '../../fixtures/electron.mjs';
+import { electron } from '../../helpers/electronAlTurno.mjs';
+import { primaFinestra } from '../../helpers/primaFinestra.mjs';
+import { cartellaTemporanea } from '../../helpers/percorsi.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 import { homeIntera } from '../../helpers/tastiHome.mjs';
 import { windowsFinto, pc, carta, dopo } from './finto.mjs';
