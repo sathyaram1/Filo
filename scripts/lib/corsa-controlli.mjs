@@ -54,6 +54,7 @@ export function apriCorsa(root, {
     passoDelCampione(file, { pid: proc.pid, memoria, ora, campionatore: figlio, ogniMs });
   }
   let finale = null;
+  const passate = [];
   proc.on('exit', () => {
     if (!file) return;
     finale = campioneDellaCorsa(file, segno);
