@@ -103,7 +103,7 @@ async function fotoAmbiti(page, path) {
 const riga = (page, id) => page.locator(`.mg-rc-riga[data-id="${id}"]`);
 const inviati = (page, tipo) => page.evaluate((t) => window.__rc.inviati.filter((m) => m.type === t), tipo);
 
-test('la scheda sta fra le Routine: cadenza, ambito, urgenza, modello, prossima, attesa, istanza; testi come testo', async ({ openTab }) => {
+test('ogni compito ricorrente dice il suo: cadenza, ambito, urgenza, modello, prossima, attesa, istanza; testi come testo', async ({ openTab }) => {
   const page = await apri(openTab);
   await expect(page.locator('.mg-rc-riga')).toHaveCount(2);
   const r = riga(page, 'rev-domande');
