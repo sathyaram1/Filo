@@ -200,7 +200,7 @@
 
     function stato(a) {
       const out = [];
-      if (a.scrive) out.push(riga(nodo('span', 'mg-eval-dots'), nodo('span', '', 'Filo la sta riscrivendo…')));
+      if (a.scrive) out.push(riga(puntini(),nodo('span', '', 'Filo la sta riscrivendo…')));
       if (a.errore) {
         const t = nodo('span', 'ga-errore', `Non riesce a contare: ${a.errore}${a.risultato && a.al ? ` I numeri qui sotto sono delle ${D.quando(a.al)}.` : ''}`);
         if (a.dettaglio) t.title = a.dettaglio;
