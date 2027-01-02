@@ -82,7 +82,7 @@
       ...base, icona: 'reload', titolo: 'Windows', stato: s.frase,
       hover: [s.mancano.length ? `Manca: ${s.mancano.join(', ')}` : '', elenco.length ? `È tornato: ${elenco.join(', ')}` : ''].filter(Boolean).join('\n'),
       principale: riprova || perche, secondaria: riprova && perche, etichettaTogli: 'Togli',
-      voci: aperta ? (s.tornati || []).map((t) => ({ testo: t.testo, coda: t.coda, codaLunga: true, titolo: t.titolo || t.testo })) : [],
+      voci: aperta ? (s.tornati || []).map((t) => conCoda({ testo: t.testo, coda: t.coda, titolo: t.titolo || t.testo })) : [],
       dettaglio: elenco.map((t) => `- ${t}`),
       ...(elenco.length ? { apri: gira } : {}),
       altreVoci: [SPEGNI],
