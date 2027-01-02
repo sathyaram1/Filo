@@ -227,7 +227,7 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       }), { timeout: 10_000 }).toEqual(['Esami_Mario_Rossi.csv', 'pratica.zip']);
       await app.evaluate(() => {
         const rq = process.mainModule.require;
-        delete rq.cache[rq('node:path').join(process.cwd(), 'src/main/services/provenienzaScaricati.js')];
+        for (const f of ['provenienzaScaricati.js', 'archivi/registro.js']) delete rq.cache[rq('node:path').join(process.cwd(), 'src/main/services', f)];
       });
       await dopoUnAvviso('Aggiornamento pronto, ancora');
     } finally {
