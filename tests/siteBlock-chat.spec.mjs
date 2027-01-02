@@ -3,7 +3,7 @@
 // Rete finta: tests/helpers/reteFinta.mjs; modello finto: tests/helpers/chatFinta.mjs.
 
 import { test, expect, lista, schede, contaAvvisi } from './helpers/reteFinta.mjs';
-import { home, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
+import { home, modelloFinto as soloModelloFinto, guardianoPassa, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { aspettaFinestra } from './fixtures/electron.mjs';
 import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
 
