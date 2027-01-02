@@ -258,6 +258,8 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
   const g = await giudizio(dopo);
   // Coi file lo stesso: col sì dell'owner, `--scrivi` la applica.
   if (g.motivo === 'libreria_nuova') return { ...base, ...dopo, esito: g.motivo, dettaglio: g.dettaglio };
+  // Il difetto è della versione nuova, o di chi porta con sé: si resta su quella di oggi, che è sana, finché non è corretto.
+  if (g.motivo === 'vulnerabile' && tipo !== 'avviso') return { ...base, esito: 'attesa', dettaglio: g.dettaglio };
   if (!g.ok) return { ...base, esito: ESITI[g.motivo] || 'non_riuscita', dettaglio: g.dettaglio };
   if (tipo === 'avviso' && nome !== L.SETTE_ZIP && (await L.avvisi(coppie(dopo.lock).filter(([n]) => n === nome), leggi, accettati)).size) {
     return { ...base, esito: 'non_riuscita', dettaglio: 'una copia resta alla versione col difetto' };
