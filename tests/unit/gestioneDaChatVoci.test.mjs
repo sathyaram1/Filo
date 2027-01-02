@@ -217,7 +217,7 @@ const CANALI_FUORI = {
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
   PARTENZE_CAMBIA: 'la chat ha la sua azione, PARTENZA_PER_TUTTI, che passa dalla stessa scrittura',
   PARTENZE_ANNULLA: 'l\'annullo del registro della pagina: in chat si dice il valore di prima',
-  GESTIONE_APP: 'la chat ha la sua azione, APP_GESTIONE, che passa dallo stesso gestore', GESTIONE_APP_APRI: 'arriva alla pagina, non parte da lei',
+  GESTIONE_APP: 'la chat ha la sua azione, APP_GESTIONE, che passa dallo stesso gestore',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
 // Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.
