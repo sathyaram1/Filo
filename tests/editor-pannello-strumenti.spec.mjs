@@ -72,7 +72,7 @@ test('col lucchetto chiuso, Salva nelle impostazioni del Conteggio lascia il pan
   expect(await pannelloAperto(ed)).toBe(true);
 });
 
-test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bordo destro; riaperto l\'Aiuto, tornano accanto', async ({ app, openTab }) => {
+test('con l\'Aiuto ridotto alla casella, linguetta e pannello stanno contro il bordo destro; riaperto l\'Aiuto, tornano accanto', async ({ app, openTab }) => {
   await finestra(app, 1280, 800);
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'Un paragrafo per vedere dove sta il foglio.');
