@@ -84,7 +84,8 @@ test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gest
   // Anche un indirizzo che nomina la sezione dentro Gestione già aperta ci porta.
   const page = await apriIndirizzo(app, shell, GESTIONE);
   await page.evaluate(() => { location.hash = '#utenti'; });
-  await expect(page.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible();
+  await aspettaAperta(page, 'utenti');
+  await expect(page.locator('#panel-utenti')).toBeVisible();
 });
 
 // #1051: la vecchia posta dei feedback è tolta; una scheda riaperta, un collegamento o /feedback dell'owner portano a Gestione.
