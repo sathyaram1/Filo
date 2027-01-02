@@ -56,5 +56,17 @@ jobs:
       # Le righe [registro-banco] di questo passo sono lo storico: un rosso (scenario rotto o non deterministico) resta
       # rosso nella corsa, ma i numeri degli altri scenari sono già scritti.
       - name: Banco
+        if: ${{ !inputs.contro }}
         shell: bash
-        run: node scripts/banco.mjs --registro --tetto-minuti 60
+        env:
+          SCENARI: ${{ inputs.scenari }}
+        # Senza virgolette: ogni nome è un argomento suo.
+        run: node scripts/banco.mjs --registro --tetto-minuti 60 $SCENARI
+
+      - name: Banco contro un altro commit
+        if: ${{ inputs.contro }}
+        shell: bash
+        env:
+          SCENARI: ${{ inputs.scenari }}
+          CONTRO: ${{ inputs.contro }}
+        run: node scripts/banco.mjs --contro "$CONTRO" --tetto-minuti 60 $SCENARI
