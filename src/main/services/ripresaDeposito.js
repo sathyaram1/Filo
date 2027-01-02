@@ -10,6 +10,7 @@ module.exports = function creaDeposito(cartella) {
   const file = () => path.join(cartella(), 'riprese.json');
   let inCorso = null;
   let prossimo = null;
+  let ultimo = null;
   let chiuso = false;
 
   function leggi() {
