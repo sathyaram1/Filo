@@ -101,7 +101,7 @@ test('r1: in un modulo che il portale apre in una scheda sua, il tasto destro su
   // «famigla» comincia al diciottesimo carattere, largo circa 13 px.
   await modulo.locator('#riga').click({ button: 'right', position: { x: 13.2 * 21, y: 14 } });
   await expect(menuDi(modulo).voce('Controlla')).toHaveCount(1, { timeout: 10_000 });
-  expect(await app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('Mario Rossi')).length)).toBe(0);
+  expect(await mandatiColNome(app)).toBe(0);
 });
 
 test('r3: stretto il livello, il messaggio che Filo aveva scritto prima non torna al modello nemmeno dopo un giro senza messaggio', async ({ app }) => {
