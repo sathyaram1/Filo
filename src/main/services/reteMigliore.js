@@ -210,7 +210,7 @@ function creaRegia(pc) {
   // ── Il cambio, la prova, il ritorno ──
 
   const contesto = () => ({
-    attuale: con.nome, elenco: elenco.reti || [], sto: dati.sto, escluse: imp.escluse, consumo: consumo.nomi, ferme, lasciate: dati.lasciate,
+    attuale: con.nome, elenco: elenco.reti || [], sto: dati.sto, escluse: imp.escluse, consumo: consumo.nomi || [], ferme, lasciate: dati.lasciate,
     sceltaAMano: dati.scelta === con.nome, inChiamata: mic.si, scaricoDaCapo: pc.scaricoDaCapo() === true,
   });
 
