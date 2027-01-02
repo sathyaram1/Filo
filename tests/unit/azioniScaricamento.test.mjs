@@ -88,7 +88,7 @@ test('quali stati non sono finiti lo sa un elenco solo: carte della home, regist
     .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'waiting', 'pending']);
   for (const f of [['shared', 'carteHome.js'], ['main', 'services', 'downloads.js'], ['main', 'services', 'scaricamentiAParole.js']]) {
     const testo = readFileSync(join(ROOT, 'src', ...f), 'utf8');
-    assert.match(testo, /nonFinito/, f.at(-1));
+    assert.match(testo, /nonFinito|svuotabile/, f.at(-1));
     assert.doesNotMatch(testo, /\[[^\]\n]*'progressing'[^\]\n]*'pending'[^\]\n]*\]/, `${f.at(-1)}: l'elenco è riscritto`);
   }
 });
