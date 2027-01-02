@@ -910,7 +910,7 @@
 
   // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
   return {
-    EMBED_DIM, ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
+    EMBED_DIM, GIUDIZIO_GESTIONE_PARTENZA, ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
     zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
     closestCatalogProvider, isOpenWeightsRef, OPEN_WEIGHTS_SUBSTITUTES, OPEN_WEIGHTS_EXTRA_EXCLUDED,
