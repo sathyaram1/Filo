@@ -1,5 +1,5 @@
 // La ricerca dell'app File (#4486): per nome su tutti i dischi (nomiMotore.js, in un processo a parte) e per contenuto
-// dove arriva l'indice dei documenti (documentiIndice.js). Prove: tests/unit/cartelleNomi.test.mjs, tests/file-app.spec.mjs.
+// dove arriva l'indice dei documenti (documentiIndice.js). Prove: tests/unit/cartelleElenco.test.mjs, tests/file-app.spec.mjs.
 
 'use strict';
 
