@@ -92,6 +92,13 @@ async function ignota({ azione, voci = [], fatti = [], segnale = null }) {
   return chiedi(G().componiIgnota({ azione, voci, fatti }), G().leggiIgnota, segnale);
 }
 
+// Il secondo guardiano (#4503), con davanti il codice che sta per partire → la forma di leggiScript, o null se non risponde.
+async function script({ azione, voci = [], fatti = [], file = [], segnale = null }) {
+  const segno = require('node:crypto').randomBytes(12).toString('hex');
+  const messages = G().componiScript({ voci, azione, fatti: [...fattiComuni(), ...fatti], file, segno });
+  return chiedi(messages, (t) => G().leggiScript(t, file), segnale, SCRIPT);
+}
+
 // Un ricordo misto (#4500): la parte che viene dall'utente, o '' se non ne resta. La riscrive chi non ha letto il testo ostile.
 async function riscrivi({ azione, voci = [], motivo = '' }) {
   const v = await chiedi(G().componiRiscrittura({ voci, azione, motivo, fatti: fattiComuni() }), G().leggiRiscrittura, null);
