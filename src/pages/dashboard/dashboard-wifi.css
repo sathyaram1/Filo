@@ -15,6 +15,43 @@
 .dash-wifi-segno svg { display: block; }
 .dash-sis-box .sn-select-option.dash-wifi-rete > .dash-wifi-segno + .dash-bt-piu { margin-left: 4px; }
 .dash-sis-box .sn-select-option.dash-wifi-nuova .dash-sis-disp-icona { color: var(--sn-muted); opacity: 0.8; }
+/* #4309 — come va la rete: una frase si legge intera, non si taglia come un nome. */
+.dash-rete-stato { white-space: normal; overflow: visible; }
+/* Un comando della rete di sopra: allineato al suo nome. */
+.dash-sis-box .sn-select-option.dash-rete-torna { padding-left: 37px; color: var(--dash-accent); }
+.dash-rete-comeva {
+  position: relative;
+  margin: 2px 4px 6px;
+  padding: 8px 10px;
+  border: 1px solid rgba(var(--sn-accent-rgb), 0.45);
+  border-radius: 12px;
+  background: rgba(var(--sn-accent-rgb), 0.07);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.dash-rete-comeva[hidden] { display: none; }
+.dash-rete-comeva:focus { outline: none; }
+.dash-rete-riga { display: flex; gap: 8px; }
+.dash-rete-riga > :first-child { flex: none; color: var(--sn-muted); }
+.dash-rete-valore { margin-left: auto; text-align: right; }
+/* La prima riga lascia il posto alla crocetta. */
+.dash-rete-x + div { padding-right: 20px; }
+.dash-rete-cambio { margin-top: 6px; color: var(--sn-muted); }
+.dash-rete-x {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: inline-flex;
+  padding: 4px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sn-muted);
+  cursor: pointer;
+  transition: background-color calc(0.12s * var(--sn-motion, 1));
+}
+.dash-rete-x:hover,
+.dash-rete-x:focus-visible { background: rgba(var(--sn-accent-rgb), 0.18); color: var(--sn-fg); outline: none; }
 /* La password: lo stesso riquadro del codice Bluetooth, subito sotto la sua rete. */
 .dash-wifi-password {
   margin: 2px 4px 6px;
