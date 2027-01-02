@@ -76,7 +76,7 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
 // stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   assert.ok(SPIE_DEL_RUOLO.length > 5);
-  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }]) {
+  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }, { scope: 'chiusura' }]) {
     const t = readRoleInstructions('verifier', opzioni);
     assert.deepEqual(spieNelTesto(t), [], `${JSON.stringify(opzioni)}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
   }
