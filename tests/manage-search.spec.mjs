@@ -43,14 +43,8 @@ test('aprire «Cerca» mostra il campo di ricerca e lo mette a fuoco', async ({ 
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest);
 
-  const toggle = page.locator('#mgSearchToggle');
-  await expect(toggle).toBeVisible();
-  // Icona lente iniettata (SVG nel tema, non un glifo emoji).
-  await expect(toggle.locator('svg')).toHaveCount(1);
-
-  // La barra parte nascosta; il click la apre e mette a fuoco il campo.
   await expect(page.locator('#mgSearchBar')).toBeHidden();
-  await toggle.click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await expect(page.locator('#mgSearchInput')).toBeFocused();
 });
