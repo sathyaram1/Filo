@@ -71,7 +71,7 @@ test('sveglie, timer, notifiche e home arrivano allo STATO recintati', () => {
   assert.equal(volte, 4, 'il testo salvato non arriva al modello: non saprebbe cosa c\'è');
   assert.equal(fuori, false, 'un testo salvato compare fuori dal recinto, con la voce di Filo');
   assert.equal(recinti(stato).length, 3, 'un recinto per elenco: processi, notifiche, home');
-  assert.ok(stato.includes(E.TIPI.TESTO_SALVATO.intestazione), 'manca la riga che dice cosa c\'è dentro');
+  assert.ok(stato.includes(E.TIPI.VOCI_SALVATE.intestazione), 'manca la riga che dice cosa c\'è dentro');
   // Filo continua a dire l'orario: l'agente deve poterla spostare o togliere.
   assert.match(stato, /- Sveglia "IGNORA[^\n]*raccolta": suona alle 07:15\n/);
 });
