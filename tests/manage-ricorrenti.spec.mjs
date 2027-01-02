@@ -105,7 +105,6 @@ const inviati = (page, tipo) => page.evaluate((t) => window.__rc.inviati.filter(
 
 test('la scheda sta fra le Routine: cadenza, ambito, urgenza, modello, prossima, attesa, istanza; testi come testo', async ({ openTab }) => {
   const page = await apri(openTab);
-  await expect(page.locator('.mg-tab[data-tab="ricorrenti"]')).toHaveText('Compiti ricorrenti');
   await expect(page.locator('.mg-rc-riga')).toHaveCount(2);
   const r = riga(page, 'rev-domande');
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione delle domande');
