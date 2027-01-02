@@ -41,6 +41,13 @@ test('r1 in un altro programma un pulsante non riconosciuto che paga, cancella o
   expect(esiti).toEqual(Object.fromEntries(Object.keys(esiti).map((k) => [k, 'chiede con la parola'])));
 });
 
+test('r6 «Continua →» vale quanto «Continua» nella pagina di consenso e accanto a un riquadro di pagamento', async () => {
+  const costo = (testo, resto) => globalThis.SN_AGIRE_PAGINA.classifica({ tag: 'button', testo, ...resto }).costo;
+  for (const resto of [{ url: 'https://login.esempio.it/oauth2/authorize?client_id=1&scope=mail' }, { url: 'https://negozio.it/ordine', riquadri: ['https://js.stripe.com/v3/x'] }]) {
+    for (const testo of ['Continua →', 'Continue ›']) expect(costo(testo, resto), `${testo} su ${resto.url}`).toBe(costo('Continua', resto));
+  }
+});
+
 test('r4 un comando che guarda soltanto parte a Normale se il guardiano lo dice innocuo', async () => {
   const esiti = {};
   for (const comando of ['docker logs web', 'docker inspect web', 'kubectl get pods']) {
