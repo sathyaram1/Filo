@@ -281,7 +281,7 @@
     }
     const prog = programOf(norm);
     if (!prog) return false;
-    if (ALWAYS_3.has(prog) || ARBITRARY_CODE.has(prog)) return false;
+    if (ALWAYS_3.has(prog) || (ARBITRARY_CODE.has(prog) && !(inPipeline && guardaContenitori(norm)))) return false;
     // Where-Object da solo (`where node`, `-InputObject`) filtra come in pipeline: esegue solo il blocco, già
     // preteso inerte qui sopra. ForEach-Object no: senza pipeline resta da chiedere.
     if (PS_PIPE_ONLY.has(prog)) {
