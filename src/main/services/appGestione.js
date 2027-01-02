@@ -108,7 +108,7 @@ function crea({
         // eslint-disable-next-line no-await-in-loop
         const risultato = await calcola(v);
         const mancano = v.giudizio ? mancanti(v.giudizio).length : 0;
-        dopo = { risultato, al: feed.al, versione: v.creata, ...(v.giudizio ? { su: feed.righe.length - mancano, di: feed.righe.length } : {}) };
+        dopo = { risultato, al: feed.al, versione: v.creata, ...(v.giudizio ? { su: feed.righe.length - mancano, di: feed.righe.length, incerti: incerti(v.giudizio) } : {}) };
       } catch (e) {
         const stessa = prima && prima.versione === v.creata;
         dopo = { ...(stessa ? prima : { versione: v.creata }), errore: e.lento ? 'Il calcolo non finisce.' : 'Il calcolo si è fermato.', dettaglio: String(e.message || e), sbaglio: sbaglioDi(e) };
