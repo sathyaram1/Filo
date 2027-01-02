@@ -337,7 +337,7 @@
     if (spento()) return;
     const sotto = e.composedPath().filter((n) => n.nodeType === 1);
     const b = sotto.find((n) => n.matches(PULSANTE)) || sotto[0];
-    if (!b) return;
+    if (!b || (b.matches('input, textarea, select') && !b.matches(PULSANTE))) return;
     const detti = [b.getAttribute('aria-label'), b.getAttribute('title'), b.localName === 'input' ? b.value || b.alt : testoDi(b)];
     if (!detti.some((t) => R.diceAzione(t))) return;
     try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_AZIONE })).catch(() => {}); } catch (_) {}
