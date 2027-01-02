@@ -68,7 +68,7 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
+  expect(await schedaAperta(page)).toBe('domande');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"]')).toBeVisible();
   await expect(page.locator('#mgDomandaDettaglio')).toContainText('Caldo o freddo?');
   // Anche la seconda, che nella lista non è la prima: si apre quella chiesta, non la più urgente.
