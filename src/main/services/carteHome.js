@@ -21,7 +21,9 @@ async function modifica(mossa) {
     const esito = Carte().applica(prima, tutta ? { ...mossa, ...voci } : mossa);
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
     if (!esito.errore) contaMossa(mossa);
-    return { ...esito, prima: { ...prima, ...voci } };
+    // Una mossa che toglie dal «+» la sua carta la rimette in vista, comunque la si chieda.
+    const inVista = !tutta && prima.riposti.some((id) => !esito.layout.riposti.includes(id));
+    return { ...esito, ...(inVista ? { inVista } : {}), prima: { ...prima, ...voci } };
   });
   coda = giro.catch(() => {});
   const esito = await giro;
