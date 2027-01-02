@@ -821,6 +821,20 @@
       }
       return [`${nome}: ${zona(c.prima).nome} → ${zona(c.dopo).nome}`];
     }
+    // #4486 — le operazioni sui file: i nomi li ha scritti chi ha fatto i file, non Filo.
+    if (k.startsWith('file:')) {
+      const d = c.dopo || {};
+      const uno = d.n === 1 && d.nome;
+      const cosa = uno ? suo(breve(d.nome, 60)) : `${d.n} elementi`;
+      const in_ = d.dove ? [' in ', suo(breve(d.dove, 40))] : [];
+      const frasi = {
+        sposta: [uno ? 'spostato ' : 'spostati ', cosa, ...in_], copia: [uno ? 'copiato ' : 'copiati ', cosa, ...in_],
+        crea: ['creata la cartella ', cosa, ...in_], rinomina: ['rinominato ', suo(breve(d.prima, 60)), ' → ', cosa],
+        cestino: [cosa, ' nel cestino'], sostituisci: [uno ? 'sostituito ' : 'sostituiti ', cosa], ruota: [uno ? 'ruotata la foto ' : 'ruotate le foto: ', cosa],
+      };
+      const f = frasi[d.verbo] || ['file cambiati'];
+      return d.indietro ? ['rimesso com’era: ', ...f] : f;
+    }
     if (k === 'desktop') {
       if (c.come) return [`icone del desktop ${fraseOrdineDesktop(c.come)}`];
       const n = spostateSulDesktop(c);
