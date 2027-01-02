@@ -158,8 +158,8 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-50' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (2)');
-  await expect(tab(page, 'domande-automatiche')).toHaveText('Risposte automatiche (0)');
+  await conto(page, 'domande').toBe('2');
+  await conto(page, 'domande-automatiche').toBe('0');
   await page.evaluate(() => window.SN_MG_DOMANDE.carica());
   await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-41').click();
