@@ -682,6 +682,7 @@
       // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
       out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
     }
+    if (!bt) out.push(...global.SN_DASH_RETE.vociRiga(opt));
     out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
     if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));
     // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
