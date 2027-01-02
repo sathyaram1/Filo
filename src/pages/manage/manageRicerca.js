@@ -422,6 +422,8 @@
       mgSearchInput.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
+        // I risultati ci sono già mentre si scrive: Invio ci porta la tastiera.
+        if (fraDomande) { DOMANDE.fuocoAiRisultati(); return; }
         const n = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
         if (!n) { runSearch(mgSearchInput.value); return; }
         cercaNumero();
