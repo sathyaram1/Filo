@@ -91,6 +91,16 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
   }
 }
 
+// #4307 — un errore che passa da sé (la rete, il sito sovraccarico) o con un po' di spazio: il file si aspetta, non si
+// dà per perso. null per un rifiuto vero.
+function passeggero(e) {
+  const detto = String((e && e.message) || '');
+  if (e && e.cause && e.cause.code === 'ENOSPC') return { causa: 'spazio' };
+  const stato = Number((/^HTTP (\d+)$/.exec(detto) || [])[1]) || 0;
+  if (stato) return stato >= 500 || stato === 429 ? { stato } : null;
+  return /^(download interrotto|timeout|richiesta fallita)$|net::|^dns-/.test(detto) ? {} : null;
+}
+
 const { moveInto, filenameFromHeaders, filenameFromUrl } = require('../riprovaConPagina');
 
 // #711 — i byte attraversano il canale e il thread di lettura: il tetto è largo (un PNG
