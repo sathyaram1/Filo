@@ -214,7 +214,7 @@ function ricerca({ testo, motore, risultati, fallita }) {
 }
 
 // Inizio e fine di un download (una volta ciascuno: lo garantisce chi chiama, downloads.js).
-const STATI_DOWNLOAD = { progressing: 'iniziato', pending: 'iniziato', completed: 'finito', cancelled: 'annullato', interrupted: 'interrotto' };
+const STATI_DOWNLOAD = { progressing: 'iniziato', pending: 'iniziato', waiting: 'iniziato', completed: 'finito', cancelled: 'annullato', interrupted: 'interrotto' };
 function download(rec, { incognito } = {}) {
   if (!rec || rec.id == null) return Promise.resolve(null);
   const stato = STATI_DOWNLOAD[rec.state] || String(rec.state || 'iniziato');
