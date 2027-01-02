@@ -520,7 +520,7 @@ function avvisaFermo(rec, quanti = 1) {
   // Con più file la misura di uno solo ingannerebbe.
   const frase = AV().frase({ ...publicRecord(rec), ...(quanti > 1 ? { manca: 0 } : {}) });
   shellToast(quanti > 1 ? `${quanti} download aspettano spazio. ${frase}` : `${shortName(rec.filename)}: ${frase}`, {
-    ...(rec.causa === 'spazio' ? { key: 'download:spazio' } : chiaveAvviso(rec)), ...cartaDi(rec), durationSec: 15, tipo: 'download_fermo', indirizzo: rec.url,
+    ...(rec.causa === 'spazio' ? { key: 'download:spazio' } : chiaveAvviso(rec)), ...cartaDi(rec), durationSec: 15, tipo: 'download_failed', indirizzo: rec.url,
     actions: [cosa.id === 'riprova' ? { label: cosa.label, riprovaDownloadId: rec.id } : { label: cosa.label, rimediaDownloadId: rec.id }],
   }, scopeOf(rec));
 }
