@@ -105,9 +105,13 @@
     }
     const lascia = () => { if (!indietro()) selectTab('waiting'); };
 
-    const fotoRicerca = () => ({ scritto: mgSearchInput ? mgSearchInput.value : '', mostrati });
-    function rimettiRicerca({ scritto, mostrati: m }) {
+    const fotoRicerca = () => ({
+      scritto: mgSearchInput ? mgSearchInput.value : '', mostrati,
+      fra: fraDomande ? 'domande' : 'feedback', domanda: fraDomande ? DOMANDE.mostrata() : '',
+    });
+    function rimettiRicerca({ scritto, mostrati: m, domanda }) {
       if (mgSearchInput) mgSearchInput.value = scritto;
+      if (fraDomande) { cercaFraDomande(domanda); return; }
       if (m) renderSearchResults(m.results, m.opts); else cercaNumero();
     }
 
