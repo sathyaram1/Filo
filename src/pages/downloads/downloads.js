@@ -146,6 +146,12 @@
     applica(res);
     if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
+  // #4307 — il pulsante di uno fermo per una causa: la cartella per fare spazio, o la pagina del sito.
+  async function rimedia(r) {
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RIMEDIA, id: r.id });
+    applica(res);
+    if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+  }
   async function removeItem(r) {
     applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id }));
   }
