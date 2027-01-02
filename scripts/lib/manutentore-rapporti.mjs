@@ -51,7 +51,7 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   if (limite !== undefined) dati.limite = Number(limite);
   // La finestra intera a pagine piene (#3103): la grandezza la sceglie il server, che ne tiene il tetto.
   if (tutte) dati.tutte = true;
-  return { ok: true, dati, tutte, cache, rifiuti, sessioni, json: argv.includes('--json') };
+  return { ok: true, dati, tutte, cache, rifiuti, sessioni, spesa, json: argv.includes('--json') };
 }
 
 const dollari = (n) => `${(Number(n) || 0).toFixed(2)} $`;
