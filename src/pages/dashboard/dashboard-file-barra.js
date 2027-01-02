@@ -110,7 +110,7 @@
     c.addEventListener('keydown', (e) => {
       if (e.key !== 'Enter' || e.shiftKey || e.isComposing || !f.aperta()) return;
       if (lente() && !(e.ctrlKey || e.metaKey)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) vaiAlFile(); return; }
-      if (!c.value.trim() && f.d.siCerca() && f.inScheda() && !f.d.aspetta()) {
+      if (!c.value.trim() && f.d.siCerca() && f.inScheda() && !f.d.aspetta() && !f.d.invioOccupato()) {
         const s = f.elenco().scelti();
         if (s.length !== 1) return;
         e.preventDefault(); e.stopImmediatePropagation();
