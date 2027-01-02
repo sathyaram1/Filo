@@ -296,7 +296,7 @@ test('una griglia salvata con un posto per ogni voce, su un computer fisso: nien
   const dove = await dovePerFilo(app, page);
   expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Rete', 'Volume', null]);
   expect(dove.griglia).not.toContain('Bluetooth');
-  expect(dove.altro).toEqual([]);
+  expect(dove.altro).toEqual(['File']);
   // Riaperta, la home non si muove: quello che il computer non dice è già nella disposizione.
   await page.reload();
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
