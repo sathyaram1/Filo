@@ -524,7 +524,7 @@ class RiordinoSchede {
     const p = this._ultimaPulizia;
     if (!p || p.id !== id) return { ok: false, error: 'scaduta' };
     this._ultimaPulizia = null;
-    const aperte = new Set(this.tabs.map((t) => chiavePagina(t.url)));
+    const aperte = new Set(this.tabs.map((t) => chiaveDoppione(t.url)));
     let riaperte = 0;
     for (const { voce, riserva } of p.schede) {
       // Anche quella già aperta esce dalla pila: dopo «Riapri» la scorciatoia ne farebbe una seconda copia.
