@@ -577,7 +577,8 @@
     Azioni().init(app);
     Barra().init(app);
     Doc().init({ send, host: d.doc, apri: (v) => Azioni().apri(v) });
-    document.addEventListener('keydown', suTasto, true);
+    // Sulla finestra: prima di Ctrl+Z della home, che ascolta sul documento.
+    global.addEventListener('keydown', suTasto, true);
     // Il menu si costruisce subito: se c'è qualcosa da incollare lo si sa da prima.
     document.addEventListener('contextmenu', () => aggiornaAppunti(), true);
     global.addEventListener('focus', () => aggiornaAppunti());
