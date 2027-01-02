@@ -270,6 +270,8 @@
   }
 
   function noto(app, id) { return !!elemento(app, id); }
+  /** Vero per un'app di Gestione scritta da Filo, falso per una di serie. */
+  const eScritta = (id) => CATALOGHI.gestione.altre.id.test(String(id || ''));
 
   function nome(app, id) {
     const e = elemento(app, id);
