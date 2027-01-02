@@ -486,6 +486,9 @@
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
   const diTipo = (tipo) => (v) => (STESSO_NOME[tipo] || [tipo]).includes(v.tipo);
+  // Di una carta di sinistra spostata o tolta a mano l'appunto di Filo dice il tipo: il nome di un file o di una mail
+  // l'ha scelto un altro.
+  const nomeDelTipo = (tipo) => (Object.entries(TIPI_SINISTRA).find(([t]) => diTipo(t)({ tipo })) || ['', ['']])[1][0];
   // Le carte di sinistra che l'utente intende con un nome («l'avviso del backup», «gli avvisi», la chiave della
   // carta). `perTipo`: il nome era solo il tipo, quindi valgono tutte quelle di quel tipo. `tipo`: il nome ne
   // nomina uno, quindi la carta cercata è di sinistra anche se non si trova.
