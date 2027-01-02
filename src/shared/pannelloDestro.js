@@ -33,7 +33,7 @@
   // pagina non sta qui: il pannello c'è solo col lucchetto aperto. In più: larghezza, tieni() (il lucchetto si chiude),
   // trattieni?() → bool (un'app aperta, un menu, un trascinamento: la barra resta), sotto?() → px da lasciare liberi in basso.
   // Un pannello per pagina, ma l'app può cambiare (`cambiaApp`, #2347): una foto scelta nell'Editor porta i suoi strumenti,
-  // e l'app '' lo spegne (striscia e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
+  // e l'app '' lo spegne (linguetta e bordo compresi) finché non serve, come nella home senza una foto ingrandita.
   function crea(opts) {
     const P = global.SN_PANNELLI_APP;
     let app = String(opts && opts.app || '');
