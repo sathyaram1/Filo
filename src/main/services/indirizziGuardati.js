@@ -39,4 +39,13 @@ async function giudica(action, { type, chatId = '', parole = '', azioni = null, 
   return libero ? { libero } : null;
 }
 
-module.exports = { giudica };
+// Quelli di una risposta della chat si chiedono tutti in un riquadro (`unisciMuti`, dashboard-attivita-bottoni.js), e per i
+// contatori sono una domanda sola: lo stesso segno per tutte le conferme del turno.
+const riquadri = new WeakMap();
+function riquadroDi(type, turno) {
+  if (!Array.isArray(turno) || !['LEGGI_PAGINA', 'NAVIGA'].includes(type)) return null;
+  if (!riquadri.has(turno)) riquadri.set(turno, { contato: false });
+  return riquadri.get(turno);
+}
+
+module.exports = { giudica, riquadroDi };
