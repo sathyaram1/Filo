@@ -351,6 +351,12 @@ const GESTI = {
     if (o.stato === 'bloccato' && o.motivo !== SCELTA_TUA) misura('siDopoIlBlocco', 'ricordo');
     return riga;
   },
+  // «Annulla» dopo «Salvalo lo stesso» dall'elenco (#4505): la riga torna fermata com'era, e si può risalvare.
+  async riferma(o, { prima }) {
+    const r = await GESTI.annulla(o);
+    if (!r || r.errore) return r;
+    return { ...senzaTolta(r), imparato: prima.imparato, stato: prima.stato, motivo: prima.motivo };
+  },
   async lascia(o, { chat }) {
     if (o.stato !== 'attesa') return null;
     await scarta(daRiga(o, chat));
