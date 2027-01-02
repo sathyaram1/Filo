@@ -397,7 +397,7 @@
   let nuove = false;
   function messaggioParte() {
     Barra().partito();
-    if (!scheda || nuove) return;
+    if (!scheda) return;
     nuove = true;
     vecchie = new WeakSet(d.bolle.children);
     misuraChat();
