@@ -73,7 +73,7 @@ const finoA = async (fn) => { for (let n = 0; n < 300; n++) { const r = await fn
 const ultimo = (tipo) => finoA(async () => (await messaggi()).filter((m) => m.salute.tipo === tipo).pop());
 async function giro(o = { chiesto: true }) {
   const r = await Salute.proponi(o);
-  const m = await ultimo('proposta');
+  const m = await finoA(async () => (await messaggi()).find((x) => x.salute.id === r.id && x.salute.tipo === 'proposta'));
   await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(r.id);
   assert.equal(s.ok, true, s.error);
