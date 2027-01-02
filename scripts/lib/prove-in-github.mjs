@@ -47,7 +47,7 @@ export const siDivide = (testo) => Boolean(testo) && !/\b(?:before|after)All\b|\
 export function dividiSpec(specs, { nome = 'spec', tempi = new Map(), testoDi = () => '', max = PARTI_SPEC_MAX } = {}) {
   const pezzi = specs.flatMap((s) => {
     const file = `${s}.spec.mjs`;
-    const min = (tempi.get(file) || SECONDI_PER_SPEC[1] * 1000) / 60_000;
+    const min = tempi.get(file) ? tempi.get(file) / 60_000 : MINUTI_MAI_MISURATO;
     const n = min > MINUTI_PER_PARTE && siDivide(testoDi(file)) ? Math.ceil(min / MINUTI_PER_PARTE) : 1;
     return Array.from({ length: n }, (_, i) => ({ s, min: min / n, lancio: n > 1 ? `--fully-parallel --shard=${i + 1}/${n} ${file}` : '' }));
   }).sort((a, b) => b.min - a.min);
