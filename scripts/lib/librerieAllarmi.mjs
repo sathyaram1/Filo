@@ -7,7 +7,7 @@
  */
 export function giudizioCorsa(conclusione, lavori, main) {
   if (conclusione === 'success') return { esito: 'verde', rossi: [] };
-  const rossi = lavori.filter((l) => l.conclusion === 'failure' && NOSTRI.includes(l.name)).map((l) => l.name);
+  const rossi = lavori.filter((l) => l.conclusion === 'failure').map((l) => l.name);
   const ultima = main.find((c) => c === 'success' || c === 'failure');
   return { esito: rossi.length && ultima !== 'failure' ? 'rossa' : 'incerta', rossi };
 }
