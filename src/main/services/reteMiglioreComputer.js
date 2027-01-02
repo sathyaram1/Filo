@@ -99,7 +99,7 @@ function computerVero() {
       const r = await Comandi().comanda({ cosa: 'wifi', elenca: true });
       return r && r.ok ? [...r.elenco, ...(r.nuove || [])] : null;
     },
-    consumo: () => Comandi().retiAConsumo(),
+    profili: () => Comandi().profiliReti(),
     portale: () => Wifi().cercaPortale({ attesaMs: 0 }),
     async collega(nome, voce, vale) {
       const r = await Comandi().passaARete(voce, vale);
