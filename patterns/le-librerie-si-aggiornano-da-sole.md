@@ -7,7 +7,7 @@ costruzione e 7-Zip, senza modelli:
 
 | Caso | Cosa succede |
 |---|---|
-| difetto nel registro degli avvisi | subito la più piccola versione corretta, non l'ultima |
+| difetto nel registro degli avvisi | subito la più piccola versione che l'avviso dichiara corretta; se non ne dichiara, la più piccola sana uscita da sette giorni |
 | ogni altra versione nuova | solo se è pubblicata da sette giorni, anche le indirette che cambiano insieme |
 | prove verdi | la fusione la fa il server, che rifà lo stesso giudizio |
 | prove rosse, nessuna correzione | un lavoro per libreria; finché è aperto non se ne apre un altro |
