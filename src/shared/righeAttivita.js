@@ -817,7 +817,7 @@
     EVENTO_CALENDARIO: 'Evento non proposto', ONBOARDING: 'Accoglienza non aggiornata',
     VOLUME: 'Volume non cambiato', BLUETOOTH: 'Bluetooth non cambiato', WIFI: 'Wi-Fi non cambiato',
     BATTERIA: 'Batteria: niente di cambiato', ORDINA_DESKTOP: 'Icone del desktop non spostate', BLOCCA_PC: 'Computer non bloccato',
-    PROGRAMMA_PREDEFINITO: 'Scelta del programma non aperta',
+    PROGRAMMA_PREDEFINITO: 'Programma del doppio clic non cambiato',
     REGISTRA_SCHERMO: 'Registrazione non avviata',
     ESEGUI_COMANDO: 'Comando non eseguito', CANCELLA_MEMORIA: 'Memoria non cancellata',
     INVIA_FEEDBACK: 'Segnalazione non inviata', RITIRA_FEEDBACK: 'Segnalazione non ritirata',
