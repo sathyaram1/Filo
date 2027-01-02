@@ -181,7 +181,7 @@
 .file-mini { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
 .file-riquadro { display: flex; align-items: center; justify-content: center; min-height: 0; color: var(--dash-ink-mute); }
 .file-mini .file-riquadro { flex: none; height: var(--file-mini-alta, 108px); }
-.file-riquadro img { display: block; max-width: 100%; max-height: 100%; border-radius: 5px; object-fit: contain; }
+.file-riquadro canvas { display: block; max-width: 100%; max-height: 100%; border-radius: 5px; object-fit: contain; }
 .file-mini .file-nome { font-size: 12.5px; text-align: center; }
 .file-mini .file-scegli { top: 8px; left: 8px; width: 18px; height: 18px; }
 
