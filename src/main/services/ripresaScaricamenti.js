@@ -51,7 +51,7 @@ module.exports = function creaRiprese(D) {
   const senzaFinestra = new Set();
   const tutte = () => [...records.values(), ...senzaFinestra];
 
-  const dati = (rec) => rec._r || (rec._r = { pezzo: '', sicuri: 0, etag: '', lastModified: '', totale: 0, volta: 0, massimo: 0, rifiutiMs: 0, metodo: '', metodoPrimo: '', posto: '', preso: false });
+  const dati = (rec) => rec._r || (rec._r = { pezzo: '', sicuri: 0, etag: '', lastModified: '', totale: 0, volta: 0, massimo: 0, rifiutiMs: 0, metodo: '', metodoPrimo: '', posto: '', preso: false, compresso: false });
   const riprendibile = (rec) => !!R.validatore(dati(rec));
   const conPezzo = (rec) => !!(rec._r && rec._r.pezzo);
 
