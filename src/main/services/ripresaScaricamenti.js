@@ -132,6 +132,7 @@ module.exports = function creaRiprese(D) {
       metodo: PrimoClic.metodoDi(ses, rec.url), metodoPrimo: PrimoClic.metodoDi(ses, catena[0] || rec.url),
     });
     sveglia();
+    salva();
     spazioMancante(rec, 0).then((manca) => { if (manca > 0 && D.liveItems.get(rec.id) === item && !rec._final) D.ferma(rec, 'spazio', manca); }).catch(() => {});
   }
   // Una volta per caduta: la versione del file può essere cambiata se Chromium ha ricominciato da sé.
