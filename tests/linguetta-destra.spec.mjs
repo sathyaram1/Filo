@@ -122,7 +122,7 @@ test('ignorato torna con la foto dopo; «Non mostrarlo più» lo toglie per tutt
   test.setTimeout(120_000);
   const ed = await openTab('filo://editor/editor.html');
   await expect(cartellino(ed)).toBeVisible({ timeout: 6000 });
-  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', nome: 'pannello_cartellino', valore: 'no' }));
+  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'pannello_cartellino', valore: 'no' }));
   await expect(cartellino(ed)).toBeHidden();
   const p = await apriFoto(app, 'foto-gatto.jpg');
   await p.waitForTimeout(1800);
