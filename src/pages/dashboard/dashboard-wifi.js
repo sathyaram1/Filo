@@ -139,6 +139,8 @@
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', nome));
     if (nome !== v.nome) testo.appendChild(el('span', 'dash-sis-disp-vero', v.nome));
+    global.SN_DASH_RETE.frase(testo, v);
+    const come = v.stato && v.stato.frase ? v.stato.frase : '';
     opt.append(ico, testo);
     // La forza del segnale e il lucchetto: si leggono a colpo d'occhio, la parola sta nell'hover.
     if (v.tacche || v.protetta) {
