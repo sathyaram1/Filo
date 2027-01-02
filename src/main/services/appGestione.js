@@ -271,7 +271,7 @@ function crea({
     const app = await domanda({ frase: t, esistenti, nuova }, nuova ? [] : esistenti);
     if (app.gia) return { gia: app.gia, nome: (esistenti.find((e) => e.id === app.gia) || {}).nome || '' };
     const ora = adesso();
-    const a = { id: nuovoId(), nome: app.nome, domanda: t, creata: ora, attiva: 0, versioni: [{ capito: app.capito, codice: app.codice, giudizio: app.giudizio, frase: t, creata: ora }] };
+    const a = { id: nuovoId(), nome: app.nome, domanda: t, creata: ora, attiva: 0, versioni: [{ nome: app.nome, capito: app.capito, codice: app.codice, giudizio: app.giudizio, frase: t, creata: ora }] };
     stato.app.push(a);
     await salvaApp();
     const n = ricorda({ n: (contaAnnulli += 1), id: a.id, nata: true });
