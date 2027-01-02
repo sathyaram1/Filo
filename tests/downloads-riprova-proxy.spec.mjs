@@ -12,6 +12,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import {
   FRANCIA, ascolta, fornitoreConPassword, sitoDelFile, impostaFornitore, conLaScheda, apriDallaFrancia, elenco, riga, chiedi, scarica, rifai,
 } from './helpers/fileDaUnPaese.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DA_FR = 'utente-fr:segreto';
