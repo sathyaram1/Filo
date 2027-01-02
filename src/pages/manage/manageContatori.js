@@ -550,8 +550,12 @@
       const menu = window.SN_MANAGE_MENU;
       if (!menu) return;
       menu.apri(ev.clientX, ev.clientY, [
-        ...(apribile ? [{ testo: aperta === chiave ? 'Nascondi l’andamento' : 'Mostra l’andamento nel tempo', azione: apriChiudi }] : []),
-        { testo: 'Copia la riga', azione: () => copia(testoRiga(def, r)) },
+        ...(!apribile ? [] : [{
+          testo: conDettaglio ? (aperta === chiave ? 'Nascondi il dettaglio' : 'Mostra il dettaglio')
+            : (aperta === chiave ? 'Nascondi l’andamento' : 'Mostra l’andamento nel tempo'),
+          azione: apriChiudi,
+        }]),
+        { testo: 'Copia la riga', azione: () => copia([testoRiga(def, r), ...(conDettaglio ? INT.testoDettaglio(r) : [])].join('\n')) },
         { testo: 'Copia la tabella', azione: () => copia(testoTabella(def)) },
         { testo: 'Rileggi', azione: () => { carica({ forza: true }).catch(() => {}); } },
       ]);
