@@ -347,7 +347,7 @@ test('ciò che è stato fermato si ritrova nelle Preferenze: il ricordo si salva
   ]);
   await chiedi(page, 'fai ordine');
   await risposta(page, 'Non ho fatto niente.');
-  await expect(riga(page)).toHaveCount(1, { timeout: 20_000 });
+  await expect(riga(page)).toHaveCount(2, { timeout: 20_000 });
 
   const pref = await openTab('filo://preferences/preferences.html#aspettano');
   const sezione = pref.locator('#aspettano');
