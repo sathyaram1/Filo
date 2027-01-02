@@ -936,10 +936,11 @@ function crea(dip = {}) {
     conta((ora) => C.registraConferma(ora, tipo, { ...info, esito })).catch(() => {});
     return true;
   }
-  // `seguito`, { blocco, ignota }: di cosa è la risposta che si aspetta, per i conti del guardiano (#4508).
-  function confermaChiesta(chiave, tipo, info, seguito = null) {
+  // `seguito`, { blocco, ignota }: di cosa è la risposta che si aspetta, per i conti del guardiano (#4508). `riquadro`: il
+  // segno { contato } che hanno in comune le conferme mostrate in un riquadro solo, che è una domanda sola.
+  function confermaChiesta(chiave, tipo, info, seguito = null, riquadro = null) {
     if (!chiave || !C.tipiAzione().includes(tipo) || inIncognito()) return false;
-    confermeAperte.set(String(chiave), { tipo, info: { ...info }, seguito, t: adesso() });
+    confermeAperte.set(String(chiave), { tipo, info: { ...info }, seguito, riquadro, t: adesso() });
     if (confermeAperte.size > 200) confermeAperte.delete(confermeAperte.keys().next().value);
     return true;
   }
