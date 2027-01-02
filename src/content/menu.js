@@ -1443,7 +1443,20 @@
   // Il suggerimento di un'icona nomina anche il suo tasto, se ne ha uno (`tasto`, chiesto a SN_TASTI).
   function conTasto(it) { return it.tasto ? `${it.label} (${it.tasto})` : it.label; }
 
-  // `tieneAperto`: l'icona apre qualcosa nel menu (il campo del collegamento) e riceve il bottone come ancora.
+  // Un'icona premuta a menu aperto ne cambia il contenuto: le icone restano dove sono, o il secondo clic cadrebbe su
+  // quella accanto.
+  function tieniFerme(g) {
+    if (!g || !activeMenu || !activeMenu.root.contains(g)) return;
+    activeMenu.root.style.minWidth = `${activeMenu.root.offsetWidth}px`;
+    for (const r of g.querySelectorAll('.sn-menu-row:not([hidden])')) {
+      const prima = [...r.children].find((b) => !b.hidden);
+      if (!prima || r.style.justifyContent) continue;
+      r.style.paddingLeft = `${prima.offsetLeft - r.offsetLeft}px`;
+      r.style.justifyContent = 'start';
+    }
+  }
+
+  // `tieneAperto`: l'icona lavora dentro il menu (il campo del collegamento, «Controlla») e riceve il bottone come ancora.
   function premi(b, it, chiudi = true) {
     if (it.id) lettura.clic(it.id);
     // Prima di chiudere: dopo, la griglia che dice il tipo di menu non c'è più.
