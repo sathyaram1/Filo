@@ -42,7 +42,7 @@
     ascolta: { passa: true, perche: 'un programma sta usando il microfono o la videocamera' },
     filo: { passa: true, perche: 'Filo sta facendo un lavoro' },
     incognito: { passa: false, perche: 'c’è una finestra in incognito, che non tornerebbe' },
-    testi: { passa: false, perche: 'c’è un testo in una pagina che non tornerebbe' },
+    testi: { passa: false, perche: 'in Filo c’è qualcosa che non tornerebbe' },
     lavora: { passa: true, perche: 'un programma vicino all’orologio sta lavorando' },
     sveglia: { passa: true, perche: 'una sveglia o un timer suona fra poco' },
     batteria: { passa: true, perche: 'il computer non è alla corrente' },
