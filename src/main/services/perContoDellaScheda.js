@@ -216,7 +216,7 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
     try {
       req = net.request({
         url, session: ses, method: 'GET', redirect: 'manual', credentials: credenziali,
-        useSessionCookies: credenziali === 'include', referrerPolicy, ...(iniziatore ? { origin: iniziatore } : {}),
+        useSessionCookies: credenziali === 'include', referrerPolicy, ...(iniziatore ? { origin: iniziatore } : {}), ...(cache ? { cache } : {}),
       });
     } catch (e) { reject(e); return; }
     const annulla = () => { try { req.abort(); } catch (_) {} fine(reject, new Error('aborted')); };
