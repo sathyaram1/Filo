@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const M = await import('../../scripts/manutentore.mjs');
+const { comandoComune } = await import('../../scripts/lib/manutentore-spesa.mjs');
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: RADICE };
 const NOW = Date.parse('2026-11-04T12:00:00Z');
@@ -32,12 +33,12 @@ function serverFinto(t, risposte) {
 }
 
 test('la richiesta: numero, sotto-numeri, finestra per date o per giorni, pagine', () => {
-  assert.deepEqual(M.richiestaRapporti(['rapporti'], NOW), { ok: true, dati: {}, tutte: false, cache: false, rifiuti: false, sessioni: false, json: false });
+  assert.deepEqual(M.richiestaRapporti(['rapporti'], NOW), { ok: true, dati: {}, tutte: false, cache: false, rifiuti: false, sessioni: false, spesa: false, json: false });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '#1790', '--sottonumeri', '--somma'], NOW).dati, { numero: '1790', sottonumeri: true, somma: true });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni', '7', '--somma'], NOW).dati, { da: '2026-10-28T12:00:00.000Z', somma: true });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--giorni=2', '--a', '2026-11-01'], NOW).dati, { da: '2026-10-30T00:00:00.000Z', a: '2026-11-01' });
   assert.deepEqual(M.richiestaRapporti(['rapporti', '--da', '2026-10-28', '--a', '2026-11-04T08:00Z', '--limite', '200', '--cursore', 'ab12', '--tutte'], NOW),
-    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200, tutte: true }, tutte: true, cache: false, rifiuti: false, sessioni: false, json: false });
+    { ok: true, dati: { da: '2026-10-28', a: '2026-11-04T08:00Z', cursore: 'ab12', limite: 200, tutte: true }, tutte: true, cache: false, rifiuti: false, sessioni: false, spesa: false, json: false });
 });
 
 test('le richieste storte si fermano prima del server, col perché', async (t) => {
@@ -533,4 +534,64 @@ test('rapporti --sessioni legge tutte le pagine della finestra; non va con --som
   assert.equal(o.perModello[0].modello, 'claude-opus-5-5');
   assert.equal(o.falliti.perCausa[0].n, 3);
   assert.equal(o.lente.length, 2);
+});
+
+// #4490: un comando d'attesa ripetuto costava il 9% della spesa e nessuna vista lo mostrava.
+test('rapporti --spesa: per ruolo, per numero di verifiche e per comando ripetuto, dalla voce più cara e con la quota', async (t) => {
+  const ATTESA = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta […]';
+  // 200k token riletti a turno, a 0,2 $ per milione: 0,04 $ a chiamata.
+  const report = (costUsd, bash, altro) => ({ models: ['claude-opus-5-5'], costUsd, turns: 100, tokens: { cacheRead: 20e6 }, contesto: { bash }, ...altro });
+  const rapporti = [
+    { role: 'verifier', num: '#1', report: report(9, [{ cosa: 'git status', n: 10, tok: 9000 }, { cosa: ATTESA, n: 50, tok: 100 }], { orchestrator: { costUsd: 1 } }) },
+    // La stessa attesa da un'altra copia degli strumenti, con la riga tagliata.
+    { role: 'verifier', num: '#1', report: report(20, [{ cosa: 'node "/tmp/filo-strumenti-12/scripts/routine-channel.mjs" aspetta […]; echo "EXI…', n: 25, tok: 100 }]) },
+    { role: 'resolver', num: '#2', report: report(8, []) },
+    // Il rapporto porta il cumulato del contenitore: conta solo la parte di questo biglietto, comandi compresi.
+    { role: 'resolver', num: '#1', costoNetto: { usd: 5 }, report: report(10, [{ cosa: ATTESA, n: 20, tok: 100 }]) },
+    // Nato prima dei campi, senza rapporto, e non fidato: contano per quello che portano, e niente si rompe.
+    { role: 'verifier', num: '#2', report: { costUsd: 2 } },
+    { role: 'resolver', num: '#3' },
+    { role: 'verifier', num: '#3', nonFidato: true, reportAtMs: 5 },
+    { role: 'manutentore', num: '', report: { costUsd: 5 } },
+    null,
+  ];
+  const finestra = { da: '2026-12-23T00:00:00.000Z', a: '2027-01-01T00:00:00.000Z' };
+  const s = serverFinto(t, { rapporti: (b) => [200, b.dati.cursore ? { ok: true, finestra, rapporti: rapporti.slice(3), cursore: null } : { ok: true, finestra, rapporti: rapporti.slice(0, 3), cursore: 'p2' }] });
+  assert.equal(await M.main(['rapporti', '--da', '2026-12-23', '--a', '2027-01-01', '--spesa'], CHIAVE), 0);
+  assert.deepEqual(s.out.join('\n').split('\n'), [
+    'Dove va la spesa dal 2026-12-23T00:00:00.000Z al 2027-01-01T00:00:00.000Z: 50.00 $ su 8 biglietti (2 senza un rapporto leggibile)',
+    'Per ruolo:',
+    '  verifier: 32.00 $ (64.0 %) · 4 biglietti',
+    '  resolver: 13.00 $ (26.0 %) · 3 biglietti',
+    '  manutentore: 5.00 $ (10.0 %) · 1 biglietto',
+    'Per numero di verifiche dello stesso lavoro (quelle del periodo):',
+    '  2 verifiche: 35.00 $ (70.0 %) · 1 lavoro, 35.00 $ l\'uno',
+    '  1 verifica: 10.00 $ (20.0 %) · 2 lavori, 5.00 $ l\'uno',
+    '  senza feedback (compiti, manutentore): 5.00 $ (10.0 %) · 1 biglietto',
+    'Comandi ripetuti (4 rapporti; stima del contesto riletto a ogni lancio, già dentro la spesa qui sopra):',
+    '  node routine-channel.mjs aspetta: 3.40 $ (6.8 %) · 85 volte a 0.040 $, in 3 biglietti',
+    '  git status: 0.40 $ (0.8 %) · 10 volte a 0.040 $, in 1 biglietto',
+    'Ogni rapporto elenca pochi comandi, non tutti: il costo vero di un comando può essere più alto.',
+  ]);
+  const vuoto = serverFinto(t, { rapporti: [200, { ok: true, finestra, rapporti: [], cursore: null }] });
+  assert.equal(await M.main(['rapporti', '--giorni', '1', '--spesa', '--json'], CHIAVE), 0);
+  assert.equal(JSON.parse(vuoto.out.join('\n')).totale.usd, 0);
+  assert.match(M.controlliLocali('rapporti', ['rapporti', '--spesa', '--cache']), /un conto per volta/);
+});
+
+test('rapporti --spesa: lo stesso comando scritto in modi diversi è una voce sola', () => {
+  const casi = [
+    ['node scripts/routine-channel.mjs aspetta Ga6qkbDx-sHTNaI6gKO2', 'node routine-channel.mjs aspetta'],
+    ['node /tmp/filo-strumenti-12/scripts/routine-channel.mjs aspetta [b…', 'node routine-channel.mjs aspetta'],
+    ['export FILO_ROUTINE=1; node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs"…', 'node routine-channel.mjs'],
+    ['FILO_ROUTINE=1 npm run test:unit -- --solo tests/unit/x.test.mjs 2>&1 | tail -5', 'npm run test:unit -- --solo x.test.mjs'],
+    ['git diff origin/main...HEAD --stat', 'git diff origin/main...HEAD --stat'],
+    ['git add -A && git commit -m "x"', 'git add -A'],
+    ['grep -n "a|b" src/a.js | head', 'grep -n "a|b" a.js'],
+    ['sed -n 10,20p /tmp/filo-lavori/1/scripts/a.mjs', 'sed -n Np a.mjs'],
+    ['sleep 200', 'sleep N'],
+    ['| ciao', '| ciao'],
+    ['', '(senza testo)'],
+  ];
+  for (const [cosa, atteso] of casi) assert.equal(comandoComune(cosa), atteso, cosa);
 });

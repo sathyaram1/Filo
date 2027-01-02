@@ -351,7 +351,7 @@ export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: fa
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
 /**
- * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
+ * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza `cd` ed `export` d'apertura (ogni worker comincia
  * così e la riga finiva lì), il file dalle ultime tre parti, lo schema cercato, la descrizione. PURA.
  */
 export function etichettaChiamata(input) {
@@ -360,7 +360,7 @@ export function etichettaChiamata(input) {
   let s = '';
   if (stringa(i.command)) {
     s = i.command.split('\n')[0];
-    for (let prima = ''; prima !== s;) { prima = s; s = s.replace(/^\s*cd\s+("[^"]*"|'[^']*'|\S+)\s*(&&|;)\s*/, ''); }
+    for (let prima = ''; prima !== s;) { prima = s; s = s.replace(/^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)|export\s+\w+=[^\s;&]*)\s*(?:&&|;)\s*/, ''); }
   } else if (stringa(i.file_path) || stringa(i.notebook_path)) {
     s = percorsoNorma(i.file_path || i.notebook_path).slice(-3).join('/');
   } else {
@@ -371,7 +371,7 @@ export function etichettaChiamata(input) {
 
 /**
  * Il contesto dai risultati letti ([{ nome, cosa, car, img }]): token per strumento, i comandi della shell con l'uscita
- * più lunga (sommati per comando) e i risultati singoli più lunghi. PURA.
+ * più lunga e i più ripetuti (sommati per comando), e i risultati singoli più lunghi. PURA.
  */
 export function contestoDaiRisultati(risultati, taratura) {
   const out = Object.assign(contestoVuoto(), taratura || {});
@@ -390,7 +390,9 @@ export function contestoDaiRisultati(risultati, taratura) {
     singoli.push({ strumento: nome, cosa: r.cosa, tok });
   }
   const primi = (xs) => xs.filter((x) => x.tok > 0).sort((a, b) => b.tok - a.tok).slice(0, CONTESTO_PRIMI);
-  out.bash = primi([...shell.values()]);
+  // Anche i più ripetuti: un comando dall'uscita corta rilanciato cento volte rilegge il contesto cento volte (#4490).
+  const ripetuti = [...shell.values()].filter((x) => x.n > 1).sort((a, b) => b.n - a.n).slice(0, CONTESTO_PRIMI);
+  out.bash = [...new Set([...primi([...shell.values()]), ...ripetuti])];
   out.risultati = primi(singoli);
   return out;
 }

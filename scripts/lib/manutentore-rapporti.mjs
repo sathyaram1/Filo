@@ -10,8 +10,8 @@ const GIORNO_MS = 24 * 60 * 60 * 1000;
 const DATA_RE = /^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
 
 /**
- * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni] [--cursore C] [--limite L] [--tutte] [--json]`
- * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, sessioni, json } | { ok:false, motivo }. PURA.
+ * `rapporti [N] [--sottonumeri] [--da D [--a D] | --giorni G] [--somma | --cache | --rifiuti | --sessioni | --spesa] [--cursore C] [--limite L] [--tutte] [--json]`
+ * → { ok, dati (il corpo per il server), tutte, cache, rifiuti, sessioni, spesa, json } | { ok:false, motivo }. PURA.
  */
 export function richiestaRapporti(argv, nowMs = Date.now()) {
   const [n, altro] = senzaOpzioni((argv || []).slice(1));
@@ -32,7 +32,8 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   const cache = argv.includes('--cache');
   const rifiuti = argv.includes('--rifiuti');
   const sessioni = argv.includes('--sessioni');
-  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni]].filter(([, si]) => si).map(([nome]) => nome);
+  const spesa = argv.includes('--spesa');
+  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni], ['--spesa', spesa]].filter(([, si]) => si).map(([nome]) => nome);
   const conto = conti[0] || '';
   const tutte = Boolean(conto) || argv.includes('--tutte');
   if (conti.length > 1) return ko(`${conti.join(' o ')}: un conto per volta`);
@@ -50,7 +51,7 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   if (limite !== undefined) dati.limite = Number(limite);
   // La finestra intera a pagine piene (#3103): la grandezza la sceglie il server, che ne tiene il tetto.
   if (tutte) dati.tutte = true;
-  return { ok: true, dati, tutte, cache, rifiuti, sessioni, json: argv.includes('--json') };
+  return { ok: true, dati, tutte, cache, rifiuti, sessioni, spesa, json: argv.includes('--json') };
 }
 
 const dollari = (n) => `${(Number(n) || 0).toFixed(2)} $`;

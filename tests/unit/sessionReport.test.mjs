@@ -1068,6 +1068,18 @@ test('#2869 contesto: token dei risultati per strumento al rapporto misurato nel
   assert.deepEqual(report.rewarm, { perCausa: {}, voci: [] });
 });
 
+test('#4490 contesto: un comando ripetuto resta nel rapporto anche se la sua uscita è la più corta', async () => {
+  const righe = [];
+  const lancia = (k, command, uscita) => righe.push(
+    assistant(`m${k}`, OPUS, uso(100, 30000), [usa(`t${k}`, 'Bash', { command })], H2869('00:00')), result(`t${k}`, uscita, H2869('00:01')),
+  );
+  for (let i = 0; i < 6; i++) lancia(i, `cat lungo${i}.txt`, 'x'.repeat(5000));
+  for (let i = 6; i < 9; i++) lancia(i, 'export FILO_ROUTINE=1; git fetch', '');
+  const { bash } = (await analizzaRighe(righe)).contesto;
+  assert.equal(bash.length, 6);
+  assert.deepEqual(bash[5], { cosa: 'git fetch', n: 3, tok: 0 });
+});
+
 test('#2869 contesto: senza abbastanza caratteri misurati vale il rapporto fisso, e lo dice', async () => {
   assert.deepEqual(taraturaContesto([{ car: 4000, token: 2000 }]), { tokPerCar: TOK_PER_CARATTERE, misurata: false });
   // I tratti corti sono rumore (l'output del turno prima pesa più dei risultati) e non entrano.
