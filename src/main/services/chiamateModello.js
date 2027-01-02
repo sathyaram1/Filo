@@ -979,6 +979,7 @@ require('./riflessione').imposta(daSola(ACTIONS.RIFLESSIONE));
 require('./compitiRicorrenti').imposta(daSola(ACTIONS.COMPITO_RICORRENTE));
 require('./postaGiro').imposta({ chiama: daSola(ACTIONS.POSTA_GIRO).chiama });
 require('./salute').imposta(daSola(ACTIONS.SALUTE_COMPUTER));
+require('./appGestione').imposta({ scrive: daSola(ACTIONS.GESTIONE_APP), classifica: daSola(ACTIONS.GESTIONE_GIUDIZIO), leggiJson: extractJson });
 
 module.exports = {
   noteProvenienzaImmagini,

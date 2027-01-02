@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri', 'disposizioneIcone', 'contatoriTempi']) {
+for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri', 'disposizioneIcone', 'pannelliApp', 'contatoriTempi']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const T = globalThis.SN_CONTATORI_TEMPI;
@@ -28,8 +28,8 @@ const PC = () => ({ ram: 'g8', core: 'c4' });
 
 test('gli elenchi chiusi sono copie del codice: icone, schede di Gestione, pagine e selettori', () => {
   assert.deepEqual([...T.ICONE], Object.keys(globalThis.SN_DISPOSIZIONE_ICONE.ICONE), 'le icone di SN_DISPOSIZIONE_ICONE');
-  const tabs = [...leggi('src/pages/manage/manage.html').matchAll(/class="mg-tab[^"]*" data-tab="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual([...T.SCHEDE_GESTIONE].sort(), [...new Set(tabs)].sort(), 'le schede di Gestione');
+  const app = globalThis.SN_PANNELLI_APP.catalogo('gestione').elementi.map((e) => e.id);
+  assert.deepEqual([...T.SCHEDE_GESTIONE].sort(), [...app].sort(), 'le app di Gestione');
   const cartelle = readdirSync(join(ROOT, 'src', 'pages')).filter((d) => statSync(join(ROOT, 'src', 'pages', d)).isDirectory());
   for (const d of cartelle) {
     if (['menu', 'riquadri', 'dashboard'].includes(d)) continue;
@@ -76,7 +76,7 @@ test('il nome lo dà il codice: data-misura, poi gli attributi già scritti, mai
       for (let n = this; n; n = n.padre) {
         if (sel === '[data-misura]' && n.attrs['data-misura']) return n;
         if (sel === '[data-id]' && n.attrs['data-id']) return n;
-        if (sel === '.mg-tab[data-tab]' && n.attrs['data-tab']) return n;
+        if (sel === '.gp-app[data-id]' && n.attrs.classe === 'gp-app') return n;
       }
       return null;
     },
@@ -84,7 +84,7 @@ test('il nome lo dà il codice: data-misura, poi gli attributi già scritti, mai
   });
   assert.equal(T.candidatoDi('manage', el({}, el({ 'data-misura': 'contatori.rileggi' }))), 'contatori.rileggi');
   assert.equal(T.candidatoDi('barra', el({ 'data-id': 'help' })), 'icone.help');
-  assert.equal(T.candidatoDi('manage', el({ 'data-tab': 'contatori' })), 'schede.contatori');
+  assert.equal(T.candidatoDi('manage', el({ classe: 'gp-app', 'data-id': 'contatori' })), 'schede.contatori');
   assert.equal(T.candidatoDi('editor', el({})), '', 'senza attributi non ha nome');
   assert.equal(T.candidatoDi('barra', null), '');
 });

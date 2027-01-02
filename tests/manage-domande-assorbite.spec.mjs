@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
 
 const ora = Date.now();
 
@@ -19,7 +20,7 @@ async function apriDomande(page, lista) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate((l) => window.__mgTest.setDomande(l, { riferimenti: {} }), lista);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -47,12 +48,12 @@ test('la superata dice in quale domanda è stata assorbita e la apre; quella che
   await sez.locator('.mg-dq-legame[data-domanda="D-41"]').click();
   const assorbita = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-41"]');
   await expect(assorbita.locator('.mg-dq-esito')).toHaveText('Assorbita in D-40.');
-  await expect(page.locator('.mg-tab[data-tab="domande-archivio"]')).toHaveClass(/active/);
+  await expect.poll(() => schedaAperta(page)).toBe('domande-archivio');
   await assorbita.screenshot({ path: 'tests/.shots/manage-domande-assorbita.png' });
   await assorbita.locator('.mg-dq-esito .mg-dq-legame[data-domanda="D-40"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]')).toBeVisible();
 
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-42"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-42"] .mg-dq-esito')).toHaveText('Assorbita in D-40.');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-43"]').click();
@@ -119,7 +120,7 @@ test('la proposta si accetta con un pulsante, che la affida a un agente con le p
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
   await riga('D-40').click();
   const k = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
@@ -187,7 +188,7 @@ test('un’assorbita che l’elenco non porta si chiede una volta, e il titolo a
   }, ASSORBITA);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const riga = page.locator('#mgDomandeLista .mg-domanda[data-id="D-40"]');
   await riga.click();
   const righe = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"] .mg-dq-assorbite li');
@@ -218,8 +219,8 @@ test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande');
+  await apriScheda(page, 'domande-archivio');
 
   const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
   const scheda = (id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
@@ -240,8 +241,8 @@ test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-41' });
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (2)');
-  await page.locator('.mg-tab[data-tab="domande"]').click();
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('2');
+  await apriScheda(page, 'domande');
   await riga('D-40').click();
   await expect(scheda('D-40').locator('.mg-dq-assorbite-sez .mg-dq-legame')).toHaveText(['D-42']);
 });

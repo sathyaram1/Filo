@@ -56,7 +56,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
   const page = await apri(app, openTab);
 
   // La scheda a parte non c'è più: si modifica tutto da qui.
-  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('models'))).toBeNull();
   await apriScheda(page, 'automation');
   const pannello = page.locator('#panel-automation');
   await expect(pannello.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
@@ -72,7 +72,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
     document.documentElement.scrollTop = 0;
     const r = (sel) => document.querySelector(sel).getBoundingClientRect();
     return {
-      w: window.innerWidth, h: window.innerHeight,
+      bordo: r('.pd-pannello').left, h: window.innerHeight,
       routine: r('#mgRoutinesSwitch'), chiave: r('#mgSmKeyOpenrouter'), cap3: r('#mgCap3'),
       colonne: Array.from(document.querySelectorAll('#panel-automation .mg-auto-col')).map((c) => c.getBoundingClientRect()),
       modelli: r('#mgSmSection'), principale: r('#panel-automation .mg-auto-main'),
@@ -81,12 +81,12 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
   });
   for (const k of ['routine', 'chiave', 'cap3']) expect(vista[k].bottom, k).toBeLessThan(vista.h);
 
-  // Tutta la larghezza: due colonne di impostazioni affiancate e i modelli a destra, fino al bordo.
+  // Tutta la larghezza: due colonne di impostazioni affiancate e i modelli a destra, fino alla griglia delle app.
   expect(vista.colonne).toHaveLength(2);
   expect(vista.colonne[1].left).toBeGreaterThan(vista.colonne[0].right);
   expect(vista.modelli.left).toBeGreaterThan(vista.colonne[1].right);
   expect(Math.abs(vista.modelli.top - vista.principale.top)).toBeLessThan(4);
-  expect(vista.modelli.right).toBeGreaterThan(vista.w - 60);
+  expect(vista.modelli.right).toBeGreaterThan(vista.bordo - 60);
   expect(vista.sbordo).toBe(false);
   await page.screenshot({ path: 'tests/.shots/1110-automazioni.png' });
 

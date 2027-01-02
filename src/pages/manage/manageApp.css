@@ -1,0 +1,164 @@
+/* Le app di Gestione nella griglia e le loro viste (#4302). La cella e la barra sono di grigliaPannello.css; qui c'è ciò
+   che sta dentro. Un colore solo nei grafici: la priorità è l'unica che ne ha quattro, gli stessi dei pallini in lista. */
+
+/* Le app che scorrono e quelle che no: senza il posto della barra di scorrimento la griglia si sposta passando fra loro. */
+html { scrollbar-gutter: stable; }
+
+/* ── dentro una cella ── */
+.ga-cella {
+  width: 100%; height: 100%; box-sizing: border-box; padding: 8px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  text-align: center; line-height: 1.2; position: relative; min-width: 0;
+}
+.gp-app > .ga-cella { place-self: stretch; }
+.ga-numero { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; white-space: nowrap; }
+.ga-numero[data-taglia="m"] { font-size: 17px; }
+.ga-numero[data-taglia="p"] { font-size: 13px; white-space: normal; }
+.ga-numero--urgente { color: var(--sn-error); }
+.ga-nome { font-size: 11px; color: var(--sn-muted); max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: break-word; }
+.gp-accesa .ga-nome { color: inherit; }
+.ga-icona { display: inline-flex; }
+.ga-arrivi { position: absolute; top: 8px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: var(--sn-accent); }
+.ga-cella--grande { align-items: flex-start; justify-content: space-between; padding: 12px 14px; text-align: left; }
+.ga-cella--grande .ga-nome { font-size: 13px; }
+.gp-app[data-misura="2x2"] .ga-cella--grande .ga-numero { font-size: 56px; line-height: 1; }
+.gp-app[data-misura="2x2"] .ga-cella--grande .ga-numero[data-taglia="p"] { font-size: 28px; }
+.ga-vuoto { font-size: 14px; color: var(--sn-fg); }
+.ga-cella--cerca { flex-direction: row; justify-content: flex-start; gap: 8px; padding: 0 12px; color: var(--sn-muted); font-size: 13px; text-align: left; }
+.gp-app.ga-cerca { cursor: text; box-shadow: inset 0 0 0 1px var(--sn-border); background: var(--sn-bg); }
+.gp-app.ga-cerca:hover { background: var(--sn-hover); }
+.ga-cella--tre { flex-direction: row; gap: 0; padding: 8px 4px; }
+.ga-terzo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ga-cella--tre .ga-numero { font-size: 20px; }
+/* Un numero che non è quello di adesso: tono più chiaro, e sotto di quando è o su quanti feedback è fatto. */
+.ga-cella--vecchia :is(.ga-numero, .ga-testa-numero, .ga-quota, .ga-tabella) { color: var(--sn-muted); }
+.ga-cella--vecchia :is(.ga-barre, .ga-quota-barra) { opacity: 0.45; }
+.ga-vecchio { flex: 0 0 auto; font-size: 10.5px; color: var(--sn-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gp-accesa .ga-vecchio { color: inherit; }
+.gp-app:is([data-misura="1x1"], [data-misura="2x1"]) .ga-cella--vecchia .ga-nome { -webkit-line-clamp: 1; }
+.gp-app[data-misura="2x1"] .ga-cella--vecchia { padding-block: 6px; gap: 2px; }
+.ga-cella--grafico .ga-vecchio { text-align: left; }
+
+/* Le code: il numero, e sotto i pallini che nella lista dicono la stessa priorità. */
+.ga-cella--code { flex-direction: row; gap: 2px; padding: 6px; }
+.ga-coda { flex: 1 1 0; min-width: 0; height: 100%; padding: 0; border: none; border-radius: 8px; background: transparent; color: inherit; font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; transition: background calc(150ms * var(--sn-motion, 1)); }
+button.ga-coda { cursor: pointer; }
+button.ga-coda:not(:disabled):hover { background: var(--sn-hover); }
+button.ga-coda:disabled { cursor: default; color: var(--sn-muted); }
+.ga-coda-numero { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
+.ga-punti { display: inline-flex; gap: 2px; }
+.ga-punti i { width: 6px; height: 6px; border-radius: 50%; background: var(--ga-prio); }
+.ga-coda[data-prio="3"] { --ga-prio: var(--mg-prio-3); }
+.ga-coda[data-prio="2"] { --ga-prio: var(--mg-prio-2); }
+.ga-coda[data-prio="1"] { --ga-prio: var(--mg-prio-1); }
+/* La priorità zero non ha pallini pieni nemmeno nella lista. */
+.ga-coda[data-prio="0"] .ga-punti i { background: none; box-shadow: inset 0 0 0 1px var(--sn-muted); }
+.ga-cella--code-piccola { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.ga-cella--code-piccola .ga-coda { gap: 3px; }
+.ga-cella--code-piccola .ga-coda-numero { font-size: 13px; }
+.ga-cella--code-piccola .ga-punti i { width: 4px; height: 4px; }
+
+.ga-cella--grafico { align-items: stretch; justify-content: space-between; gap: 6px; padding: 9px 12px; }
+.ga-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; text-align: left; }
+.ga-testa .ga-nome { -webkit-line-clamp: 1; }
+.ga-testa-numero { font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ── i grafici ── */
+.ga-barre { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 200px; border-bottom: 1px solid var(--sn-border); }
+.ga-barre--piccole { flex: 1 1 auto; min-height: 20px; height: auto; gap: 2px; border-bottom: none; }
+.ga-barra { flex: 1 1 0; min-width: 1px; height: 100%; padding: 0; border: none; background: transparent; display: flex; flex-direction: column; justify-content: flex-end; }
+button.ga-barra { cursor: pointer; }
+.ga-pieno { display: block; min-height: 2px; border-radius: 3px 3px 0 0; background: var(--sn-accent); transition: opacity calc(120ms * var(--sn-motion, 1)); }
+.ga-pieno--parziale { opacity: 0.45; }
+.ga-pieno--zero { background: var(--sn-muted); opacity: 0.35; }
+.ga-barre:not(.ga-barre--piccole) .ga-barra:hover .ga-pieno { filter: brightness(1.1); }
+button.ga-barra:hover { background: linear-gradient(to top, var(--sn-hover), transparent); }
+button.ga-barra:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; border-radius: 3px; }
+.ga-barre--piccole .ga-pieno { border-radius: 2px 2px 0 0; }
+.ga-barre > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.ga-barre > svg polyline { fill: none; stroke: var(--sn-accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ga-barre--linea .ga-pieno { background: transparent; opacity: 1; }
+.ga-barre--linea:not(.ga-barre--piccole) .ga-barra:hover .ga-pieno { border-top: 6px solid var(--sn-accent); border-radius: 0; }
+.ga-grafico { position: relative; margin: 0 0 24px; }
+.ga-tetto { display: block; margin-bottom: 4px; font-size: 12px; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.ga-asse { display: flex; justify-content: space-between; gap: 3px; margin-top: 6px; font-size: 12px; color: var(--sn-muted); }
+.ga-asse--tutti > span { flex: 1 1 0; min-width: 0; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.ga-quote { display: flex; flex-direction: column; gap: 4px; max-width: 720px; margin-bottom: 24px; }
+.ga-quota { display: grid; grid-template-columns: minmax(90px, 200px) 1fr 48px; align-items: center; gap: 12px; min-height: 34px; padding: 0 8px; border: none; border-radius: 8px; background: transparent; color: inherit; font: inherit; font-size: 14px; text-align: left; }
+button.ga-quota { cursor: pointer; transition: background calc(150ms * var(--sn-motion, 1)); }
+button.ga-quota:hover { background: var(--sn-hover); }
+button.ga-quota:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
+.ga-quota-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ga-quota-barra { height: 10px; border-radius: 5px; background: linear-gradient(to right, var(--sn-accent) var(--ga-quota), color-mix(in srgb, var(--sn-fg) 8%, var(--sn-bg)) 0); }
+.ga-quota-valore { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ga-quote--piccole { gap: 1px; margin: 0; }
+.ga-quote--piccole .ga-quota { grid-template-columns: 1fr auto; min-height: 0; padding: 0; gap: 8px; font-size: 12px; }
+/* Nella cella grande la barra va sotto il nome: in fila coi numeri non ci sta e li spinge fuori. */
+.ga-cella .ga-quote { margin: 0; }
+.ga-cella .ga-quote:not(.ga-quote--piccole) .ga-quota { grid-template-columns: minmax(0, 1fr) auto; min-height: 0; padding: 0; gap: 2px 8px; font-size: 12px; }
+.ga-cella .ga-quota-barra { grid-area: 2 / 1 / 3 / -1; height: 4px; }
+
+/* ── le viste aperte ── */
+.ga-vista { max-width: 1100px; padding-bottom: 32px; }
+.ga-vista-testa { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 20px; }
+/* `.sn-page h2` mette una riga sotto ogni titolo: qui il titolo è uno e sotto c'è subito ciò che conta. */
+.sn-page .ga-titolo { margin: 0 0 20px; padding: 0; border: none; font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.ga-vista-testa .ga-titolo { margin: 0; }
+.sn-page .ga-titolo input { font-size: 20px; font-weight: 600; padding: 2px 8px; margin-left: -9px; max-width: 480px; }
+.ga-vista--scritta .ga-titolo { margin-bottom: 6px; }
+.ga-capito { margin: 0 0 20px; max-width: 70ch; color: var(--sn-muted); font-size: 14px; line-height: 1.5; }
+.ga-scelte { display: flex; gap: 6px; }
+.ga-gigante { display: inline-block; padding: 0; border: none; background: transparent; color: var(--sn-fg); font: inherit; font-size: 56px; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+button.ga-gigante { cursor: pointer; }
+button.ga-gigante:hover { color: var(--sn-accent); }
+button.ga-gigante:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 4px; border-radius: 6px; }
+.ga-corpo > * { margin-bottom: 24px; }
+.ga-corpo > .ga-gigante { display: block; }
+.ga-tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ga-grande { padding: 24px; border: none; border-radius: 12px; background: color-mix(in srgb, var(--sn-fg) 5%, var(--sn-bg)); color: var(--sn-fg); font: inherit; text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; cursor: pointer; transition: background calc(150ms * var(--sn-motion, 1)); }
+.ga-grande:hover:not(:disabled) { background: color-mix(in srgb, var(--sn-fg) 10%, var(--sn-bg)); }
+.ga-grande:disabled { cursor: default; }
+.ga-grande:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.ga-grande-nome { font-size: 15px; }
+.ga-ieri { font-size: 13px; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.ga-nota { margin: 0; color: var(--sn-muted); font-size: 14px; }
+.ga-righe { display: flex; flex-direction: column; }
+.ga-riga { width: 100%; border: none; background: transparent; color: inherit; font: inherit; font-size: 13px; text-align: left; cursor: pointer; content-visibility: auto; contain-intrinsic-height: auto 34px; }
+.ga-riga-ora { flex: 0 0 96px; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+
+.ga-stato { display: flex; flex-direction: column; gap: 10px; margin-bottom: 20px; font-size: 13px; }
+.ga-stato:empty { display: none; }
+.ga-stato-riga { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ga-errore { color: var(--sn-error); }
+.ga-conta { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.ga-avanza { height: 6px; max-width: 480px; border-radius: 3px; background: linear-gradient(to right, var(--sn-accent) var(--ga-quota), color-mix(in srgb, var(--sn-fg) 10%, var(--sn-bg)) 0); }
+.ga-categorie { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+
+.ga-tabella { border-collapse: collapse; font-size: 14px; }
+.ga-tabella th, .ga-tabella td { padding: 7px 20px 7px 0; text-align: left; border-bottom: 1px solid var(--sn-border); vertical-align: top; overflow-wrap: anywhere; }
+.ga-tabella th { font-weight: 400; color: var(--sn-muted); font-size: 13px; }
+.ga-tabella .ga-tabella-numero { text-align: right; font-variant-numeric: tabular-nums; }
+.ga-cella .ga-tabella { width: 100%; font-size: 12px; }
+.ga-cella .ga-tabella th, .ga-cella .ga-tabella td { padding: 3px 8px 3px 0; }
+.ga-legame { padding: 0; border: none; background: transparent; color: inherit; font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--sn-border); text-underline-offset: 3px; cursor: pointer; }
+.ga-legame:hover { color: var(--sn-accent); text-decoration-color: currentColor; }
+
+/* ── il campo che chiede: una nuova in cima all'elenco, un cambio in fondo alla vista ── */
+.ga-campo { display: flex; align-items: center; gap: 4px; max-width: 640px; border: 1px solid var(--sn-border); border-radius: 12px; background: var(--sn-bg); transition: border-color calc(150ms * var(--sn-motion, 1)); }
+.ga-campo:focus-within { border-color: var(--sn-accent); }
+.ga-campo input, .sn-page .ga-campo input { flex: 1 1 auto; min-width: 0; width: auto; padding: 12px 14px; border: none; outline: none; background: transparent; color: var(--sn-fg); font: inherit; font-size: 15px; }
+.ga-campo input::placeholder { color: var(--sn-muted); }
+.ga-invia { flex: 0 0 auto; width: 36px; height: 36px; margin-right: 5px; padding: 0; border: none; border-radius: 8px; display: grid; place-items: center; background: transparent; color: var(--sn-muted); cursor: pointer; transition: background calc(150ms * var(--sn-motion, 1)), color calc(150ms * var(--sn-motion, 1)); }
+.ga-invia:hover, .ga-invia:focus-visible { background: var(--sn-hover); color: var(--sn-accent); }
+.ga-esito { min-height: 20px; margin: 8px 0 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+p.ga-esito { color: var(--sn-error); }
+.ga-eliminate .gp-voce { color: var(--sn-muted); }
+
+/* La barra di Cerca è già un campo: dentro non ce ne vuole un altro col suo bordo. */
+.sn-page .mg-searchbar .mg-search-input { padding: 6px 0; border: none; background: transparent; }
+
+/* ── nella lista ── */
+.mg-item-motivo { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--sn-muted); }
+.mg-item-sotto { margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sn-muted); }
+
+@media (prefers-reduced-motion: reduce) { .ga-coda, .ga-pieno, .ga-quota, .ga-grande, .ga-campo, .ga-invia { transition: none; } }

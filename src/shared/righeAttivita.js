@@ -214,6 +214,12 @@
     },
     LEGGI_GESTIONE: () => ({ text: 'Leggo le impostazioni di Gestione' }),
     IMPOSTA_GESTIONE: (a) => aPezzi(['Cambiato · ', ...(pezziCambi(a).length ? pezziCambi(a) : [`Gestione, ${pulito((a._output || {}).nome) || 'un’impostazione'}`])]),
+    APP_GESTIONE: (a) => {
+      const o = a._output || {};
+      const nome = pulito(o.nome);
+      const testo = { elenco: 'Leggo le app di Gestione', annulla: 'Annullato · app di Gestione', nuova: o.gia ? 'C’è già in Gestione' : 'App di Gestione scritta', cambia: 'App di Gestione cambiata', togli: 'App di Gestione tolta', rimetti: 'App di Gestione rimessa', apri: 'App di Gestione aperta' }[o.operazione || String(a.operazione || '').toLowerCase()] || 'App di Gestione cambiata';
+      return { text: `${testo}${nome ? ` · ${nome}` : ''}` };
+    },
     TOGLI_PERMESSO_SITO: (a) => {
       const tolte = (a._output && Array.isArray(a._output.tolte)) ? a._output.tolte.map(pulito).filter(Boolean) : [];
       return aPezzi(['Permesso tolto · ', tolte.length ? tolte.join('; ') : suo(a.sito)]);
@@ -786,7 +792,7 @@
     OSSERVA_SCHEDA: 'Osservazione non cambiata',
     SALVA_PER_DOPO: 'Pagina non salvata', CERCA_IMMAGINE: 'Immagine non cercata',
     CAPACITA_DETTAGLIO: 'Verifica non riuscita', NAVIGA: 'Link non aperto', LEGGI_IMPOSTAZIONI: 'Impostazioni non lette',
-    LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata',
+    LEGGI_MEMORIA: 'Memoria non letta', TOGLI_PERMESSO_SITO: 'Permesso non tolto', LEGGI_GESTIONE: 'Gestione non letta', IMPOSTA_GESTIONE: 'Gestione non cambiata', APP_GESTIONE: 'App di Gestione: niente di cambiato',
     IMPOSTA_PREFERENZA: 'Impostazione non applicata', IMPOSTA_ESTETICA: 'Aspetto non cambiato',
     ANNULLA_CAMBIO: 'Niente annullato', PARTENZA_PER_TUTTI: 'Partenza non cambiata',
     STILE_PAGINA: 'Aspetto della pagina non cambiato', RIPRISTINA_STILE_PAGINA: 'Aspetto della pagina non ripristinato',

@@ -1137,6 +1137,14 @@
     return { rows, complete, readTime };
   }
 
+  /** La lista della Gestione com'è sul computer, senza rete (#4302). Solo da una pagina; null se la copia non c'è. */
+  async function listaDallaCopia({ fields = null } = {}) {
+    const bridge = pageBridge();
+    if (!bridge) return null;
+    const r = await replyViaMain(bridge, { op: 'listAll', lista: true, copia: true, ...(fields ? { fields } : {}) });
+    return Array.isArray(r.rows) ? { rows: marcaProiezione(r.rows, fields), complete: true, readTime: String(r.readTime || '') } : null;
+  }
+
   async function listAll(opts = {}) {
     const { rows } = await listAllPaged(opts);
     return rows;
@@ -2225,6 +2233,7 @@
     listResolved,
     listAll,
     listAllPaged,
+    listaDallaCopia,
     listVersions,
     // Il giro al minuto della dashboard: i soli feedback scritti dopo un
     // istante. Un giro a vuoto costa una lettura, non una per feedback.

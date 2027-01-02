@@ -114,7 +114,7 @@
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
   }
-  document.addEventListener('DOMContentLoaded', () => { if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) carica(); });
+  document.addEventListener('DOMContentLoaded', () => { if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') carica(); });
 
   window.SN_MANAGE_COSTI_GOOGLE = { carica, soglia: (v) => { soglia = v; disegna(); } };
 })();

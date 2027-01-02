@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
-import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
+import { GESTIONE, ricaricaSu, schedaAperta } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
@@ -106,7 +106,7 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
   try {
     const page = await openTab(`${GESTIONE}#contatori`);
     await expect(page.locator('#panel-contatori')).toHaveClass(/mg-panel--active/, { timeout: 15_000 });
-    await expect(page.locator('.mg-sezione[data-sezione="utenti"]')).toHaveClass(/mg-sezione--active/);
+    expect(await schedaAperta(page)).toBe('contatori');
     await page.locator('#mgCtFinestra .mg-chip[data-preset="7"]').click();
     await expect(page.locator('#mgCtDati')).toBeVisible({ timeout: 15_000 });
 

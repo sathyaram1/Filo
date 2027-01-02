@@ -1,5 +1,5 @@
-// La ricerca «a senso» della pagina Gestione: il classificatore, il modello che ordina, il ripiego per parole e i
-// risultati al posto della lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-search.spec.mjs.
+// L'app Cerca della pagina Gestione: il numero, la ricerca «a senso» (classificatore, modello che ordina, ripiego per
+// parole) e i risultati al posto della lista. Tocca il DOM solo dentro init(pagina). Prove: tests/manage-search.spec.mjs.
 
 (function () {
   'use strict';
@@ -7,13 +7,13 @@
   function init(pagina) {
     const {
       mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
-      mgListEmpty, FB, MR, LIST_TABS, schedaPerSezione, setListHead, annullaRidisegno, renderList, sendToMain,
-      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
-      selectTab,
+      mgListEmpty, FB, MR, TAB_LABELS, setListHead, annullaRidisegno, sendToMain, opzSezioni, formatDate, openDetail,
+      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId, refreshFromRemote,
+      selectTab, indietro, live, sezioniAttendibili, statoLeggibile,
     } = pagina;
+    const CONTI = window.SN_CONTI_GESTIONE;
 
-    const mgSearchToggle = document.getElementById('mgSearchToggle');
-    const mgSearchBar    = document.getElementById('mgSearchBar');
+    const mgSearchBar   = document.getElementById('mgSearchBar');
     const mgSearchIco    = document.getElementById('mgSearchIco');
     const mgSearchInput  = document.getElementById('mgSearchInput');
     const mgSearchMsg    = document.getElementById('mgSearchMsg');
@@ -23,11 +23,9 @@
 
     // Ricerca «a senso»: un modello ordina i feedback per pertinenza; se manca o risponde male
     // si ripiega sulle parole, la ricerca non si rompe mai. Logica pura in SN_MANAGE_SEARCH.
-    function toggleSearchIcon(on) {
-      if (!mgSearchToggle) return;
-      mgSearchToggle.classList.toggle('mg-search-toggle--active', on);
-      mgSearchToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-    }
+    const INVITO = 'Scrivi un numero, oppure cosa cerchi e premi Invio.';
+    // Ciò che la vista mostra adesso, per ritrovarlo tornando indietro senza richiamare il modello.
+    let mostrati = null;
 
     function setSearchMsg(text, kind) {
       if (!mgSearchMsg) return;
@@ -49,36 +47,79 @@
       pagina.disegnaNatiFidati();
     }
 
-    function openSearch() {
+    // La aprono e la chiudono solo i cambi di vista (selectTab): chi la chiude con un gesto torna a quella di prima.
+    function openSearch({ fuoco = true } = {}) {
       pagina.searchMode = true;
       if (mgSearchBar) mgSearchBar.hidden = false;
-      toggleSearchIcon(true);
-      setSearchMsg('', null);
-      // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
+      RIGHE.ferma();
+      annullaRidisegno();
+      invita();
+      if (fuoco && mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
+    }
+    // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
+    function invita() {
+      searchSeq++;
+      stopClassify();
+      showClassifyProgress(null);
+      mostrati = null;
+      resultCards = new Map();
       setListHead('Ricerca', null);
       hideTabBars();
       mgListLoading.hidden = true;
       mgList.hidden = true;
-      RIGHE.ferma();
-      annullaRidisegno();
       mgList.innerHTML = '';
       mgListEmpty.hidden = false;
-      mgListEmpty.textContent = 'Scrivi cosa cerchi e premi Invio.';
-      if (mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
+      mgListEmpty.textContent = INVITO;
+      setSearchMsg('', null);
     }
 
-    // keepList=true quando è il chiamante a ridisegnare subito: evita un doppio renderList.
-    function closeSearch(opts) {
-      const keepList = !!(opts && opts.keepList);
+    function closeSearch() {
       searchSeq++;               // invalida ricerche eventualmente in volo
       stopClassify();
       pagina.searchMode = false;
+      mostrati = null;
+      resultCards = new Map();
       if (mgSearchBar) mgSearchBar.hidden = true;
       if (mgSearchInput) mgSearchInput.value = '';
-      toggleSearchIcon(false);
       setSearchMsg('', null);
       showClassifyProgress(null);
-      if (!keepList) renderList();
+    }
+    const lascia = () => { if (!indietro()) selectTab('waiting'); };
+
+    const fotoRicerca = () => ({ scritto: mgSearchInput ? mgSearchInput.value : '', mostrati });
+    function rimettiRicerca({ scritto, mostrati: m }) {
+      if (mgSearchInput) mgSearchInput.value = scritto;
+      if (m) renderSearchResults(m.results, m.opts); else cercaNumero();
+    }
+
+    // Un numero risponde mentre lo si scrive, da ciò che è sul PC (#4302): titolo, dove sta e da quando.
+    // Falso se non è un numero.
+    function cercaNumero() {
+      const r = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput ? mgSearchInput.value : '');
+      if (!r) return false;
+      invita();
+      if (r.trovati.length) {
+        renderSearchResults(r.trovati.map((f) => ({ id: f._id })), { numero: true });
+        return true;
+      }
+      if (!pagina.dataLoaded) { mgListEmpty.textContent = 'I feedback non sono ancora arrivati.'; return true; }
+      if (!r.recente) { mgListEmpty.textContent = `Il ${r.numero} non esiste.`; return true; }
+      mgListEmpty.textContent = `Il ${r.numero} è più recente dell’ultimo aggiornamento. `;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn sn-btn-secondary';
+      b.textContent = 'Aggiorna';
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const mia = searchSeq;
+        await refreshFromRemote({ force: true }).catch(() => {});
+        if (mia !== searchSeq || !pagina.searchMode) return;
+        const dopo = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
+        if (dopo && dopo.recente) mgListEmpty.textContent = live.ferma() || !navigator.onLine ? 'Non riesco ad aggiornare: controlla la rete e riprova.' : `Il ${r.numero} non esiste ancora.`;
+        else cercaNumero();
+      });
+      mgListEmpty.appendChild(b);
+      return true;
     }
 
     // ── Il classificatore della ricerca (#1118) ──────────────────────────────
@@ -172,14 +213,15 @@
         const num = FB.formatNum(fb.seq, fb.subSeq);
         const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
         item = document.createElement('div');
-        item.className = 'mg-item mg-item--result';
+        item.className = `mg-item mg-item--result${res.sotto ? ' mg-item--staged' : ''}`;
         item.dataset.id = fb._id;
-        item.innerHTML = `
+        const riga = `
         ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         <span class="mg-item-title">${esc(title)}</span>
         ${fiduciaSegnoHtml(fb)}
       `;
+        item.innerHTML = res.sotto ? `<div class="mg-item-row">${riga}</div><div class="mg-item-sotto">${esc(res.sotto)}</div>` : riga;
         resultCards.set(fb._id, item);
       }
       const num = FB.formatNum(fb.seq, fb.subSeq);
@@ -205,6 +247,7 @@
     function renderSearchResults(results, opts) {
       const fallback = !!(opts && opts.fallback);
       const running = !!(opts && opts.running);
+      mostrati = { results, opts };
       hideTabBars();
       mgListLoading.hidden = true;
       // Il motivo del main dice anche dove si imposta il modello: senza, l'owner lo cercava dove non c'è più (#465).
@@ -227,7 +270,7 @@
       const cards = [];
       for (const res of results || []) {
         const fb = feedbackConId(res.id);
-        if (fb) cards.push(resultCard(fb, res));
+        if (fb) cards.push(resultCard(fb, opts && opts.numero ? { ...res, sotto: doveSta(fb) } : res));
       }
       const keep = new Set(cards);
       for (const child of Array.from(mgList.children)) if (!keep.has(child)) child.remove();
@@ -245,21 +288,18 @@
       mgList.hidden = false;
     }
 
+    // «Archiviato · doppione · ultimo cambio 12/03/2026»: la risposta a «che fine ha fatto la 3871?».
+    function doveSta(fb) {
+      const leggibile = sezioniAttendibili() && statoLeggibile(fb);
+      const motivo = leggibile ? MR.reasonText(MR.normalizeStatus(fb).statusReason) : '';
+      return [leggibile ? TAB_LABELS[MR.manageTabFor(fb, opzSezioni())] : '', motivo,
+        `arrivato il ${formatDate(fb.createdAt)}`, fb.updatedAt ? `ultimo cambio ${formatDate(fb.updatedAt)}` : ''].filter(Boolean).join(' · ');
+    }
+
     async function runSearch(rawQuery) {
       if (!pagina.searchMode || !SRCH) return;
       const query = String(rawQuery || '').trim();
-      if (!query) {
-        // Campo svuotato: torna all'invito — e il numero se ne va con i risultati.
-        searchSeq++;
-        stopClassify();
-        showClassifyProgress(null);
-        setListHead('Ricerca', null);
-        mgList.hidden = true; mgList.innerHTML = '';
-        resultCards = new Map();
-        mgListEmpty.hidden = false; mgListEmpty.textContent = 'Scrivi cosa cerchi e premi Invio.';
-        setSearchMsg('', null);
-        return;
-      }
+      if (!query) { invita(); return; }
       const my = ++searchSeq;
       stopClassify();
       showClassifyProgress(null);
@@ -285,6 +325,10 @@
         console.warn('[manage] ricerca nei testi interi non riuscita:', e?.message || e);
       }
       if (my !== searchSeq || !pagina.searchMode) return;
+      if (!navigator.onLine) {
+        renderSearchResults(SRCH.keywordSearch(pagina.allFeedbacks, query, testi), { motivo: 'Senza rete: cerco le parole nei testi che sono sul PC.' });
+        return;
+      }
       const cls = await classifySearch(query, my, testi);
       if (my !== searchSeq || !pagina.searchMode) return;
       if (cls && cls.used) {
@@ -336,41 +380,34 @@
       }
     }
 
-    if (mgSearchToggle) {
-      mgSearchToggle.addEventListener('click', () => {
-        if (pagina.searchMode) { closeSearch(); return; }
-        // I risultati prendono il posto della lista dei feedback: da un'altra scheda si torna lì prima di cercare.
-        if (!LIST_TABS.includes(schedaPerSezione[pagina.sezioneAttiva])) {
-          const lista = LIST_TABS.includes(schedaPerSezione.feedback) ? schedaPerSezione.feedback : 'inbox';
-          selectTab(lista);
-        }
-        openSearch();
-      });
-    }
-    if (mgSearchClose) mgSearchClose.addEventListener('click', () => closeSearch());
+    if (mgSearchClose) mgSearchClose.addEventListener('click', lascia);
     if (mgSearchInput) {
+      let eraNumero = false;
+      mgSearchInput.addEventListener('input', () => {
+        const numero = cercaNumero();
+        // Un numero diventato parola, o il campo svuotato: la risposta di prima non vale più.
+        if (!numero && (eraNumero || !mgSearchInput.value.trim())) invita();
+        eraNumero = numero;
+      });
       mgSearchInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); runSearch(mgSearchInput.value); }
-        else if (e.key === 'Escape') { e.preventDefault(); closeSearch(); }
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const n = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
+        if (!n) { runSearch(mgSearchInput.value); return; }
+        cercaNumero();
+        if (n.trovati.length) openDetail(n.trovati[0]._id);
       });
     }
-    // Esc chiude la ricerca anche col focus fuori dal campo. Idempotente.
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && pagina.searchMode && (!mgSearchInput || document.activeElement !== mgSearchInput)) {
-        closeSearch();
-      }
-    });
 
     // Icone iniettate da JS così restano nel tema di Filo (SVG outline, currentColor) invece di un
     // glifo emoji.
     function injectSearchIcons() {
       const ICONS = window.SN_ICONS;
       if (!ICONS || !ICONS.search) return;
-      if (mgSearchToggle) mgSearchToggle.innerHTML = ICONS.search(18);
-      if (mgSearchIco)    mgSearchIco.innerHTML = ICONS.search(16);
+      if (mgSearchIco) mgSearchIco.innerHTML = ICONS.search(16);
     }
 
-    return { closeSearch, runSearch, injectSearchIcons };
+    return { openSearch, closeSearch, runSearch, fotoRicerca, rimettiRicerca, injectSearchIcons };
   }
 
   window.SN_MANAGE_RICERCA = { init };

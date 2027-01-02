@@ -351,8 +351,9 @@ test('ogni partizione di incognito nasce marcata, e solo il controllo profondo c
     'il proxy di una finestra incognito segue il profilo normale');
   assert.doesNotMatch(file('src/main/tabs/proxy.js'), /fromPartition\(/, 'la sessione del proxy di una scheda si crea solo in proxyTab.instrada');
   const usano = MAIN.filter((f) => f.rel !== 'src/main/services/sessioni.js' && /diServizio\s*\(/.test(f.testo)).map((f) => f.rel);
-  // paginaResa.js: le pagine che Filo apre per leggerle senza i login dell'utente (#757).
-  assert.deepEqual(usano.sort(), ['src/main/services/paginaResa.js', 'src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
+  // paginaResa.js: le pagine che Filo apre per leggerle senza i login dell'utente (#757). recintoApp.js: dove gira il
+  // codice scritto da un modello, senza rete né cookie (#4302).
+  assert.deepEqual(usano.sort(), ['src/main/services/paginaResa.js', 'src/main/services/recintoApp.js','src/main/services/safebrowse/sandbox.js'], 'una sessione di servizio è una scelta: va motivata e aggiunta qui');
 });
 
 test('la sessione che esce da un altro paese nasce della finestra incognito di chi la chiede, per una scheda e per un file rifatto', async () => {

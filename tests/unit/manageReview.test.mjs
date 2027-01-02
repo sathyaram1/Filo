@@ -706,7 +706,6 @@ test('Lavori server: col segno la pratica resta «In coda», e non c’è una sc
 test('Lavori server: una scelta ricordata sulla scheda che non c’è più si butta intera', () => {
   const vecchia = JSON.stringify({ sezione: 'feedback', schede: { domande: 'domande', feedback: 'local', routine: 'automation' } });
   assert.equal(MR.leggiSceltaSezione(vecchia), null);
-  assert.deepEqual(MR.sezioneDiApertura({ domande: [], ricevuti: 0, ultima: vecchia }), { sezione: 'feedback', scheda: 'inbox', motivo: 'predefinita' });
 });
 
 test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () => {
@@ -2400,24 +2399,6 @@ test('scelta ricordata: torna intera o non torna', () => {
   assert.equal(MR.leggiSceltaSezione({ sezione: 'routine', schede: { feedback: 'queue' } }), null);
   assert.equal(MR.leggiSceltaSezione({ sezione: 'routine', schede: { routine: 'log', feedback: 'automation' } }), null);
   assert.equal(MR.leggiSceltaSezione({ sezione: 'statistiche', schede: { statistiche: 'x' } }), null);
-});
-
-test('apertura: bloccante aperta > Ricevuti non vuoto > ultima sezione > Feedback/Ricevuti', () => {
-  const bloccante = { id: 'D-1', stato: 'aperta', priorita: 'bloccante' };
-  const ultima = { sezione: 'routine', schede: { routine: 'log' } };
-  const ap = (o) => { const r = MR.sezioneDiApertura(o); return `${r.sezione}/${r.scheda}/${r.motivo}`; };
-  assert.equal(ap({ domande: [bloccante], ricevuti: 4, ultima }), 'domande/domande/bloccante');
-  assert.equal(ap({ domande: [], ricevuti: 4, ultima }), 'feedback/inbox/ricevuti');
-  assert.equal(ap({ domande: [], ricevuti: 0, ultima }), 'routine/log/ultima');
-  assert.equal(ap({ domande: null, ricevuti: null, ultima }), 'routine/log/ultima');
-  assert.equal(ap({ domande: null, ricevuti: 0, ultima: null }), 'feedback/inbox/predefinita');
-  assert.equal(ap({ ultima: 'rotto' }), 'feedback/inbox/predefinita');
-  assert.equal(ap(undefined), 'feedback/inbox/predefinita');
-  // Solo una bloccante APERTA: chiusa, in lavorazione o importante non aprono Domande.
-  for (const d of [
-    { stato: 'chiusa', priorita: 'bloccante' }, { stato: 'in_lavorazione', priorita: 'bloccante' },
-    { stato: 'aperta', priorita: 'importante' },
-  ]) assert.equal(ap({ domande: [d], ricevuti: 0, ultima: null }), 'feedback/inbox/predefinita', JSON.stringify(d));
 });
 
 test('domande: la scheda di ogni stato viene da SN_DOMANDE.schedaDi, e ogni sua scheda ha un posto in Gestione', () => {

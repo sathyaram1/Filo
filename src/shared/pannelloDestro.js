@@ -25,6 +25,7 @@
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
   //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento,
+  //         minimo?: px liberi sotto cui non resta ferma,
   //         pronto?() → bool: il contenuto si vede (una foto sta caricando), scorrevole?() → el: la sua barra di scorrimento
   //         a destra resta libera dai pezzi della linguetta, dove `scorrimento` non c'è perché la pagina si sposta da sé }
   // Un'app che nel catalogo ha `griglia` riempie il pannello con la griglia di grigliaPannello.js, e i suoi `elementi` sono
@@ -48,7 +49,7 @@
     const ospite = () => !!cat.ospite;
     const trattenuto = () => ospite() && !!(opts.trattieni && opts.trattieni());
     const larghezza = () => (aGriglia() ? global.SN_GRIGLIA_PANNELLO.LARGHEZZA : (ospite() && opts.larghezza) || LARGHEZZA);
-    const minimo = () => (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
+    const minimo = () => opts.minimo || (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
     let aperto = false;
@@ -296,7 +297,7 @@
     // ── la griglia di app, per chi ne ha una ─────────────────────────────────
     function creaGriglia() {
       return global.SN_GRIGLIA_PANNELLO.crea({
-        pannello, app, menu: opts.menu,
+        pannello, app, menu: opts.menu, elenco: opts.elenco,
         definizione: (id) => definiti[id] || null,
         mossa: (m) => api.mossa(m),
         bloccato,
@@ -707,7 +708,8 @@
       const cambia = n !== app;
       app = n;
       cat = c;
-      if (cambia) { stato = P.normalizza(app, null); letto = false; }
+      // `extra.prima`: lo stato già letto da chi la chiede, così la griglia nasce al suo posto invece di rifarsi.
+      if (cambia || extra.prima) { stato = P.normalizza(app, extra.prima || null); letto = !!extra.prima; }
       pannello.setAttribute('aria-label', etichetta());
       forma();
       disegnaElenco();

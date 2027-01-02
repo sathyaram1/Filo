@@ -246,6 +246,13 @@
     //   GET { nome } → { ok, openToAll, letto } · SET { nome, openToAll } → { ok, openToAll } | { ok:false, error }.
     IN_PAUSA_GET: 'in_pausa_get',
     IN_PAUSA_SET: 'in_pausa_set',
+    // Le app di Gestione scritte da un modello (#4302, SOLO owner, solo da filo://manage). `op` e cosa torna: il gestore,
+    //   src/main/services/handlers/gestione/app.js. Il codice dell'app non arriva mai alla pagina.
+    GESTIONE_APP: 'gestione_app',
+    // Broadcast main → pagine di Filo: un'app è cambiata, o i suoi conti. Senza dati: chi ascolta richiede l'elenco.
+    GESTIONE_APP_CAMBIATA: 'gestione_app_cambiata',
+    // Broadcast main → pagine di Filo: { id } apri questa app di Gestione (dalla chat).
+    GESTIONE_APP_APRI: 'gestione_app_apri',
     // Broadcast main → pagine di Filo: { scheda } dopo un'impostazione di Gestione cambiata dalla chat (#2249).
     GESTIONE_CAMBIATA: 'gestione_cambiata',
     // Le versioni di Filo ritirate (#2120, SOLO owner, solo da Filo).

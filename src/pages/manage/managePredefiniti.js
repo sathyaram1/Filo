@@ -878,7 +878,7 @@
     letta = true;
     load().catch((e) => { letta = false; console.error('[manage/predefiniti] lettura fallita', e); });
   }
-  const mostrata = () => !!document.querySelector('.mg-tab[data-tab="predefiniti"].mg-tab--active');
+  const mostrata = () => window.SN_MANAGE_SCHEDA.attiva() === 'predefiniti';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'predefiniti') aMostra(); });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => {

@@ -2,9 +2,9 @@
 // il suo segno, distinto da quella data qui: in riga, nel dettaglio e nel turno della conversazione; e si riapre.
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
 const dq = (page, id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
 const IERI = Date.now() - 20 * 3600 * 1000;
@@ -55,9 +55,8 @@ test('la risposta della chiave owner-non-fidato si distingue da quella data qui,
   await riapriComeIlServer(app);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (3)');
+  await apriScheda(page, 'domande-archivio');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('3');
 
   // In riga, senza aprire: chi ha risposto fuori da qui. Quella data qui non ha il segno.
   await expect(riga(page, 'D-60').locator('.mg-domanda-sotto')).toHaveText('risposta da «filo-ricerca»');
@@ -108,6 +107,6 @@ test('la risposta della chiave owner-non-fidato si distingue da quella data qui,
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-60' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
   await expect(k.locator('.mg-dq-esito--chiave')).toHaveCount(0);
 });

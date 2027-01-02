@@ -116,12 +116,10 @@ test('tasto destro e dettaglio fanno la stessa cosa del segno', async ({ openTab
   await riga(page, 'Bordo delle schede').click({ button: 'right' });
   await menuDi(page).scegli('Rispondi alla domanda D-21');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   // In Aspettano il clic sulla riga apre la domanda (#3114); il dettaglio si apre dal tasto destro, e porta lì.
   await riga(page, 'Bordo delle schede').locator('.mg-item-title').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Bordo delle schede').click({ button: 'right' });
   await menuDi(page).scegli('Apri');

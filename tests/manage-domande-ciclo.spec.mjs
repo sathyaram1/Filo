@@ -7,9 +7,10 @@ import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64').toString('base64');
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
+const conto = (page, t) => expect.poll(() => contoScheda(page, t), t);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
 const dq = (page, id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
 
@@ -36,7 +37,7 @@ const IN_LAVORO = domanda(53, { stato: 'in_lavorazione', titolo: 'Già presa' })
 
 async function apriDomande(page) {
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -87,8 +88,8 @@ test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-smistamento').click();
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (2)');
+  await apriScheda(page, 'domande-smistamento');
+  await conto(page, 'domande-smistamento').toBe('2');
   await riga(page, 'D-54').click({ button: 'right' });
   // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
   const menu = menuDi(page);
@@ -103,7 +104,7 @@ test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce
   await s.screenshot({ path: 'tests/.shots/manage-domande-smistamento-rispondibile.png' });
   await s.locator('.mg-dq-opzione[data-indice="0"] .mg-dq-azione').click();
   await expect.poll(() => app.evaluate(() => globalThis.__mandati.filter((m) => m.type === 'domanda_rispondi').map((m) => [m.id, m.scelta]))).toEqual([['D-54', 0]]);
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (1)');
+  await conto(page, 'domande-smistamento').toBe('1');
   await expect(riga(page, 'D-54')).toHaveCount(0);
 });
 
@@ -113,14 +114,12 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   const page = await openTab(MANAGE);
   await apriDomande(page);
   // «Da rispondere» tiene solo le aperte; ogni stato ha la sua scheda, col suo numero.
-  for (const [t, testo] of Object.entries({
-    domande: 'Da rispondere (1)', 'domande-smistamento': 'In smistamento (1)', 'domande-lavoro': 'In lavorazione (1)',
-    'domande-automatiche': 'Risposte automatiche (1)', 'domande-archivio': 'Archivio (1)',
-  })) await expect(tab(page, t)).toHaveText(testo);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  for (const t of ['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche', 'domande-archivio']) {
+    await conto(page, t).toBe('1');
+  }
 
   // In smistamento: titolo, da quando, lavoro fermo; nel dettaglio si risponde come a un'aperta (#2702), senza «Discutiamone».
-  await tab(page, 'domande-smistamento').click();
+  await apriScheda(page, 'domande-smistamento');
   await expect(page.locator('#mgDomandeTitolo')).toHaveText('In smistamento');
   await expect(riga(page, 'D-51')).toContainText('Testo come l’ha scritto chi chiede');
   await expect(riga(page, 'D-51').locator('.mg-domanda-sotto')).toHaveText('ferma #813');
@@ -143,10 +142,10 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await s.locator('.mg-dq-tasti button', { hasText: 'Archivia' }).click();
   await expect(s.locator('.mg-dq-msg')).toHaveText('Archiviata.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_archivia', id: 'D-51' });
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (0)');
+  await conto(page, 'domande-smistamento').toBe('0');
 
   // Risposte automatiche: in riga la scelta applicata e il principio citato; aperta, il principio da leggere.
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-50').locator('.mg-domanda-sotto')).toHaveText('scelta: Riprenderlo sulla corsia server · principio di D-41');
   const a = dq(page, 'D-50');
   await expect(a.locator('.mg-dq-esito').first()).toHaveText('Risposta automatica col principio di D-41.');
@@ -154,15 +153,17 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await expect(a.locator('.mg-dq-principio')).toContainText('Un lavoro fidato va alla corsia server.');
   await expect(a.locator('.mg-dq-opzione[data-indice="1"] .mg-dq-badge--scelta')).toHaveText('Scelta');
   await a.screenshot({ path: 'tests/.shots/manage-domande-automatica.png' });
-  // «Riapri» la rimette da rispondere, e il principio da cui viene resta da rivedere.
+  // «Riapri» la rimette da rispondere, e il principio da cui viene resta da rivedere. Il puntatore fermo lì sopra
+  // dall'ultimo clic avrebbe già passato il title al fumetto.
+  await page.mouse.move(0, 0);
   await expect(a.locator('button[data-fai="riapri"]')).toHaveAttribute('title', /il principio di D-41 resta da rivedere/);
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-50' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (2)');
-  await expect(tab(page, 'domande-automatiche')).toHaveText('Risposte automatiche (0)');
+  await conto(page, 'domande').toBe('2');
+  await conto(page, 'domande-automatiche').toBe('0');
   await page.evaluate(() => window.SN_MG_DOMANDE.carica());
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-41').click();
   await expect(dq(page, 'D-41').locator('.mg-dq-principio .mg-dq-segno')).toHaveText('da rivedere');
 });
@@ -179,7 +180,7 @@ test('una domanda chiusa come attuata da un lavoro fuso dice quale, senza un pri
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-60').locator('.mg-domanda-sotto')).toHaveText('attuata da #813');
   const a = dq(page, 'D-60');
   await expect(a.locator('.mg-dq-esito').first()).toHaveText('Chiusa dalla revisione: l’ha attuata #813.');
@@ -190,7 +191,7 @@ test('una domanda chiusa come attuata da un lavoro fuso dice quale, senza un pri
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-60' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
 });
 
 // #3412: una domanda fuori dall'elenco chiuso la chiude il consiglio, senza un principio da leggere o da contestare; una
@@ -209,7 +210,7 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-61').locator('.mg-domanda-sotto')).toHaveText('scelta: Riprenderlo sulla corsia server · fuori dall’elenco');
   const a = dq(page, 'D-61');
   await expect(a.locator('.mg-dq-esito')).toHaveText(['Risposta automatica col consiglio: la domanda è fuori dall’elenco di quelle che decidi tu.']);
@@ -225,8 +226,8 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-61' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
-  await tab(page, 'domande-archivio').click();
+  await conto(page, 'domande').toBe('1');
+  await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-62').click();
   await expect(dq(page, 'D-62').locator('.mg-dq-esito')).toHaveText(['Questo passo lo fa un agente: l’ha preso il feedback #900.']);
   await expect(riga(page, 'D-41')).toBeVisible();
@@ -250,7 +251,7 @@ test('una risposta automatica su un lavoro archiviato, accodato o rimandato in v
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [FONTE, ...casi.map(([d]) => d)] });
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   for (const [d, atteso] of casi) {
     await riga(page, d.id).click();
     const a = dq(page, d.id);
@@ -269,7 +270,7 @@ test('«non riscritta», «Testo originale» in cima senza scorrere, niente puls
     domanda(60, { titolo: 'Uscita com’era', smistamento: 'fallito', notePerAgenti: 'Note di chi chiedeva.' }),
     domanda(61, { titolo: 'Riscritta per te', contesto: lunga, notePerAgenti: 'Il testo vero di chi chiedeva, intero.', smistamento: 'fatto', riscrittaDaFidato: true }),
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
 
   await riga(page, 'D-60').click();
   await expect(dq(page, 'D-60').locator('.mg-dq-meta .mg-dq-segno')).toHaveText('non riscritta');
@@ -329,7 +330,7 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
     domanda(84, { ...scambiata, titolo: 'Fatta da un non fidato', perIlLavoro: originali, fiduciaLavoro: 'non_fidato' }),
     domanda(85, { ...scambiata, titolo: 'Segnata fidata dall’owner', perIlLavoro: originali, fiducia: 'fidato' }),
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const righe = (id) => dq(page, id).locator('.mg-dq-opzione .mg-dq-chi-lavora');
   const scatta = async (nome) => {
     await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}.png` });
@@ -411,7 +412,7 @@ test('una rilettura con arrivi e chiusure sopra: la riga sotto il puntatore rest
   await page.evaluate(() => window.__mgTest.whenReady());
   const base = tante(100, 30);
   await page.evaluate((l) => window.__mgTest.setDomande(l, {}), base);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const bersaglio = riga(page, 'D-103');
   await expect(bersaglio).toBeVisible();
   await bersaglio.evaluate((el) => { el.__stesso = true; });
@@ -448,7 +449,7 @@ test('lista corta: arrivi e chiusure sopra non spostano la riga sotto il puntato
   await page.evaluate(() => window.__mgTest.whenReady());
   const base = tante(100, 3);
   await page.evaluate((l) => window.__mgTest.setDomande(l, {}), base);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const primaY = (await riga(page, 'D-100').boundingBox()).y;
   const bersaglio = riga(page, 'D-102');
   const box = await bersaglio.boundingBox();
@@ -634,7 +635,7 @@ test('ogni casella di risposta di Gestione prende immagini e file incollati o tr
   });
 
   // Sezione Domande: incollata e trascinata; un tipo attivo si rifiuta col messaggio della lista unica.
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const d = dq(page, 'D-52');
   const ta = d.locator('.mg-dq-testo');
   await consegnaFile(ta, 'incolla', 'schermata.png', 'image/png', PNG);
@@ -645,8 +646,7 @@ test('ogni casella di risposta di Gestione prende immagini e file incollati o tr
   expect(await d.locator('.mg-dq-file').getAttribute('accept')).not.toContain('image/*');
 
   // Il pannello del rombo: la risposta a Claude porta l'allegato nella conversazione.
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
-  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  await apriScheda(page, 'inbox');
   await page.locator('.mg-item', { hasText: '#805' }).click();
   const rombo = page.locator('#mgSideRispostaText');
   await expect(rombo).toBeVisible();
@@ -720,7 +720,7 @@ test('a finestra stretta le pastiglie col numero non coprono il nome della sched
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
     ...tante(300, 12, { fiducia: 'non_fidato' }), domanda(320, { stato: 'in_smistamento' }), AUTOMATICA, FONTE,
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator('#mgDomandeTutte').check();
   const geo = await page.evaluate(() => {
     const r = (el) => el.getBoundingClientRect();
@@ -735,7 +735,7 @@ test('a finestra stretta le pastiglie col numero non coprono il nome della sched
   expect(geo.righeTitolo).toBeLessThanOrEqual(2);
   await page.screenshot({ path: 'tests/.shots/manage-domande-stretta.png' });
   for (const t of ['domande-smistamento', 'domande-automatiche']) {
-    await tab(page, t).click();
+    await apriScheda(page, t);
     await page.screenshot({ path: `tests/.shots/manage-domande-stretta-${t}.png` });
   }
 });

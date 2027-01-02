@@ -77,8 +77,7 @@ test('nessuna scheda «Lavori server»: il lavoro col segno sta nella scheda del
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: /Lavori (server|locali)/ })).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fb()]);
   await apriScheda(page, 'queue');
   await expect(page.locator('.mg-item[data-id="srv-1"] .mg-local-badge')).toHaveText('server');
@@ -272,7 +271,7 @@ test('#4058: la scheda dice che la fusione è in arrivo; un segno di attesa che 
   await page.evaluate(() => window.__mgTest.setTab('queue'));
   const s = page.locator('.mg-item[data-id="srv-3"] .mg-attesa-server');
   await expect(s).toHaveText('Fusione in arrivo');
-  await expect(s).toHaveAttribute('title', /lo porta su main al prossimo giro, entro cinque minuti/);
+  await expect(s).toHaveAttribute('title', /lo porta su main entro cinque minuti/);
   for (const tema of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: tema });
     await page.screenshot({ path: `tests/.shots/4058-fusione-${tema}.png` });

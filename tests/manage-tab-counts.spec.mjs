@@ -1,16 +1,8 @@
-// #495 — la barra della dashboard di gestione dice quanti feedback c'è in ogni
-// sezione, senza doverle aprire («ricevuti (24) in coda (12)»).
-//
-// Quello che l'owner deve poter fare: guardare la barra e sapere quanto c'è
-// dietro ogni scheda, con numeri che restano veri mentre lavora. Quindi qui si
-// asserisce il NUMERO LETTO SULLO SCHERMO, non lo stato interno della pagina.
-//
-// Senza la feature ogni assert su un numero è rosso: le schede si leggevano
-// "Ricevuti", "In coda", … e basta.
+// #495 — la Gestione dice quanti feedback c'è in ogni lista senza doverle aprire, con numeri che restano veri mentre
+// l'owner lavora. Che il numero sia disegnato sull'app della griglia lo prova manage-griglia.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { righeDiTesto } from './helpers/righe.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -40,7 +32,8 @@ async function apriPagina(openTab) {
   return page;
 }
 
-const tab = (page, name) => page.locator(`.mg-tab[data-tab="${name}"]`);
+const conto = (page, t) => expect.poll(() => contoScheda(page, t), t);
+const titolo = (page, t) => page.evaluate((x) => (window.__mgTest.conto(x) || {}).titolo || '', t);
 
 test('#495 — le quattro schede che elencano feedback dicono quante ne contengono', async ({ openTab }) => {
   const page = await apriPagina(openTab);
@@ -54,29 +47,27 @@ test('#495 — le quattro schede che elencano feedback dicono quante ne contengo
     fb('z1', 'archived'),
   ]);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (3)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (2)');
-  await expect(tab(page, 'resolved')).toHaveText('Risolti (4)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (1)');
+  await conto(page, 'inbox').toBe('3');
+  await conto(page, 'queue').toBe('2');
+  await conto(page, 'resolved').toBe('4');
+  await conto(page, 'archived').toBe('1');
 
   // Le altre schede non elencano feedback: un numero lì non vorrebbe dire
   // niente, e infatti non c'è.
-  for (const name of ['stats', 'automation', 'log']) {
-    await expect(tab(page, name)).not.toHaveText(/\d/);
-  }
+  for (const name of ['stats', 'automation', 'log', 'utenti', 'predefiniti']) await conto(page, name).toBe('');
 
   // L'intestazione della colonna dice quanti ne sta mostrando adesso.
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (3)');
 });
 
-test('#495 — una sezione vuota lo dice: (0), non il silenzio', async ({ openTab }) => {
+test('#495 — una lista vuota lo dice: zero, non il silenzio', async ({ openTab }) => {
   const page = await apriPagina(openTab);
   await page.evaluate((items) => window.__mgTest.setData(items), [fb('i1', 'unlabeled')]);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
-  await expect(tab(page, 'resolved')).toHaveText('Risolti (0)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
+  await conto(page, 'inbox').toBe('1');
+  await conto(page, 'queue').toBe('0');
+  await conto(page, 'resolved').toBe('0');
+  await conto(page, 'archived').toBe('0');
 });
 
 test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricare', async ({ openTab }) => {
@@ -108,14 +99,14 @@ test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricar
     window.__mgTest.openDetail(item._id);
   }, BLOCCATO);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
+  await conto(page, 'inbox').toBe('1');
+  await conto(page, 'queue').toBe('0');
 
   await page.locator('#mgAcceptBtn').click();
 
   // Nessun ricaricamento: i due numeri cambiano da soli.
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'inbox').toBe('0');
+  await conto(page, 'queue').toBe('1');
 });
 
 test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che si vede)', async ({ openTab }) => {
@@ -129,79 +120,19 @@ test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che s
   await page.evaluate(() => window.__mgTest.setTab('archived'));
 
   // Filtro spento: i tre archiviati, ed è quello che la lista mostra.
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (3)');
+  await conto(page, 'archived').toBe('3');
   await expect(page.locator('.mg-item')).toHaveCount(3);
 
   // Filtro ⭐ acceso: la lista diventa "tutti i preferiti" (uno archiviato + uno
   // in coda) e il numero della scheda la segue, invece di restare a 3.
   await page.locator('#mgStarFilter').check();
   await expect(page.locator('.mg-item')).toHaveCount(2);
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (2)');
+  await conto(page, 'archived').toBe('2');
 
   // E tornando indietro il numero torna com'era.
   await page.locator('#mgStarFilter').uncheck();
   await expect(page.locator('.mg-item')).toHaveCount(3);
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (3)');
-});
-
-// ── Il numero è parte del nome, anche a finestra stretta ──────────────────
-// Alla larghezza minima consentita alla finestra (720) i bottoni si
-// stringevano e spezzavano le parole: "In" / "coda" / "(0)" su tre righe, e la
-// barra alta il doppio. Il numero smetteva di leggersi come parte del nome.
-// A capo vanno le schede INTERE, mai le parole.
-//
-// Senza il fix (`flex-wrap: wrap` + `white-space: nowrap`) il primo assert è
-// rosso: i pezzi di una stessa scheda stanno su righe diverse.
-
-test('#495 — a finestra stretta il nome e il suo numero restano sulla stessa riga', async ({ app, openTab }) => {
-  // Larghezza minima consentita alla finestra (src/main/window.js: minWidth 720).
-  await app.evaluate(async ({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
-    if (w) w.setContentSize(720, 800);
-  });
-
-  const page = await apriPagina(openTab);
-  await page.setViewportSize({ width: 720, height: 800 });
-  await page.evaluate((items) => window.__mgTest.setData(items), [
-    fb('i1', 'unlabeled'), fb('q1', 'todo'), fb('r1', 'done'), fb('z1', 'archived'),
-  ]);
-  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
-
-  // Ogni scheda visibile sta su UNA riga sola: nome e numero si sovrappongono
-  // in verticale invece di stare uno sotto l'altro (tests/helpers/righe.mjs:
-  // confrontare i bordi alti arrotondati diceva "due righe" per una scheda
-  // intera su uno schermo al 125%, perché il numero è di un corpo più piccolo).
-  const righe = await righeDiTesto(page, '.mg-tab');
-  expect(righe.length).toBeGreaterThan(0);
-  for (const t of righe) expect(t, `"${t.testo}" spezzata su più righe`).toMatchObject({ righe: 1 });
-
-  // Vanno a capo le schede intere: l'ultima sta più in basso della prima e
-  // resta dentro il bordo destro, senza scorrimento laterale della pagina.
-  const geo = await page.evaluate(() => {
-    const list = [...document.querySelectorAll('.mg-tab')].filter((b) => !b.hidden);
-    const first = list[0].getBoundingClientRect();
-    const last = list[list.length - 1].getBoundingClientRect();
-    const lente = document.getElementById('mgSearchToggle').getBoundingClientRect();
-    const doc = document.documentElement;
-    return {
-      firstTop: first.top, lastTop: last.top, lastRight: last.right,
-      lenteRight: lente.right,
-      scrollWidth: doc.scrollWidth, clientWidth: doc.clientWidth,
-    };
-  });
-  expect(geo.lastTop).toBeGreaterThan(geo.firstTop);
-  expect(geo.lastRight).toBeLessThanOrEqual(geo.clientWidth + 1);
-  expect(geo.lenteRight).toBeLessThanOrEqual(geo.clientWidth + 1);
-  expect(geo.scrollWidth).toBeLessThanOrEqual(geo.clientWidth);
-
-  // La lente, in fondo alla barra, resta raggiungibile anche dopo il capo.
-  await page.locator('#mgSearchToggle').click();
-  await expect(page.locator('#mgSearchInput')).toBeVisible();
-  await page.locator('#mgSearchClose').click();
-
-  // E le schede andate a capo restano cliccabili: l'ultima si apre davvero.
-  await apriScheda(page, 'log');
-  await expect(tab(page, 'log')).toHaveClass(/mg-tab--active/);
+  await conto(page, 'archived').toBe('3');
 });
 
 // ── La ricerca è una lista come le altre: dice quanti ne ha trovati ────────
@@ -234,7 +165,7 @@ test('#495 — la ricerca dice quanti risultati ha trovato, e zero è una rispos
   await expect(head).toHaveText('Ricevuti (1)');
 
   // Aperta la ricerca, non c'è ancora niente da contare: solo il nome.
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(head).toHaveText('Ricerca');
 
   // Due risultati → "(2)", e sono davvero due card.
@@ -278,7 +209,7 @@ test('#495 — un risultato che punta a un feedback non più caricato non viene 
     fb('a1', 'unlabeled'), fb('a2', 'todo'),
   ]);
 
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await page.locator('#mgSearchInput').fill('feedback');
   await page.locator('#mgSearchInput').press('Enter');
   await expect(page.locator('.mg-item')).toHaveCount(1);
@@ -312,20 +243,20 @@ test('#495/#676 — niente "+" da un tetto che non c\'è; "+" e spiegazione se l
 
   // Più dei vecchi 500, letti tutti: i numeri sono totali.
   await carica(undefined);
-  await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19})`);
-  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
-  await expect(tab(page, 'inbox')).not.toHaveAttribute('title', /./);
+  await conto(page, 'inbox').toBe(String(CAP + 19));
+  await conto(page, 'queue').toBe('1');
+  await conto(page, 'archived').toBe('0');
+  expect(await titolo(page, 'inbox')).toBe('');
 
   // Lettura interrotta dal freno: gli stessi numeri smettono di affermare un totale.
   await carica({ incompleto: true });
-  await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19}+)`);
-  await expect(tab(page, 'queue')).toHaveText('Fila (1+)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0+)');
+  await conto(page, 'inbox').toBe(`${CAP + 19}+`);
+  await conto(page, 'queue').toBe('1+');
+  await conto(page, 'archived').toBe('0+');
   await expect(page.locator('#mgListHead')).toHaveText(`Ricevuti (${CAP + 19}+)`);
 
   const hint = await page.evaluate(() => window.SN_FEEDBACK.COUNT_INCOMPLETE_HINT);
-  await expect(tab(page, 'inbox')).toHaveAttribute('title', hint);
+  expect(await titolo(page, 'inbox')).toBe(hint);
   await expect(page.locator('#mgListHead')).toHaveAttribute('title', hint);
   await page.evaluate(() => window.__mgTest.setTab('archived'));
   await expect(page.locator('#mgListEmpty')).toContainText('si è fermata prima della fine');
@@ -359,7 +290,5 @@ test('#495 — caricamento fallito: nessun numero e nessun "vuoto" inventato', a
     await expect(vuoto, `scheda ${t}`).toContainText('Errore');
     await expect(vuoto, `scheda ${t}`).not.toContainText('Nessun feedback');
   }
-  for (const t of await page.locator('.mg-tab[data-tab]').allInnerTexts()) {
-    expect(t, `scheda "${t}" dopo un caricamento fallito`).not.toMatch(/\(\d/);
-  }
+  for (const t of ['queue', 'resolved', 'archived', 'inbox', 'waiting']) await conto(page, t).toBe('');
 });

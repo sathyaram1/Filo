@@ -1162,6 +1162,12 @@
       doesNot: 'Agli altri risponde di no. Chiavi e parole d’ordine, inviti, limiti personali, compiti ricorrenti con la loro domanda finale, e l’elenco dei soprannomi dei modelli (ragionamento e host di ognuno) si cambiano solo nella pagina Gestione.',
     },
     {
+      id: 'gestione-app', title: 'Le app di Gestione, anche scritte a parole', category: 'credits',
+      desc: 'Per chi gestisce Filo la pagina Gestione è una griglia di app: ognuna è una domanda sui feedback, in piccolo mostra il risultato e al clic i dettagli, coi numeri già pronti anche senza rete. Una domanda nuova si scrive a parole: Filo scrive l’app una volta sola, poi si aggiorna da sé senza richiamare il modello; si cambia a parole, si sposta, si toglie, si rimette e si annulla. Se la domanda chiede di capire il testo, un modello dà una categoria a ogni feedback, una volta sola: l’app mostra avanzamento e costo, e si può fermare.',
+      invoke: 'Nella pagina Gestione il «+» in basso a destra, e il tasto destro su un’app; nella chat della home «fammi un’app di Gestione con le fusioni per giorno», «falla per settimana», «togli il grafico delle fusioni».',
+      doesNot: 'Agli altri risponde di no. Un’app scritta da Filo legge i feedback e basta: non li approva, non li archivia, non va in rete e non legge file. Non vede chi ha scritto un feedback né gli allegati.',
+    },
+    {
       id: 'modalita-leggera', title: 'Modalità leggera vicino al limite', category: 'credits',
       desc: 'Dal 90% del limite della settimana, o quando chi gestisce Filo accende il freno comune, Filo risponde con modelli più economici: quello che chiedi tu (chat, spiega, traduci, riscrivi, aiuto, immagini) passa a Claude Haiku, le funzioni che usano già un modello piccolo ragionano meno, e i lavori che partono da soli (riordino e riassunto delle schede, indicizzazione dell’archivio, generazione della home, titoli delle chat e dei feedback, nomi di Bluetooth e Wi-Fi) restano fermi. Le cose che Filo preparerebbe in anticipo (la spiegazione di una selezione, la descrizione di un’immagine copiata, il correttore mentre scrivi, il titolo dell’Editor) aspettano che le chieda tu, e allora si calcolano. All’ingresso un avviso dice fino a quando; all’azzeramento del lunedì torna tutto come prima da sé. La cronologia mostra il modello che ha risposto davvero. Chi gestisce Filo sceglie in Modelli predefiniti, sotto ogni funzione, il modello della modalità leggera o «Spenta», con la stima del costo accanto.',
       invoke: 'Si accende da sola; lo stato si legge nella pagina Uso di Filo. Il profilo si cambia in Gestione → Modelli predefiniti (riga «Leggera» sotto ogni funzione, tasto destro per il perché della scelta di partenza).',
@@ -1365,7 +1371,7 @@
     'contatori-anonimi': 'impostazioni(imposta)', 'filo-shortcuts': 'impostazioni(imposta)', theme: 'impostazioni(imposta)',
     'strumenti-sviluppatori': 'impostazioni(imposta)',
     'aspetto-su-misura': 'impostazioni(aspetto)', 'movimento-icone': 'impostazioni(aspetto)', 'sfondo-home': 'web(immagini)', 'cerca-foto': 'file(foto)', onboarding: 'impostazioni(pulsante)', credits: 'scheda(apri)',
-    'gestione-da-chat': 'impostazioni(gestione_imposta)', invites: 'scheda(apri)', 'modalita-leggera': 'scheda(apri)',
+    'gestione-da-chat': 'impostazioni(gestione_imposta)', 'gestione-app': 'impostazioni(gestione_app)', invites: 'scheda(apri)', 'modalita-leggera': 'scheda(apri)',
     // Dietro un cancello: valgono quando il cancello si apre.
     'deck-builder': 'scheda(apri)', 'red-team': 'scheda(apri)', board: 'scheda(apri)', scacchissimi: 'scheda(apri)',
   });

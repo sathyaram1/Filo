@@ -253,5 +253,5 @@
 
   window.__mgManutentore = { carica, nomeGiorno };
   rifletti();
-  if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) carica();
+  if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') carica();
 })();

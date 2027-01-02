@@ -28,8 +28,8 @@
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
-    // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
+    GESTIONE_APP: 'sn_gestione_app', // scritte da un modello: la forma sta in services/appGestione.js
     // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
@@ -322,6 +322,7 @@
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
+    GESTIONE_APP: 'gestione_app', GESTIONE_GIUDIZIO: 'gestione_giudizio', // (#4302) chi scrive le app, chi classifica i feedback
     // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
     // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza e velocità.

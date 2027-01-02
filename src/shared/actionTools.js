@@ -72,6 +72,11 @@
       description: 'ne cambia una; la conferma la chiede Filo.',
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
+    APP_GESTIONE: {
+      via: ['impostazioni', 'gestione_app'], risultato: true,
+      description: 'per chi gestisce Filo: le app della griglia di Gestione, conti e grafici sui feedback. nuova (richiesta: la domanda a parole sue; anche_se_simile se ne vuole un\'altra), cambia (richiesta), rinomina (richiesta: il nome), togli, rimetti, sposta (dove o accanto), ingrandisci, riduci, apri, annulla, elenco. Un feedback si apre con scheda(apri) filo://manage/manage.html#feedback=<numero>.',
+      properties: { operazione: S(), app: S(), richiesta: S(), anche_se_simile: B(), dove: S({ enum: ['cima', 'fondo', 'prima', 'dopo'] }), accanto: S() }, required: ['operazione'],
+    },
     PARTENZA_PER_TUTTI: {
       via: ['impostazioni', 'per_tutti'],
       description: 'solo se l\'owner di Filo chiede di cambiarla per tutti gli utenti: la partenza di una chiave.',

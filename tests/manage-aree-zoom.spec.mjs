@@ -1,6 +1,7 @@
 // #498.1 (in #1330): le aree di Gestione restano dentro la finestra a ogni zoom fino al 249%, alla finestra minima,
 // con la ricerca aperta e col riquadro di sola lettura. Rossa se una combinazione le fa uscire dal fondo.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 // Livelli di zoom di Electron: 1.2^n. Il 5 è il 249%, il più alto di Filo.
@@ -40,11 +41,9 @@ test('nessuna combinazione di zoom, finestra, ricerca e sola lettura fa uscire l
     await finestra(app, f);
     for (const banner of [false, true]) {
       for (const ricerca of [false, true]) {
-        await page.evaluate(({ banner, ricerca }) => {
-          document.getElementById('mgBanner').hidden = !banner;
-          const bar = document.getElementById('mgSearchBar');
-          if (bar && bar.hidden === ricerca) document.getElementById('mgSearchToggle').click();
-        }, { banner, ricerca });
+        await page.evaluate((b) => { document.getElementById('mgBanner').hidden = !b; }, banner);
+        await apriScheda(page, ricerca ? 'cerca' : 'inbox');
+        await expect(page.locator('#mgSearchBar')).toBeVisible({ visible: ricerca });
         for (const l of ZOOM) {
           await zoom(app, l);
           await page.waitForTimeout(250);

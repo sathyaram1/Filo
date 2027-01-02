@@ -12,7 +12,7 @@
       caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, parolaOrigineHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
       priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
-      disegnaNatiFidati,
+      disegnaNatiFidati, feedbackConId,
     } = pagina;
 
     const TAB_EMPTY = {
@@ -44,6 +44,8 @@
     function renderList() {
       annullaRidisegno();
       nuovoPassaggio();
+      // In ricerca la lista mostra i risultati: cambiano solo i numeri.
+      if (pagina.searchMode) { mostraSezioni(); updateTabCounts(); return; }
       disegni++;
       mgListLoading.hidden = true;
       mgListEmpty.textContent = TAB_EMPTY[pagina.currentTab] || 'Nessun feedback.';
@@ -53,6 +55,19 @@
       // Stato illeggibile → niente sezioni: un elenco solo, i più recenti in cima, come la gemella.
       // Nome e filtri di sezione qui non si possono applicare.
       const sezioni = mostraSezioni();
+      // I feedback dietro un numero (#4302): quelli contati e basta, senza i filtri delle altre liste.
+      if (pagina.currentTab === 'elenco' && pagina.elenco) {
+        if (mgArchiveFilter) mgArchiveFilter.hidden = true;
+        if (FILA) FILA.mostraSelettore(false);
+        aggiornaFiltroFiducia(null);
+        aggiornaFiltroOrigini(null);
+        pagina.currentList = applySortMode(pagina.elenco.ids().map(feedbackConId).filter(Boolean));
+        mgListEmpty.textContent = 'Qui non c’è nessun feedback.';
+        updateTabCounts();
+        setListHead(pagina.elenco.titolo, pagina.dataLoaded ? pagina.currentList.length : null);
+        renderListBody();
+        return;
+      }
       if (!sezioni) {
         if (mgArchiveFilter) mgArchiveFilter.hidden = true;
         if (FILA) FILA.mostraSelettore(false);
@@ -235,12 +250,17 @@
         + (fusione ? ` — ${fusione.titolo.charAt(0).toLowerCase()}${fusione.titolo.slice(1)}` : '')
         + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
         + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
+      // Un archiviato dice perché; un feedback aperto da un'app con un giudizio dice la sua categoria (#4302).
+      const categoria = pagina.currentTab === 'elenco' && pagina.elenco && pagina.elenco.categorie ? pagina.elenco.categorie[fb._id] : null;
+      const motivo = categoria ? categoria.c
+        : (pagina.currentTab === 'archived' && norm.statusReason && !MR.isRitirato(fb) ? MR.reasonText(norm.statusReason) : '');
       const rowHtml = `
         ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
         ${sicurezzaSegnoHtml(fb)}
         <span class="mg-item-title">${esc(title)}</span>
+        ${motivo ? `<span class="mg-item-motivo">${esc(motivo)}</span>` : ''}
         ${fusione ?`<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}

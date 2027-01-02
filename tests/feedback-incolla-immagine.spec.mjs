@@ -3,6 +3,7 @@
 // seconde restano testo e basta (#2557.1).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const incolla = async (app, page, forme) => {
@@ -47,7 +48,7 @@ const CASELLE = {
     await page.evaluate(() => {
       window.SN_FEEDBACK.uploadAttachment = async (file, name) => ({ kind: 'img', url: 'https://firebasestorage.googleapis.com/v0/b/x/o/1', name, type: file.type });
     });
-    await page.locator('.mg-sezione[data-sezione="domande"]').click();
+    await apriScheda(page, 'domande');
     const d = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-52"]');
     return { page, casella: d.locator('.mg-dq-testo'), allegati: d.locator('.mg-dq-allegato') };
   },

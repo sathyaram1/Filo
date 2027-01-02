@@ -8,6 +8,10 @@
   <link rel="stylesheet" href="filo://style/pages.css" />
   <!-- Stesso foglio della gemella nella prima schermata, così le due superfici non possono divergere. -->
   <link rel="stylesheet" href="filo://style/mergeApprovals.css" />
+  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
+  <link rel="stylesheet" href="filo://style/grigliaPannello.css" />
+  <link rel="stylesheet" href="filo://style/fotoRitocco.css" />
+  <link rel="stylesheet" href="manageApp.css" />
   <script src="filo://shared/themeTokens.js"></script>
   <script src="filo://shared/avvisiTempo.js"></script>
   <script src="filo://shared/pageBootstrap.js"></script>
@@ -62,6 +66,15 @@
        normalizzato, e se mancano si ferma dicendolo. -->
   <script src="filo://shared/feedbackStats.js"></script>
   <script src="filo://shared/feedbackAndamento.js"></script>
+  <!-- La griglia di app (#4302): i conti delle app nuove dopo feedbackAndamento, da cui prendono le fusioni. -->
+  <script src="filo://shared/contiGestione.js"></script>
+  <script src="filo://shared/appGestione.js"></script>
+  <script src="filo://shared/grigliaApp.js"></script>
+  <script src="filo://shared/pannelliApp.js"></script>
+  <script src="filo://shared/fotoBox.js"></script>
+  <script src="filo://shared/grigliaPannello.js"></script>
+  <script src="filo://shared/linguettaDestra.js"></script>
+  <script src="filo://shared/pannelloDestro.js"></script>
   <script src="filo://shared/manageSearch.js"></script>
   <script src="filo://shared/mergeApprovals.js"></script>
   <script src="filo://shared/confermaSulPosto.js"></script>
@@ -87,12 +100,7 @@
   <script src="filo://shared/compiti.js"></script>
   <script src="filo://shared/righeVive.js"></script>
   <style>
-    /* Le misure verticali della testata stanno qui, una volta sola, perché più
-       di un pezzo le usa e una copia rimasta indietro si vede (#498). */
     :root {
-      --mg-tabs-gap: 14px;
-      /* Più stretta: la barra di ricerca appartiene a quella delle sezioni e le due si leggono come una cosa sola. */
-      --mg-search-gap: 8px;
       /* Le aree si prendono quello che resta sotto la testata, a ogni zoom (#498.1): un minimo in frazione della
          finestra le faceva uscire dal fondo quando la testata, alta a zoom alto, ne lasciava meno. */
       --mg-aree-min: 0px;
@@ -114,14 +122,14 @@
       min-height: 100vh;
       display: flex;
       flex-direction: column;
-      padding: 14px 24px 18px;
+      padding: 14px calc(24px + var(--pd-spinta, 0px)) 18px 24px;
     }
 
     /* Sulle schede-lista la colonna è alta ESATTAMENTE la finestra, non "almeno": senza quella pressione il tetto
        del riquadro delle fusioni non morde. */
     .sn-page:has(> #panel-list.mg-panel--active), .sn-page:has(> #panel-domande.mg-panel--active) { height: 100vh; }
     /* Testata: altezza sua, non si lascia stringere dalla pressione qui sopra. */
-    .mg-banner, .mg-sezioni, .mg-tabs, .mg-no-sections, .mg-searchbar { flex: 0 0 auto; }
+    .mg-banner, .mg-no-sections, .mg-searchbar { flex: 0 0 auto; }
 
     /* `.sn-page label` (pages.css) impone `display: block` a OGNI label di una pagina filo:// e con specificità 0-1-1
        batteva `.mg-switch`: della levetta restava la sola pallina. Vincere senza toccare pages.css costa questo selettore. */
@@ -230,31 +238,6 @@
     .mg-pausa-riga p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .sn-page .mg-pausa-riga .sn-btn { flex: none; padding: 4px 12px; font-size: 12.5px; min-height: 28px; }
 
-    /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
-    .mg-sezioni {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-      margin: 0 0 var(--mg-sezioni-gap, 6px);
-    }
-    .mg-sezione {
-      all: unset; cursor: pointer;
-      padding: 6px 12px; border-radius: var(--mg-sezione-radius, 8px);
-      font-size: var(--mg-sezione-size, 14px); font-weight: 600; color: var(--sn-muted);
-      white-space: nowrap;
-      transition: background calc(0.1s * var(--sn-motion, 1)), color calc(0.1s * var(--sn-motion, 1));
-    }
-    .mg-sezione:hover { background: var(--sn-hover); color: var(--sn-fg); }
-    .mg-sezione:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-sezione--active { color: var(--sn-fg); background: var(--mg-sezione-bg, var(--sn-hover)); }
-    .mg-sezione-count { margin-left: 5px; font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.8; }
-    .mg-sezione-count:empty { display: none; }
-    /* Una domanda bloccante: il numero si fa notare anche da un'altra sezione. */
-    .mg-sezione--urgente .mg-sezione-count { color: var(--mg-urgente-color, #c0392b); font-weight: 600; opacity: 1; }
-    .mg-sezione--arrivi::after {
-      content: ''; display: inline-block; vertical-align: super;
-      width: 5px; height: 5px; margin-left: 3px; border-radius: 50%;
-      background: var(--mg-arrivo-color, var(--sn-accent));
-    }
-
     /* I cinque livelli dei Ricevuti: pasticche piccole, la forma è quella del segno in lista. */
     .mg-livelli-filtro {
       display: flex; flex-wrap: wrap; gap: 4px;
@@ -292,7 +275,8 @@
     .mg-head-tasti { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; margin-left: auto; }
     /* In una colonna stretta va a capo la pasticca, non il nome della scheda col suo numero. */
     .mg-list-head-row { flex-wrap: wrap; row-gap: 4px; }
-    #mgListHead { white-space: nowrap; }
+    /* Il nome di un'app scritta a parole può essere più largo della colonna: allora va a capo, non si taglia. */
+    #mgListHead { min-width: 0; overflow-wrap: anywhere; }
 
     /* Domande: elenco a sinistra, la domanda (o il gruppo intero) a destra; tutta l'altezza come la lista dei feedback. */
     #panel-domande.mg-panel--active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
@@ -509,49 +493,7 @@
     .mg-dq-note summary:hover { color: var(--sn-fg); }
     .mg-dq-note[open] .mg-dq-md { margin-top: 6px; color: var(--sn-fg); }
 
-    .mg-tabs {
-      display: flex;
-      /* Su finestra stretta vanno a capo le schede INTERE, come in .fb-tabs: stringendole si spezzavano le parole
-         ("In" / "coda" / "(0)" su tre righe) e il numero smetteva di leggersi come parte del nome. */
-      flex-wrap: wrap;
-      gap: 2px;
-      border-bottom: 1px solid var(--sn-border);
-      /* Niente margine sopra: la barra è la prima cosa della pagina. L'aria sotto è UNA misura (`--mg-tabs-gap`) e la
-         barra di ricerca si tira su partendo da lì: quando il numero è cambiato, la copia a mano era rimasta indietro. */
-      margin: 0 0 var(--mg-tabs-gap);
-    }
-    .mg-tab {
-      all: unset;
-      cursor: pointer;
-      padding: 8px 14px;
-      font-size: 13px;
-      color: var(--sn-muted);
-      border-bottom: 2px solid transparent;
-      margin-bottom: -1px;
-      /* Nome e numero sono una cosa sola: non si separano mai. */
-      white-space: nowrap;
-    }
-    .mg-tab:hover { color: var(--sn-fg); }
-    /* Quante ne contiene la scheda: più tenue del nome, perché è un'informazione e non un'etichetta. Cifre a
-       larghezza fissa, così la barra non balla mentre i numeri cambiano. */
-    .mg-tab-count {
-      color: var(--sn-muted);
-      font-weight: 400;
-      font-variant-numeric: tabular-nums;
-      opacity: 0.8;
-    }
-    .mg-tab--active .mg-tab-count { opacity: 1; }
-    .mg-tab--active {
-      color: var(--sn-fg);
-      font-weight: 600;
-      border-bottom-color: var(--sn-accent);
-    }
-    .mg-tab[hidden] { display: none; }
-    /* Le schede che sezioni non sono (Statistiche, Red Team, Automazioni, Log) restano anche senza chiave:
-       non dipendono dallo stato delle segnalazioni. */
-    .mg-no-sections {
-      margin: -6px 0 12px; font-size: 12px; color: var(--sn-muted);
-    }
+    .mg-no-sections { margin: 0 0 12px; font-size: 12px; color: var(--sn-muted); }
     .mg-no-sections[hidden] { display: none; }
     /* Il tasto della chiave segue la frase sulla stessa riga: è la sua risposta, non un'altra cosa. */
     .mg-no-sections .mg-chiave-btn { margin-left: 8px; padding: 2px 10px; font-size: 12px; }
@@ -562,37 +504,21 @@
     /* `flex: 0 0 auto`: dentro la colonna della pagina un pannello vale la sua altezza naturale e non si lascia
        stringere. L'unico che cresce è quello della lista, qui sotto. */
     .mg-panel--active { display: block; flex: 0 0 auto; }
-    /* Il pannello-lista assorbe tutta l'altezza che avanza sotto le schede, qualunque cosa ci sia sopra: con un
+    /* Il pannello-lista assorbe tutta l'altezza che avanza, qualunque cosa ci sia sopra: con un
        `calc(100vh - …)` scritto a mano avanzavano cento pixel vuoti, o la pagina scorreva di altrettanto. */
     #panel-list.mg-panel--active {
       display: flex; flex-direction: column;
       flex: 1 1 auto; min-height: 0;
     }
     /* Le pagine spostate dentro Gestione (#1414) tengono la misura che avevano da sole: campi larghi tutta la
-       finestra non si leggono. Allineate a sinistra, sotto le sezioni da cui si aprono. */
+       finestra non si leggono. */
     .mg-pagina { max-width: 960px; }
 
-    /* La lente vive in fondo alla barra delle schede e apre la barra di ricerca sotto: i risultati, da QUALUNQUE
-       scheda, rimpiazzano la lista a sinistra, mentre il dettaglio al centro resta il solito. */
-    .mg-search-toggle {
-      all: unset; cursor: pointer;
-      margin-left: auto; align-self: center;
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border-radius: 6px;
-      color: var(--sn-muted);
-      transition: background calc(0.1s * var(--sn-motion, 1)), color calc(0.1s * var(--sn-motion, 1));
-    }
-    .mg-search-toggle:hover { background: var(--sn-hover); color: var(--sn-fg); }
-    .mg-search-toggle:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-search-toggle--active { color: var(--sn-accent); }
-    .mg-search-toggle svg { display: block; }
-
-    /* La barra di ricerca appartiene alla barra delle sezioni — la apre la lente che sta lì dentro — quindi le sta
-       più vicina che al contenuto. Il margine negativo RIASSORBE quell'aria invece di ripeterne il numero. */
+    /* L'app Cerca: i risultati stanno al posto della lista a sinistra, il dettaglio al centro resta il solito. */
     .mg-searchbar {
       position: relative;
       display: flex; align-items: center; gap: 8px;
-      margin: calc(var(--mg-search-gap) - var(--mg-tabs-gap)) 0 20px;
+      margin: 0 0 20px;
       padding: 8px 12px;
       border: 1px solid var(--sn-border); border-radius: 8px;
       background: var(--sn-overlay-bg);
@@ -1058,11 +984,6 @@
     .mg-item--staged.mg-item--arrivata > .mg-item-row:first-child::before {
       content: ''; flex: 0 0 auto; align-self: center;
       width: var(--mg-arrivo-size, 7px); height: var(--mg-arrivo-size, 7px); border-radius: 50%;
-      background: var(--mg-arrivo-color, var(--sn-accent));
-    }
-    .mg-tab--arrivi::after {
-      content: ''; display: inline-block; vertical-align: super;
-      width: 5px; height: 5px; margin-left: 3px; border-radius: 50%;
       background: var(--mg-arrivo-color, var(--sn-accent));
     }
     /* Il giro ha avvisato (lettura interrotta, tetto, registro): si vede, l'hover dice cosa. Prima di «ferma», che vince. */
@@ -2356,19 +2277,15 @@
     /* Su una finestra bassa (o a zoom alto) la testata cede i margini alle aree (#498.1). Ultime nel foglio: vincono
        sulle regole di base. */
     @media (max-height: 420px) {
-      .sn-page { padding: 6px 12px 6px; }
-      :root { --mg-tabs-gap: 6px; --mg-search-gap: 4px; }
+      .sn-page { padding: 6px calc(12px + var(--pd-spinta, 0px)) 6px 12px; }
       .mg-banner { margin-bottom: 6px; padding: 4px 10px; }
       .mg-searchbar { margin-bottom: 6px; padding: 4px 10px; }
     }
-    /* Ancora più bassa (zoom al 249% su una finestra minima): una riga per barra, che scorre di lato invece di andare
-       a capo, e la frase del riquadro di sola lettura su una riga, intera all'hover. */
+    /* Ancora più bassa (zoom al 249% su una finestra minima): la frase del riquadro di sola lettura su una riga, intera
+       all'hover. */
     @media (max-height: 300px) {
-      .mg-sezioni, .mg-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
       .mg-banner { flex-wrap: nowrap; }
       .mg-banner > span { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .mg-sezione { padding: 3px 8px; }
-      .mg-tab { padding: 4px 10px; }
     }
     /* Più stretta delle colonne al loro minimo: scorrono le aree di lato, non la pagina, che perderebbe in fondo
        l'altezza della barra di scorrimento. */
@@ -2386,53 +2303,14 @@
       <button type="button" class="sn-btn" id="mgSignIn">Accedi</button>
     </div>
 
-    <!-- Sezioni (SPEC-DOMANDE §2.1): la tabella sezione → schede sta in manageReview.js (SEZIONI). -->
-    <nav class="mg-sezioni" id="mgSezioni" role="tablist" aria-label="Sezioni di Gestione">
-      <button type="button" class="mg-sezione" data-sezione="domande" role="tab">Domande<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione mg-sezione--active" data-sezione="feedback" role="tab">Feedback<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="routine" role="tab">Routine<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="utenti" role="tab">Utenti<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="predefinite" role="tab">Impostazioni predefinite<span class="mg-sezione-count"></span></button>
-      <!-- Lente di ricerca "a senso": cerca un feedback per SIGNIFICATO fra TUTTE le schede. -->
-      <button type="button" class="mg-search-toggle" id="mgSearchToggle"
-        title="Cerca un feedback a senso" aria-label="Cerca un feedback" aria-expanded="false"></button>
-    </nav>
-
-    <nav class="mg-tabs" id="mgTabs" role="tablist">
-      <button type="button" class="mg-tab" data-tab="domande" role="tab" hidden>Da rispondere</button>
-      <button type="button" class="mg-tab" data-tab="domande-smistamento" role="tab" hidden>In smistamento</button>
-      <button type="button" class="mg-tab" data-tab="domande-lavoro" role="tab" hidden>In lavorazione</button>
-      <button type="button" class="mg-tab" data-tab="domande-automatiche" role="tab" hidden>Risposte automatiche</button>
-      <button type="button" class="mg-tab" data-tab="domande-archivio" role="tab" hidden>Archivio</button>
-      <button type="button" class="mg-tab mg-tab--active" data-tab="inbox" role="tab">Ricevuti</button>
-      <button type="button" class="mg-tab" data-tab="waiting" role="tab">Aspettano</button>
-      <button type="button" class="mg-tab" data-tab="queue" role="tab">Fila</button>
-      <button type="button" class="mg-tab" data-tab="resolved" role="tab">Risolti</button>
-      <button type="button" class="mg-tab" data-tab="archived" role="tab">Archiviati</button>
-      <button type="button" class="mg-tab" data-tab="fbstats" role="tab">Statistiche feedback</button>
-      <button type="button" class="mg-tab" data-tab="stats" role="tab"
-        title="Red Team, Bacheca e Deck builder: chi li vede oltre a te">In pausa</button>
-      <button type="button" class="mg-tab" data-tab="automation" role="tab" hidden>Automazioni</button>
-      <button type="button" class="mg-tab" data-tab="compiti" role="tab" hidden>Compiti</button>
-      <button type="button" class="mg-tab" data-tab="ricorrenti" role="tab" hidden
-        title="I compiti che il server crea da solo, alla loro ora">Compiti ricorrenti</button>
-      <button type="button" class="mg-tab" data-tab="crediti" role="tab" hidden>Crediti</button>
-      <button type="button" class="mg-tab" data-tab="log" role="tab" hidden>Log</button>
-      <button type="button" class="mg-tab" data-tab="utenti" role="tab" hidden>Inviti e utenti</button>
-      <button type="button" class="mg-tab" data-tab="contatori" role="tab" hidden
-        title="Come si usa Filo: le somme dei contatori anonimi, mai una copia sola">Contatori</button>
-      <button type="button" class="mg-tab" data-tab="predefiniti" role="tab" hidden>Modelli predefiniti</button>
-      <button type="button" class="mg-tab" data-tab="partenze" role="tab" hidden>Altre impostazioni</button>
-    </nav>
-
-    <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le quattro sezioni non si
-       disegnano. Questa riga dice perché. -->
+    <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le liste non si dividono. Questa riga
+       dice perché. -->
     <p class="mg-no-sections" id="mgNoSections" hidden></p>
 
     <div class="mg-searchbar" id="mgSearchBar" hidden>
       <span class="mg-search-ico" id="mgSearchIco" aria-hidden="true"></span>
       <input type="search" class="mg-search-input" id="mgSearchInput"
-        placeholder="Descrivi il feedback che cerchi, anche a senso…"
+        placeholder="Un numero, o cosa dice il feedback che cerchi" aria-label="Cerca un feedback"
         autocomplete="off" spellcheck="false" />
       <span class="mg-search-msg" id="mgSearchMsg" role="status"></span>
       <button type="button" class="mg-search-close" id="mgSearchClose"
@@ -2441,7 +2319,10 @@
         aria-valuemin="0" hidden><span class="mg-search-progress-fill" id="mgSearchProgressFill"></span></span>
     </div>
 
-    <!-- Layout condiviso: la lista a sinistra è filtrata per tab, dettaglio e pannello laterale sono comuni. -->
+    <!-- Oggi, Fusioni e le app scritte da Filo: le disegna manageApp.js. -->
+    <section class="mg-panel" id="panel-app" data-panel="app"></section>
+
+    <!-- Layout condiviso: la lista a sinistra è filtrata per app, dettaglio e pannello laterale sono comuni. -->
     <section class="mg-panel mg-panel--active" id="panel-list" data-panel="list">
       <!-- Una fusione fermata dai controlli non sta qui: è una segnalazione col quadrato rosso; senza numero resta in Automazioni. -->
 
@@ -3628,6 +3509,22 @@
                       (typesafe/jev-1.13). Se manca o non risponde, li ordina il modello qui sopra.
                     </span>
                   </div>
+                  <div class="mg-sm-slot" data-slot="manageApp">
+                    <label>Scrive le app di Gestione</label>
+                    <div class="mg-sm-chain-host" id="mgSmChain-manageApp"></div>
+                    <span class="mg-sm-slot-desc">
+                      Una chiamata quando chiedi un'app, e una a ogni modifica: con un modello come Opus circa 0,12&nbsp;$ l'una e
+                      mezzo minuto. Aggiornarle non costa niente. Vuoto: il modello della chat.
+                    </span>
+                  </div>
+                  <div class="mg-sm-slot" data-slot="manageGiudizio">
+                    <label>Classifica i feedback</label>
+                    <div class="mg-sm-chain-host" id="mgSmChain-manageGiudizio"></div>
+                    <span class="mg-sm-slot-desc">
+                      Dà una categoria a ogni feedback quando un'app lo chiede, una volta sola. Con Haiku circa 0,80&nbsp;$ per
+                      4.000 feedback da 2.000 token, un secondo l'uno. Vuoto: niente classificazione.
+                    </span>
+                  </div>
                 </div>
 
                 <div class="mg-sm-toolbar">
@@ -3944,6 +3841,7 @@
 
   <div class="mg-lightbox" id="mgLightbox"><img id="mgLightboxImg" alt=""></div>
 
+  <script src="manageScheda.js"></script>
   <script src="manageAllegati.js"></script>
   <script src="manageParola.js"></script>
   <script src="manageBozze.js"></script>
@@ -3991,6 +3889,9 @@
   <script src="manageMittente.js"></script>
   <script src="manageConversazione.js"></script>
   <script src="manageDettaglio.js"></script>
+  <script src="manageAppDisegni.js"></script>
+  <script src="manageAppScritte.js"></script>
+  <script src="manageApp.js"></script>
   <script src="manage.js"></script>
   <script src="manageRedteam.js"></script>
   <script src="manageInPausa.js"></script>

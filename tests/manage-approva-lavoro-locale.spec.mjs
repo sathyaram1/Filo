@@ -10,7 +10,7 @@
 //      l'etichetta dice che l'ha approvato l'owner. Se il server non lo segna, il messaggio lo dice.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -56,13 +56,13 @@ async function apri(page, lista, tab = 'inbox', fiduciaErr = '') {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 const scrittura = (u) => ({ status: u.status, reviewDecision: u.reviewDecision, localOnly: u.localOnly, localApproval: u.localApproval });
 
 test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il sì dell’owner, in una scrittura', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [fb()]);
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
+  await conto(page, 'inbox').toBe('1');
   await page.locator('.mg-item').click();
 
   const btn = page.locator('#mgAcceptLocalBtn');
@@ -74,8 +74,8 @@ test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il s
   await expect(page.locator('#mgAcceptBtn')).toHaveClass(/sn-btn-secondary/);
 
   await btn.click();
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
+  await conto(page, 'queue').toBe('1');
+  await conto(page, 'inbox').toBe('0');
   await expect(page.locator('#mgToast')).toContainText('#913 è nella Fila come lavoro server.');
   const updates = await page.evaluate(() => window.__updates);
   expect(updates).toHaveLength(1);
@@ -104,7 +104,7 @@ test('sul rombo azzurro di un fidato «💻 Lavoro server» c’è lo stesso, e 
   await expect(btn).toHaveText('💻 Lavoro server');
   await expect(btn).not.toHaveClass(/sn-btn-secondary/);
   await btn.click();
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'queue').toBe('1');
   const updates = await page.evaluate(() => window.__updates);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: undefined });
   expect(await page.evaluate(() => window.__fiducia)).toEqual([]);
@@ -145,7 +145,7 @@ test('tasto destro sul rombo azzurro: «💻 Lavoro server», e la pratica passa
   await expect(menu.voce('💻 Lavoro server')).toHaveCount(1);
   await menu.scegli('💻 Lavoro server');
   await expect(menu.pannelli).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'queue').toBe('1');
   const updates = await page.evaluate(() => window.__updates);
   expect(scrittura(updates[0])).toEqual({ status: 'todo', reviewDecision: 'accepted', localOnly: true, localApproval: true });
   expect(await page.evaluate(() => window.__fiducia)).toEqual([{ type: 'fiducia_segna', feedbackId: 'u-913' }]);
@@ -156,9 +156,9 @@ test('se il server non lo segna fidato, il lavoro server resta e il messaggio lo
   await apri(page, [fb()], 'inbox', 'feedback inesistente');
   await page.locator('.mg-item').click();
   await page.locator('#mgAcceptLocalBtn').click();
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'queue').toBe('1');
   await expect(page.locator('#mgToast')).toContainText('Non segnato fidato: feedback inesistente');
-  await tabBtn(page, 'queue').click();
+  await apriScheda(page, 'queue');
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'false');
@@ -169,9 +169,9 @@ test('se il server lo lascia non fidato, la pratica non si dice fidata e il mess
   await apri(page, [fb()], 'inbox', 'resta');
   await page.locator('.mg-item').click();
   await page.locator('#mgAcceptLocalBtn').click();
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'queue').toBe('1');
   await expect(page.locator('#mgToast')).toContainText('Resta non fidato');
-  await tabBtn(page, 'queue').click();
+  await apriScheda(page, 'queue');
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'false');
 });

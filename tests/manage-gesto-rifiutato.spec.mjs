@@ -3,6 +3,7 @@
 // quello vero (pagina → main → gestore del triage); finti solo la sessione e Firestore.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const RIFIUTO = 'firestore update fallito (403): { "error": { "code": 403, "message": "Missing or insufficient permissions.", "status": "PERMISSION_DENIED" } }';
@@ -83,7 +84,7 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   console.log(`[3093] motivo del rifiuto sotto i tasti in ${Date.now() - t0} ms`);
   await expect(esito).toHaveClass(/mg-err/);
   await expect(esito).not.toContainText('is not defined');
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('1');
   const prima = await app.evaluate(() => globalThis.__scritture);
   expect(prima).toHaveLength(1);
   expect(prima[0]).toMatchObject({ id: 'fb-3033', status: 'todo', reviewDecision: 'accepted', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });
@@ -93,7 +94,7 @@ test('«Rimanda in correzione» rifiutato: sotto i tasti il motivo vero e il fee
   await expect(page.locator('#mgAcceptComment')).toHaveValue('Niente host nuovi: tieni i dati in locale.');
   await app.evaluate(() => { globalThis.__rifiuta = false; });
   await tasto.click();
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('0');
   const dopo = await app.evaluate(() => globalThis.__scritture);
   expect(dopo).toHaveLength(2);
   expect(dopo[1]).toMatchObject({ status: 'todo', reviewComment: 'Niente host nuovi: tieni i dati in locale.' });

@@ -3,6 +3,7 @@
 // dell'owner. In lista niente «via libera» promesso; con una richiesta aperta il quadrato resta Approva/Scarta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const NOTA = 'Il cancello non fonde il ramo del server: la suite di filo-security non è verde. Decidi tu: archiviarlo, o farlo rifare.';
@@ -53,7 +54,7 @@ async function apriQuadrato(page, id) {
 test('ferma senza richiesta: il quadrato dice il motivo del server e rimanda in lavorazione', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [pratica()]);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('1');
 
   await apriQuadrato(page, 'fb-1556');
   const pannello = page.locator('#mgSideBody');
@@ -80,7 +81,7 @@ test('ferma senza richiesta: il quadrato dice il motivo del server e rimanda in 
   await expect.poll(() => page.evaluate(() => window.__updates.length)).toBe(1);
   const u = await page.evaluate(() => window.__updates[0]);
   expect(u).toMatchObject({ type: 'feedback_update', id: 'fb-1556', status: 'todo', reviewDecision: 'accepted', reviewComment: 'Rifallo senza toccare le regole.' });
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('0');
   await expect(page.locator('#mgSide')).toBeHidden();
 });
 

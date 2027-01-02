@@ -376,7 +376,7 @@
     guardiano: 'guardiano', geoblock_classify: 'geoblock-classify', categoria_siti: 'categoria-siti', categoria_pagina: 'categoria-pagina',
     embed_cookie_check: 'embed-cookie-check', feedback_title: 'feedback-title', feedback_l0: 'feedback-l0',
     feedback_l0_immagini: 'feedback-l0-immagini', manageSearch: 'manage-search',
-    manageSearchClassifier: 'manage-search-classify', provider_test: 'provider-test',
+    manageSearchClassifier: 'manage-search-classify', manageApp: 'gestione-app', manageGiudizio: 'gestione-giudizio', provider_test: 'provider-test',
   });
   // Una funzione si scrive se Filo la conosce, o se il documento la porta già (una versione vecchia o nuova dell'app). PURA.
   function funzioneDeiModelliNota(chiave, doc) {

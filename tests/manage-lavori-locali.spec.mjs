@@ -13,7 +13,7 @@
 //   6. «Copia» nomina finish solo dove il numero lo lega a un lavoro.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -60,7 +60,7 @@ async function apri(page, lista, { tab = 'queue', ...opts } = {}) {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 
 test('il lavoro col segno sta «In coda» con l’etichetta «server», e la scheda «Lavori server» non c’è', async ({ openTab }) => {
   const page = await openTab(MANAGE);
@@ -68,9 +68,8 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
   const inCoda = fb({ _id: 'q-1', seq: 700, name: 'Una cosa per le routine', clientId: 'utente-x', senderProof: undefined, fiducia: undefined });
   await apri(page, [locale, inCoda]);
 
-  await expect(tabBtn(page, 'local')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
+  await conto(page, 'queue').toBe('2');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
@@ -119,7 +118,7 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   const page = await openTab(MANAGE);
   const pratica = fb({ status: 'aligned', localOnly: SEGNO });
   await apri(page, [pratica], { tab: 'inbox' });
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
+  await conto(page, 'inbox').toBe('1');
   await expect(page.locator('#mgAlignedBtn')).toHaveText('Approva tutti gli allineati (1) → Fila');
   const badge = page.locator('.mg-item .mg-local-badge');
   await expect(badge).toHaveText('server');
@@ -128,8 +127,8 @@ test('nei Ricevuti col segno: resta lì, la scheda lo dice, l’approvazione lo 
   await expect(page.locator('#mgAcceptBtn')).toHaveText('→ Fila');
   await expect(page.locator('#mgAcceptLocalBtn')).toHaveCount(0);
   await page.locator('#mgAcceptBtn').click();
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'inbox').toBe('0');
+  await conto(page, 'queue').toBe('1');
   const scritte = await page.evaluate(() => window.__updates);
   expect(scritte).toHaveLength(1);
   expect(scritte[0]).toMatchObject({ type: 'feedback_update', id: 'loc-1', status: 'todo' });

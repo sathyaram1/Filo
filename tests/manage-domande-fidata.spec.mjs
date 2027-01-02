@@ -2,9 +2,9 @@
 // fidata»; l'owner la segna, e la toglie, da qui o dal tasto destro. Una fidata dalla nascita non ha né l'uno né l'altro.
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
 const dq = (page, id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
 const IERI = Date.now() - 20 * 3600 * 1000;
@@ -45,9 +45,8 @@ async function fiduciaComeIlServer(app, { rifiuta = '' } = {}) {
 async function apriArchivio(app, openTab) {
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (2)');
+  await apriScheda(page, 'domande-archivio');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('2');
   return page;
 }
 

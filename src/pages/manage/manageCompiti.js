@@ -321,6 +321,7 @@
     if (!giaOltre) stato.altri = r.altri === true;
     stato.lette = true;
     stato.letteIl = Date.now();
+    window.SN_MANAGE_SCHEDA.scriviConto('compiti', { testo: String(stato.aperti.length) });
   }
 
   function carica() {
@@ -377,9 +378,7 @@
   }
 
   function apriRicorrente(c) {
-    const scheda = document.querySelector('.mg-tab[data-tab="ricorrenti"]');
-    if (!scheda || !window.__mgRicorrenti) { avvisa('La scheda dei compiti ricorrenti non è in questa pagina.'); return; }
-    scheda.click();
+    window.SN_MANAGE_SCHEDA.apri('ricorrenti');
     window.__mgRicorrenti.mostra(c.ricorrenteId);
   }
 
@@ -570,7 +569,7 @@
   });
   el.altri.addEventListener('click', piuVecchi);
 
-  const attiva = () => !!document.querySelector('.mg-tab[data-tab="compiti"].mg-tab--active');
+  const attiva = () => window.SN_MANAGE_SCHEDA.attiva() === 'compiti';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'compiti') { stato.avviso = ''; carica(); } });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
