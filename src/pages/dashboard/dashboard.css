@@ -376,6 +376,7 @@ body { container: dash-pagina / inline-size; }
 .dash-carta-az:active { transform: scale(0.95); }
 .dash-carta-az.forte { background: var(--dash-accent); border-color: var(--dash-accent); color: var(--dash-paper); }
 .dash-carta-az.forte:hover { filter: brightness(1.08); }
+.dash-carta-az:disabled { opacity: 0.45; pointer-events: none; }
 .dash-carta-az.secondaria { border-color: transparent; color: var(--dash-ink-mute); padding: 3px 8px; }
 .dash-carta-az.secondaria:hover { background: var(--dash-line); color: var(--dash-ink); }
 
