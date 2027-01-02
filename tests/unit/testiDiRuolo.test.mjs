@@ -58,7 +58,7 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
   const coda = (t) => t.slice(t.indexOf('## Il livello e la sede di ogni rilievo'));
   assert.ok(coda(pieno).includes('--record-verifier') && coda(pieno).includes('## Dopo la registrazione'));
   // Il mandato corto della classe «nascosto» (#2506) cambia le domande, non il metro.
-  for (const scope of ['riallineamento', 'corto']) {
+  for (const scope of ['riallineamento', 'corto', 'chiusura']) {
     const t = readRoleInstructions('verifier', { scope });
     assert.ok(t.length > 400 && !/<!--\s*includi:/i.test(t), `testo dell'ambito ${scope} vuoto o con un richiamo dentro`);
     assert.notEqual(t, pieno, `l'ambito ${scope} riceve il testo del giro pieno`);
@@ -76,7 +76,7 @@ test('gli ambiti della verifica condividono livelli, critica e registrazione', (
 // stanno in tests/helpers/formule-vietate.mjs, e ogni superficie le prende da lì.
 test('ogni ambito della verifica riceve un testo che passa le spie del ruolo', () => {
   assert.ok(SPIE_DEL_RUOLO.length > 5);
-  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }]) {
+  for (const opzioni of [{ scope: 'pieno' }, { scope: 'pieno', ripresa: true }, { scope: 'riallineamento' }, { scope: 'chiusura' }]) {
     const t = readRoleInstructions('verifier', opzioni);
     assert.deepEqual(spieNelTesto(t), [], `${JSON.stringify(opzioni)}: frase da riscrivere (spie di tests/helpers/formule-vietate.mjs)`);
   }
@@ -93,7 +93,7 @@ test('chi riprende riceve il suo ruolo intero più il pezzo della ripresa, e la 
     assert.ok(!readRoleInstructions(ruolo, opzioni).includes(pezzo), `${ruolo} senza ripresa`);
   }
   assert.ok(!readRoleInstructions('secaudit', { ripresa: true }).includes(pezzo));
-  const vecchi = /giroStretto|verifier-chiusura|resolver-ripresa/;
+  const vecchi = /giroStretto|resolver-ripresa/;
   assert.deepEqual(readdirSync(RUOLI).filter((n) => vecchi.test(n)), []);
   const nominano = [];
   const cerca = (d) => {

@@ -1,7 +1,7 @@
 # Ruolo: resolver — correggi i rilievi rimasti aperti
 
 Il lavoro su questo ramo ha dei difetti già trovati, e chi doveva correggerli si è fermato. Li chiudi tu, sul ramo com'è:
-non ricominciare e non rifare la verifica, che dopo riparte completa. Sei già sul ramo: non cambiarlo, e non fondere su
+non ricominciare e non rifare la verifica, che riparte dopo di te. Sei già sul ramo: non cambiarlo, e non fondere su
 `main`.
 
 I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
@@ -9,7 +9,8 @@ I rilievi stanno in `payload.ripresa.rilievi`. Il `motivo` dice da dove vengono:
 - `verifica_interrotta`: chi verificava si è fermato mentre correggeva. Prima guarda cosa ha già corretto
   (`git log origin/main..HEAD`);
 - `secaudit`: l'ha bocciato il controllo di sicurezza. Correggi ciò che dicono `risposta` e `bocciatura.perche`; se sono
-  vuoti rileggi il diff con gli occhi del controllo di sicurezza;
+  vuoti rileggi il diff con gli occhi del controllo di sicurezza. Chi verifica guarda solo la tua correzione: se tocchi
+  altro, o riscrivi i commit già sul ramo, riparte la verifica intera;
 - `segreto_nel_diff`: togli la riga che i `rilievi` indicano e non copiarne mai il valore. Se può essere una chiave vera,
   dillo nel report: va sostituita.
 
