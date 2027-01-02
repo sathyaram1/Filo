@@ -26,7 +26,8 @@
     CARTELLE_APRI: 'cartelle_apri',
     // { percorsi } → { ok }: trascinamento vero, che esce anche da Filo.
     CARTELLE_TRASCINA: 'cartelle_trascina',
-    // { cosa: 'copia'|'taglia', percorsi } → { ok }; { cosa: 'incolla' } → { ok }: l'incolla del sistema nella pagina.
+    // { cosa: 'copia'|'taglia', percorsi } → { ok }; { cosa: 'ce' } → { ok, ci }: c'è qualcosa da incollare;
+    // { cosa: 'incolla' } → { ok }: l'incolla del sistema nella pagina.
     CARTELLE_APPUNTI: 'cartelle_appunti',
     // { cosa: 'sposta'|'copia'|'metti'|'crea'|'rinomina'|'cestino'|'ruota'|'sostituisci', … } → { ok, frase, annulla?, … }
     CARTELLE_FAI: 'cartelle_fai',
