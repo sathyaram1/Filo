@@ -5,7 +5,7 @@
 //   quanti ne sono arrivati, quanti ne sono stati lavorati, quante
 //   esplorazioni sono partite, quanti giri di verifica è costato ogni lavoro,
 //   più i tempi e le ripartizioni. Tutto su una FINESTRA di tempo scelta
-//   dall'owner e su un filtro per creatore.
+//   dall'owner e su un filtro per origine.
 //
 // DUE SORGENTI, DUE DATE DIVERSE — e non sono intercambiabili:
 //   · i FEEDBACK (`allFeedbacks` in pagina) hanno la data di INVIO
