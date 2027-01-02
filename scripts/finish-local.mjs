@@ -718,8 +718,8 @@ async function main() {
     // adesso e non dopo gli unit test.
     if (!spec.rilancia) console.log(`\n${spec.nota}`);
     const delRamo = cambiatiPerLaScelta({ base, root: albero.dir });
-    const changed = spec.rilancia ? delRamo : [];
-    const android = proveAndroid({ cambiati: delRamo, lontane });
+    const changed = spec.rilancia && !solo ? delRamo : [];
+    const android = proveAndroid({ cambiati: solo ? [] : delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
     const letta = changed.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
