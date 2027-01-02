@@ -228,7 +228,7 @@ async function unGiro() {
   if (p && ora >= p.quando) {
     if (!p.motivi) p.motivi = guardatoA < p.quando && ora - p.quando > 2 * GIRO_MS ? ['dormiva'] : m;
     else if (!m.includes('usato') && p.motivi[0] !== 'dormiva') p.motivi = m;
-    if (p.motivi === m) Object.assign(p, { aperti: visto.aperti, perse: visto.perse });
+    if (p.motivi === m) Object.assign(p, { aperti: visto.aperti, perse: visto.perse, sveglia: visto.sveglia });
     if (f.fermoS < 60 && ora - p.quando >= SALTATO_MS) saltato();
     await salva();
   }
