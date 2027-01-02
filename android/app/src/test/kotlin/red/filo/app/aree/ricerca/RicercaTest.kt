@@ -269,7 +269,7 @@ class RicercaTest {
         esci()
         rientra()
         barra.performClick()
-        riga("la mia chiave è [chiave tolta]").assertIsDisplayed()
+        siVede("la mia chiave è [chiave tolta]")
         scrivi("una difficile")
         domande.menu.value = Menu("Chiedi a Filo", voci = listOf(VoceDiMenu("Con l'altro modello") { runBlocking { domande.manda(servizi.bozza.prendi()) } }))
         schermo.waitForIdle()
