@@ -73,8 +73,8 @@ function armaDownload() {
 // I download sospesi entrano nel giro quando il ritmo lo lascia, o quando il giro parte comunque per un altro evento.
 function prendiDownload(conAltri) {
   if (!sospesi.n || (!conAltri && Date.now() - ultimoDownload < ritmoDownloadMs)) return [];
-  const { n, nomi } = sospesi;
-  sospesi = { n: 0, nomi: [] };
+  const { n, file } = sospesi;
+  sospesi = { n: 0, file: [] };
   ultimoDownload = Date.now();
   clearTimeout(attesaDownload);
   attesaDownload = null;
