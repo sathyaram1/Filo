@@ -6,6 +6,16 @@
   const P = global.SN_MSG_PARTI || (global.SN_MSG_PARTI = {});
 
   P.documenti = {
+    // #4487 — chi apre i file col doppio clic, per famiglia (src/shared/tipiDiFile.js). Solo da Filo (soloFilo).
+    // {} → { ok, dalSistema, righe: [{ id, chi: [{ nome, filo, ext }] | null }] }: null se il sistema non risponde;
+    // `dalSistema`: si sceglie in una pagina del sistema, non da qui.
+    DOPPIO_CLIC_STATO: 'doppio_clic_stato',
+    // { famiglia, fai: 'scegli'|'rimetti', zitto? } → { ok, frase, dalSistema? }; `zitto`: senza avviso nella finestra.
+    DOPPIO_CLIC_SCEGLI: 'doppio_clic_scegli',
+    // { percorsi } → { ok }: l'utente ha dato questi file a Filo dalla home; `ok` se è comparsa la proposta.
+    DOPPIO_CLIC_PROPONI: 'doppio_clic_proponi',
+    // main → pagine di Filo: la scelta è cambiata, lo stato va riletto.
+    DOPPIO_CLIC_CAMBIATO: 'doppio_clic_cambiato',
     // #947 — l'indice dei documenti per la pagina Preferenze: quanti documenti, quali cartelle, se sta leggendo; e la
     // finestra del sistema per scegliere una cartella da aggiungere. Percorsi assoluti: solo da Filo (soloFilo).
     // {} → { ok, documenti, conTesto, scansioni, senzaTesto, cartelle: [{ nome, percorso, esiste }], aggiornato, inCorso }
