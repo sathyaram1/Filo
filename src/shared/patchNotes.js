@@ -13,6 +13,9 @@
       features: [
         { testo: 'Le app della home riempiono la colonna, e quelle che hanno altro da dire si ingrandiscono dall\'angolo: l\'ora, i documenti, il volume. Il «+» le mostra tutte: un clic le usa, trascinarle le tiene. Se avevi già sistemato la griglia la ritrovi com\'era. Dal lucchetto in fondo le app si nascondono e la chat si allarga: tornano portando il mouse sul bordo destro.', segnalazione: 4310, apri: 'filo://newtab/' },
       ],
+      fixes: [
+        { testo: 'Quando un sito ha un pulsante che Filo non conosce, per esempio in un\'altra lingua, la domanda ti spiega che cosa succede se lo preme. Se il pulsante paga vedi l\'importo, e il tuo tetto di spesa vale anche lì.', segnalazione: 4502, apri: 'filo://security/security.html' },
+      ],
     },
     {
       version: '0.3.79', date: '2027-01-01',

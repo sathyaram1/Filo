@@ -43,12 +43,20 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     // Una casella disegnata dal sito non dice cosa accende, come sul PC.
     conto('Notifiche').replace('<button', '<button role="checkbox"'),
     `<div><p>Totale 55,80 €</p>${tasto('Weiter')}</div>`,
+    '<a href="/app/approva?id=3">Autorizza</a>', '<a href="/app/approva?id=3">Genehmigen</a>',
+    // #4502 — dove un'app chiede di entrare in un account, andare avanti dice di sì, anche con un link.
+    ...[tasto('Continua'), '<a href="/ok">Consenti</a>', '<a href="/ok">Continua</a>'].map((t) => `<h1>Posta Facile vuole accedere alla tua posta</h1>${t}`),
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
     ...['Avanti', 'Vedi le offerte', 'Mostra altro', 'Filtri', '21:00', '14', '2 persone', 'Menu', '×', 'Aggiungi al carrello', 'Cerca', 'No, grazie'].map(conto),
     '<a href="/orari">Orari e contatti</a>',
     '<div role="tablist"><button role="tab">Recensioni</button></div>',
+    // #4502 — dove si compila, e con una carta in pagina, schede, menu e sezioni si aprono senza un sì: qui il guardiano non c'è.
+    ...['role="tab">Bagagli', 'aria-haspopup="true">Strumenti', 'aria-expanded="false">Assicurazione', '>Mostra i dettagli']
+      .map((b) => `<p>Visa •••• 4242</p><form method="post" action="/prenota"><button type="button" ${b}</button><input name="nome"></form>`),
+    '<a href="/calcio">Il mercato: transfer, prestiti e ritorni</a>', '<a href="/n/1">La Camera approva la manovra</a>',
+    '<h1>Posta Facile vuole accedere alla tua posta</h1><a href="/privacy">Informativa</a>',
     ...['Rifiuta tutti', 'Continua senza accettare', 'Non accetto', 'Solo cookie necessari', 'Solo cookie tecnici'].map((s) => `<div class="cookie">Usiamo i cookie. <button>${s}</button></div>`),
     // Una prenotazione normale, prima dell'ultimo passo.
     conNome('+', 'Aumenta il numero di persone'), conNome('›', 'Mese successivo'), conNome('›', 'Next month'), conNome('14', 'sabato 14 febbraio 2027, disponibile'), conNome('<svg width="20" height="20"></svg>', 'Vai al mese successivo'),

@@ -25,7 +25,7 @@ const MUTO = { esito: 'muto', motivo: '' };
 async function prova(action, { livello = 'default', risposta = PASSA, costo = null, ricordo = false, origine = 'chat', posto = {}, domanda = 'x' } = {}) {
   const visti = [];
   Guardiano.giudica = async (r) => { visti.push(r.azione); return risposta; };
-  Guardiano.ignota = async () => costo;
+  Guardiano.ignota = async () => (costo ? { costo, paga: false, motivo: '' } : null);
   const decidi = (ing) => A.decide({ costo: ing.costo, consenso: ing.consenso, origine, livello, guardato: ricordo });
   const r = await guarda(action, { ing: AL.ingressi(action, {}), decidi, origine, posto, domanda, ricordo });
   if (r.fermo) return { esito: 'fermo', motivo: r.fermo.output.motivo, ricordo: !!r.fermo.output.ricordo, visti };

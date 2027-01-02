@@ -21,6 +21,9 @@ function riferimento(action) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+// Nelle righe della chat; il riquadro e il guardiano la scritta la hanno intera.
+const inBreve = (s) => (s.length > 80 ? `${s.slice(0, 79)}…` : s);
+
 // La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
 async function schedaPerAgire(action, { sender, schedeViste }) {
   if (!(await Schede.abilitata())) return { errore: `${Schede.SPENTA}: se l'utente vuole, riaccendila con impostazioni(imposta) leggere_schede true` };
@@ -88,28 +91,36 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   if (!r || !r.ok) return null;
   const A = R();
   const sito = A.sitoDi(s.url);
-  const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  const etichetta = String((r.tratti && r.tratti.testo) || '');
   // Quello che il guardiano deve sapere per dire quanto è grave.
-  const incerto = (g) => (A.gravitaIncerta(g) ? { incerto: true, modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {});
+  perEsecuzione.tratti = r.tratti;
+  const incerto = (g) => (A.gravitaIncerta(g) ? {
+    incerto: true, minimo: A.gravitaMinima(r.tratti, g), link: g.perche === A.LINK_GRAVE, modulo: !!r.tratti.modulo, ricerca: A.moduloDiRicerca(r.tratti.modulo), prezzi: r.tratti.prezzi || [],
+    carta: A.chiedePagamento(r.tratti), cartaSalvata: !!r.tratti.cartaSalvata, chiedeAccesso: String(r.tratti.chiedeAccesso || ''), scritti: A.inSospeso(r.tratti).map((c) => String(c.nome || '').slice(0, 80)),
+  } : {});
   // Se il pulsante è un altro lo ferma e lo racconta l'esecuzione: rifare la domanda qui proporrebbe un'azione che
   // nessuno ha chiesto.
   const confronta = (b) => {
     const impronta = A.impronta(r.tratti, b);
     if (visto && (b.costo > visto.costo || !A.stessaImpronta(visto.impronta, impronta))) perEsecuzione.siConfronta = true;
     if (confirmed) return;
-    action._visto = { genere: b.genere, costo: b.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: b.destinatari || null, etichetta, impronta };
+    action._visto = { genere: b.genere, costo: b.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: b.destinatari || null, etichetta: inBreve(etichetta), impronta };
     perEsecuzione.visto = action._visto;
   };
   if (type === 'SCRIVI_NELLA_PAGINA') {
     if (r.credenziale) {
       try { s.tm.activate(s.tab.id); } catch (_) {}
-      return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta, sito, mostrata: true } };
+      return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: inBreve(etichetta), sito, mostrata: true } };
     }
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     // Una casella fuori da un modulo Filo non sa cosa accende: chiede anche lei.
     const invia = A.sceltaCheInvia(r.tratti);
     action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}), ...incerto(invia) }
       : { genere: 'scrivi', costo: 0, etichetta, sito };
+    if (visto && visto.paga) {
+      const fermo = await conScontrino(action, r.tratti);
+      if (fermo) return fermo;
+    }
     confronta(action._bersaglio);
     return null;
   }
@@ -118,18 +129,32 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}), ...incerto(g),
   };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
-  if (g.genere === 'acquisto') {
-    const imp = await impostazioniAcquisti();
-    const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
-    action._scontrino = sc;
-    const fermo = A.fermoDalTetto(sc, imp.tetto);
-    if (fermo) {
-      const perche = { valuta: 'il prezzo non è in euro, e hai messo un tetto di spesa', importo: 'non trovo il prezzo, e hai messo un tetto di spesa' }[fermo] || `supera il tuo tetto di ${imp.tetto} €`;
-      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc, perche } };
-    }
+  if (g.genere === 'acquisto' || (visto && visto.paga)) {
+    const fermo = await conScontrino(action, r.tratti);
+    if (fermo) return fermo;
   }
   confronta(action._bersaglio);
   return null;
+}
+
+// Lo scontrino nell'azione, e il tetto di spesa. → l'esito che la ferma, o null.
+async function conScontrino(action, tratti) {
+  const imp = await impostazioniAcquisti();
+  const sc = R().scontrino(tratti, { venditori: imp.venditori });
+  action._scontrino = sc;
+  const fermo = R().fermoDalTetto(sc, imp.tetto);
+  if (!fermo) return null;
+  const perche = { valuta: 'il prezzo non è in euro, e hai messo un tetto di spesa', importo: 'non trovo il prezzo, e hai messo un tetto di spesa' }[fermo] || `supera il tuo tetto di ${imp.tetto} €`;
+  return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc, perche } };
+}
+
+// Un clic che il codice non riconosce e che il guardiano dice che paga (#4502) vale come un acquisto: scontrino, tetto, e
+// l'importo che non deve cambiare dopo il sì.
+async function pagaSecondoIlGuardiano(action, { perEsecuzione = {} } = {}) {
+  if (!perEsecuzione.tratti) return null;
+  const fermo = await conScontrino(action, perEsecuzione.tratti);
+  if (!fermo && action._visto) Object.assign(action._visto, { paga: true, importo: action._scontrino.importo });
+  return fermo;
 }
 
 // Un gesto libero e mai domandato non ha niente da confrontare: una pagina viva può cambiare fra la lettura e il clic.
@@ -163,7 +188,14 @@ async function sitoDelCampo(action, ctx) {
 }
 
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
-const senzaScheda = (s) => errore(s.errore, s.perche ? { perche: s.perche } : {});
+// Il sì a un pagamento vale per l'importo mostrato. → l'esito che lo ferma, o null.
+function importoCambiato(action, visto) {
+  const ora = action._scontrino;
+  if (!visto || !ora || !(visto.genere === 'acquisto' || visto.paga) || ora.importo === visto.importo) return null;
+  return errore('l\'importo è cambiato dopo la tua conferma: non l\'ho fatto. Rileggi la pagina e richiedi',
+    { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(ora.importo)}` });
+}
+const senzaScheda =(s) => errore(s.errore, s.perche ? { perche: s.perche } : {});
 const DETTI = {
   rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
   tempo: 'la pagina non ha risposto in tempo',
@@ -208,10 +240,7 @@ async function azioneClicca(action, ctx) {
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;
-    if (visto && visto.genere === 'acquisto' && action._scontrino && action._scontrino.importo !== visto.importo) {
-      return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi',
-        { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(action._scontrino.importo)}` });
-    }
+    if (importoCambiato(action, visto)) return importoCambiato(action, visto);
     if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
       return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi',
         { cambiata: true, perche: 'i destinatari sono cambiati dopo il tuo sì' });
@@ -221,8 +250,8 @@ async function azioneClicca(action, ctx) {
   const r = await Motore.clicca(s.wc, rif, { costoMax, visto: improntaDaTenere(visto, ctx) });
   if (r.cambiata) return cambiata(visto, r, 'Non ho cliccato', s.url);
   if (!r.ok) return fallito(r);
-  if (r.giudizio && r.giudizio.genere === 'acquisto' && b) await ricordaVenditore(b.sito);
-  return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? b.etichetta : '', genere: r.giudizio ? r.giudizio.genere : '' } };
+  if (b && ((r.giudizio && r.giudizio.genere === 'acquisto') || (visto && visto.paga))) await ricordaVenditore(b.sito);
+  return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? inBreve(b.etichetta) : '', genere: r.giudizio ? r.giudizio.genere : '' } };
 }
 
 async function azioneScrivi(action, ctx) {
@@ -237,6 +266,7 @@ async function azioneScrivi(action, ctx) {
   // Al sì vale quello che la domanda ha mostrato, come per il clic.
   const visto = ctx.visto || null;
   if (ctx.confirmed) costoMax = visto ? visto.costo : 0;
+  if (ctx.confirmed && importoCambiato(action, visto)) return importoCambiato(action, visto);
   const r = await Motore.scrivi(s.wc, rif, String(action.testo ?? ''), { costoMax, visto: improntaDaTenere(visto, ctx) });
   if (r.cambiata) return cambiata(visto, r, 'Non ho scritto', s.url);
   if (r.credenziale) {
@@ -253,6 +283,7 @@ const PREPARA = {
 };
 
 module.exports = {
+  sePaga: { CLICCA: pagaSecondoIlGuardiano, SCRIVI_NELLA_PAGINA: pagaSecondoIlGuardiano },
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
