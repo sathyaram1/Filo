@@ -116,8 +116,15 @@
   const costoDi = (d) => (Number.isInteger(d && d.costo) ? d.costo : d.level === 1 ? 0 : d.level === 2 ? 2 : 3);
   // Di una sequenza si tengono anche il primo pezzo che non si riconosce e il costo di quelli che si riconoscono: il
   // guardiano può dire innocuo il primo, mai abbassare gli altri (#4501).
-  const ignotoDi = (d) => (d.ignoto != null ? d.ignoto : ((d.motivoCosto || d.motivo) === MOTIVI.programma && (d.motivoCosto ? d.pezzoCosto : d.pezzo)) || '');
-  const notoDi = (d) => (d.noto != null ? d.noto : ignotoDi(d) ? 0 : costoDi(d));
+  const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
+  // Chi lancia altro si riconosce, ma cosa succede lo decide ciò che lancia (#4502): il guardiano ne dice la gravità, e può
+  // solo salire.
+  const LANCIANO_ALTRO = new Set([...ESEGUONO, MOTIVI.rete, MOTIVI.gitRischia, MOTIVI.dentro, MOTIVI.blocco, MOTIVI.graffe,
+    MOTIVI.calcolo, MOTIVI.ambiente, MOTIVI.divide, MOTIVI.unisce, MOTIVI.forma]);
+  const percheDi = (d) => d.motivoCosto || d.motivo;
+  const sconosciutoDi = (d) => (percheDi(d) === MOTIVI.programma && (d.motivoCosto ? d.pezzoCosto : d.pezzo)) || '';
+  const ignotoDi = (d) => (d.ignoto != null ? d.ignoto : sconosciutoDi(d) || (costoDi(d) >= 3 && LANCIANO_ALTRO.has(percheDi(d)) ? percheDi(d) : ''));
+  const notoDi = (d) => (d.noto != null ? d.noto : sconosciutoDi(d) ? 0 : costoDi(d));
   const peggiore = (a, b) => {
     const l = b.level > a.level ? b : a;
     const k = costoDi(b) > costoDi(a) ? b : a;
