@@ -99,8 +99,8 @@ test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricar
     window.__mgTest.openDetail(item._id);
   }, BLOCCATO);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
+  await conto(page, 'inbox').toBe('1');
+  await conto(page, 'queue').toBe('0');
 
   await page.locator('#mgAcceptBtn').click();
 
