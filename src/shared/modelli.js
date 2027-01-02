@@ -59,6 +59,8 @@
     [ACTIONS.EDITOR_SUMMARY]: 'Editor — riassunto del documento',
     [ACTIONS.MANAGE_SEARCH]: 'Gestione — ricerca fra i feedback',
     [ACTIONS.MANAGE_SEARCH_CLASSIFY]: 'Gestione — classificatore della ricerca',
+    [ACTIONS.GESTIONE_APP]: 'Gestione — scrive le app',
+    [ACTIONS.GESTIONE_GIUDIZIO]: 'Gestione — classifica i feedback',
     [ACTIONS.ARCHIVE_EMBED]: 'Archivio schede — indicizzazione',
     [ACTIONS.PROVIDER_TEST]: 'Prova di un fornitore',
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
