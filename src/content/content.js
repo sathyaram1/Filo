@@ -2311,9 +2311,11 @@
 
   // Una parola di una casella di una riga, che Filo non segna: le proposte del dizionario subito, e il controllo rapido
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
-  // nascosta, o la proposta del dizionario se il dizionario non la conosce.
+  // nascosta, o la proposta del dizionario se il dizionario non la conosce. Dove il controllo aspetta un clic lo chiede
+  // «Controlla», e la riga dice sempre com'è finito.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito });
+    const controllo = controlloNelMenu({ manda: (anticipata) => chiediIlGiudizio(anticipata), mostra: (stato) => mostraNota(stato) });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito, scritte: [controllo.voce], senzaControlla: true });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
