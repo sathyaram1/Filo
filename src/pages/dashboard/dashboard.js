@@ -480,8 +480,6 @@ Tastiera.init({
   impostazioni: () => impostazioniHome,
   usa: (id) => Carte.usa(id),
 });
-// Le cartelle del computer (#4486), nella colonna o a tutta scheda: la barra resta questa.
-const AppFile = self.SN_DASH_FILE;
 AppFile.init({
   send, dash: $('dash'), host: $('fileApp'), doc: $('fileDoc'), proposta: $('fileProposta'), bolle: bubblesEl, campo: inputEl, tasto: sendBtn,
   impostazioni: () => impostazioniHome,
