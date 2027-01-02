@@ -296,7 +296,7 @@
     const r = S.ricerca;
     if (scelti.length === 1) {
       const v = scelti[0];
-      Doc().mostra({ voce: v, trova: v.frase ? { frase: v.frase, parole: [].concat(v.trova || []), pagina: v.pagina } : null });
+      Doc().mostra({ voce: v, trova: v.frase ? daTrovare(v) : null });
       const i = lista.indice(v.p);
       const tutte = lista.voci();
       clearTimeout(vicini);
