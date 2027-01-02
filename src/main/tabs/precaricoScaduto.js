@@ -78,9 +78,10 @@ Cookies.osservaRichieste((d) => {
   const k = sito && chiaveDi(d);
   if (!sito || inViaggio.has(k)) return;
   // Una risposta che non arriva mai non tiene spento il precarico.
-  const timer = setTimeout(() => finita(k), LIMITI.AZIONE_ATTESA_MAX_MS);
-  timer.unref?.();
-  inViaggio.set(k, { sito, timer });
+  const x = { sito, oltre: false };
+  x.timer = setTimeout(() => { x.oltre = true; scade(sito); }, LIMITI.AZIONE_ATTESA_MAX_MS);
+  x.timer.unref?.();
+  inViaggio.set(k, x);
   scade(sito);
 }, (d) => { if (d) finita(chiaveDi(d)); });
 
