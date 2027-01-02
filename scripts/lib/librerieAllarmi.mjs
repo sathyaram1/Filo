@@ -33,7 +33,7 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
   const casi = {
     rossa: {
       titolo: `L'aggiornamento di ${chi} rompe le prove`,
-      corpo: `Con ${nome === 'indirette' ? `queste versioni: ${versione}` : `${nome} ${versione}${da}`} sono rossi ${(corsa?.rossi || []).map((l) => COSA_DICONO[l]).join(', ')}: l'aggiornamento non è entrato.\nCorsa: ${corsa?.url || ''}\n\nDa fare: ${applica}. Poi adattare Filo alla versione nuova, e consegnare le due cose insieme. ${ferma}`,
+      corpo: `Con ${nome === 'indirette' ? `queste versioni: ${versione}` : `${nome} ${versione}${da}`} sono rossi ${(corsa?.rossi || []).map((l) => COSA_DICONO[l] || l).join(', ')}: l'aggiornamento non è entrato.\nCorsa: ${corsa?.url || ''}\n\nDa fare: ${applica}. Poi adattare Filo alla versione nuova, e consegnare le due cose insieme. ${ferma}`,
     },
     libreria_nuova: {
       titolo: `L'aggiornamento di ${chi} porta una libreria nuova`,
