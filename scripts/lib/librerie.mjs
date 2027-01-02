@@ -190,8 +190,8 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     chiesto = correggi({ pkg, lock }, nome, { rotte, schedaDi: s, avvisi: note, semver });
     if (!chiesto) return { ...base, esito: 'senza_correzione' };
   } else {
-    const v = ultimaMatura(await scheda(nome), adesso, semver, ferme.ferme[nome]?.sotto);
-    if (!v || !semver.gt(v, installata(lock, nome))) return { ...base, esito: 'niente' };
+    const v = ultimaMatura(await scheda(nome), { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto });
+    if (!v) return { ...base, esito: 'niente' };
     chiesto = { pkg: copia(pkg), lock };
     const campo = diretta(pkg, nome);
     chiesto.pkg[campo][nome] = (pkg[campo][nome].startsWith('^') ? '^' : '') + v;
