@@ -352,6 +352,7 @@
         n('Senza risposta', (r) => (r.celle.soloPagina ? undefined : r.celle.senzaRisposta), 'dopo 10 minuti'),
         n('Fermate da Filo', (r) => (r.celle.soloPagina ? undefined : r.celle.negata)),
         n('Annullate subito dopo', C('annullati'), 'entro 30 s'),
+        ...INT.COLONNE,
       ],
     },
     {
