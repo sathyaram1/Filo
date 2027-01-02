@@ -15,7 +15,7 @@ export async function comandoVeglia({ args, data, canale }) {
   }
   const nelClone = cloneDelBiglietto(ROOT, args[0]);
   if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-  const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto, FETTA_MS } = await import('../veglia-worker.mjs');
+  const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto } = await import('../veglia-worker.mjs');
   const { stopBeat } = await import('../routine-beat.mjs');
   const ticket = args[0];
   // Il rilascio è quello di sempre, dalla cartella che tiene il biglietto; della sua stampa passa solo l'esito.
