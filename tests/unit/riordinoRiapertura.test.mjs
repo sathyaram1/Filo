@@ -141,9 +141,15 @@ test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», u
 });
 
 // #349.3 — tornata e richiusa dall'utente, la scheda non è più della pulizia: «Riapri» e poi la scorciatoia ne farebbero due.
+const indirizzo = (tm, chiesto, arrivo) => {
+  const wc = new EventEmitter();
+  tm._tornataDallaPulizia(chiesto, wc);
+  wc.emit('did-navigate', {}, arrivo);
+};
 for (const [strada, torna] of [
   ['dal filo della home', (tm, voce) => { tm._pilaChiuse().archiviata(voce, { id: 'arch-rosso' }); tm.tornata({ id: 'arch-rosso' }); }],
-  ['scrivendo il suo indirizzo', () => {}],
+  ['scrivendo il suo indirizzo', (tm) => indirizzo(tm, 'https://rosso.example/', 'https://rosso.example/')],
+  ['scrivendo un indirizzo che rimanda al suo', (tm) => indirizzo(tm, 'http://rosso.example/', 'https://rosso.example/')],
 ]) {
   test(`«Riapri» non riporta la scheda già tornata ${strada} e richiusa; la scorciatoia la ridà una volta`, async () => {
     const tm = gestore();
