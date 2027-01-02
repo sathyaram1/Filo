@@ -101,7 +101,18 @@ export function rossiDalRegistro(testo, max = 120) {
   return buone.length > max ? [...buone.slice(0, max), `… altre ${buone.length - max} righe nel registro`] : buone;
 }
 
-const ghVero = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
+const SEGNO_UNIT = '[registro-unit] ';
+
+/** Le righe di riepilogo-unit.mjs stampate da una parte degli unit, per giudicarne i rossi come quelli di qui. PURA. */
+export function registroUnit(testo) {
+  return String(testo || '').split('\n').flatMap((r) => {
+    const i = r.indexOf(SEGNO_UNIT);
+    if (i < 0) return [];
+    try { return [JSON.parse(r.slice(i + SEGNO_UNIT.length))]; } catch (_) { return []; }
+  });
+}
+
+const ghVero =(args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
 const primaRiga = (e) => String((e && (e.stderr || e.message)) || e).trim().split('\n')[0].slice(0, 200);
 const dormi = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
