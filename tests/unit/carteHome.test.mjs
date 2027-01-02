@@ -694,7 +694,7 @@ test('per il modello una voce del computer nascosta sta nel «+», e il suo post
   assert.ok(!d.griglia.includes('Batteria'));
   assert.deepEqual(d.altro, ['Batteria']);
   // Senza nascoste la descrizione è quella di sempre; un nome che non è una voce del computer non sparisce.
-  assert.equal(C.descrivi(l).griglia[12], 'Batteria');
+  assert.equal(C.descrivi(l).griglia[13], 'Batteria');
   assert.deepEqual(C.descrivi(l, { visibili: { cerca: false } }).altro, []);
 });
 
