@@ -316,6 +316,24 @@ test('un’app dello Store riparte col suo documento', async () => {
   assert.deepEqual(aperti, ['C:\\Foto\\nonna.png']);
 });
 
+test('uno script aperto per leggerlo non parte alla riapertura, e l’elenco dice prima che non torna', async () => {
+  const script = 'C:\\Scaricati\\installa.bat';
+  const exe = 'C:\\Program Files\\WindowsApps\\Notepad\\Notepad.exe';
+  aperti.length = 0;
+  // Dello Store, e uno che non parte da qui (chiede l'amministratore): i due ripieghi che passano dal doppio clic.
+  assert.equal(await Sistema.riapri({ exe, app: 'Microsoft.WindowsNotepad_8wekyb3d8bbwe!App', documenti: [script] }), false);
+  assert.equal(await Sistema.riapri({ exe, app: '', documenti: [script, 'C:\\note.txt'] }), false);
+  assert.deepEqual(aperti, [exe, 'C:\\note.txt']);
+  c.finestre = [finestra('notepad', { titolo: 'installa.bat - Blocco note' })];
+  c.rit = { cartelle: [], recenti: [script], vicino: [] };
+  await Riavvio.chiedi();
+  assert.match(Riavvio.vista().righe[0].coda, /torna senza documento/);
+  // Salvato mentre il programma si chiude: la stessa regola.
+  const R = globalThis.SN_RIAVVIO_PC;
+  const [g] = R.programmi([finestra('notepad', { titolo: 'Senza titolo - Blocco note' })], []);
+  assert.deepEqual(R.conSalvati([g], [finestra('notepad', { titolo: 'Salva', chiede: true })], [script], [script])[0].documenti, []);
+});
+
 test('dopo «Riavvia adesso» tornano i programmi coi documenti e le cartelle, e la riga lo dice', async () => {
   c.finestre = [finestra('Excel', { titolo: 'Conti.xlsx - Excel' }), finestra('notepad')];
   c.rit = { cartelle: ['C:\\Foto'], recenti: ['C:\\Lavoro\\Conti.xlsx'], vicino: [] };
