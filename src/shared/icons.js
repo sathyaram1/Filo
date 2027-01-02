@@ -1088,8 +1088,6 @@
       filePdf: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><rect x="9" y="12.500" width="6" height="4.500" rx=".600" fill="currentColor"/>',
       fileFoglio: '<rect x="4" y="4.5" width="16" height="15" rx="1.5"/><path d="M4 9.5h16M4 14.5h16M10 9.5v10"/>',
       fileMusica: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-      fileVideo: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M10 9v6l5-3z"/>',
-      fileTesto: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5"/>',
       fileAltro: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
       disco: '<rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M16.5 12h.01"/>',
       scrivania: '<rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
