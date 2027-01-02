@@ -75,6 +75,10 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     const editor = async () => { let ed; await expect.poll(() => { ed = app.windows().find((w) => w.url().startsWith('filo://editor')); return !!ed; }, { timeout: 15_000 }).toBe(true); return ed; };
     await (await editor()).locator('#doc').click();
     await (await editor()).keyboard.type('Nacqui a Cuneo.');
+    // Chat pura e Ricorrenti tengono la loro casella nella memoria del browser.
+    const pagina = async (nome) => { let p; await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith(`filo://${nome}/`)); return !!p; }, { timeout: 20_000 }).toBe(true); return p; };
+    for (const nome of ['chatpura', 'ricorrenti']) await shell.evaluate((n) => window.filoShell.tabs.open(`filo://${n}/${n}.html`), nome);
+    await (await pagina('chatpura')).locator('#domanda').fill('quale modello costa meno');
     // La scheda silenziata e la chat accanto alla pagina tornano com'erano.
     await app.evaluate(({ BrowserWindow }, u) => {
       const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
