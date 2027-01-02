@@ -1051,7 +1051,7 @@
       },
       // #1589 — i livelli di privacy: quanto Filo manda ai modelli dalle pagine senza che tu lo chieda. 'anticipo' |
       // 'delicate' | 'sempre', uno a parte per l'incognito, le categorie che chiedono anche a «Tutto in anticipo» e i
-      // siti dove parte tutto. Regola e valori di serie: src/shared/livelliPrivacy.js (decisione D-72).
+      // siti dove parte tutto. I valori di serie stanno solo qui; la regola che li applica: src/shared/livelliPrivacy.js.
       privacy: {
         livello: 'anticipo',
         incognito: 'sempre',
