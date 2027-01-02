@@ -93,6 +93,7 @@ function vietata(tm, tab, da, url) {
   // Chi ha aperto questa pagina, o chi lei ha aperto, la tiene per mano: una vista nuova spezzerebbe il legame.
   if (da.opener || tm.tabs.some((t) => t._chiestaDa === da)) return 'finestre';
   if (tm._decisioneBlocco(tab, url) || tm._sbVerdettoLink(tab, url)) return 'sito';
+  if (Scaduto.inCorso(Scaduto.sitoDi(url))) return 'azione';
   return giaRifiutato(da, url) || daSe.get(da) === origineDi(url) ? 'rifiutata' : '';
 }
 
