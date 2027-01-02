@@ -31,7 +31,7 @@ l'interfaccia promette lo tiene il codice, qualunque cosa il modello abbia letto
   setter scrive davvero, mai sulla chiave detta dal modello), poi l'autonomia, con
   la giornata dichiarata come letta da fuori. Quello che di giorno chiederebbe una
   conferma diventa una proposta, e l'azione resta nel main: la pagina ne sa l'id. Al
-  «Fallo» l'elenco e la frase si ricontrollano, perché la proposta salvata può
+  «Approva» l'elenco e la frase si ricontrollano, perché la proposta salvata può
   arrivare da un filo importato.
 - *cosa vale il dato scritto*: un controllo per voce (`CONTROLLI` in
   `src/main/services/riflessione.js`). Una parola si impara solo se era davvero in
