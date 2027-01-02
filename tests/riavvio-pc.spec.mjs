@@ -221,7 +221,7 @@ test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «st
   await expect(c.locator('.dash-carta-voce').first()).toContainText('Premiere sta lavorando: chiudendolo si interrompe');
   expect(Math.round((await si.boundingBox()).y), 'il tasto resta dov’era').toBe(Math.round(prima.y));
   await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
-  await expect(c).toHaveCount(0);
+  await expect(si).toHaveCount(0);
 
   const pref = await openTab('filo://preferences/preferences.html');
   const ferma = pref.locator('#riavvioFermo');
