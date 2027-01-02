@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const { impedimento } = require(join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
+const { impedimento, impedimenti } = require(join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
 
 const ORA = Date.parse('2027-01-01T20:00:00Z');
 const tra = (min) => new Date(ORA + min * 60 * 1000).toISOString();
