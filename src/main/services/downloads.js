@@ -1628,7 +1628,7 @@ function accodaCopia(scope, indirizzo, origine) {
   return togli;
 }
 
-// «Salva file» (misc.js): come una copia di «Ri-scarica», col nome che la pagina dà al file; se il sito lo nega senza
+// «Salva file» (misc.js): parte dal main col nome che la pagina dà al file; se il sito lo nega senza
 // sapere da dove si arriva, si rifà dicendo quello che avrebbe detto il clic (`referer(verso)`).
 function salvaDalMenu(wc, url, { scope = '', nome = '', referer }) {
   const togli = accodaCopia(scope, url, { url, _primo: url, _nome: nome, _dalMenu: { referer } });
