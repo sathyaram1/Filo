@@ -138,10 +138,14 @@ async function setteZipNuovo(ora, adesso, ferme) {
   const uscite = (await leggi('https://api.github.com/repos/ip7z/7zip/releases?per_page=50'))
     .filter((r) => !r.draft && !r.prerelease && /^\d\d\.\d\d$/.test(r.tag_name) && !(r.tag_name >= (ferme.ferme[L.SETTE_ZIP]?.sotto || '99.99')))
     .map((r) => ({ v: r.tag_name, quando: r.published_at })).sort((a, b) => a.v.localeCompare(b.v));
-  const nostra = ora.split('.').slice(0, 2).map((n) => n.padStart(2, '0')).join('.');
-  const dopo = uscite.filter((u) => u.v > nostra);
-  if ((await L.fattiSetteZip(ora, leggi)).vulnerabile) {
-    for (const u of dopo) if (!(await L.fattiSetteZip(u.v, leggi)).vulnerabile) return { tipo: 'avviso', versione: u.v };
+  const accettati = Object.keys(ferme.avvisiAccettati);
+  const dopo = uscite.filter((u) => u.v > L.ufficiale(ora));
+  const oggi = await L.fattiSetteZip(ora, leggi, accettati);
+  if (oggi.vulnerabile) {
+    const posto = (u) => (oggi.corrette.includes(u.v) ? 0 : (L.matura(u.quando, adesso) ? 1 : 2));
+    for (const u of dopo.sort((a, b) => posto(a) - posto(b))) {
+      if (!(await L.fattiSetteZip(u.v, leggi, accettati)).vulnerabile) return posto(u) < 2 ? { tipo: 'avviso', versione: u.v } : null;
+    }
     return { tipo: 'avviso', versione: '' };
   }
   const v = dopo.filter((u) => L.matura(u.quando, adesso)).pop()?.v;
