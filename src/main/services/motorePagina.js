@@ -45,6 +45,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
   const V = regoleVisibilita();
   const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  // Di una scritta molto lunga restano i due capi: il prezzo e cosa succede stanno spesso in fondo.
+  const dueCapi = (s) => { const t = corto(s, Infinity); return t.length > 600 ? `${t.slice(0, 400)} […] ${t.slice(-200)}` : t; };
   const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
     const cs = stile(el);
