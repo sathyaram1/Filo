@@ -48,6 +48,9 @@ test('tutte verdi sul commit provato: nessuno spec da rifare qui', () => {
   assert.equal(esiti.unit, 'verdi');
   assert.deepEqual(esiti.rosse, []);
   assert.doesNotMatch(testoEsiti(esiti), /lo corro qui/);
+  // Finite le parti, GitHub chiude la corsa con qualche secondo di ritardo: non è una coda.
+  const quasi = corsaFinta({ corsa: { status: 'in_progress' }, jobs: PARTI.map((p) => job(p.nome)) });
+  assert.deepEqual([quasi.ms, quasi.esiti.nota, quasi.esiti.unit], [0, '', 'verdi']);
 });
 
 test('un pezzo rosso fa rosso lo spec intero, e il racconto dice quale prova', () => {
