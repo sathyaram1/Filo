@@ -1336,7 +1336,7 @@
     'open-from-country': 'scheda(paese)',
     'agisci-nella-pagina': 'scheda(clicca)', 'use-other-apps': 'computer(usa)',
     'navigate-back-forward': SOLO_A_MANO, 'switch-tab-by-number': 'scheda(mostra)', 'switch-tab-next-prev': 'scheda(mostra)',
-    reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'open-local-file': 'scheda(apri)', 'fogli-di-calcolo': 'scheda(apri)', archives: 'scheda(apri)', 'open-with-filo': 'computer(programma_predefinito)', 'editor-codice': 'scheda(apri)', 'documento-word': 'scheda(apri)', incognito: SOLO_A_MANO,
+    reload: SOLO_A_MANO, home: 'scheda(finestra)', 'address-bar': 'scheda(apri)', 'app-file': 'file(apri_cartella)', 'open-local-file': 'scheda(apri)', 'fogli-di-calcolo': 'scheda(apri)', archives: 'scheda(apri)', 'open-with-filo': 'computer(programma_predefinito)', 'editor-codice': 'scheda(apri)', 'documento-word': 'scheda(apri)', incognito: SOLO_A_MANO,
     fullscreen: 'scheda(finestra)', sidebar: 'scheda(finestra)', 'on-screen-keyboard': 'scheda(finestra)', 'fila-tasto-destro': 'home(icona)',
     'pannello-strumenti': 'home(pannello)', 'page-zoom': 'scheda(zoom)', 'network-error-page': SOLO_A_MANO,
     'auto-archive': 'scheda(riordina)', 'restore-tabs': SOLO_A_MANO, 'reorder-tabs': SOLO_A_MANO, 'drag-tab': SOLO_A_MANO,
