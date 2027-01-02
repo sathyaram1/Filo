@@ -120,7 +120,7 @@ test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che s
   await page.evaluate(() => window.__mgTest.setTab('archived'));
 
   // Filtro spento: i tre archiviati, ed è quello che la lista mostra.
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (3)');
+  await conto(page, 'archived').toBe('3');
   await expect(page.locator('.mg-item')).toHaveCount(3);
 
   // Filtro ⭐ acceso: la lista diventa "tutti i preferiti" (uno archiviato + uno
@@ -132,7 +132,7 @@ test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che s
   // E tornando indietro il numero torna com'era.
   await page.locator('#mgStarFilter').uncheck();
   await expect(page.locator('.mg-item')).toHaveCount(3);
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (3)');
+  await conto(page, 'archived').toBe('3');
 });
 
 // ── Il numero è parte del nome, anche a finestra stretta ──────────────────
