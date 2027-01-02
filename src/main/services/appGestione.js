@@ -103,30 +103,46 @@ function crea({
     return e && e.app ? `sui dati veri si ferma con ${tipo}${Number.isInteger(e.riga) ? ` alla riga ${e.riga}` : ''}` : String((e && e.message) || e);
   };
 
-  /** Rifà i conti delle app date (tutte, senza). Un'app che sbaglia tiene l'ultimo risultato buono con la sua data. */
+  const oggi = () => new Date(adesso()).toDateString();
+  // Il giorno in cui questa versione non ha finito in tempo, o ''.
+  const lentaDal = (a) => { const e = esiti.get(a.id); const v = versioneDi(a); return (e && v && e.versione === v.creata && e.lento) || ''; };
+  /**
+   * Rifà i conti delle app date (tutte, senza). Un'app che sbaglia tiene l'ultimo risultato buono con la sua data. Una che
+   * non finisce in tempo terrebbe ferme le altre a ogni feedback: si riprova una volta al giorno, e dopo di loro.
+   */
   async function ricalcola(soli = null) {
     if (!feed) return;
-    const fatte = [];
-    for (const a of vive()) {
-      if (soli && !soli.includes(a.id)) continue;
+    let fatte = [];
+    const consegna = () => { if (fatte.length) { salvaEsiti(fatte); cambiata(); } fatte = []; };
+    const giro = vive().filter((a) => (soli ? soli.includes(a.id) : lentaDal(a) !== oggi()));
+    for (const a of [...giro.filter((x) => !lentaDal(x)), ...giro.filter(lentaDal)]) {
       const v = versioneDi(a);
       if (!v) continue;
+      if (lentaDal(a)) consegna();
       const prima = esiti.get(a.id);
+      const g = v.giudizio;
+      const eraIntero = !!(g && prima && prima.intero === g.id);
       let dopo;
       try {
         // eslint-disable-next-line no-await-in-loop
         const risultato = await calcola(v);
-        const mancano = v.giudizio ? mancanti(v.giudizio).length : 0;
-        dopo = { risultato, al: feed.al, versione: v.creata, ...(v.giudizio ? { su: feed.righe.length - mancano, di: feed.righe.length, incerti: incerti(v.giudizio) } : {}) };
+        const mancano = g ? mancanti(g).length : 0;
+        dopo = {
+          risultato, al: feed.al, versione: v.creata,
+          ...(g ? { su: feed.righe.length - mancano, di: feed.righe.length, incerti: incerti(g), ...(!mancano || eraIntero ? { intero: g.id } : {}) } : {}),
+        };
       } catch (e) {
         const stessa = prima && prima.versione === v.creata;
-        dopo = { ...(stessa ? prima : { versione: v.creata }), errore: e.lento ? 'Il calcolo non finisce.' : 'Il calcolo si è fermato.', dettaglio: String(e.message || e), sbaglio: sbaglioDi(e) };
+        dopo = {
+          ...(stessa ? prima : { versione: v.creata, ...(eraIntero ? { intero: g.id } : {}) }),
+          errore: e.lento ? 'Il calcolo non finisce.' : 'Il calcolo si è fermato.', dettaglio: String(e.message || e), sbaglio: sbaglioDi(e), lento: e.lento ? oggi() : '',
+        };
       }
       if (!trova(a.id)) continue;
       esiti.set(a.id, dopo);
       fatte.push(a.id);
     }
-    if (fatte.length) { salvaEsiti(fatte); cambiata(); }
+    consegna();
   }
 
   // ── i giudizi ──
