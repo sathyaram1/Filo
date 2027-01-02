@@ -67,7 +67,7 @@
       // più pesante della pagina.
       if (!sezioniAttendibili()) return [];
       // Un lavoro server non fidato si approva solo col suo tasto, che lo rende anche fidato (#2217).
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate && !tutti).filter((f) => statoLeggibile(f) && MR.isAligned(f) && !MR.chiedeFiduciaPerLaCoda(f));
+      return MR.filtraVista(pagina.allFeedbacks, tutti ? null : pagina.filtriVista).filter((f) => statoLeggibile(f) && MR.isAligned(f) && !MR.chiedeFiduciaPerLaCoda(f));
     }
     function updateAlignedBar() {
       if (!mgAlignedBar) return;
