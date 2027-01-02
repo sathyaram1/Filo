@@ -831,9 +831,7 @@
   }
 
   function apriCompito(compitoId) {
-    const scheda = document.querySelector('.mg-tab[data-tab="compiti"]');
-    if (!scheda || !window.__mgCompiti || !window.__mgCompiti.mostra) { avvisa('La scheda dei compiti non è in questa pagina.'); return; }
-    scheda.click();
+    window.SN_MANAGE_SCHEDA.apri('compiti');
     window.__mgCompiti.mostra(compitoId);
   }
 
