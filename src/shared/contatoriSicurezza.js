@@ -130,7 +130,8 @@
     pagina_delicata: `${alternative(CATEGORIE_CONTATE)}[:]${alternative(LAVORI)}`,
     segreto_oscurato: `${alternative(TIPI_SEGRETO)}[:]${FORMA_FUNZIONE}`,
     uscita_fermata: `(${CUSTODITO}[:]${alternative(TIPI_SEGRETO)}|${alternative(REGOLE_SENZA_TIPO)})[:]${alternative(VERBI)}`,
-    tetto_toccato: alternative(TETTI_CODICE),  });
+    tetto_toccato: alternative(TETTI_CODICE),
+  });
   const unite = (voce) => `^(${voce}(#${voce})*)?$`;
   const FORME = Object.freeze({
     CHIAVI: Object.freeze(Object.fromEntries(MAPPE.map((c) => [c, unite(CHIAVI_FORMA[c])]))),
