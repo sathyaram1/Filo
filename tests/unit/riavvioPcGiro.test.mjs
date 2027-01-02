@@ -470,22 +470,48 @@ test('«riavvia stanotte» conta le sveglie dall’ora del riavvio: quella delle
   c.stato = { password: true };
   await sveglieAlle(alle(6, 0));
   assert.deepEqual((await Riavvio.programma(12 * ORA)).impedisce, []);
+  assert.equal(c.svegli, 1, 'il PC addormentato salterebbe il riavvio');
+  await giri(2);
+  assert.equal(c.svegli, 1);
   await sveglieAlle(alle(6, 0), alle(6, 7));
+  await giri(1);
+  assert.equal(c.svegli, 0);
   const r = await Riavvio.programma(12 * ORA);
-  assert.deepEqual([r.impedisce, r.sveglia], [['sveglia'], alle(6, 7)]);
-});
-
-test('il riavvio chiesto e non fatto lo dice la carta quando l’utente torna, col motivo', async () => {
-  c.adesso = alle(5, 22);
-  c.finestre = [finestra('Excel')];
-  await aParole('quando', 300);
-  c.adesso = alle(6, 3, 1);
+  assert.deepEqual([r.impedisce, r.sveglia, c.svegli], [['sveglia'], alle(6, 7), 0]);
+  // «Perché non hai riavviato?» la sera nomina la sveglia giusta, e al mattino la carta dice quale era.
+  c.adesso = alle(5, 23);
+  assert.match(await aParole('perche'), /una sveglia o un timer domani alle 07:00/);
+  c.fermoS = 40 * 60;
+  c.adesso = alle(6, 3, 4);
   await giri(3);
+  await sveglieAlle();
   c.adesso = alle(6, 8);
   c.fermoS = 5;
   await giri(1);
-  assert.equal((await carta()).saltato, 'Alle 03:00 non ho riavviato: era aperto Excel.');
+  assert.match((await carta()).saltato, /^Alle 03:0\d non ho riavviato: c’era una sveglia o un timer alle 07:00/);
 });
+
+// Senza un aggiornamento in attesa la promessa di dire perché non è riuscito vale lo stesso.
+for (const aspetta of [true, false]) {
+  test(`il riavvio chiesto${aspetta ? '' : ' senza aggiornamenti'} e non fatto lo dice la carta quando l’utente torna, col motivo`, async () => {
+    c.aspetta = aspetta;
+    c.adesso = alle(5, 22);
+    c.finestre = [finestra('Excel')];
+    await aParole('quando', 300);
+    c.adesso = alle(6, 3, 1);
+    await giri(3);
+    c.adesso = alle(6, 8);
+    c.fermoS = 5;
+    await giri(2);
+    assert.equal((await carta()).saltato, 'Alle 03:00 non ho riavviato: era aperto Excel.');
+    await Riavvio.piuTardi();
+    await giri(2);
+    assert.equal(await carta(), null);
+    c.finestre = [];
+    c.fermoS = 40 * 60;
+    if (!aspetta) { await giri(); assert.equal(c.riavvii, 0, 'la richiesta è finita, e nessun aggiornamento lo chiede'); }
+  });
+}
 
 test('«Ricordamelo stasera» torna anche col riavvio da solo spento, resta finché non si risponde, e prima dell’ora di Windows', async () => {
   await St.updateSettings({ riavvioPc: { acceso: false } });
