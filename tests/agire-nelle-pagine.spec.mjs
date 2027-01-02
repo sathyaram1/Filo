@@ -49,6 +49,10 @@ const PAGINE = {
 <div role="dialog" style="position:fixed;top:40%"><form method="post" action="/newsletter"><p>Newsletter</p><button>Continua</button></form></div>`,
   '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
+  '/piano': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><button id="b">Attiva piano</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'piano' }));</script>`,
+  '/posta': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><p>12,00 €</p><button id="b">Consenti</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/permesso', { method: 'POST', body: 'x' }));</script>`,
 };
 
 async function serverDelleProve() {
