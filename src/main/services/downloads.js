@@ -1731,7 +1731,8 @@ function confirmDownload(id, allow, scope = '') {
     contaFine(rec);
     return { ok: true, ...elenco(scope) };
   }
-  rec._consenso = true;
+  // Il sì al sito che scarica più file non è un sì a un programma.
+  if (!rec._piuFile) rec._consenso = true;
   rec._consensoSito = (() => { try { return ESE().sito(servitoDi(rec)); } catch (_) { return ''; } })();
   if (rec._arrivato) { completa(rec); return { ok: true, ...elenco(scope) }; }
   // Dopo un riavvio, o una caduta mentre la domanda era aperta, nessuno lo sta scaricando.
