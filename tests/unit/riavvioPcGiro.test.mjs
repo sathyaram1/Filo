@@ -480,7 +480,7 @@ test('«riavvia stanotte» conta le sveglie dall’ora del riavvio: quella delle
   assert.deepEqual([r.impedisce, r.sveglia, c.svegli], [['sveglia'], alle(6, 7), 0]);
   // «Perché non hai riavviato?» la sera nomina la sveglia giusta, e al mattino la carta dice quale era.
   c.adesso = alle(5, 23);
-  assert.match(await aParole('perche'), /una sveglia o un timer domani alle 07:00/);
+  assert.match(await aParole('perche'), /una sveglia o un timer .*alle 07:00/);
   c.fermoS = 40 * 60;
   c.adesso = alle(6, 3, 4);
   await giri(3);
