@@ -756,7 +756,7 @@ async function comeVa({ turno = null } = {}) {
   const p = st.permesso;
   const f = a.aspetta || p ? await leggi({ turno }) : null;
   const { m, sveglia: suona } = !f ? { m: [], sveglia: null } : p && p.quando > ora ? await ostacoli(f, p.quando) : { m: R().motivi(f, cfg, ora), sveglia: f.sveglia };
-  const { fino, fallito } = await fermo();
+  const fermato = await fermo();
   const s = st.saltato;
   return {
     ok: true, adatto: true, aspetta: a.aspetta, ...(await daPreferenze()), minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: m.filter((k) => k !== 'rimandato'),
