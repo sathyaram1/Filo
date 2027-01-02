@@ -321,6 +321,9 @@
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
+    // Le app di Gestione (#4302): chi ne scrive il codice, e chi dà a un feedback la sua categoria.
+    GESTIONE_APP: 'gestione_app',
+    GESTIONE_GIUDIZIO: 'gestione_giudizio',
     // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
     // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza e velocità.
