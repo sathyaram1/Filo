@@ -71,9 +71,11 @@ Salute.imposta({
 const messaggi = async () => (await Chats.list()).flatMap((x) => x.messages).filter((m) => m.spontaneo && m.salute);
 const finoA = async (fn) => { for (let n = 0; n < 300; n++) { const r = await fn(); if (r) return r; await new Promise((r2) => setTimeout(r2, 10)); } throw new Error('non è arrivato'); };
 const ultimo = (tipo) => finoA(async () => (await messaggi()).filter((m) => m.salute.tipo === tipo).pop());
+// Il messaggio di quella proposta: su una macchina lenta l'ultimo arrivato può essere di una prima, anche di un'altra prova.
+const messaggioDi = (r) => finoA(async () => (await messaggi()).find((m) => m.salute.id === r.id));
 async function giro(o = { chiesto: true }) {
   const r = await Salute.proponi(o);
-  const m = await finoA(async () => (await messaggi()).find((x) => x.salute.id === r.id && x.salute.tipo === 'proposta'));
+  const m = await messaggioDi(r);
   await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(r.id);
   assert.equal(s.ok, true, s.error);
