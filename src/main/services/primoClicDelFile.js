@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const MAX = 400;
 const TIPI = new Set(['mainFrame', 'subFrame', 'other']);
-const perSessione = new WeakMap(); // sessione → Map(url → { referer, stato })
+const perSessione = new WeakMap(); // sessione → Map(url → { referer, stato, metodo })
 
 const chiave = (url) => String(url || '').split('#')[0];
 
