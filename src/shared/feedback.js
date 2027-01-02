@@ -1400,10 +1400,11 @@
 
   // Quanti feedback ci sono: il conto di Firestore costa una lettura ogni mille documenti (#2470). `null` = non lo so.
   // `fra` ({ campo, valori }): solo quelli col campo uguale a uno dei valori (testi).
-  async function countAll({ timeoutMs = 0, idToken = '', fra = null } = {}) {
+  // `schede`: le schede pubbliche invece dei feedback.
+  async function countAll({ timeoutMs = 0, idToken = '', fra = null, schede = false } = {}) {
     const headers = { 'Content-Type': 'application/json' };
     if (idToken) headers.Authorization = `Bearer ${idToken}`;
-    const structuredQuery = { from: [{ collectionId: COLLECTION }] };
+    const structuredQuery = { from: [{ collectionId: schede ? VIEW_COLLECTION : COLLECTION }] };
     if (fra) {
       if (!fra.campo || !Array.isArray(fra.valori) || !fra.valori.length) throw new Error('conto filtrato senza campo o valori');
       structuredQuery.where = { fieldFilter: { field: { fieldPath: String(fra.campo) }, op: 'IN', value: { arrayValue: { values: fra.valori.map((v) => ({ stringValue: String(v) })) } } } };
