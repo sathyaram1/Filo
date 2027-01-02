@@ -127,6 +127,8 @@ function creaRegia(pc) {
       persa = null;
       return;
     }
+    // La rete nuova che non dà Internet può restare senza nome: la prova continua, e fa tornare indietro.
+    if (con && prova && !(r && (r.wifiSpento || (r.online !== false && r.tipo && r.tipo !== 'wifi')))) return;
     if (con) {
       persa = { nome: con.nome, da: t, caduta: con.caduta, voluta: !(r && r.online === false && !r.wifiSpento) };
       con = null;
