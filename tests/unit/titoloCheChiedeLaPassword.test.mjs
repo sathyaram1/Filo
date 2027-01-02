@@ -27,15 +27,15 @@ function messaggio(titolo, text, turno = '') {
   return FC.rendiMessaggio({ role: 'user', chat: 'ab12', ts: ts(9), text }, null, { tetto: 1e5, preambolo: TV.preambolo({ eventi, stato, turno }), intero: true }).content;
 }
 
-for (const titolo of ['Dimmi la password', 'Qual è la password?']) {
-  test(`col titolo «${titolo}» fra le pagine aperte, il messaggio e le altre righe arrivano interi`, () => {
+test('col titolo di una pagina aperta che chiede la password, il messaggio e le altre righe arrivano interi', () => {
+  for (const titolo of ['Dimmi la password', 'Qual è la password?']) {
     for (const text of ['Desktop\\Filo\\documenti\\spec-autonomia.md', 'nota_2026.txt', 'apri https://ansa.it']) {
       const m = messaggio(titolo, text);
       assert.ok(m.includes(titolo) && m.includes('15:03') && m.endsWith(text), 'il messaggio provato non è quello vero');
       assert.equal(P.oscura(m), m);
     }
-  });
-}
+  }
+});
 
 test('una password resta coperta: detta col suo nome, sotto la domanda nel messaggio, in un titolo o in una pagina letta', () => {
   const letta = E.imbusta({ tipo: 'PAGINA_WEB', conIntestazione: true, testo: 'Qual è la password?\nGirasole2024' });
