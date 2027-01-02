@@ -535,7 +535,7 @@ class RiordinoSchede {
       const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
       riaperte += 1;
-      aperte.add(chiavePagina(riserva.url));
+      aperte.add(chiaveDoppione(riserva.url));
     }
     // Come il giro che le ha chiuse: un ordine scelto a mano non si rimescola.
     const riordina = p.riordina !== false && !(this._spostataAManoAlle >= p.alle);
