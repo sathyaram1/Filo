@@ -284,7 +284,7 @@
   let titoloDiPrima = '';
   function titolo() {
     if (!scheda) return;
-    const t = nomeQui() || 'File';
+    const t = `${nomeQui() || 'File'} — File`;
     if (document.title !== t) document.title = t;
   }
   const nomeQui = () => (S.dati ? S.dati.nome || (S.dati.pezzi.at(-1) || {}).n : S.qui.split(/[\\/]/).filter(Boolean).pop()) || '';
