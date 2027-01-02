@@ -655,7 +655,7 @@ async function main() {
   if (morta) console.log(`\n▸ Il lancio precedente: ${guastoDellaCorsa(morta, letturaMemoria()).slice(PREFISSO_CORSA.length)}`);
   const corsa = apriCorsa(ROOT, { sha: shaProvato });
   // Ogni corsa arrivata in fondo è la misura che un ramo largo non va oltre il tetto dei comandi (#2571).
-  process.on('exit', () => console.log(`\n▸ Memoria della corsa: ${corsa.bilancio().replace(/^memoria: /, '')}`));
+  process.on('exit', () => console.log(`\n▸ Durata delle fasi: ${corsa.durate()}.\n▸ Memoria della corsa: ${corsa.bilancio().replace(/^memoria: /, '')}`));
   const albero = apriProvaSulCommit({ root: ROOT, sha: shaProvato });
   if (albero.errore) { console.error(`\n✗ ${albero.errore}`); process.exit(1); }
   process.on('exit', () => { const c = albero.chiudi(); if (!c.ok) console.error(`[finish] ${c.motivo}: la cartella di prova resta, la toglie il prossimo giro`); });
