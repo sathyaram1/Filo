@@ -264,7 +264,7 @@
   // disegnata dal sito vale quella del browser: fuori da un modulo sceglie fra le voci scritte.
   const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
   const OPZIONE = /^(radio|menuitemradio)$/;
-  function soloVista(scritta, x) {
+  function portaAltrove(x) {
     if (x.campo || x.scarica || x.vista === 'lettore' || x.vista === 'ancora') return true;
     if (norma(x.tag) === 'a') {
       const a = uri(x.href);

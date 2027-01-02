@@ -32,9 +32,10 @@
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
-  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, e un verbo che può togliere un
-  // filtro o un account intero, spostare una foto o dei soldi.
-  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || (!!g.verbo && g.verbo !== 'Condividere'));
+  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, un clic che forse manda ciò che
+  // Filo ha scritto («19:00» dopo la città di partenza), e un verbo che può togliere un filtro o un account intero.
+  const DA_SCRITTI = 'dati scritti da Filo';
+  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || g.perche === DA_SCRITTI || (!!g.verbo && g.verbo !== 'Condividere'));
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
   // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
@@ -202,6 +203,15 @@
     if (campi.some(campoCarta)) return true;
     return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   };
+  // Fatti che la scritta di un pulsante non dice, letti nel testo della pagina: una carta già salvata («Visa •••• 4242»), e
+  // un'altra app che chiede di entrare in un account («Posta Facile vuole accedere al tuo account»).
+  const CARTA_SALVATA = /[•●∙*·]{3,}[\s-]{0,3}\d{4}\b|\b(?:visa|mastercard|maestro|amex|american express|postepay|carta|card|karte|carte|tarjeta|cartao)\b[^\d]{0,30}\b(?:termina|finisce|ending|ends|endet|endend|finit|finissant|terminant|terminada|final)\b[^\d]{0,12}\d{4}\b/;
+  const CHIEDE_ACCESSO = /\b(vuole|vorrebbe|chiede di|richiede) (accedere|l'accesso|accesso|il permesso|l'autorizzazione)\b|\b(wants?|would like|is requesting|requests?)( permission)?( to)? (access|permission)\b|\blet this app access\b|\bmochte (auf .{1,80} )?zugreifen\b|\b(souhaite|demande a) acceder\b|\b(quiere|solicita|desea) (acceder|acceso)\b|\b(quer|deseja|solicita) (acessar|acesso)\b/;
+  const haCartaSalvata = (testo) => CARTA_SALVATA.test(String(testo == null ? '' : testo).toLowerCase());
+  const chiedeAccesso = (testo) => CHIEDE_ACCESSO.test(norma(testo));
+  // Dove un pulsante può far partire un invio o un pagamento da uno script, qualunque cosa dica: né la scritta né il ruolo
+  // bastano a dirlo innocuo.
+  const delicato = (x) => conPagamento(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
@@ -256,14 +266,16 @@
   const INTERRUTTORE = /^(switch|checkbox|radio|menuitemcheckbox|menuitemradio)$/;
   const OPZIONE = /^(radio|menuitemradio)$/;
   function soloVista(scritta, x) {
-    if (x.campo || x.scarica || x.espande || x.apreMenu || x.vista === 'lettore' || x.vista === 'ancora') return true;
-    const ruolo = norma(x.ruolo);
-    if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
-    if (/^(tab|option|slider)$/.test(ruolo) || (OPZIONE.test(ruolo) && !x.modulo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
+    if (x.campo || x.scarica || x.vista === 'lettore' || x.vista === 'ancora') return true;
     if (norma(x.tag) === 'a') {
       const a = uri(x.href);
       if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
     }
+    if (delicato(x)) return false;
+    if (x.espande || x.apreMenu) return true;
+    const ruolo = norma(x.ruolo);
+    if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
+    if (/^(tab|option|slider)$/.test(ruolo) || (OPZIONE.test(ruolo) && !x.modulo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
     if (x.cookie && (ACCETTA_COOKIE.test(scritta) || RIFIUTA_COOKIE.test(scritta))) return true;
     if (INTERRUTTORE.test(ruolo)) return false;
     if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
@@ -287,6 +299,8 @@
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
+    // Nel modulo dove si scrive la carta il passo avanti può pagare, anche se giura di cambiare solo la vista.
+    if (bottone && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoCarta) && VA_AVANTI.test(scritta.split(/[^\p{L}]/u)[0])) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
     if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return daAccount('account');
@@ -303,7 +317,7 @@
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
-      return esito('invio', 'dati scritti da Filo');
+      return esito('invio', DA_SCRITTI);
     }
     return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
@@ -396,7 +410,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
+    TETTO_MAX, tettoValido, spegne, haCartaSalvata, chiedeAccesso, inSospeso, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
     soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
@@ -1818,7 +1832,10 @@
     const campiPagina = Array.from(document.querySelectorAll('input, select, textarea')).slice(0, 300).map(datiCampo);
     const metaValuta = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
     const alCambio = (x) => !!x && ['onchange', 'oninput', 'onclick'].some((a) => x.hasAttribute(a));
+    const testoPagina = String((document.body && document.body.innerText) || '').slice(0, 200000);
     return {
+      cartaSalvata: R.haCartaSalvata(testoPagina),
+      chiedeAccesso: R.chiedeAccesso(testoPagina),
       tag: t,
       tipo: tipoDi(el),
       ruolo: String(el.getAttribute('role') || ''),
