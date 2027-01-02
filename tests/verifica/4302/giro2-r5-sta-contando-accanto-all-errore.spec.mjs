@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { conGestione, CONTA } from './_gestione.mjs';
 
-const ROTTA = 'function calcola(feedback) { if (feedback.length > 10) return feedback[0].x.y; return { numero: { valore: 1 } }; }';
+const ROTTA = 'function calcola(feedback) { if (feedback.length > 10) for (;;) {} return { numero: { valore: 1 } }; }';
 
 test('r5 — un’app che non riesce a contare non dice anche che sta contando', async () => {
   test.setTimeout(120_000);
