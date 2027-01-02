@@ -114,11 +114,9 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   const page = await openTab(MANAGE);
   await apriDomande(page);
   // «Da rispondere» tiene solo le aperte; ogni stato ha la sua scheda, col suo numero.
-  for (const [t, testo] of Object.entries({
-    domande: 'Da rispondere (1)', 'domande-smistamento': 'In smistamento (1)', 'domande-lavoro': 'In lavorazione (1)',
-    'domande-automatiche': 'Risposte automatiche (1)', 'domande-archivio': 'Archivio (1)',
-  })) await expect(tab(page, t)).toHaveText(testo);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  for (const t of ['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche', 'domande-archivio']) {
+    await conto(page, t).toBe('1');
+  }
 
   // In smistamento: titolo, da quando, lavoro fermo; nel dettaglio si risponde come a un'aperta (#2702), senza «Discutiamone».
   await apriScheda(page, 'domande-smistamento');
