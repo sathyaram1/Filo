@@ -37,7 +37,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   const script = Script.di(action);
   if (!script && decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
   // Senza un posto non si sa se è già tornato indietro: si chiede, invece di rimandarlo all'infinito.
-  if (script && posto && Script.daSpezzare(action) &&contaBlocco({ posto, domanda, insiste }, spezzati) === 1) return { fermo: Script.spezza(action) };
+  if (script && posto && Script.daSpezzare(action) && contaBlocco({ posto, domanda, insiste }, spezzati) === 1) return { fermo: Script.spezza(action) };
   if (script && decisione.costo < A.COSTO_MAX && Script.giaConsentito(action, chatId)) return { decisione: { ...decisione, risposta: 'si' } };
   const fatti = globalThis.SN_ACTION_LEVELS.fattiFor(action);
   // Insieme: quasi sempre servono tutti, e l'utente aspetta una volta sola.
