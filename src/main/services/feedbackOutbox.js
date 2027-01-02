@@ -153,6 +153,7 @@
 
   // Chi ha premuto «Invia» aspetta il primo tentativo della sua voce, così dice «inviato» solo a consegna avvenuta
   // (#1667). Esito: 'consegnato' | 'in_coda' | 'rinuncia'; allo scadere di `entroMs` è 'in_coda'.
+  // Con `manutenzione` la voce aspetta il server, non la rete.
   const attese = new Map(); // id -> [risolvi]
   function rispondi(id, esito) {
     const l = attese.get(id);
