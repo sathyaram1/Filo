@@ -92,11 +92,17 @@ function crea({ electron, priorita = os, adesso = Date.now, aspetta = setTimeout
     app.on('browser-window-blur', () => { inUso = null; programma(); });
   }
 
-  return { accendi, allinea };
+  return { accendi, programma };
 }
 
-function installa(electron, piattaforma = process.platform) {
-  if (piattaforma === 'win32') crea({ electron }).accendi();
+let attiva = null;
+function installa(electron) {
+  if (process.platform !== 'win32') return;
+  attiva = crea({ electron });
+  attiva.accendi();
 }
 
-module.exports = { crea, installa, SOPRA, NORMALE };
+/** Un'altra scheda è venuta davanti: il fuoco da solo non lo dice, se resta sulla fila delle schede. */
+const schedaDavanti = () => attiva?.programma();
+
+module.exports = { crea, installa, schedaDavanti };
