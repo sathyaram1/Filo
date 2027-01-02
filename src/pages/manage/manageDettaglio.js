@@ -9,7 +9,7 @@
       arrivate, ridisegnoAtteso, mgDetailEmpty, mgDetail, LIVELLI, mgWorkState, MR, mgOwnerBar, mgUserNote,
       mgUserNoteText, mgUserNoteBtn, mgManage, FUSIONI, mgSideBody, mgSide, mgForme, mgClasse, salvaFraseAutomatico,
       updateTabCounts, rimettiIntero, ridisegnaRispettandoLaBozza, dettaglioDaRileggere, completaDettaglio,
-      statoLeggibile, formatDate, esc, origineTesto, autoreTesto, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
+      statoLeggibile, formatDate, esc, origineTesto, origineHover, lavoroHtml, agganciaLavoro, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
       aggiungiDichiara, reflectAssorbite, renderThread, renderActions, disegnaSegnoTestata, setClarifyMsg, collassaFrase,
       riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, reflectSicurezza, sendToMain, renderList,
     } = pagina;
