@@ -25,7 +25,7 @@
     // si leggono una volta per apertura, i conti costano microsecondi.
     const FS = window.SN_FEEDBACK_STATS;
     // La scelta della scheda, tutta intera: la finestra, le due date scritte a
-    // mano e il filtro per mittente. Prima si ricordava la sola finestra, e
+    // mano e il filtro per origine. Prima si ricordava la sola finestra, e
     // «Scegli tu» tornava con i campi vuoti: una finestra senza estremi vuol
     // dire TUTTO, quindi i numeri sullo schermo erano quelli di sempre sotto una
     // pasticca che prometteva un periodo scelto da te. Metà di una scelta
