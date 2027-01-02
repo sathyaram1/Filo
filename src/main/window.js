@@ -237,7 +237,8 @@ function createMainWindow() {
   const tCrea = Date.now();
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   // Solo la prima finestra torna com'era dopo un aggiornamento fatto da solo (#4296).
-  const ripresa = finestraDellAvvio ? null : Riapertura.segno();
+  const prima = !finestraDellAvvio;
+  const ripresa = prima ? Riapertura.segno() : null;
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
