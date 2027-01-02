@@ -241,7 +241,8 @@ const SI_INTERROMPE = 'si interrompe';
 async function righeDi(f, programmi, rit) {
   const righe = [];
   const rischio = (testo, altro = {}) => righe.push({ id: `r${righe.length}`, testo, rischio: true, ...altro });
-  for (const l of f.lavori) rischio(`Filo sta facendo ${l}: ${SI_INTERROMPE}`);
+  const diFilo = (passa) => { for (const p of f.perse) if (p.passa === passa) rischio(p.riga); };
+  diFilo(true);
   if (f.copia) rischio(`C’è una copia di file in corso: ${SI_INTERROMPE}`);
   if (f.stampa) rischio(`C’è una stampa in corso: ${SI_INTERROMPE}`);
   if (f.ascolta) rischio(`Un programma sta usando il microfono o la videocamera: ${SI_INTERROMPE}`);
