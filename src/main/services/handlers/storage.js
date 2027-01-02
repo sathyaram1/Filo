@@ -269,6 +269,7 @@ module.exports = function register(on, ctx) {
     const attese = [];
     if (scritte.has(K.SITI_CON_CAMPI)) attese.push(globalThis.SN_DELICATE?.rileggi?.());
     if (scritte.has('sitePermissions')) attese.push(require('../permessiPagine').carica());
+    if (scritte.has(K.GESTIONE_APP)) attese.push(require('../appGestione').attuale()?.rileggi());
     if (scritte.has(K.FILO_PROXY_RULES)) {
       for (const win of require('electron').BrowserWindow.getAllWindows()) {
         if (win._filoTabs && typeof win._filoTabs.loadProxyRules === 'function') attese.push(win._filoTabs.loadProxyRules());
