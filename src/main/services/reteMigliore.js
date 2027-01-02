@@ -201,7 +201,8 @@ function creaRegia(pc) {
     if (conRouter) lettoRouter = t;
     // Un indirizzo solo che tace non vuol dire niente: prima di dirlo si chiede agli altri, e al router.
     if (!fitto && sospetta(l)) [l.internet, l.router] = await Promise.all([internet(c, 3), conRouter ? router : routerDi(c)]);
-    if (pc.schede().vpn) { l.nomi = null; if (!(l.router && !l.router.ok)) l.internet = []; }
+    if (!pc.schede().vpn) l.nomi = await senzaNomi(siti, l.internet);
+    else if (!(l.router && !l.router.ok)) l.internet = [];
     return l;
   }
 
