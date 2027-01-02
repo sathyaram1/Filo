@@ -434,7 +434,7 @@
   // Ritorna una mappa { action: chain } per leggere i valori dopo.
   // Le funzioni a cui il campo vuoto non dà un errore ma un altro comportamento: prendono il modello di un'altra, o si
   // spengono. Il campo vuoto lo dice.
-  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', compito_ricorrente: 'options_chain_come_chat', salute_computer: 'options_chain_come_chat',posta_giro: 'options_chain_come_titoli', filo_chat_corsia: 'options_chain_spenta' };
+  const VUOTI = { filo_compattazione: 'options_chain_come_chat', riflessione: 'options_chain_come_chat', compito_ricorrente: 'options_chain_come_chat', salute_computer: 'options_chain_come_chat', guardiano_script: 'options_chain_come_guardiano', posta_giro: 'options_chain_come_titoli', filo_chat_corsia: 'options_chain_spenta' };
   function renderGrid(host, opts) {
     const o = opts || {};
     const models = o.models || {};
