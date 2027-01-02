@@ -44,7 +44,7 @@ function risposta(cmd) {
 
 test('la mappa: un costo per ogni famiglia di comandi', () => {
   const attesi = {
-    0: ['ls', 'cat note.txt', 'git status', 'cd ~/.ssh', 'docker system df', 'docker ps -a', 'docker images', 'docker compose ps', 'podman volume ls'],
+    0: ['ls', 'cat note.txt', 'git status', 'cd ~/.ssh', 'docker system df', 'docker ps -a | grep db', 'docker images', 'docker compose ps', 'podman volume ls'],
     1: ['git clone https://github.com/sathyaram1/Filo'],
     2: ['mkdir nuova', 'cp bozza.txt copia.txt', 'git commit -m x', 'wget https://x.example/f.zip',
       'git clone https://github.com/tizio/progetto', 'git pull https://github.com/tizio/progetto', 'npm install express',
