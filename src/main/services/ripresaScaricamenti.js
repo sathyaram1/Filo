@@ -427,6 +427,9 @@ module.exports = function creaRiprese(D) {
     rec._sessione = uscita.ses;
     const giudizi = new Map();
     let perche = '';
+    // Dalla pagina: vale solo se porta lo stesso file, e fino ad allora il pezzo non si tocca.
+    let rinnovato = '';
+    const provato = () => giudizi.get(rec._primo) || [...giudizi.values()].pop() || { motivo: 'sito' };
     for (const url of indirizzi) {
       for (let volte = 0; volte < 2; volte++) {
         const guardia = sorveglia({ signal: g.ac.signal, inattivitaMs: SILENZIO_MS });
