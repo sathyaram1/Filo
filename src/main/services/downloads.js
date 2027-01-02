@@ -1333,7 +1333,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     cartellaScelta(d) {
       if (!d || !d.filePath || d.cancelled || d.error || rec._final) return;
       Riprese.dati(rec).posto = d.filePath;
-      if (!rec._trasferito) annunciaPartenza(rec, webContents);
+      if (!rec._trasferito && !ripresa) annunciaPartenza(rec, webContents);
     },
     // Dove crescono i byte e di quale versione sono: se Filo si chiude, da lì si riprende.
     pezzo(p, { etag = '', lastModified = '', totale = 0 } = {}) {
