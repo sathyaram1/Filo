@@ -920,7 +920,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     ...(origine ? { _rifatto: true, _eraPagina: eraPagina } : {}),
     ...(dalMenu ? { _nomeDelLink: safeName(nomeChiesto(origine) || nomeNellIndirizzo(primo)) } : {}),
     // Da dove il primo clic ha detto di arrivare: un nuovo tentativo non dice di più (primoClicDelFile.js).
-    _presentata: rifatto ? origine._presentata || null : PrimoClic.presentata(ses, chain.concat(url)),
+    _presentata: origine ? origine._presentata || null : PrimoClic.presentata(ses, chain.concat(url)),
     _nome: filename,
     ...paeseDaRicordare(ses, origine),
     _partitoDavanti: utenteDavanti(),
