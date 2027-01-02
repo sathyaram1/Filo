@@ -118,8 +118,6 @@ button.ga-gigante:focus-visible { outline: 2px solid var(--sn-accent); outline-o
 .ga-conta { color: var(--sn-muted); font-variant-numeric: tabular-nums; }
 .ga-avanza { height: 6px; max-width: 480px; border-radius: 3px; background: linear-gradient(to right, var(--sn-accent) var(--ga-quota), color-mix(in srgb, var(--sn-fg) 10%, var(--sn-bg)) 0); }
 .ga-categorie { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-/* In corsivo, come ogni parola che ha una spiegazione all'hover. */
-.ga-categoria { font-style: italic; text-decoration: underline dotted var(--sn-muted); text-underline-offset: 3px; cursor: help; }
 
 .ga-tabella { border-collapse: collapse; font-size: 14px; }
 .ga-tabella th, .ga-tabella td { padding: 7px 20px 7px 0; text-align: left; border-bottom: 1px solid var(--sn-border); vertical-align: top; overflow-wrap: anywhere; }
