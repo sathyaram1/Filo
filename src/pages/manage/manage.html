@@ -572,27 +572,11 @@
        finestra non si leggono. Allineate a sinistra, sotto le sezioni da cui si aprono. */
     .mg-pagina { max-width: 960px; }
 
-    /* La lente vive in fondo alla barra delle schede e apre la barra di ricerca sotto: i risultati, da QUALUNQUE
-       scheda, rimpiazzano la lista a sinistra, mentre il dettaglio al centro resta il solito. */
-    .mg-search-toggle {
-      all: unset; cursor: pointer;
-      margin-left: auto; align-self: center;
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border-radius: 6px;
-      color: var(--sn-muted);
-      transition: background calc(0.1s * var(--sn-motion, 1)), color calc(0.1s * var(--sn-motion, 1));
-    }
-    .mg-search-toggle:hover { background: var(--sn-hover); color: var(--sn-fg); }
-    .mg-search-toggle:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-search-toggle--active { color: var(--sn-accent); }
-    .mg-search-toggle svg { display: block; }
-
-    /* La barra di ricerca appartiene alla barra delle sezioni — la apre la lente che sta lì dentro — quindi le sta
-       più vicina che al contenuto. Il margine negativo RIASSORBE quell'aria invece di ripeterne il numero. */
+    /* L'app Cerca: i risultati stanno al posto della lista a sinistra, il dettaglio al centro resta il solito. */
     .mg-searchbar {
       position: relative;
       display: flex; align-items: center; gap: 8px;
-      margin: calc(var(--mg-search-gap) - var(--mg-tabs-gap)) 0 20px;
+      margin: 0 0 20px;
       padding: 8px 12px;
       border: 1px solid var(--sn-border); border-radius: 8px;
       background: var(--sn-overlay-bg);
