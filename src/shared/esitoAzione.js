@@ -263,7 +263,7 @@
       const a = t.indexOf('\n');
       const pezzo = a < 0 ? t : t.slice(0, a);
       if (typeof p === 'string') out.push(pezzo);
-      else out.push({ citazione: a < 0 ? pezzo : `${pezzo}…`, ...(p.nuda === true ? { nuda: true } : {}) });
+      else out.push({ citazione: a < 0 ? pezzo : `${pezzo}…`, ...(p.nuda === true ? { nuda: true } : {}), ...(p.intero ? { intero: p.intero } : {}) });
       if (a >= 0) break;
     }
     return ripulite(out);
