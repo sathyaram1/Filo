@@ -142,6 +142,7 @@ async function eseguiAzioneFilo(action, {
   // segreto: lì vale la regola dei segreti. Un messaggio di una pagina web che non viene dall'Aiuto resta da chiedere: chi
   // la scrive sceglie anche le parole che arrivano da lì.
   const Guardate = require('./azioniGuardate');
+  const Script = require('./scriptGuardati');
   const daUnaPagina = daPaginaNonDiFilo(sender) && !assistente;
   const azioniViste = azioniDelTurno || contesto;
   const guardato = confirmed || daUnaPagina || ingressiOra()?.segreto ? null
