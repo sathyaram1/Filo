@@ -1219,11 +1219,18 @@
     const fuori = prova.cambiato && mossa.tipo === 'togli' && layout.riposti.includes(mossa.carta);
     if (prova.cambiato && !mossa.layout && TORNATE[mossa.tipo]) avvisaTornate(mossa.tipo, prima, nelPiu);
     else if (nelPiu) avviso(nelPiu);
-    else if (fuori) avviso(fraseTolta(titolo(mossa.carta)), { etichetta: 'Annulla', verbo: 'undo', fai: annullaAvviso(annulla, () => rimettiInVista({ id: mossa.carta })) });
-    return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
-      if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
-      return !!(r && r.ok);
-    });
+    else if (fuori) avviso(fraseTolta(titolo(mossa.carta)), { etichetta: 'Annulla', verbo: 'undo', fai: annullaAvviso(() => rimettiInVista({ id: mossa.carta })) });
+    return fatta;
+  }
+  // Una voce del computer nascosta si rimostra anche con la sua impostazione: un gesto solo, un annullo solo.
+  function muoviVoce(id, mossa) {
+    const nascosta = Sistema().visibili()[id] === false;
+    const giro = giroMosse;
+    const fatta = muovi(mossa);
+    if (!nascosta) return fatta;
+    const mostrata = fatta.then(() => Sistema().imposta(id, true)).then(() => true);
+    if (giroMosse === giro) siAnnulla(mostrata); else inViaggio = mostrata;
+    return mostrata;
   }
   const fraseTolta = (titolo) => `${titolo} non è più nella griglia`;
 
