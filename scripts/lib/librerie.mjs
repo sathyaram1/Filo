@@ -238,14 +238,22 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     chiesto = { pkg, lock };
     comando = ['update', nome];
   } else {
-    const v = ultimaMatura(await scheda(nome), { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto });
-    if (!v) return { ...base, esito: 'niente' };
+    const s = await scheda(nome);
+    const fra = { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto };
+    const alta = ultimaMatura(s, fra);
+    const v = alta && ultimaMatura(s, { ...fra, avvisi: await avvisiDi(s) });
+    if (!v) return { ...base, ...(alta ? { esito: 'attesa', dettaglio: `${nome} ${alta} ha un difetto di sicurezza noto, e una versione nuova sana non c'è ancora` } : { esito: 'niente' }) };
     chiesto = { pkg: copia(pkg), lock };
-    const campo = diretta(pkg, nome);
-    chiesto.pkg[campo][nome] = (pkg[campo][nome].startsWith('^') ? '^' : '') + v;
+    chiesto.pkg[diretta(pkg, nome)][nome] = v;
   }
   let dopo;
   try { dopo = await conNpm(chiesto, comando, adesso); } catch (e) { return { ...base, ...(await fermata(e, { adesso, semver })) }; }
+  const campo = diretta(pkg, nome);
+  // A npm si chiede la versione esatta: con l'intervallo prenderebbe la più alta, anche se un avviso la tocca.
+  if (campo && pkg[campo][nome].startsWith('^') && semver.valid(dopo.pkg[campo][nome])) {
+    dopo.pkg[campo][nome] = `^${dopo.pkg[campo][nome]}`;
+    dopo.lock.packages[''][campo][nome] = dopo.pkg[campo][nome];
+  }
   base.versione = [...new Set(L.copie(dopo.lock).filter((c) => c.nome === nome).map((c) => c.versione))].join(', ');
   const g = await giudizio(dopo);
   // Coi file lo stesso: col sì dell'owner, `--scrivi` la applica.
