@@ -185,7 +185,14 @@ async function sitoDelCampo(action, ctx) {
 }
 
 const errore = (testo, extra = {}) => ({ executed: false, kept: true, output: { paginaAgita: true, errore: testo, ...extra } });
-const senzaScheda = (s) => errore(s.errore, s.perche ? { perche: s.perche } : {});
+// Il sì a un pagamento vale per l'importo mostrato. → l'esito che lo ferma, o null.
+function importoCambiato(action, visto) {
+  const ora = action._scontrino;
+  if (!visto || !ora || !(visto.genere === 'acquisto' || visto.paga) || ora.importo === visto.importo) return null;
+  return errore('l\'importo è cambiato dopo la tua conferma: non l\'ho fatto. Rileggi la pagina e richiedi',
+    { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(ora.importo)}` });
+}
+const senzaScheda =(s) => errore(s.errore, s.perche ? { perche: s.perche } : {});
 const DETTI = {
   rif: 'quel numero non indica più niente: la pagina è cambiata o il numero è sbagliato. Rileggila con scheda(guarda)',
   tempo: 'la pagina non ha risposto in tempo',
