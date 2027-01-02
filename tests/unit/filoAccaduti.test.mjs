@@ -478,8 +478,8 @@ test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione 
   const tutti = sorgenti();
   const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(|\.apriFuori\(/.test(s.testo)).map((s) => s.p);
   // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente. Dopo un
-  // riavvio (#4308) tornano programmi e cartelle, e lo racconta la riga del riavvio.
-  const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js', 'src/main/services/riavvioPc/sistema.js'];
+  // riavvio (#4308) tornano programmi e cartelle, e lo racconta la riga del riavvio. Di doppioClic.apriFuori segna chi la chiama.
+  const nonFile = ['src/main/services/doppioClic.js','src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js', 'src/main/services/riavvioPc/sistema.js'];
   for (const p of apronoFile.filter((x) => !nonFile.includes(x))) {
     assert.match(tutti.find((s) => s.p === p).testo, /\.fileAperto\(/, `${p} apre un file: lo segna nel filo`);
   }
