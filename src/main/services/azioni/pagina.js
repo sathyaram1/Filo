@@ -88,7 +88,8 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   if (!r || !r.ok) return null;
   const A = R();
   const sito = A.sitoDi(s.url);
-  const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
+  // Intera com'è letta: l'accorcia chi la mostra, e l'hover la ridà tutta.
+  const etichetta = String((r.tratti && r.tratti.testo) || '');
   // Quello che il guardiano deve sapere per dire quanto è grave.
   const incerto = (g) => (A.gravitaIncerta(g) ? { incerto: true, modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {});
   // Se il pulsante è un altro lo ferma e lo racconta l'esecuzione: rifare la domanda qui proporrebbe un'azione che
