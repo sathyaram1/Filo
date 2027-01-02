@@ -631,7 +631,7 @@
       apriMenu(e.clientX, e.clientY, [
         { etichetta: bloccato() ? 'Sblocca il pannello' : 'Tieni aperto il pannello', fa: () => lucchetto.click() },
         { etichetta: 'Chiudi il pannello', fa: () => chiudi() },
-        { etichetta: 'Regola il pannello…', fa: preferenze },
+        ...vociBordo(),
       ], pannello);
     });
     piu.addEventListener('click', () => { espanso = !espanso; disegnaElenco(); });
