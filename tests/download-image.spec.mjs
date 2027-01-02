@@ -242,9 +242,11 @@ test('con la ripresa da sola spenta, download che si interrompe a metà → l\'u
     await expect(item).toBeVisible();
     await item.click();
 
-    // SUCCESSO del fix = il fallimento viene COMUNICATO: toast d'errore entro
+    // SUCCESSO del fix = il fallimento viene COMUNICATO, con «Riprova», entro
     // pochi secondi (prima: silenzio per sempre), scheda ancora sulla pagina.
-    await expect(page.locator('.sn-toast')).toContainText('Non sono riuscito a salvare', { timeout: 25000 });
+    const avviso = (await avvisi()).locator('.shell-notif', { hasText: 'Scaricamento non riuscito' });
+    await expect(avviso).toBeVisible({ timeout: 25000 });
+    await expect(avviso.locator('.shell-notif-action', { hasText: 'Riprova' })).toBeVisible();
     expect(page.url()).toBe(pageUrl);
 
     // Il download è stato davvero tentato (oltre alla richiesta dell'<img>).
