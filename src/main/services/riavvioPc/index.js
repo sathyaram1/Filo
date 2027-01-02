@@ -216,9 +216,9 @@ async function unGiro() {
   // Chiesto apposta per stanotte vale anche con la funzione spenta, per quella volta.
   if (st.permesso) cfg = { ...cfg, acceso: true, soloAvviso: false };
   await unaVolta(cfg.acceso);
-  let f = await leggi();
-  if (!f) { tieniSveglio(false); return GIRO_MS; }
-  let m = R().motivi(f, cfg, ora);
+  const letto = await leggi();
+  if (!letto) { tieniSveglio(false); return GIRO_MS; }
+  let { f, m } = await motiviOra(letto, cfg, ora);
   // Resterebbe solo da riavviare: le domande che costano si fanno adesso, prima di accendere lo schermo.
   if (cfg.acceso && !m.length && !vivo.fase) { f = conPerse(f, await _dip.perse({ ultimo: true })); m = R().motivi(f, cfg, ora); }
   visto = guardato(f, m, cfg);
