@@ -9,6 +9,9 @@ const { senzaCopia } = require('./copiaRighe');
 // Oltre questo tempo dall'ultimo riallineamento si confrontano tutte le versioni (#3129): è il ritardo massimo con cui
 // si vede chi scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
 const PIENO_MS = 6 * 60 * 60 * 1000;
+// Le schede pubbliche si rileggono tutte una volta al giorno (#4272): nel mezzo bastano le cambiate, perché il server
+// firma anche i voti, e ogni PIENO_MS il conto trova le cancellate.
+const SCHEDE_PIENO_MS = 24 * 60 * 60 * 1000;
 // Margine sull'ora della lettura precedente del server, per chi firma con l'orologio un po' indietro.
 const MARGINE_MS = 20 * 1000;
 // Due domande alle schede a meno di così rispondono con quello che c'è: l'apertura le chiede due volte di fila.
