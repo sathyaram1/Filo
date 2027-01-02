@@ -42,29 +42,29 @@
 
   /**
    * Cosa cambia da un lock all'altro: `cambiate` [{ nome, versione, resolved, integrity, prima: [versioni] }], `nuove`
-   * [nomi mai visti prima], `problemi` [testi: ciò che nessun aggiornamento onesto fa]. PURA.
+   * [nomi mai visti prima], `problemi` [{ nome, testo }: ciò che nessun aggiornamento onesto fa]. PURA.
    */
   function confronta(prima, dopo) {
     const note = new Map();
     for (const c of copie(prima)) note.set(c.nome, [...(note.get(c.nome) || []), c]);
     const cambiate = new Map();
     const nuove = new Set();
-    const problemi = new Set();
+    const problemi = [];
     for (const c of copie(dopo)) {
-      const di = `${c.nome} ${c.versione}`;
+      const storta = (cosa) => problemi.push({ nome: c.nome, testo: `${c.nome} ${c.versione} ${cosa}` });
       const vecchie = note.get(c.nome) || [];
       const stessa = vecchie.find((v) => v.versione === c.versione);
       if (stessa) {
-        if (stessa.resolved !== c.resolved || stessa.integrity !== c.integrity) problemi.add(`${di}: stessa versione, altri byte`);
+        if (stessa.resolved !== c.resolved || stessa.integrity !== c.integrity) storta('ha altri byte alla stessa versione');
         continue;
       }
-      if (!NOME.test(c.nome) || !VERSIONE.test(c.versione) || c.dentro || !indirizzoGiusto(c)) problemi.add(`${di}: indirizzo inatteso`);
-      if (!IMPRONTA.test(c.integrity)) problemi.add(`${di}: senza impronta sha512`);
+      if (!NOME.test(c.nome) || !VERSIONE.test(c.versione) || c.dentro || !indirizzoGiusto(c)) storta('viene da un indirizzo inatteso');
+      if (!IMPRONTA.test(c.integrity)) storta('non ha un\'impronta sha512');
       if (!vecchie.length) nuove.add(c.nome);
-      else if (c.script && !vecchie.some((v) => v.script)) problemi.add(`${di}: adesso ha uno script di installazione`);
+      else if (c.script && !vecchie.some((v) => v.script)) storta('ha uno script di installazione che prima non aveva');
       cambiate.set(`${c.nome}@${c.versione}`, { nome: c.nome, versione: c.versione, resolved: c.resolved, integrity: c.integrity, prima: [...new Set(vecchie.map((v) => v.versione))] });
     }
-    return { cambiate: [...cambiate.values()], nuove: [...nuove], problemi: [...problemi] };
+    return { cambiate: [...cambiate.values()], nuove: [...nuove], problemi };
   }
 
   /** In package.json cambiano solo i numeri di versione di librerie che c'erano già. → testi di ciò che non va. PURA. */
