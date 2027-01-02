@@ -10,7 +10,7 @@ const LEGGE = /^(?:GET|HEAD|OPTIONS)$/i;
 const MODIFICATORI = /^(?:Shift|Control|Alt|Meta|AltGraph)/;
 
 const schede = new Map(); // id della pagina → { wc, gesto: quando l'ultimo clic o tasto }
-const inViaggio = new Map(); // richiesta → { sito, timer }
+const inViaggio = new Map(); // richiesta → { sito, timer, oltre: aspettata troppo }
 let suScaduto = () => {};
 
 const sitoDi = (url) => {
