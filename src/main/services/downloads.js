@@ -1371,6 +1371,7 @@ function forgetScope(scope) {
   for (const [id, rec] of Array.from(records)) {
     if (scopeOf(rec) !== scope) continue;
     if (rec.state === 'pending') confirmDownload(id, false, scope);
+    else Riprese.finestraChiusa(rec);
     records.delete(id);
     liveManual.delete(id);
   }
