@@ -290,6 +290,11 @@
   const nomeQui = () => (S.dati ? S.dati.nome || (S.dati.pezzi.at(-1) || {}).n : S.qui.split(/[\\/]/).filter(Boolean).pop()) || '';
 
   // ── Il documento ──
+  // Le parole cercate di seguito, se no la frase, che può stare a cavallo di due pagine, se no la parola più lunga.
+  function daTrovare(v) {
+    const parole = [].concat(v.trova || []).join(' ').split(' ').filter(Boolean);
+    return { frase: parole.join(' ') || v.frase, parole: [v.frase.replace(/…/g, ''), ...parole.sort((a, b) => b.length - a.length)], pagina: v.pagina };
+  }
   function mostraDoc() {
     if (!scheda) { Barra().segnaposto(); return; }
     const scelti = lista.scelti();
