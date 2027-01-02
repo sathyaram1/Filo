@@ -6,8 +6,6 @@ name: Prove di un ramo
 run-name: "Prove di un ramo ${{ inputs.richiesta }}"
 
 on:
-  push:
-    branches: ['worker/dajRwOo6R2NsTOHYazWmKABq-*']
   workflow_dispatch:
     inputs:
       richiesta:
