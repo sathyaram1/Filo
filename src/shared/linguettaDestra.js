@@ -181,9 +181,14 @@
         return d >= 0 && d <= q.x * z + 2 && my >= r.top && my <= r.bottom;
       });
     }
+    // Chi passa in verticale sta scorrendo lungo il bordo, non si è fermato qui: più del tremolio di una mano fa ripartire l'attesa.
+    let sostaY = 0;
     function guardaSosta() {
-      if (!sopra()) fermaSosta();
-      else if (!sosta) sosta = setTimeout(() => { sosta = null; if (sopra()) p.apri(); }, SOSTA_MS);
+      if (!sopra()) { fermaSosta(); return; }
+      if (sosta && Math.abs(my - sostaY) > TREMOLIO) fermaSosta();
+      if (sosta) return;
+      sostaY = my;
+      sosta = setTimeout(() => { sosta = null; if (sopra()) p.apri(); }, SOSTA_MS);
     }
     function muovi(e) {
       if (e.pointerType === 'touch') return;
