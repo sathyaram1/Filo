@@ -365,7 +365,7 @@ module.exports = {
   contestoDi,
   opzioniPerByte,
   perUnSitoDopoIlMenu,
-  // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
+  // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (ripresaScaricamenti.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,
   refererDiUnClic,
