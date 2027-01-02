@@ -159,7 +159,7 @@ html[data-chrome-compact="1"] .addr {
   border: none;
   border-radius: var(--radius) var(--radius) 0 0;
   font-size: 13px;
-  color: var(--fg-soft);
+  color: var(--tab-ink, var(--fg-soft));
   cursor: default;
   transition: background calc(0.1s * var(--sn-motion, 1)) ease;
   -webkit-app-region: no-drag;
