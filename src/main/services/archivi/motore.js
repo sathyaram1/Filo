@@ -1,4 +1,4 @@
-// Legge ed estrae gli archivi con 7-Zip in WebAssembly (pacchetto 7z-wasm). Solo Node: gira nel processo a parte
+// Legge ed estrae gli archivi con 7-Zip in WebAssembly (filo-7-zip, da scripts/7-zip). Solo Node: gira nel processo a parte
 // (motoreFiglio.js). 7-Zip non vede mai il disco: legge un solo file e scrive in un file system suo, dove ogni voce
 // diventa un pezzo numerato. I nomi dell'archivio li rende sicuri destinazione.js, dopo. La sua licenza: README.md.
 'use strict';
