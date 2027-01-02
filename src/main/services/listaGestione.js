@@ -232,7 +232,14 @@ function creaSchede({
     const ora = adesso();
     if (!fresh && stato && ora - stato.guardateAt < frescheMs) return;
     if (fresh || !stato || ora - stato.pienoAt >= pienoMs || !stato.segnalibro) { await tutte(); return; }
-    if (!(await cambiate())) await tutte();
+    if (!(await cambiate())) { await tutte(); return; }
+    if (ora - stato.contateAt < contoMs) return;
+    // Un conto che non arriva non fa rileggere tutto: si riprova alla domanda dopo.
+    const n = await Promise.resolve().then(conta).catch(() => null);
+    if (!Number.isInteger(n)) return;
+    if (n !== stato.perId.size) { await tutte(); return; }
+    stato.contateAt = ora;
+    salva([]);
   }
 
   return {
