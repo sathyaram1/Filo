@@ -311,7 +311,7 @@
     TETTI_CODICE,
     funzioni, chiaviDi, fasciaIn, chiaviVerdetto, categoriaDi, chiaveUscita,
     vuota, dati, registraVerdetto, registraControllo, registraCambiato, registraScelta, registraPaginaDelicata,
-    registraSegreti, registraUscita, registraTetto, GUARDATI, ESITI_GUARDIANO, registraGuardiano, registraSiDopoIlBlocco,
+    registraSegreti, registraUscita, registraTetto,
     documento, senzaDati, valida,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
