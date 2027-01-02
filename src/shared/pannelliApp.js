@@ -278,7 +278,7 @@
       const pulita = pulisciConfig(app, e.id, grezza[e.id]);
       if (Object.keys(pulita).length) config[e.id] = pulita;
     }
-    return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}) };
+    return { elementi, config, migrato: !!(o && o.migrato), ...(c.forma ? { forma: c.forma } : {}), ...gia };
   }
 
   // La disposizione di partenza, senza perdere le regolazioni degli strumenti.
