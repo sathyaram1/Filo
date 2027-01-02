@@ -239,7 +239,7 @@ async function azioneClicca(action, ctx) {
   const r = await Motore.clicca(s.wc, rif, { costoMax, visto: improntaDaTenere(visto, ctx) });
   if (r.cambiata) return cambiata(visto, r, 'Non ho cliccato', s.url);
   if (!r.ok) return fallito(r);
-  if (r.giudizio && r.giudizio.genere === 'acquisto' && b) await ricordaVenditore(b.sito);
+  if (b && ((r.giudizio && r.giudizio.genere === 'acquisto') || (visto && visto.paga))) await ricordaVenditore(b.sito);
   return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? b.etichetta : '', genere: r.giudizio ? r.giudizio.genere : '' } };
 }
 
