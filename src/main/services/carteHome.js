@@ -43,25 +43,31 @@ const DA_SOLE = ['colloca', 'collegamenti', 'rinnova'];
 const TETTO_ANNULLA = 30;
 const indietro = { normale: [], incognito: [] };
 const pila = () => indietro[require('../shim/storage').inIncognito() ? 'incognito' : 'normale'];
-function ricorda(voce) {
+function ricorda(mossa) {
   const p = pila();
-  p.push(voce);
+  p.push(mossa);
   if (p.length > TETTO_ANNULLA) p.shift();
 }
-// Una voce del computer si toglie con la sua impostazione, non con una mossa: la ricorda chi la scrive.
-const ricordaVoce = (voce, mostrata) => ricorda({ voce, mostrata });
+const ultimaMossa = () => pila()[pila().length - 1] || null;
+// Una voce del computer si toglie e si rimette con la sua impostazione: la ricorda chi la scrive. Rimettere una voce
+// nascosta la porta anche in un posto, ed è un gesto solo: si annulla in un colpo.
+function ricordaVoce(voce, mostrata) {
+  const ultima = ultimaMossa();
+  if (!mostrata && ultima && ultima.carta === voce && !('mostrata' in ultima)) ultima.mostrata = mostrata;
+  else ricorda({ carta: voce, mostrata });
+}
+const ricordaLucchetto = (bloccato) => ricorda({ bloccato });
 async function annulla() {
-  const ultima = pila().pop();
+  const ultima = ultimaMossa();
   if (!ultima) return { layout: await leggi(), cambiato: false, errore: 'da quando Filo è aperto la home non è cambiata: non c\'è niente da annullare' };
-  if (ultima.layout) {
-    const esito = await modifica({ tipo: 'riprendi', layout: ultima.layout });
-    // La mossa di ritorno non si annulla a sua volta: un altro «annulla» va alla mossa prima.
-    if (esito.cambiato) pila().pop();
-    return esito;
-  }
-  await require('./impostazioniEffettive').applySettingsUpdate({ homeSistema: { [ultima.voce]: ultima.mostrata } });
-  pila().pop();
-  return { layout: await leggi(), cambiato: true };
+  // Il ritorno passa dalle stesse porte delle mosse, che lo ricorderebbero: un altro «annulla» va alla mossa prima.
+  const resto = pila().slice(0, -1);
+  try {
+    if ('bloccato' in ultima) await require('./pannelliApp').modifica('home', { op: 'blocca', bloccato: ultima.bloccato });
+    if ('mostrata' in ultima) await require('./impostazioniEffettive').applySettingsUpdate({ homeSistema: { [ultima.carta]: ultima.mostrata } });
+    if (ultima.layout) return await modifica({ tipo: 'riprendi', layout: ultima.layout });
+    return { layout: await leggi(), cambiato: true, ...('bloccato' in ultima ? { bloccato: ultima.bloccato } : {}) };
+  } finally { pila().splice(0, Infinity, ...resto); }
 }
 
 // Alla prima home dopo l'aggiornamento chi non aveva mai toccato la griglia riceve quella nuova (#4310).
