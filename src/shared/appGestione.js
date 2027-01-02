@@ -237,7 +237,7 @@ Se la domanda è ambigua scegli tu l'interpretazione più utile e dilla in capit
   }
 
   global.SN_APP_GESTIONE = {
-    ID_RE, eGenerata, NON_CLASSIFICATO, TETTI, titoloDi, rigaPerApp, risultatoDa, giudizioDa, categoriaDa, impronta, improntaFeedback,
+    NON_CLASSIFICATO, TETTI, titoloDi, gruppoDi, rigaPerApp, risultatoDa, giudizioDa, categoriaDa, impronta, improntaFeedback,
     messaggiGiudizio, esempi, messaggiApp, appDa, tokenDaLeggere,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
