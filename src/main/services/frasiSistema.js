@@ -209,6 +209,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       frase: nome ? `Nessuna rete conosciuta o in vista si chiama «${nome}».`
         : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
     },
+    'storico-perso': { frase: 'Quello storico non si può più rimettere: Filo è stato riaperto dopo la cancellazione.' },
     ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
     occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
     'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
