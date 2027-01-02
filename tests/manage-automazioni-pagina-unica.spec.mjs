@@ -86,7 +86,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
   expect(vista.colonne[1].left).toBeGreaterThan(vista.colonne[0].right);
   expect(vista.modelli.left).toBeGreaterThan(vista.colonne[1].right);
   expect(Math.abs(vista.modelli.top - vista.principale.top)).toBeLessThan(4);
-  expect(vista.modelli.right).toBeGreaterThan(vista.w - 60);
+  expect(vista.modelli.right).toBeGreaterThan(vista.bordo - 60);
   expect(vista.sbordo).toBe(false);
   await page.screenshot({ path: 'tests/.shots/1110-automazioni.png' });
 
