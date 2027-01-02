@@ -95,9 +95,14 @@ async function parteBuona(p, voci, motivo) {
   const testo = await Guardiano.riscrivi({ azione: azioneDi([p]), voci, motivo });
   if (!testo || testo === p.testo || testo === p.prima) return null;
   const q = { ...p, id: randomUUID(), testo };
-  const e = await Guardiano.giudica({ azione: azioneDi([q]), voci, tipo: 'ricordo' });
+  const e = await Guardiano.giudica({ azione: azioneDi([q]), voci });
   if (e.esito !== 'passa') return null;
-  return rigaScritta(q, await applica(q, { daSola: true }));
+  const riga = rigaScritta(q, await applica(q, { daSola: true }));
+  if (riga) {
+    misura('dopoIlBlocco', tipoDi(p.mossa), await infoDi(p), 'altra_strada');
+    annullabile(q);
+  }
+  return riga;
 }
 
 // → { righe, muto }. `ps`: una mossa sola, e le righe che tocca.
