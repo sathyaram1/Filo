@@ -740,7 +740,9 @@
     barraLaterale: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false },
     // Il pannello di destra delle app di Filo (#1433): lo stesso meccanismo della barra laterale, sul bordo destro delle
     // pagine filo:// che ne hanno uno. `bloccato`: resta aperto e spinge il contenuto invece di coprirlo.
-    pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
+    // `striscia`: il bordo di carta che ha preso il posto della striscia (#4300), con quanto `sporge` (px) e `da` che
+    // punto della larghezza (%) compare. `cartellino`: l'invito per i tipi di contenuto mai aperti.
+    pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false },
     // Il lettore audio (#3492). `partenza`: cosa parte da solo all'apertura (musica, sempre, mai). `trascriviDaSolo` è
     // spento: manderebbe a un modello la voce di altre persone senza un gesto. `spente`: le proposte «Non proporlo più».
     // Limiti e lettura: SN_LETTORE_AUDIO.opzioni.
