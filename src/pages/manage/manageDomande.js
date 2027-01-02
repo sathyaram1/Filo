@@ -1070,6 +1070,10 @@
   }
 
   function disegnaDettaglio() {
+    ridisegnaDettaglio();
+    segnaParole();
+  }
+  function ridisegnaDettaglio() {
     const box = $('mgDomandaDettaglio');
     if (!box) return;
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
