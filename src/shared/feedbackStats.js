@@ -433,7 +433,7 @@
       // non ha una data leggibile» anche a chi stava guardando le sole persone,
       // con quella segnalazione mandata da una routine.
       if (ms(f && f.createdAt) == null) {
-        if (!filtro || filtro.indexOf(creatoreDi(f)) >= 0) {
+        if (!filtro || filtro.indexOf(MT.origineDi(f)) >= 0) {
           senzaData += 1;
           if (f && f._id) senzaDataIds.push(f._id);
         }
