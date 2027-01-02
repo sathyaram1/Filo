@@ -5,9 +5,6 @@
 (function (global) {
   'use strict';
 
-  const ID_RE = /^g-[a-z0-9]{8}$/;
-  const eGenerata = (id) => ID_RE.test(String(id || ''));
-
   // Il nome che vale per ogni risposta del classificatore che non è nell'elenco.
   const NON_CLASSIFICATO = 'non classificato';
 
