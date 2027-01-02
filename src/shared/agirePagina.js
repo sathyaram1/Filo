@@ -29,6 +29,12 @@
     ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|svuota(re)?|delete|remove|erase|empty (the )?(trash|bin)|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
+  // Un link è un comando se comincia col verbo («Elimina definitivamente», «Sì, elimina»): più in là nella scritta il verbo
+  // è il titolo di una notizia o di una guida.
+  const verboDelLink = (scritta) => {
+    const s = scritta.replace(/^[^\p{L}]+/u, '').replace(/^(?:si|yes|ja|oui|sim|ok)\b[^\p{L}]*(?=\p{L})/u, '');
+    return (VERBI.find(([v, r]) => v !== 'Condividere' && (r.exec(s) || {}).index === 0) || [''])[0];
+  };
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
   // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto e ogni invio, perché stare in un
