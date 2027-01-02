@@ -105,8 +105,8 @@ test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricar
   await page.locator('#mgAcceptBtn').click();
 
   // Nessun ricaricamento: i due numeri cambiano da soli.
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (0)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
+  await conto(page, 'inbox').toBe('0');
+  await conto(page, 'queue').toBe('1');
 });
 
 test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che si vede)', async ({ openTab }) => {
