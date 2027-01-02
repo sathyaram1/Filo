@@ -1412,7 +1412,9 @@ function sessioneDi(rec) {
   try {
     const { session } = electron();
     const scope = scopeOf(rec);
-    return scope ? session.fromPartition(scope) : session.defaultSession;
+    if (scope) return session.fromPartition(scope);
+    // Con la Privacy ogni sito ha i suoi cookie: quelli di una scheda nuova sulla pagina del clic.
+    return rec.paese ? session.defaultSession : require('./cookies').sessioneDelleSchede(rec._pagina || rec._primo || rec.url);
   } catch (_) { return null; }
 }
 
