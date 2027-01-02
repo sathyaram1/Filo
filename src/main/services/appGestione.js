@@ -456,8 +456,9 @@ function crea({
     nutrito: () => !!feed,
     nomi: async () => { await pronto(); return vive().map((a) => ({ id: a.id, nome: a.nome })); },
     /** Per l'esportazione: i giudizi con le correzioni a mano, che non si ricomprano. */
-    async giudiziDaPortare() { await pronto(); return { speso, voti: [...voti] }; },
+    async giudiziDaPortare() { await pronto(); return voti.size ? { speso, voti: [...voti] } : null; },
     async rimettiGiudizi(v) {
+      if (!v) return;
       await pronto();
       for (const [k, x] of Array.isArray(v && v.voti) ? v.voti : []) if (typeof k === 'string' && x && typeof x.c === 'string' && !(voti.get(k) || {}).m) voti.set(k, { c: x.c, ...(x.i ? { i: String(x.i) } : {}), ...(x.m ? { m: 1 } : {}) });
       salvaVoti(null);
