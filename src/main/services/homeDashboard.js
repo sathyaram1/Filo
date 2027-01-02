@@ -398,10 +398,10 @@ const COSA_E_SUCCESSO = {
   giornata: 'è l\'inizio della giornata: l\'utente apre Filo per la prima volta oggi',
   accoglienza: 'l\'utente ha appena finito di presentarsi a te: da qui comincia la vostra conversazione di tutti i giorni',
 };
-async function testoEventi(eventi) {
+async function testoEventi(eventi, { nascondi }) {
   const E = globalThis.SN_ESTERNO;
   const filtro = await globalThis.SN_DELICATE.filtroSicuro();
-  const testo = (e) => (e.tipo === 'download' ? HomeRiservata.testoDelDownload(e, filtro) : e.testo);
+  const testo = (e) => nascondi(e.tipo === 'download' ? HomeRiservata.testoDelDownload(e, filtro) : e.testo);
   const righe = (Array.isArray(eventi) ? eventi : []).filter((e) => e && COSA_E_SUCCESSO[e.tipo])
     .map((e) => `- ${COSA_E_SUCCESSO[e.tipo]}${testo(e) ? ` ${E.neutralizza(testo(e), { unaRiga: true })}` : ''}`);
   return righe.length ? E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: righe.join('\n') }) : '';
