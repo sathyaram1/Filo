@@ -23,6 +23,17 @@ const aperto = (percorso) => ({ id: 'prova', percorso, da: null, ambito: '', pro
 const tutti = (dir) => readdirSync(dir, { recursive: true }).map((n) => n.replace(/\\/g, '/')).filter((n) => !statSync(join(dir, n)).isDirectory()).sort();
 const estrai = (zip, o = {}) => Estrazione.estrai(aperto(zip), { confermato: true, ...o });
 
+// 7-Zip lo costruiamo noi (#4394): una ricetta che perde la parte di unRAR, o la cifratura, si vede solo usandolo.
+test('un .rar e un .7z con la password si estraggono', async () => {
+  const dir = cartellaTemporanea('filo-arc-');
+  const rar = await estrai(rarGrezzo(join(dir, 'pratica.rar'), 'perché.txt', 'dal rar'));
+  assert.equal(rar.ok && readFileSync(join(rar.percorso, 'perché.txt'), 'utf8'), 'dal rar', rar.frase);
+  const chiuso = await archivio(join(dir, 'segreto.7z'), { 'uno.txt': 'dal 7z' }, ['-pgiusta', '-mhe=on']);
+  assert.equal((await estrai(chiuso)).ok, false);
+  const aperta = await estrai(chiuso, { password: 'giusta' });
+  assert.equal(aperta.ok && readFileSync(join(aperta.percorso, 'uno.txt'), 'utf8'), 'dal 7z', aperta.frase);
+});
+
 test('un nome che prova a uscire dalla cartella resta dentro', async () => {
   const fuori = cartellaTemporanea('filo-arc-');
   const dir = join(fuori, 'a', 'b');
