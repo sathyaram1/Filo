@@ -9,6 +9,7 @@
   const INVITO_MS = 900;
   const IGNORATO_MS = 16000;
   const SOSTA_MS = 160;
+  const TREMOLIO = 8;
   const TIRA_PX = 12;
   const TIRA_DA = 260;
   // Un dito tocca e se ne va: la carta resta fuori abbastanza da toccarla.
