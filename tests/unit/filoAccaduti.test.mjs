@@ -417,7 +417,9 @@ const SEGNO_DAI_TASTI = {
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
     'PARTENZA_PER_TUTTI',
     // #534 — dalle Preferenze lo stato è l'elenco stesso (filo_fiducia).
-    'SEGNA_FIDATO', 'TOGLI_FIDATO'],
+    'SEGNA_FIDATO', 'TOGLI_FIDATO',
+    // #4505 — dalle Preferenze lo stato è la riga stessa: la voce della riflessione, l'avviso della posta, la conversazione.
+    'IN_SOSPESO'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
   // del filo» della ricerca della home sono gesti, non azioni di Filo.
   barra: ['COMANDO_FINESTRA', 'ACCOUNT', 'PANNELLO_APP', 'TRADUCI_PAGINA', 'VAI_ALLA_CHAT', 'COMANDA_VIDEO'],
