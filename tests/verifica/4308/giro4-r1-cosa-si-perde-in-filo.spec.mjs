@@ -52,7 +52,7 @@ test('r1 uno scaricamento in pausa', async ({ app, openTab, testServer }) => {
     const p = await testServer.openReady(openTab, `<title>Sito</title><a id="a" href="${url}grande.bin">Scarica</a>`);
     await p.locator('#a').click();
     await p.waitForTimeout(1500);
-    const stato = await app.evaluate(async () => { const rq = process.mainModule.require; const D = rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js')); const r = D.elenco('')[0] || D.elenco()[0]; if (r) await D.pause(r.id, ''); return [!!r, D.scaricaInCorso(), D.nonFiniti()]; });
+    const stato = await app.evaluate(async () => { const rq = process.mainModule.require; const D = rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js')); const r = D.elenco('').items[0]; D.pause(r.id, ''); await new Promise((ok) => setTimeout(ok, 1500)); return [!!r, D.scaricaInCorso(), D.nonFiniti()]; });
     console.log('scaricamento', stato);
     protetto(await esito(app));
   });
