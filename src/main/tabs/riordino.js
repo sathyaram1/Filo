@@ -530,7 +530,7 @@ class RiordinoSchede {
       // Anche quella già aperta esce dalla pila: dopo «Riapri» la scorciatoia ne farebbe una seconda copia.
       const presa = this._tornataDallaPila(voce);
       // Già tornata da un'altra porta e poi richiusa: l'ha chiusa l'utente, e la ridà solo la scorciatoia, una volta.
-      if (aperte.has(chiavePagina(riserva.url)) || (voce && !presa)) continue;
+      if (aperte.has(chiaveDoppione(riserva.url)) || (voce && !presa)) continue;
       // Riaperte insieme, dietro: ognuna si carica quando la si guarda (#2376).
       const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
