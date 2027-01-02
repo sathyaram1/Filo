@@ -37,5 +37,5 @@ pubblico.
 
 Dopo il controllo di sicurezza, o la verifica se quello non serve, il cancello, senza altre prove, fonde prima l'app e poi il server; GitHub pubblica
 insieme le fusioni delle ultime tre ore (subito una a priorità 3 o di sicurezza): rifà le copie generate, corre le prove
-del server e con un rosso non pubblica (le sentinelle sul codice dell'app aprono solo un allarme). Fino ad allora gli
-strumenti già su main parlano col server di prima: uno che ne ha bisogno subito lo regge. Non chiederlo da qui.
+del server e con un rosso non pubblica (le sentinelle sul codice dell'app aprono solo un allarme). Fino ad allora la
+parte dell'app già su main parla col server di prima, e deve reggerlo. Non chiederlo da qui.
