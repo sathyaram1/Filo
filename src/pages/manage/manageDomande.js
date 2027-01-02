@@ -1485,11 +1485,60 @@
     if (r) dopo(id, r, fidata ? 'Fidata: chi riprende il lavoro riceve le note senza sporcarsi.' : 'Non è più fidata.');
   }
 
+  // ── La ricerca fra le domande (#2976.1) ───────────────────────────────────
+  const CERCA = window.SN_MANAGE_SEARCH;
+  // I risultati si rifanno solo se cambiano il testo o le domande: un ridisegno li chiede più volte.
+  function trovate() {
+    if (ricerca.su !== stato.domande) {
+      ricerca.su = stato.domande;
+      ricerca.trovate = CERCA.cercaDomande(stato.domande, ricerca.testo) || { ids: [], parole: [], numero: null };
+    }
+    return ricerca.trovate;
+  }
+
+  // Un numero che qui non c'è può essere di una chiusa oltre il tetto dell'elenco: si chiede al main, a scrittura ferma.
+  function chiediNumero() {
+    const r = ricerca;
+    const n = trovate().numero;
+    if (n == null || finte || !stato.lette || trova(D.idDi(n))) return;
+    r.chiesto = true;
+    setTimeout(async () => {
+      if (ricerca !== r) return;
+      const d = await leggiUna(D.idDi(n));
+      if (ricerca !== r) return;
+      r.chiesto = false;
+      if (d) apri([d.id]);
+      disegna();
+    }, PER_CHIEDERE_MS);
+  }
+
+  /**
+   * Cerca fra tutte le domande, aperte e chiuse, e apre la prima (o `id`, tornando a una ricerca di prima). Un testo in
+   * cui non c'è ancora niente da cercare rimette la sezione com'era. Dice se ha cercato.
+   */
+  function cerca(testo, { id = '' } = {}) {
+    const t = String(testo || '').trim();
+    if (!CERCA.cercaDomande([], t)) { finisciRicerca(); disegna(); return false; }
+    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false };
+    scheda = TROVATE;
+    const ids = trovate().ids;
+    apri(ids.length ? [ids.includes(id) ? id : ids[0]] : null);
+    chiediNumero();
+    disegna();
+    return true;
+  }
+  /** Chiude la ricerca e rimette sezione e domanda aperta di prima, da disegnare. */
+  function finisciRicerca() {
+    if (!ricerca) return;
+    ({ scheda, aperta, tieni } = ricerca.prima);
+    ricerca = null;
+  }
+
   // ── Disegno e scelta di cosa mostrare ─────────────────────────────────────
   function apri(ids, gruppo) {
     const nuove = ids && ids.length ? ids.slice() : [];
-    // Un esito vale per la domanda su cui si è agito: aprendone un'altra se ne va.
-    for (const id of [...avvisi.keys()]) if (!nuove.includes(id) && !inCorso.has(id)) avvisi.delete(id);
+    // Un esito vale per la domanda su cui si è agito: aprendone un'altra se ne va. Cercando resta, perché si torna lì.
+    if (!ricerca) for (const id of [...avvisi.keys()]) if (!nuove.includes(id) && !inCorso.has(id)) avvisi.delete(id);
     if (tieni && !nuove.includes(tieni)) tieni = null;
     aperta = nuove.length ? { ids: nuove, gruppo: gruppo || null } : null;
   }
