@@ -7,7 +7,8 @@ const path = require('node:path');
 
 // `primaDellUscita` gira prima della porta delle uscite: scrive ciò che la porta giudica (l'indirizzo vero).
 // `prepara` gira dopo la porta e prima del gate dei livelli: ciò che il popup mostra e il livello misura.
-const FASI = Object.freeze(['primaDellUscita', 'prepara']);
+// `sePaga` gira quando è il guardiano a dire che l'azione paga, prima di chiederlo all'utente.
+const FASI = Object.freeze(['primaDellUscita', 'prepara', 'sePaga']);
 
 function carica(cartella = path.join(__dirname, 'azioni')) {
   const esegui = Object.create(null);
