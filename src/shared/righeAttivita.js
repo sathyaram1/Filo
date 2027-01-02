@@ -593,7 +593,11 @@
       return { text: 'Letti durata e consumi' };
     },
     BLOCCA_PC: () => ({ text: 'Computer bloccato' }),
-    PROGRAMMA_PREDEFINITO: () => ({ text: 'Aperte le App predefinite di Windows' }),
+    PROGRAMMA_PREDEFINITO: (a) => {
+      const o = a._output || {};
+      if (o.fai === 'stato') return { text: 'Letto chi apre i file col doppio clic' };
+      return { text: o.dalSistema ? 'Aperte le App predefinite di Windows' : 'Cambiato il programma del doppio clic' };
+    },
     REGISTRA_SCHERMO: (a) => (a && a.ferma === true ? { text: 'Registrazione fermata' } : { text: 'Registrazione dello schermo avviata' }),
     // #1621 — l'ordine chiesto e quante icone Windows ha davvero spostato.
     ORDINA_DESKTOP: (a) => {
