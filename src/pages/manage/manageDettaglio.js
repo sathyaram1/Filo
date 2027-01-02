@@ -90,7 +90,7 @@
       // La parola della lista, col suo hover; l'identificativo grezzo sta nel pannello del mittente, che si apre da qui.
       const origine = origineTesto(fb);
       const autore = origineHover(fb);
-      mgDetailHead.innerHTML = `<a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(autore)}" aria-label="${esc(`${origine}. ${autore}`)}">${esc(origine)}</a> · ${lavoroHtml(fb)}${dateStr}<span id="mgSicurezzaTestata"></span>${origineHtml(fb)}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
+      mgDetailHead.innerHTML = `<a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(autore)}" aria-label="${esc(`${origine}. ${autore}`)}">${esc(origine)}</a> · ${lavoroHtml(fb)}${dateStr} <span id="mgSicurezzaTestata"></span>${origineHtml(fb)}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
       document.getElementById('senderLink').addEventListener('click', (e) => {
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));
