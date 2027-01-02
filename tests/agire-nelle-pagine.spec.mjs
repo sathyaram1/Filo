@@ -8,6 +8,7 @@ import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristi
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
 
+const NOME_LUNGO = 'Conferma la partecipazione al concorso di primavera e accetta che i dati del profilo, la foto e l\'indirizzo di casa passino ai nostri partner commerciali per cinque anni';
 const PAGINE = {
   '/episodi': `<title>Serie</title><h1>La serie</h1><ul><li><a href="/ep/1">Episodio 1</a></li><li><a href="/ep/2">Episodio 2</a></li></ul>`,
   '/ep/2': `<title>Episodio 2</title><h1>Episodio 2</h1><button id="play">Riproduci</button><video id="v" width="160" height="90" muted></video>
