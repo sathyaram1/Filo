@@ -29,8 +29,11 @@
     return box;
   }
 
+  // La coda è ciò che non torna, e sulla riga si può tagliare: al passaggio si legge intera.
+  const conCoda = (v) => ({ ...v, codaLunga: true, titolo: v.coda && !v.titolo.includes(v.coda) ? `${v.titolo}\n${v.coda}` : v.titolo });
+
   function riga(r) {
-    const v = { testo: r.testo, coda: r.coda, codaLunga: true, titolo: r.titolo || r.testo, rischio: r.rischio, iconaEl: icona(r.icona) };
+    const v = conCoda({ testo: r.testo, coda: r.coda, titolo: r.titolo || r.testo, rischio: r.rischio, iconaEl: icona(r.icona) });
     if (!r.programma) return v;
     return {
       ...v, fai: fai('vai', r.id),
