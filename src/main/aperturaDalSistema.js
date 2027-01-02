@@ -96,7 +96,9 @@ function sincronizza({ piattaforma = process.platform, forza = false } = {}) {
     const contenuto = regWindows({ ...l, icone: cartellaIcone(l.impacchettato), conVecchia });
     if (prova) { registro.push({ contenuto, forza }); return { ok: true, fatto: true }; }
     const firma = impronta(contenuto);
-    if (!forza && (await salvata()) === firma) return { ok: true, fatto: false };
+    // La disinstallazione toglie le voci ma lascia i dati di Filo, e questa firma con loro.
+    const scritta = async () => (await Codice.esegui('reg', ['query', `${CLASSI}\\${T.FAMIGLIE[0].progid}`])).ok;
+    if (!forza && (await salvata()) === firma && (await scritta())) return { ok: true, fatto: false };
     const file = path.join(os.tmpdir(), 'filo-apertura-dal-sistema.reg');
     try {
       await fs.promises.writeFile(file, Buffer.from(`\uFEFF${contenuto}`, 'utf16le'));
