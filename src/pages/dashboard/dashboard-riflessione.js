@@ -97,7 +97,7 @@
       n.append(bottone('Approva', 'Fallo adesso', () => rispondi(giorno, x, 'fallo')), bottone('Scarta', 'Lascia stare', () => rispondi(giorno, x, 'no')));
     } else if (x.stato === 'no') {
       n.classList.add('dash-cambi-annullato');
-      n.append(el('span', 'dash-riflessione-stato', 'lasciato stare'));
+      n.append(el('span', 'dash-riflessione-stato', 'scartata'));
     } else if (x.daRifare.length) {
       n.classList.add('dash-cambi-annullato');
       n.append(bottone('Rifai', 'Rimetti questo cambio', () => rifai(x)));
