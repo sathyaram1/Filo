@@ -260,7 +260,8 @@ test('un video salvato dal tasto destro che arriva dopo il via lo dice al posto 
     foto: 'download-941.4-scaricato-video.png',
   });
 });
-test('un video salvato dal tasto destro che cade dopo il via lo dice al posto dell’avviso di via', async ({ shell, openTab, testServer, avvisi }) => {
+test('un video salvato dal tasto destro che cade dopo il via lo dice al posto dell’avviso di via', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await ripresaSpenta(app);
   await fineDopoIlVia({ shell, openTab, testServer, avvisi }, {
     nome: 'filmato-caduto.mp4', chiudi: (srv) => srv.rompi(), stato: 'interrupted', fine: 'Scaricamento non riuscito: filmato-caduto.mp4', azione: 'Riprova',
   });
