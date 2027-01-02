@@ -112,7 +112,7 @@ async function riserbo(filtro, { cache = null, noti = null, ora = new Date() } =
   const titolo = (scheda) => {
     const t = String((scheda && scheda.title) || '');
     const url = String((scheda && scheda.url) || '');
-    if (!SCHEDA_DI_UN_FILE.test(url)) return t;
+    if (!SCHEDA_DI_UN_FILE.test(url)) return /^https?:/i.test(url) && globalThis.SN_URL_NAV?.isHomeNetworkUrl(url) ? 'una pagina della rete di casa' : t;
     // Il titolo di un PDF o di un HTML lo scrive chi ha fatto il file: il nome sta nell'indirizzo.
     let nome = t.replace(/ — Filo$/, '');
     if (/^file:/i.test(url)) { try { nome = decodeURIComponent(new URL(url).pathname.split('/').pop()) || nome; } catch (_) {} }
