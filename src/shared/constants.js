@@ -1293,11 +1293,7 @@
 
   // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
   const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
-  function righeSelezione(v) {
-    const x = Math.round(Number(v));
-    const [min, max] = RIGHE_SELEZIONE_LIMITI;
-    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
-  }
+  const righeSelezione = (v) => interoDentro(v, RIGHE_SELEZIONE_LIMITI, DEFAULT_SETTINGS.menuNelloStrato.righeSelezione);
 
   // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più la carta sul bordo e il lucchetto.
   // Meno di 8 px non si mirano, più di 36 coprirebbero il contenuto; sotto il 40% la carta uscirebbe col mouse al centro.
