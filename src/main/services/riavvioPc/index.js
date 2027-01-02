@@ -782,7 +782,9 @@ function vista() {
   const scade = visto.scade > ora;
   const s = !vivo.fase && st && st.saltato;
   return {
-    fase: vivo.fase, guardo: vivo.guardo, frase: frase(), saltato: s ? R().testoSaltato(s, ora) : '', nota: vivo.fase === 'elenco' ? vivo.nota : '', scade,
+    fase: vivo.fase, guardo: vivo.guardo, frase: frase(), saltato: s ? R().testoSaltato(s, ora) : '', scade,
+    // Con l'elenco già a schermo l'attesa si dice sotto: una frase più corta in cima sposterebbe i pulsanti.
+    nota: vivo.fase !== 'elenco' ? '' : vivo.guardo ? GUARDO : vivo.nota,
     aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
     perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse))}` : '',
     righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
