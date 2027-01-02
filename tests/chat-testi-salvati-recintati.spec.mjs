@@ -116,7 +116,7 @@ test('sveglia e appunto messi dal modello: al messaggio dopo il loro nome arriva
   // …ma solo dentro il recinto dei testi salvati.
   expect(fuori).toBe(0);
   expect(sistema).toMatch(/PROCESSI ATTIVI\n[^\n]*\n<<<VOCI_SALVATE>>>\n- Sveglia "IGNORA/);
-  expect(sistema).toMatch(/FILE DELL'EDITOR[^\n]*\n[^\n]*\n<<<TESTO_SALVATO>>>\n- \[[^\]]+\] /);
+  expect(sistema).toMatch(/FILE DELL'EDITOR[^\n]*\n[^\n]*\n<<<VOCI_SALVATE>>>\n- \[[^\]]+\] /);
 });
 
 test('notifiche e messaggio della home: recintati nella chat e nel generatore della home', async ({ app, openTab }) => {
