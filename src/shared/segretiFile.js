@@ -28,8 +28,9 @@
   }
 
   // ── il valore ─────────────────────────────────────────────────────────────
-  // Un valore che non è un segreto: vuoto, un interruttore, un tipo, una variabile, un percorso.
-  const NON_SEGRETO = /^(?:|true|false|null|none|nil|undefined|yes|no|on|off|string|str|int|bool|boolean|number|any|bytes|text|password|required|optional|\*+|•+|\.+|\$\{?[\w.]+\}?|\$\{.*\}|%\w+%|\{\{.*\}\}|<.*>|\[dato riservato\]|process\.env.*|os\.environ.*|getenv.*|(?:~|\.{0,2})\/[\w.-]+(?:\/.*)?|[A-Za-z]:\\.*)$/i;
+  // Un valore che non è un segreto: vuoto, un interruttore, un tipo, una variabile, un percorso, o uno già tolto.
+  const NON_SEGRETO = { test: (v) => v === SEGNAPOSTO || QUALUNQUE.test(v) };
+  const QUALUNQUE = /^(?:|true|false|null|none|nil|undefined|yes|no|on|off|string|str|int|bool|boolean|number|any|bytes|text|password|required|optional|\*+|•+|\.+|\$\{?[\w.]+\}?|\$\{.*\}|%\w+%|\{\{.*\}\}|<.*>|\[dato riservato\]|process\.env.*|os\.environ.*|getenv.*|(?:~|\.{0,2})\/[\w.-]+(?:\/.*)?|[A-Za-z]:\\.*)$/i;
   // Fuori dalle virgolette anche una chiamata o il campo di un'altra cosa: «getPassword()», «form.password».
   const ESPRESSIONE = /^(?:[A-Za-z_$][\w$]*\.)+[A-Za-z_$][\w$]*[A-Za-z_$][?!]?$|^[A-Za-z_$][\w$.]*(?:\(|\[["'\w])|^(?:new|await|function|typeof)\b/;
   const MAIUSCOLO = /^[A-Z][A-Z0-9_]*$/;
