@@ -104,7 +104,7 @@ async function refresh() {
   // Pubblico, quindi senza token: un token che il server rifiuta lasciava Filo senza modelli per mezz'ora (#3305).
   const models = await leggiDoc(MODELS_DOC, null, { pubblico: true });
   ultimaLettura = { motivo: models.risposto ? '' : (models.motivo || 'rete'), fine: adesso() };
-  contaLettura({ motivo: ultimaLettura.motivo, viaSistema: models.viaSistema });
+  contaLettura(ultimaLettura.motivo);
   if (models.doc) {
     remoteModels = models.doc;
     fonteModelli = 'rete';
