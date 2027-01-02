@@ -361,7 +361,7 @@ async function generateDashboardFromInputs(grezzi, { precedente = null } = {}) {
   if (message) {
     try { linkDaConfermare = await linkCheChiedonoOk(message, { ...casa, sempre: true }); } catch (_) { senzaVerdetto = true; }
   }
-  await FiloMem.setDashboardCache({ message: message || cached?.message || '', suggestions, signature: inputs.signature });
+  await FiloMem.setDashboardCache({ message: message || cached?.message || '', suggestions, signature: inputs.signature, privacy });
   return { message, suggestions, ts: new Date().toISOString(), ...(linkDaConfermare.length ? { linkDaConfermare } : {}), ...(senzaVerdetto ? { senzaVerdetto } : {}) };
 }
 
