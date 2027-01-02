@@ -851,7 +851,9 @@
       updateReevalBar();
       return;
     }
-    const tab = MR.schedaDaIndirizzo(location.hash);
+    // `#app=<id>` arriva dalla chat, anche per un'app scritta a parole.
+    const app = /^#app=([\w-]{1,40})$/.exec(String(location.hash || ''));
+    const tab = app ? app[1] : MR.schedaDaIndirizzo(location.hash);
     if (!tab) return;
     selectTab(tab);
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {}
