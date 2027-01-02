@@ -50,8 +50,6 @@
   // tasto: è fisso nell'ultimo posto e tiene quelli fuori vista.
   const TASTI = [
     { id: 'cerca', titolo: 'Cerca nel filo', icona: 'search', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo', 'lente'] },
-    // #4486: le cartelle del computer, nella colonna o a tutta scheda.
-    { id: 'file', titolo: 'File', icona: 'folder', nomi: ['app file', 'app dei file', 'cartelle', 'file del computer', 'esplora file'] },
     ...APP,
     { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
     { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
