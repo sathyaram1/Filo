@@ -14,10 +14,11 @@ const CONTA = 'function calcola(feedback) { return { numero: { valore: feedback.
 const PER_CATEGORIA = 'function calcola(feedback) { return { numero: { valore: feedback.filter((f) => f.categoria === "interfaccia").length } }; }';
 const GIUDIZIO = { domanda: 'Di cosa parla?', categorie: [{ nome: 'sicurezza', definizione: '' }, { nome: 'interfaccia', definizione: '' }] };
 
-function banco({ risposte = [], giudica = () => 'interfaccia', archivio, giudizi } = {}) {
-  const tavolo = { scritte: [], giudicate: [], cambi: 0 };
+function banco({ risposte = [], giudica = () => 'interfaccia', archivio, giudizi, risultati } = {}) {
+  let ora = 1767300000000;
+  const tavolo = { scritte: [], giudicate: [], calcoli: [], cambi: 0, passa: (ms) => { ora += ms; } };
   let salvato = archivio || null;
-  const finta = () => { let v = giudizi || null; return { leggi: async () => v, salva: ({ testa, righe }) => { v = { testa: { ...testa }, righe: new Map(righe) }; }, togli() { v = null; }, ora: () => v }; };
+  const finta = (v = null) => { return { leggi: async () => v, salva: ({ testa, righe }) => { v = { testa: { ...testa }, righe: new Map(righe) }; }, togli() { v = null; }, ora: () => v }; };
   tavolo.giudizi = finta();
   tavolo.archivio = () => salvato;
   tavolo.m = crea({
