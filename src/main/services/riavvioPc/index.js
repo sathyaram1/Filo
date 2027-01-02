@@ -293,7 +293,7 @@ async function righeDi(f, programmi, rit) {
     id: g.chiave, programma: true, rischio: g.lavora || g.incognito > 0, icona: icone[i],
     testo: g.lavora ? `${g.nome} sta lavorando: chiudendolo ${SI_INTERROMPE}` : g.nome,
     coda: g.documenti.length || !g.senza ? R().codaDi(g) : 'torna senza documento',
-    titolo: g.documenti.length ? g.documenti.join('\n') : g.titoli.join('\n') || g.nome,
+    titolo: [...new Set([g.nome, ...(g.documenti.length ? g.documenti : g.titoli)])].join('\n'),
   }));
   return righe.sort((a, b) => Number(!!b.rischio) - Number(!!a.rischio));
 }
