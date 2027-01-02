@@ -88,6 +88,7 @@
     if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
     if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
     if (vuole('nomiSensati.scaricamenti')) $('nomiSensatiScaricamenti').checked = !!(settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
+    if (vuole('scaricamenti.riprendiDaSoli')) $('scaricamentiRiprendi').checked = valoreSalvato(settings, 'scaricamenti.riprendiDaSoli');
     if (vuole('archivi.inFilo')) $('archiviInFilo').checked = !(settings.archivi && settings.archivi.inFilo === false);
     if (vuole('archivi.leggiDentro')) $('archiviLeggiDentro').checked = !(settings.archivi && settings.archivi.leggiDentro === false);
     if (vuole('altreApp.enabled'))$('altreAppEnabled').checked = !!(settings.altreApp && settings.altreApp.enabled === true);
