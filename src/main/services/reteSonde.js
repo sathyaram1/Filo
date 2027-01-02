@@ -42,7 +42,6 @@ const internet = (quanti = INTERNET.length, da = 0) => Promise.all(Array.from({ 
 let giroNomi = 0;
 async function nomi(server = null) {
   const r = new dns.promises.Resolver({ timeout: TEMPO_MS, tries: 1 });
-  if (server) r.setServers(server);
   try { await r.resolve4(NOMI[giroNomi++ % NOMI.length]); return true; } catch (e) { return ['ENOTFOUND', 'ENODATA'].includes(e && e.code); }
 }
 
