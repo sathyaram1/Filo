@@ -40,7 +40,7 @@ async function apri(page, lista, id) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, RIF]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`).click();
   const dq = page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
   await expect(dq).toBeVisible();
