@@ -16,14 +16,15 @@ const COMANDI = Object.freeze({
 // Ogni riga va al modello a ogni turno che segue: quelle di prima stanno nella pagina Download.
 const RIGHE_STATO = 20;
 
-const valePer = (r, c) => !c.id || Azioni.tasto(r).some((v) => v.id === c.id);
+const valePer = (r, id) => !id || Azioni.tasto(r).some((v) => v.id === id);
 
 // Fra le righe, dalla più recente, quelle su cui il comando vale; per il collegamento vince uno scaricamento in corso.
 function scelti(righe, cmd, cerca = '') {
   const c = COMANDI[cmd];
   if (!c) return [];
   const parole = String(cerca || '').trim().toLowerCase();
-  const buone = righe.filter((r) => valePer(r, c) && (!parole || String(r.filename || '').toLowerCase().includes(parole)));
+  const sue = righe.filter((r) => !parole || String(r.filename || '').toLowerCase().includes(parole));
+  const buone = [].concat(c.id).map((id) => sue.filter((r) => valePer(r, id))).find((l) => l.length) || [];
   const attivi = buone.filter(Azioni.nonFinito);
   return attivi.length ? attivi : buone;
 }
