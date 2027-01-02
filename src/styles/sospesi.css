@@ -3,6 +3,8 @@
 .sosp-elenco { display: flex; flex-direction: column; gap: 2px; container-type: inline-size; }
 .sosp-elenco[hidden] { display: none; }
 .dash-bubble-actions > .sosp-elenco { flex: 1 1 100%; min-width: 0; }
+/* L'elenco si misura sul suo spazio: senza una larghezza sua la bolla si stringe al testo della risposta. */
+.dash-bubble:has(> .dash-bubble-actions > .sosp-elenco) { width: 100%; box-sizing: border-box; }
 .sosp-riga {
   display: flex;
   align-items: flex-start;
