@@ -32,7 +32,7 @@ function sistemaOffline() {
 
 // Dietro un proxy il DNS del computer può non conoscere nessun nome mentre le pagine arrivano lo stesso (reti aziendali):
 // lì un nome certo che non si risolve non dice niente della rete.
-async function sitoDiretto(host) {
+async function sitoDiretto(host, attesa = ATTESA_NOME_CERTO_MS) {
   try {
     const { session } = require('electron');
     const ses = session && session.defaultSession;
