@@ -358,6 +358,35 @@
   }
 
   // ── Da colonna a scheda e ritorno: gli stessi nodi cambiano posto ──
+  // Ognuno parte da dove si vedeva e arriva dove sta adesso. Non con `startViewTransition`: nelle viste di Electron può
+  // non finire mai, e la pagina resta ferma.
+  const PASSA_MS = 380;
+  function scivola(si, fai) {
+    const moto = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sn-motion') || '1');
+    const ms = PASSA_MS * (Number.isFinite(moto) ? moto : 1);
+    if (!(ms > 1) || matchMedia('(prefers-reduced-motion: reduce)').matches) { fai(); return; }
+    const form = d.campo.form;
+    const prima = [n.elenco, n.testa, form].map((x) => x.getBoundingClientRect());
+    fai();
+    const opz = { duration: ms, easing: 'cubic-bezier(.3,.7,.2,1)' };
+    const z = host.getBoundingClientRect().width / Math.max(1, host.offsetWidth) || 1;
+    [n.elenco, n.testa].forEach((x, i) => {
+      const r = x.getBoundingClientRect();
+      x.animate([{ transform: `translate(${(prima[i].left - r.left) / z}px, ${(prima[i].top - r.top) / z}px)` }, { transform: 'none' }], opz);
+    });
+    const dopo = form.offsetWidth;
+    const da = prima[2].width / z;
+    form.style.width = `${da}px`;
+    const r = form.getBoundingClientRect();
+    form.style.width = '';
+    form.animate([{ width: `${da}px`, transform: `translate(${(prima[2].left - r.left) / z}px, ${(prima[2].top - r.top) / z}px)` }, { width: `${dopo}px`, transform: 'none' }], opz);
+    const entra = { ...opz, duration: ms * 0.8 };
+    if (si) {
+      d.doc.animate([{ opacity: 0, transform: 'translateX(60px)' }, { opacity: 1, transform: 'none' }], opz);
+      n.posti.animate([{ opacity: 0 }, { opacity: 1 }], entra);
+      d.dash.animate([{ opacity: 0 }, { opacity: 1 }], { ...entra, pseudoElement: '::before' });
+    } else for (const x of d.dash.querySelectorAll(':scope > .dash-left, :scope > .dash-center')) x.animate([{ opacity: 0 }, { opacity: 1 }], entra);
+  }
   async function passa(si) {
     if (!aperta || scheda === si) return;
     const fai = () => {
