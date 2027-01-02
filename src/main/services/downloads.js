@@ -1087,7 +1087,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
 
   item.once('done', (_e, state) => {
     rec.receivedBytes = item.getReceivedBytes() || rec.receivedBytes;
-    if (!rec.totalBytes) rec.totalBytes = item.getTotalBytes() || rec.receivedBytes;
+    rec.totalBytes = item.getTotalBytes() || rec.totalBytes || rec.receivedBytes;
     if (state !== 'interrupted' || rec.receivedBytes || rifiuto()) finalize(state);
     else setTimeout(() => finalize(state), ESITO_DEL_SITO_MS);
   });
