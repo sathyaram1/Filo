@@ -142,6 +142,11 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await modelloHome(app);
       await davanti(app, true);
       await app.evaluate(async ({}, url) => globalThis.SN_SAVED_PAGES.save({ url, title: 'Esami di Mario Rossi' }), `https://${SANITA}/esami/rossi`);
+      const pagina = await openTab(testServer.html(`<!doctype html><title>Esami</title><body style="padding:40px">
+        <a id="doc" href="${srv.base.replace('127.0.0.1', SANITA)}/Lettera_Mario_Rossi.docx">Lettera</a></body>`).replace('127.0.0.1', SANITA));
+      await pagina.locator('#doc').click();
+      await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs)
+        ._filoTabs.tabs.map((t) => t.title)), { timeout: 20_000 }).toContain('Lettera_Mario_Rossi.docx');
       await scaricaLontano({ app, shell, openTab, testServer, srv, host: SANITA, nome: 'lento-Referto_Mario_Rossi.pdf' });
       await expect.poll(() => spontanei(app), { timeout: 15_000 }).toEqual([`È arrivato un file da ${SANITA}.`]);
       const prompt = await app.evaluate(() => globalThis.__home.join('\n'));
