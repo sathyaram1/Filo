@@ -66,7 +66,8 @@
         const r = el.getBoundingClientRect();
         barra = window.innerWidth - (r.left + (el.clientLeft + el.clientWidth) * (el.offsetWidth ? r.width / el.offsetWidth : 1));
       }
-      const destra = Math.max(parseFloat(html.style.getPropertyValue('--pd-destra')) || 0, barra > 0 && barra <= BARRA_MAX ? barra : 0);
+      const aiuto = html.classList.contains('pd-accanto') ? parseFloat(html.style.getPropertyValue('--pd-destra')) || 0 : 0;
+      const destra = Math.max(aiuto, barra > 0 && barra <= BARRA_MAX ? barra : 0);
       bordoX = window.innerWidth - destra;
       nodo.style.right = `${destra / z}px`;
     }
