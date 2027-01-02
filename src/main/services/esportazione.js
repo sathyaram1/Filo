@@ -14,6 +14,8 @@ async function conIDepositi(dati) {
     [K.CLIPBOARD_HISTORY, () => require('./cronologiaAppunti').leggi()],
     [K.AI_CACHE, () => globalThis.SN_AI_CACHE.esporta()],
     ...(Mie ? [[Mie.CHIAVE_BACKUP, () => Mie.elenco()]] : []),
+    // I giudizi comprati per le app di Gestione e le correzioni a mano (#4302): ricomprarli costerebbe.
+    [AppGestione.CHIAVE_BACKUP, () => AppGestione.attuale()?.giudiziDaPortare()],
   ];
   for (const [chiave, leggi] of liste) {
     const v = await leggi();
