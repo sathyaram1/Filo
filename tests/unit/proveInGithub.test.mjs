@@ -9,6 +9,7 @@ import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import {
   ATTESA_CORSA_MS, ATTESA_MACCHINA_MS, PARTI_UNIT, PASSO_PROVE, dividiSpec, lanciaInGithub, motivoPerQui, proveInGithub, registroUnit, siDivide, testoEsiti,
 } from '../../scripts/lib/prove-in-github.mjs';
+import { specChiesti } from '../../scripts/lib/spec-che-usano.mjs';
 
 const ROOT = join(import.meta.dirname, '..', '..');
 const SHA = 'a'.repeat(40);
