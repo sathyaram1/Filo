@@ -140,7 +140,8 @@ module.exports = function register(on, ctx) {
     }
   }));
 
-  require('./gestione/feedback')(on, ctx, { copie, vista });
+  const app = require('./gestione/app')(on, ctx, { copie });
+  require('./gestione/feedback')(on, ctx, { copie, vista, app });
   require('./gestione/fiducia')(on, ctx);
   require('./gestione/automazioni')(on, ctx);
   require('./gestione/fusioni')(on, ctx);
