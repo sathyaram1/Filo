@@ -41,6 +41,13 @@ test('l’icona di un sito si stacca sempre dal fondo, che tiene la tinta e rest
   const [h] = TC.rgbToHsl(...TC.fondoCheStacca([37, 211, 102], [verde]));
   assert.ok(Math.abs(h - TC.rgbToHsl(37, 211, 102)[0]) < 0.02, 'la tinta del sito è cambiata');
   assert.deepEqual(TC.fondoCheStacca([255, 255, 255], [[{ c: [200, 0, 0], peso: 1 }]]), [255, 255, 255]);
+  // Il crema della barra, scurito per un'icona bianca, resta neutro: ocra è il colore dei documenti di Filo.
+  const acceso = (c) => Math.max(...c) - Math.min(...c);
+  for (const crema of [[239, 227, 203], [251, 246, 236]]) {
+    const poi = TC.fondoCheStacca(crema, [[{ c: [255, 255, 255], peso: 1 }]]);
+    assert.ok(TC.contrastRatio(poi, [255, 255, 255]) >= 1.95, `${crema} → ${poi}`);
+    assert.ok(acceso(poi) <= acceso(crema) + 2, `${crema} → ${poi}: più acceso di prima`);
+  }
 });
 
 test('l’iniziale è sempre la stessa per lo stesso sito, e due porte dello stesso computer hanno colori diversi', () => {
