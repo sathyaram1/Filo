@@ -230,7 +230,7 @@ function uniquePath(dir, filename, tranne = null) {
   const base = path.basename(filename, ext);
   let candidate = path.join(dir, filename);
   let n = 2;
-  while (fs.existsSync(candidate) || percorsoPreso(candidate)) {
+  while (fs.existsSync(candidate) || percorsoPreso(candidate, tranne)) {
     candidate = path.join(dir, `${base} (${n})${ext}`);
     n++;
   }
