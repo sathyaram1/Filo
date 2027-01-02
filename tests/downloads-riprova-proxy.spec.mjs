@@ -80,7 +80,8 @@ test('scheda passata a un altro paese: il file si rifà da quello della sua riga
 
 test('«Salva video come…» su un file da una scheda aperta da un altro paese: a scheda chiusa «Riprova» esce ancora da lì', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
-  const video = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
+  await ripresaSpenta(app);
+  const video =Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
   const viste = [];
   let cade = true;
   const srv = await ascolta((req, res) => {
