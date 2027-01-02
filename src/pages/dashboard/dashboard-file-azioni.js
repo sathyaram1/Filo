@@ -69,6 +69,8 @@
   }
   /** Ctrl+Z: true se c'era qualcosa di File da riprendere. */
   function indietroUnPasso() {
+    // Un'operazione non ancora finita è l'ultima cosa fatta: si riprende lei appena arriva, non quella prima.
+    if (inCorso) { daRiprendere = true; return true; }
     const x = passi.pop();
     if (!x) return false;
     if (x.scelta) { f.elenco().metti(x.scelta, { motivo: 'ripresa' }); return true; }
