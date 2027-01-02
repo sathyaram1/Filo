@@ -416,7 +416,8 @@ function voceRisolta(r, { sola, cambiata, finita }) {
       azioni.remove();
       const madre = r.num ? `alla #${r.num}` : 'a questa';
       expl.setAttribute('role', 'status');
-      expl.textContent = esito.partita ? `Inviata, collegata ${madre}.` : `Parte appena c’è rete, collegata ${madre}.`;
+      expl.textContent = esito.partita ? `Inviata, collegata ${madre}.`
+        : `${esito.manutenzione ? 'Il server è in manutenzione: parte da sola appena torna' : 'Parte appena c’è rete'}, collegata ${madre}.`;
       cambiata();
     }
   }
