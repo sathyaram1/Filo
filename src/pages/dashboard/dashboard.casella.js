@@ -447,7 +447,6 @@ function diCasella() {
   casellaDetta = ora;
   Promise.resolve(send({ type: MSG.CASA_CASELLA, casella })).catch(() => {});
 }
-casellaAlSicuro.registra('casella', diCasella);
 async function riprendiCasella() {
   const r = await send({ type: MSG.CASA_CASELLA, leggi: true }).catch(() => null);
   casellaRipresa = true;
