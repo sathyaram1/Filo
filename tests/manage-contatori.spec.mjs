@@ -94,7 +94,7 @@ async function mainFinto(app, { interruzioni = false } = {}) {
       }));
       return new Response(JSON.stringify(righe.length ? righe : [{ readTime: 'adesso' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
-  });
+  }, interruzioni);
   return app.evaluate(() => globalThis.__ctAtteso);
 }
 
