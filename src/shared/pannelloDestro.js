@@ -670,7 +670,9 @@
           // Chi se ne va senza entrare lo chiude solo se non è bloccato; il tasto e la chat lo chiudono comunque.
           if (msg.motivo === 'uscita' && restaAperto()) return;
           chiudi();
-        } else if (msg.azione === 'bordo') { bordo = !!msg.acceso; disegnaStato(); }
+        } else if (msg.azione === 'bordo') linguetta.bordo(!!msg.acceso);
+      } else if (msg.type === M.TAB_IN_VISTA) {
+        if (msg.inVista) linguetta.rivedi();
       } else if (msg.type === M.SETTINGS_UPDATED && msg.settings) {
         impostazioni(msg.settings.pannelloDestro);
       }
