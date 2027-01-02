@@ -567,4 +567,13 @@ function sottoSoglia(v) {
   return v && Number.isFinite(n) && n < SOGLIA_COPIE ? { ...v, n: null, sotto: true } : v;
 }
 
-module.exports = { somma, documentoDa, daFs, richiestaStorta, catalogo, sottoSoglia, SOGLIA_COPIE, CAMPI_LETTI, periodoDi, passoPer };
+// I giorni subito prima di un intervallo, altrettanti: il confronto accanto ai numeri (#4508).
+function periodoPrima(dal, al) {
+  const indietro = (g, n) => { const d = dataDi(g); d.setDate(d.getDate() - n); return giornoDa(d); };
+  return { dal: indietro(dal, quantiGiorni(dal, al)), al: indietro(dal, 1) };
+}
+
+module.exports = {
+  somma, documentoDa, daFs, richiestaStorta, catalogo, sottoSoglia, SOGLIA_COPIE, CAMPI_LETTI, periodoDi, passoPer, periodoPrima,
+  conto, aggiungi, cella, cellaCopie, confrontaVersioni,
+};
