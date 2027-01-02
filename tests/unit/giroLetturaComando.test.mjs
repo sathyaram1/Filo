@@ -265,20 +265,22 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
     corpi.push(b);
     return { status: 200, ok: true, text: async () => JSON.stringify(risposte[b.op]) };
   };
-  t.after(() => { globalThis.fetch = prima; });
+  // Nel repo, in una sessione del manutentore, dispatch lascia biglietto e ruolo, che vincono sulla chiave (#4636).
+  const root = cartellaTemporanea('giro-manutentore-');
+  t.after(() => { globalThis.fetch = prima; togliCartella(root); });
   const { main } = await import('../../scripts/manutentore.mjs');
   const env = { FILO_MANUTENTORE_KEY: 'chiave-di-prova' };
-  const lancia = await cattura(() => main(['giro', 'lancia'], { env, root: ROOT }));
+  const lancia = await cattura(() => main(['giro', 'lancia'], { env, root }));
   assert.equal(lancia.codice, 0, lancia.testo);
   assert.equal(corpi[0].op, 'compito');
   assert.equal(corpi[0].dati.ambito, 'giro_lettura', 'il compito legge col biglietto suo, non con la chiave del manutentore');
   assert.equal(corpi[0].dati.istruzioni, G.istruzioniCompito(), 'istruzioni fisse, scritte dal codice');
   assert.match(lancia.testo, /Compito C-77 nato/);
-  const stato = await cattura(() => main(['giro'], { env, root: ROOT }));
+  const stato = await cattura(() => main(['giro'], { env, root }));
   assert.equal(stato.codice, 0, stato.testo);
   assert.match(stato.testo, /Esito g1 consegnato il 2026-12-11T10:00:00\.000Z: 3 voci, 3 schede\./);
   assert.match(stato.testo, /In fila, nell'ordine: #3030\./);
-  const applica = await cattura(() => main(['giro', 'applica', 'g1'], { env, root: ROOT }));
+  const applica = await cattura(() => main(['giro', 'applica', 'g1'], { env, root }));
   assert.equal(applica.codice, 0, applica.testo);
   assert.deepEqual(corpi.map((b) => [b.op, b.passphrase]), [['compito', 'chiave-di-prova'], ['giro', 'chiave-di-prova'], ['giro.applica', 'chiave-di-prova']]);
   assert.deepEqual(corpi[2].dati, { giro: 'g1' }, 'all\'applica il manutentore manda solo l\'id: né esito né domande');

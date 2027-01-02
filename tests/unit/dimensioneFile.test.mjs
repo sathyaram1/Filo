@@ -1,5 +1,6 @@
-// Un file di codice di src/ o di scripts/, o un .kt di android/, non supera le 2.000 righe, salvo quelli che le superavano quando la regola è
-// nata (#3036, SPEC-FILA § 5.2): quell'elenco può solo accorciarsi. La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
+// Un file di codice NUOVO di src/ o di scripts/, o un .kt di android/, non supera le 2.000 righe (#3036, SPEC-FILA § 5.2).
+// Quelli che le superavano quando la regola è nata non fanno mai rosso: fra questi, uno sceso può risalire per due fusioni
+// vicine, e una riga in più non deve fermare una versione (#4636). La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
@@ -14,8 +15,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SOGLIA = 2000;
 const CODICE = /\.(js|mjs|cjs|html|css)$/;
 
-// I file di codice sopra la soglia il 9 dicembre 2026. Tiene i NOMI: uno che cresce restando sopra va bene (constants.js
-// cresce a ogni fusione). Uno nuovo non entra: l'impronta qui sotto è quella dell'elenco com'è nato, e la prova la ricalcola.
+// I file di codice sopra la soglia il 9 dicembre 2026, scesi poi o no. Uno nuovo non entra: l'impronta qui sotto è quella
+// dell'elenco com'è nato, e la prova la ricalcola.
 const NATI_GRANDI = Object.freeze([
   'scripts/dispatch.mjs',
   'scripts/manutentore.mjs',
@@ -48,23 +49,6 @@ const NATI_GRANDI = Object.freeze([
 ]);
 const IMPRONTA_NATI_GRANDI = 'af4fcf65768a83c5974c2c409deb20f017101d5f36300ae5fa1972af3a90a36f';
 
-// Quelli di NATI_GRANDI scesi sotto la soglia (divisi, o tolti): da qui non tornano sopra. Uno sceso e non ancora
-// spostato qui non fa rosso, perché la divisione arriva da main su rami che non lo toccano: la prova lo stampa.
-const SCESI = Object.freeze([
-  'scripts/dispatch.mjs',
-  'scripts/manutentore.mjs',
-  'scripts/routine-channel.mjs',
-  'src/main/services/handlers/auth.js',
-  'src/main/tabs.js',
-  'src/pages/dashboard/dashboard-attivita.js',
-  'src/pages/dashboard/dashboard.js',
-  'src/pages/manage/manage.js',
-  'src/pages/preferences/preferences.js',
-  'src/shared/actionLevels.js',
-  'src/shared/constants.js',
-  'src/shared/preferences.js',
-]);
-
 // Dati, non codice: un percorso, o una cartella se finisce con «/». Crescono di una voce alla volta, e dividerli non
 // toglie niente a chi li legge.
 const DATI = Object.freeze({
@@ -92,27 +76,22 @@ const impronta = (elenco) => createHash('sha256').update(elenco.join('\n')).dige
 const eDato = (p, dati) => Object.keys(dati).some((k) => (k.endsWith('/') ? p.startsWith(k) : p === k));
 
 /** Cosa fa rosso, file per file. PURA: `righe` è { percorso: numero di righe }. */
-function rilievi({ righe, nati = NATI_GRANDI, scesi = SCESI, dati = DATI, improntaNati = IMPRONTA_NATI_GRANDI }) {
+function rilievi({ righe, nati = NATI_GRANDI, dati = DATI, improntaNati = IMPRONTA_NATI_GRANDI }) {
   const out = [];
   if (impronta(nati) !== improntaNati) out.push('l’elenco di nascita è cambiato: un file nuovo sopra la soglia si divide, non si aggiunge');
-  for (const p of scesi) if (!nati.includes(p)) out.push(`${p}: fra gli scesi va solo un file dell’elenco di nascita`);
-  const grandi = nati.filter((p) => !scesi.includes(p));
   for (const [p, n] of Object.entries(righe)) {
-    if (n > SOGLIA && !grandi.includes(p) && !eDato(p, dati)) {
-      const era = scesi.includes(p) ? ' (era già sceso sotto la soglia)' : '';
-      out.push(`${p}: ${n} righe, sopra le ${SOGLIA}${era}: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)`);
+    if (n > SOGLIA && !nati.includes(p) && !eDato(p, dati)) {
+      out.push(`${p}: ${n} righe, sopra le ${SOGLIA}: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)`);
     }
   }
   for (const [p, motivo] of Object.entries(dati)) if (String(motivo).length < 20) out.push(`${p}: serve il motivo per cui è un dato e non codice`);
   return out;
 }
 
-/** Voci da riordinare, che non fanno rosso: un grande sceso sotto la soglia, un dato che non c'è più. PURA. */
-function daRiordinare({ righe, nati = NATI_GRANDI, scesi = SCESI, dati = DATI }) {
+/** Voci da riordinare, che non fanno rosso: un file dell'elenco di nascita sopra la soglia, un dato che non c'è più. PURA. */
+function daRiordinare({ righe, nati = NATI_GRANDI, dati = DATI }) {
   const out = [];
-  for (const p of nati) {
-    if (!scesi.includes(p) && !(righe[p] > SOGLIA)) out.push(`${p}: ${p in righe ? `${righe[p]} righe` : 'non c’è più'}: va fra gli SCESI`);
-  }
+  for (const p of nati) if (righe[p] > SOGLIA) out.push(`${p}: ${righe[p]} righe, sopra le ${SOGLIA}: chi lo tocca ne sposta fuori un pezzo`);
   for (const p of Object.keys(dati)) if (!Object.keys(righe).some((f) => eDato(f, { [p]: 1 }))) out.push(`${p}: non c'è più, si toglie dai dati`);
   return out;
 }
@@ -127,7 +106,7 @@ test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
   const dir = cartellaTemporanea('dimensione-file-');
   try {
     mkdirSync(join(dir, 'src', 'shared'), { recursive: true });
-    const vuoti = { nati: [], scesi: [], dati: {}, improntaNati: impronta([]) };
+    const vuoti = { nati: [], dati: {}, improntaNati: impronta([]) };
     writeFileSync(join(dir, 'src', 'shared', 'finto.js'), '// x\n'.repeat(2001));
     assert.deepEqual(rilievi({ righe: misura(dir), ...vuoti }),
       ['src/shared/finto.js: 2001 righe, sopra le 2000: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)']);
@@ -146,7 +125,7 @@ test('un .kt di android/ di 2.001 righe è rosso, uno generato in build/ no', ()
       mkdirSync(join(app, d), { recursive: true });
       writeFileSync(join(app, d, 'Finto.kt'), '// x\n'.repeat(2001));
     }
-    const vuoti = { nati: [], scesi: [], dati: {}, improntaNati: impronta([]) };
+    const vuoti = { nati: [], dati: {}, improntaNati: impronta([]) };
     const fuori = rilievi({ righe: misura(dir), ...vuoti });
     assert.equal(fuori.length, 1);
     assert.match(fuori[0], /^android\/app\/src\/Finto\.kt: 2001 righe/);
@@ -155,14 +134,13 @@ test('un .kt di android/ di 2.001 righe è rosso, uno generato in build/ no', ()
   }
 });
 
-test('l’elenco dei grandi può solo accorciarsi: una voce aggiunta è rossa, un file sceso va fra gli scesi', () => {
+test('una voce aggiunta all’elenco di nascita è rossa; un suo file sopra la soglia è una nota, non un rosso', () => {
   assert.match(rilievi({ righe: { 'src/shared/finto.js': 2500 }, nati: [...NATI_GRANDI, 'src/shared/finto.js'] }).join('\n'), /elenco di nascita è cambiato/);
-  assert.match(rilievi({ righe: {}, scesi: [...SCESI, 'src/shared/finto.js'] }).join('\n'), /fra gli scesi va solo/);
-  const grande = NATI_GRANDI.find((p) => !SCESI.includes(p));
-  assert.deepEqual(rilievi({ righe: { [grande]: 9000 } }), [], 'un grande che cresce resta un nome dell’elenco');
-  assert.deepEqual(rilievi({ righe: { [grande]: 1500 } }), [], 'uno sceso su main non fa rosso il ramo che non lo tocca');
-  assert.match(daRiordinare({ righe: { [grande]: 1500 } }).join('\n'), new RegExp(`${grande}: 1500 righe: va fra gli SCESI`));
-  assert.match(rilievi({ righe: { [grande]: 2500 }, scesi: [...SCESI, grande] }).join('\n'), /2500 righe, sopra le 2000 \(era già sceso/, 'uno sceso che ricresce è di nuovo rosso');
+  const righe = { 'src/shared/constants.js': 2001, 'src/main/tabs.js': 1500 };
+  assert.deepEqual(rilievi({ righe }), []);
+  const note = daRiordinare({ righe }).join('\n');
+  assert.match(note, /src\/shared\/constants\.js: 2001 righe, sopra le 2000/);
+  assert.doesNotMatch(note, /tabs\.js/);
 });
 
 test('i dati crescono senza rosso, anche una cartella di copie da fuori arrivata da main', () => {
