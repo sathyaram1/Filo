@@ -227,8 +227,12 @@
   function giudica({ primaPkg, dopoPkg, primaLock, dopoLock, fatti, adesso }) {
     const no = (motivo, dettaglio, nome) => ({ ok: false, motivo, dettaglio, ...(nome ? { nome } : {}) });
     const { cambiate, nuove, problemi } = confronta(primaLock, dopoLock);
-    const fuori = [...soloVersioni(primaPkg, dopoPkg).map((x) => `package.json cambia ${x}`), ...problemi];
+    const fuori = soloVersioni(primaPkg, dopoPkg).map((x) => `package.json cambia ${x}`);
     if (fuori.length) return no('fuori_regola', fuori.join('; '));
+    if (problemi.length) {
+      const [{ nome }] = problemi;
+      return no('fuori_regola', problemi.filter((p) => p.nome === nome).map((p) => p.testo).join('; '), nome);
+    }
     if (nuove.length) return no('libreria_nuova', nuove.join(', '));
     if (!cambiate.length) return no('niente', '');
     for (const c of cambiate) {
