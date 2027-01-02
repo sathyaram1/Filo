@@ -584,7 +584,11 @@
         out.spontaneo = true;
         const motivi = (Array.isArray(turn.motivi) ? turn.motivi : [])
           .filter((m) => m && typeof m.tipo === 'string')
-          .map((m) => ({ tipo: m.tipo.slice(0, 20), testo: String(m.testo == null ? '' : m.testo).slice(0, 300) }));
+          .map((m) => {
+            // Dei file scaricati anche da che siti vengono (#1589.9): al prossimo giro il livello di privacy decide ancora.
+            const file = (Array.isArray(m.file) ? m.file : []).filter((x) => x && typeof x === 'object').slice(0, 10).map(nomeEProvenienza);
+            return { tipo: m.tipo.slice(0, 20), ...nomeEProvenienza(m), ...(file.length ? { file, n: Math.max(file.length, Math.floor(Number(m.n)) || 0) } : {}) };
+          });
         if (motivi.length) out.motivi = motivi.slice(-50);
         // Riscrive il messaggio spontaneo che lo precede invece di aggiungersi (src/shared/filoCoda.js, siFonde).
         if (turn.fonde) out.fonde = true;
