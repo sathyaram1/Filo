@@ -1648,7 +1648,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     const o = res.output;
     const perche = {
       assente: 'il file non esiste a quel percorso. Controlla maiuscole, cartella e nome; se non lo trovi chiedi all\'utente il percorso giusto',
-      cartella: 'è una cartella, non un file: chiedi all\'utente quale file dentro aprire',
+      cartella: 'è una cartella, e da qui non si è aperta',
       tipo: 'un vecchio documento di Word (.doc), una presentazione, un programma, e un foglio di calcolo se la sua impostazione è spenta non si mostrano in una scheda. Per leggerlo usa file(leggi); per farlo aprire col suo programma, file(mostra)',
       assistente: 'l\'assistente sopra una pagina web non apre i file del computer: l\'utente può chiederlo dalla chat della home',
       rete: 'un percorso su un altro computer della rete non si apre in una scheda',
