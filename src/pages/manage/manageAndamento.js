@@ -84,7 +84,7 @@
   }
 
   function legenda(voci) {
-    return `<ul class="mg-and-legenda">${voci.map((v) => `<li><span class="mg-and-sw${v.linea ? ' mg-and-sw--linea' : ' mg-and-seg'}" data-voce="${esc(v.key)}"></span>${esc(v.label)}</li>`).join('')}</ul>`;
+    return `<ul class="mg-and-legenda">${voci.map((v) => `<li${v.spiega ? ` title="${esc(v.spiega)}"` : ''}><span class="mg-and-sw${v.linea ? ' mg-and-sw--linea' : ' mg-and-seg'}" data-voce="${esc(v.key)}"></span>${esc(v.label)}</li>`).join('')}</ul>`;
   }
 
   /**
