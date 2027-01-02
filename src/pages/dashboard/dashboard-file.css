@@ -99,9 +99,11 @@
   padding: 0 0 20px;
   outline: none;
   user-select: none;
-  scrollbar-width: thin;
-  scrollbar-color: var(--dash-line-strong) transparent;
 }
+/* Larga quanto dice .file-ordine, che le tiene il posto: se no i valori scivolano da sotto le loro intestazioni. */
+.file-elenco::-webkit-scrollbar { width: 10px; }
+.file-elenco::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: 5px; background: var(--dash-line-strong) padding-box; }
+.file-app.scheda .file-elenco { scrollbar-gutter: stable; }
 .file-app.ai-posti .file-elenco { display: none; }
 .file-tela { position: relative; }
 .file-riga, .file-mini {
