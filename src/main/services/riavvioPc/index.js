@@ -187,7 +187,9 @@ async function unGiro() {
   if (vivo.fase && _dip.fermoS() >= cfg.minuti * 60 && (vivo.da !== 'solo' || ora >= st.nonPrimaDi)) { await lascia(); return GIRO_VICINO_MS; }
   const a = await _dip.aspetta();
   if (a.aspetta === null) { tieniSveglio(false); return GIRO_LENTO_MS; }
-  if (st.permesso && ora >= st.permesso.fino) st.permesso = null;
+  if (st.permesso && ora >= st.permesso.fino) saltato();
+  if (st.saltato && ora - st.saltato.quando > GIORNO_MS) st.saltato = null;
+  const guardatoA = st.acceso;
   st.acceso = ora;
   if (!a.aspetta && !st.permesso) {
     tieniSveglio(false);
