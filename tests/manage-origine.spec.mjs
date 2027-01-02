@@ -77,6 +77,66 @@ test('lista, dettaglio, filtro e statistiche danno la stessa origine, e l’hove
   }
 });
 
+test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre quel lavoro (#4395)', async ({ app, openTab }) => {
+  const routine = (ruolo, altro) => ({ clientId: `routine:${ruolo}`, senderProof: 'server', mittenteClasse: 'routine', mittenteRuolo: ruolo, ...altro });
+  const durante = (id, num) => ({ apertoDurante: { tipo: 'feedback', id, num } });
+  const titolo = 'Il <b>menu</b> resta aperto';
+  const lista = [
+    { ...fb('A', 4101, titolo, { clientId: 'anon-1', mittenteClasse: 'utente' }), status: 'design' },
+    { ...fb('ver', 4102, 'Trovato verificando', routine('verifier', durante('A', '4101'))), text: 'Mentre lavoravo a #4001' },
+    fb('res', 4103, 'Residuo di una verifica', routine('residuo', { origineId: 'A' })),
+    fb('dom', 4104, 'Nato da una domanda', routine('resolver', { apertoDurante: { tipo: 'domanda', id: 'D-12' } })),
+    fb('via', 4105, 'Il suo lavoro non c’è più', routine('verifier', durante('sparito', '4000'))),
+    fb('vec', 4106, 'Vecchio, senza il dato', routine('verifier')),
+    fb('ute', 4107, 'Di un utente', { clientId: 'anon-2', mittenteClasse: 'utente', ...durante('A', '4101') }),
+  ];
+  const page = await apri(openTab);
+  await page.evaluate((l) => {
+    window.__mgTest.setData(l);
+    window.__mgTest.setDomande([{ id: 'D-12', numero: 12, stato: 'in_smistamento', priorita: 'importante', titolo: 'Bordo caldo o freddo?', creataIl: l[0].createdAt, fiducia: 'fidato', opzioni: [], conversazione: [] }]);
+    window.__mgTest.setTab('inbox');
+  }, lista);
+  const hover = (id) => page.locator(`.mg-item[data-id="${id}"] .mg-item-author`).getAttribute('title');
+  const ruolo = (await hover('vec')).replace('Scritto da: ', '');
+  expect(await hover('ver')).toMatch(new RegExp(`^Scritto da: ${ruolo}, mentre lavorava a #4101\\n«${titolo}» \\(.+\\)$`));
+  expect(await hover('res')).toContain('residuo della verifica di #4101\n');
+  expect(await hover('dom')).toMatch(/, mentre gestiva la domanda D-12\n«Bordo caldo o freddo\?»$/);
+  expect(await hover('via')).toBe(`Scritto da: ${ruolo}, mentre lavorava a #4000, che non c’è più`);
+  expect(await hover('ute')).toBe('Scritto da: utente');
+
+  const apriDettaglio = (id) => page.evaluate((x) => window.__mgTest.openDetail(x), id);
+  const frase = page.locator('#mgLavoro');
+  const numero = page.locator('#mgLavoroLink');
+  for (const id of ['vec', 'ute']) { await apriDettaglio(id); await expect(frase, id).toHaveCount(0); }
+  await apriDettaglio('via');
+  await expect(frase).toContainText('#4000, che non c’è più');
+  await expect(numero).toHaveCount(0);
+
+  await apriDettaglio('ver');
+  await expect(frase).toHaveText(`${ruolo}, mentre lavorava a #4101`);
+  expect(await numero.getAttribute('title')).toContain(`«${titolo}»`);
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => document.documentElement.setAttribute('data-sn-theme', t), tema);
+    await page.screenshot({ path: `tests/.shots/4395-dettaglio-${tema}.png` });
+  }
+  await numero.click({ button: 'right' });
+  await expect(page.locator('.mg-ctx, .mg-menu, [role="menu"]').filter({ hasText: 'Copia #4101' }).first()).toBeVisible();
+  await page.screenshot({ path: 'tests/.shots/4395-destro-numero.png' });
+  await page.keyboard.press('Escape');
+  await numero.click();
+  await expect(page.locator('#mgDetail')).toContainText('Testo di Il <b>menu</b> resta aperto');
+
+  await page.evaluate(() => window.__mgTest.setTab('inbox'));
+  await page.locator('.mg-item[data-id="ver"]').click({ button: 'right' });
+  await page.screenshot({ path: 'tests/.shots/4395-destro-riga.png' });
+  await page.getByText('Apri #4101', { exact: true }).click();
+  await expect(page.locator('#mgDetail')).toContainText('Testo di Il <b>menu</b> resta aperto');
+
+  await apriDettaglio('dom');
+  await numero.click();
+  await expect(page.locator('.mg-dq-titolo').filter({ hasText: 'Bordo caldo o freddo?' })).toBeVisible();
+});
+
 test('un filtro che svuota la lista lo dice, e aprire un feedback nascosto lo fa vedere', async ({ openTab }) => {
   const page = await apri(openTab);
   await page.evaluate((l) => window.__mgTest.setData(l), FBS.filter((f) => f._id !== 'ute'));
