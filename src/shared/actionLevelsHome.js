@@ -74,8 +74,10 @@
     if (def && C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Tasto', ' messo nel «+»') : frase('Mettere il tasto', ' nel «+»');
       if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Tasto', ' rimesso in vista') : frase('Rimettere in vista il tasto', '');
-      return fatto ? frase('Tasto', ' spostato') : frase('Spostare il tasto', '');
+      return fatto ? frase('Tasto', esito.inVista ? ' rimesso in vista' : ' spostato') : frase('Spostare il tasto', '');
     }
+    if (op === 'togli' && nelPiu) return frase('Carta', ' messa nel «+»');
+    if (op === 'sposta' && esito.inVista) return frase('Carta', ' rimessa in vista');
     if (op === 'togli' && !id) return fatto ? frase('Carta', ' tolta dalla home') : frase('Togliere la carta', ' dalla home');
     if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
