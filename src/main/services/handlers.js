@@ -260,7 +260,7 @@ async function eseguiAzioneFilo(action, {
     };
   }
   if (daChiedere && confirmed && !hasBespokeConfirm) {
-    contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
+    if (via !== 'posta' && via !== 'riflessione') contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
   }
   if (!confirmed) {
