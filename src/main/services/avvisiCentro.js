@@ -188,6 +188,7 @@ function ritorno() {
 
 const firmaRete = () => Object.entries(os.networkInterfaces())
   .flatMap(([n, l]) => (l || []).filter((a) => !a.internal && (a.family === 'IPv4' || a.family === 4)).map((a) => `${n}=${a.address}`)).sort().join(' ');
+const reteDaSola = () => (globalThis.SN_RETE_MIGLIORE_MAIN ? globalThis.SN_RETE_MIGLIORE_MAIN.regia() : null);
 const onlineVero = () => { try { return electron().net.isOnline(); } catch (_) { return null; } };
 
 function guardaRete() {
