@@ -76,7 +76,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
       ? globalThis.SN_ESTERNO.imbusta({
         tipo: 'TESTO_SALVATO',
         conIntestazione: true,
-        testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${n.text}`, { unaRiga: true })).join('\n'),
+        testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${nascondi(n.text)}`, { unaRiga: true })).join('\n'),
       })
       : '(nessuna)',
     appunti: globalThis.SN_EDITOR_SUMMARY.renderForPrompt(filesList) || '(nessuno)',
