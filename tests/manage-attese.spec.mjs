@@ -74,7 +74,7 @@ async function apri(page, lista = LISTA, { compitiAperti } = {}) {
   await page.evaluate(() => window.__mgTest.setTab('queue'));
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 // Quello che la pagina ha chiesto al main: i numeri da aggiungere, o gli id da togliere.
 const gesto = (u) => (u.waitsAggiungi !== undefined ? u.waitsAggiungi : u.waitsTogli);
 
