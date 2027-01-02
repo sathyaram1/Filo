@@ -317,6 +317,9 @@
     function conStato(s) {
       const tenuto = bloccato();
       stato = P.normalizza(app, s);
+      letto = true;
+      if (aperto) conosci();
+      linguetta.rivedi();
       disegnaElenco();
       if (tenuto !== bloccato()) {
         if (tiene() && !aperto) { apri('bloccato'); return; }
