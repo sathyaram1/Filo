@@ -1,5 +1,5 @@
-// Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti per priorità, arrivi per origine, fusioni e
-// fermi sull'owner, una barra al giorno; un giorno degli arrivi si apre nell'elenco della scheda (manageStatistiche.js).
+// Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti dentro e fuori dalla fila, priorità, arrivi per
+// origine, fusioni e fermi sull'owner; un giorno di priorità e arrivi si apre nell'elenco della scheda (manageStatistiche.js).
 // Finestra, filtro e lista li passa renderFs; le foto le chiede al main. Prove: tests/manage-statistiche-andamento.spec.mjs.
 
 (function () {
