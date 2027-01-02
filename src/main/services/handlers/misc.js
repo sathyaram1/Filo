@@ -353,6 +353,7 @@ module.exports = function register(on, ctx) {
           // nativo: se la destinazione è lì (quasi sempre) la consegna finale è
           // una rinomina istantanea invece della copia di un filmato intero.
           partPath = downloads.uniquePath(entry.cartella(), `${name}.filo-part`);
+          if (!file) entry.pezzo(partPath, { etag, lastModified, totale: totalBytes });
           return partPath;
         },
         onProgress: (received, total) => { if (entry) entry.progress(received, total); },
