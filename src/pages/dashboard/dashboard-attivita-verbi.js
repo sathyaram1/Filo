@@ -122,6 +122,8 @@
     INVIA_FEEDBACK: () => 'preparato una segnalazione',
     RITIRA_FEEDBACK: (n) => (n > 1 ? `ritirato ${n} segnalazioni` : 'ritirato una segnalazione'),
     ELENCO_SEGNALAZIONI: () => 'guardato le tue segnalazioni',
+    IN_SOSPESO: (n) => (n > 1 ? `cambiato ${n} cose in attesa` : 'cambiato una cosa in attesa'),
+    ELENCO_SOSPESI: () => 'guardato cosa aspetta te',
     PULISCI_TAB: () => 'riordinato le schede',
     CHIUDI_SCHEDE: (n) => (n > 1 ? `chiuso schede ${n} volte` : 'chiuso delle schede'),
     CANCELLA_ARCHIVIO: () => 'eliminato schede dall\'archivio',
