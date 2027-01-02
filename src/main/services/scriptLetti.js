@@ -22,13 +22,14 @@ const PROGRAMMA = /\.(?:exe|com|msi|msix|appx|scr|jar|appimage|run|bin|pkg|dmg|d
 
 // ── I programmi installati: ci sono arrivati da un gestore o da un installatore, e seguono la regola che hanno già ──────
 const SISTEMA = process.platform === 'win32'
-  ? [process.env.SystemRoot || 'C:\\Windows', process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Programs'), process.env.APPDATA && path.join(process.env.APPDATA, 'npm')]
+  ? [process.env.SystemRoot, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData && path.join(process.env.ProgramData, 'chocolatey')]
   : ['/bin', '/sbin', '/usr', '/opt', '/snap', '/nix', '/Applications', '/System', '/Library', '/home/linuxbrew'];
-const IN_CASA = ['.cargo/bin', '.local/bin', '.nvm', '.volta', '.asdf', '.pyenv', '.rbenv', '.bun/bin', '.deno/bin', 'go/bin', 'miniconda3', 'anaconda3', 'Applications'];
+const IN_CASA = ['.cargo/bin', '.local/bin', '.nvm', '.volta', '.asdf', '.pyenv', '.rbenv', '.bun/bin', '.deno/bin', 'go/bin', 'miniconda3', 'anaconda3', 'Applications',
+  ...(process.platform === 'win32' ? ['AppData/Roaming/npm', 'AppData/Local/Programs', 'AppData/Local/Microsoft/WinGet', 'AppData/Local/Microsoft/WindowsApps', 'scoop'] : [])];
 const DEL_GESTORE = /[\\/](?:node_modules[\\/]\.bin|\.?venv[\\/](?:bin|Scripts))[\\/][^\\/]+$/i;
 
-const chiave = (p, perimetro) => { const s = String(p).replace(/\\/g, '/').replace(/\/+$/, ''); return perimetro.maiuscole ? s.toLowerCase() : s; };
-const dentro = (p, dir, perimetro) => !!dir && (chiave(p, perimetro) === chiave(dir, perimetro) || chiave(p, perimetro).startsWith(`${chiave(dir, perimetro)}/`));
+const chiave = (p, perimetro) => (perimetro.maiuscole ? path.resolve(p).toLowerCase() : path.resolve(p));
+const dentro = (p, dir, perimetro) => !!dir && dentroCartella(chiave(dir, perimetro), chiave(p, perimetro));
 
 // Da chi è arrivato un file, se Filo lo sa: il sito di un clone o di uno scaricamento, 'file' se sta fra i download.
 function arrivatoDa(percorso, perimetro) {
