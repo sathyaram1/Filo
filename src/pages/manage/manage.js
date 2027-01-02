@@ -588,6 +588,9 @@
       loadFailed = false;
       reindexByClient();
       domandeRileggonoLista();
+      // Gli spec partono dai Ricevuti, qualunque app si sia aperta da sola.
+      if (apertaDaSola && SCHEDA.attiva() !== 'inbox') selectTab('inbox', { apertura: true });
+      apertaDaSola = false;
       renderList();
       caricaLocali();
       if (opts && opts.dalVivo) {
