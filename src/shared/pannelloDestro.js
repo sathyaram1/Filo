@@ -539,7 +539,7 @@
     function fermaUscita() { if (timerUscita) { clearTimeout(timerUscita); timerUscita = null; } }
     // La linguetta è sua: aperto da lì, il pannello scivola sotto il puntatore fermo, che resta sopra di lei.
     // Anche il menu a icone aperto dai suoi strumenti (#2555): sceglierci una voce non chiude il pannello.
-    const suoi = (t) => !!(t && t.nodeType === 1 && (t === striscia || pannello.contains(t) || (menuEl && menuEl.contains(t))
+    const suoi = (t) => !!(t && t.nodeType === 1 && (linguetta.nodo.contains(t) || pannello.contains(t) || (menuEl && menuEl.contains(t))
       || (menuIcone && !!t.closest && !!t.closest('.sn-menu')) || (aGriglia() && griglia && griglia.contiene(t)) || (opts.appartiene && opts.appartiene(t))));
     // L'unica regola per l'uscita del puntatore: non chiude chi ci sta lavorando (dentro, un trascinamento, un menu, la
     // tastiera in un suo campo); il tasto, la chat e il lucchetto lo tengono finché si clicca fuori.
