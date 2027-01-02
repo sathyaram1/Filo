@@ -1293,7 +1293,7 @@
 
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, carteNelTesto,circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, SEGNAPOSTO, OSCURATO, FINESTRA,
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, ANNUNCIO_DOPO_PAROLE, VERSO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
