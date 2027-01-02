@@ -124,9 +124,9 @@
     const u = ['KB', 'MB', 'GB', 'TB'];
     let n = byte / 1000; let i = 0;
     while (n >= 999.5 && i < u.length - 1) { n /= 1000; i += 1; }
-    return `${(n < 9.95 && i > 0 ? n.toFixed(1) : Math.round(n).toString()).replace('.', ',')} ${u[i]}`;
+    return `${global.SN_NUMERI.cifra(n, n < 9.95 && i > 0 ? 1 : 0)} ${u[i]}`;
   }
-  const elementi = (n) => (n === 1 ? '1 elemento' : `${n.toLocaleString('it')} elementi`);
+  const elementi = (n) => (n === 1 ? '1 elemento' : `${global.SN_NUMERI.cifra(n)} elementi`);
 
   // ── Il nome da proporre ──
   /** I file scelti il cui nome non dice niente e che Filo sa leggere; mai foto e video. PURA. */
