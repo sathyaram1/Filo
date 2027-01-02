@@ -340,7 +340,7 @@
    *   feedbacks  la lista dei feedback (già decifrata)
    *   workerLog  il registro dei worker (`{ role, startedAt, num, motivo? }`)
    *   range      la finestra (da `rangeOf`)
-   *   creatori   array di classi di mittente da tenere; vuoto/assente = tutte
+   *   creatori   array di origini da tenere (ORIGINI di shared/mittenti.js); vuoto/assente = tutte
    *   feedbackParziali  true se la lista dei feedback ha toccato il tetto di
    *                     caricamento (allora i conti sui feedback sono minimi)
    *   registroLetto  false se la lettura del registro dei worker è FALLITA
