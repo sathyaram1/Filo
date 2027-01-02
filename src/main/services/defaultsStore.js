@@ -54,7 +54,6 @@ let fonteModelli = '';
 let copiaCaricata = false;
 let ultimaLettura = { motivo: '', fine: 0 };
 let motivoContato = '';
-let sistemaContato = false;
 
 // La copia su disco o dell'installer entra al primo uso, prima che la rete risponda: main.js chiama refresh() prima
 // della prima finestra, e get() da chiunque arrivi prima. Una lettura di rete già arrivata non si sovrascrive.
