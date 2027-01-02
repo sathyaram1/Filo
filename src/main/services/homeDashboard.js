@@ -112,7 +112,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
 
   // Le parole dell'utente che la home ha davanti: un suggerimento che le porta fuori chiede l'OK al clic (#868.6).
   const parole = conversazioni.filter((m) => m && m.role !== 'filo' && !m.daModello).map((m) => String(m.text || '')).join('\n');
-  return { settings, canServe, payload, signature, saved, parole };
+  return { settings, canServe, payload, signature, saved, parole, riserbo };
 }
 
 // Messaggio "senza chiave API": istantaneo, dalle pagine salvate. Niente LLM.
