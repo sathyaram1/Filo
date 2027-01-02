@@ -1,5 +1,5 @@
 // #1517: un numero di feedback può essere di più documenti. In Gestione la richiesta di fusione e il collegamento di
-// una domanda aprono il documento del loro id, non il primo col numero; accanto al numero stanno stato e mittente di
+// una domanda aprono il documento del loro id, non il primo col numero; accanto al numero stanno stato e origine di
 // quel documento, e un avviso quando il numero è doppio.
 
 import { test, expect } from './fixtures/electron.mjs';
