@@ -12,6 +12,7 @@
     siti: () => require('./messages/siti.js'),
     scaricamenti: () => require('./messages/scaricamenti.js'),
     documenti: () => require('./messages/documenti.js'),
+    cartelle: () => require('./messages/cartelle.js'),
     chat: () => require('./messages/chat.js'),
     filo: () => require('./messages/filo.js'),
     wallet: () => require('./messages/wallet.js'),
