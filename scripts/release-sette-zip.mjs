@@ -12,10 +12,15 @@ const nome = basename(process.argv[2]);
 if (!/^filo-7-zip-\d\d\.\d\d-r\d+\.tgz$/.test(nome)) throw new Error(`nome inatteso: ${nome}`);
 
 const punta = (await gh('GET', `/git/ref/heads/${RAMO}`))?.object.sha || null;
-// Una versione già conservata non si riscrive: il lock di qualcuno la punta.
+const byte = readFileSync(process.argv[2]);
+// Una versione già conservata non si riscrive: il lock di qualcuno la punta. Ma quel ramo lo può scrivere chiunque lavori
+// nel repo: se i byte non sono quelli appena costruiti, darne l'indirizzo porterebbe in Filo un file di altri.
 const ce = punta && (await gh('GET', `/contents/${nome}?ref=${punta}`));
+if (ce && ce.sha !== createHash('sha1').update(`blob ${byte.length}\0`).update(byte).digest('hex')) {
+  throw new Error(`${nome} c'è già nel ramo ${RAMO}, con byte diversi da quelli appena costruiti: guardare chi l'ha scritto (commit ${punta}), e alzare RICETTA in scripts/7-zip/costruisci.sh`);
+}
 const commit = ce ? punta : await commitSuRamo(gh, {
-  ramo: RAMO, genitore: punta, file: { [nome]: readFileSync(process.argv[2]) },
+  ramo: RAMO, genitore: punta, file: { [nome]: byte },
   messaggio: `${nome}\n\nCostruito dalla corsa ${process.env.GITHUB_RUN_ID} sul commit ${process.env.GITHUB_SHA}, con scripts/7-zip.`,
 });
 const url = `https://raw.githubusercontent.com/${repo}/${commit}/${nome}`;
