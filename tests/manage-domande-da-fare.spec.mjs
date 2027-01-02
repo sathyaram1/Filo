@@ -2,6 +2,10 @@
 // manda la scelta che riprende il lavoro collegato. Il main è finto: la parte del server la provano le sue prove.
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page) => expect.poll(() => contoScheda(page, 'domande'));
+const titolo = (page) => expect.poll(() => page.evaluate(() => (window.__mgTest.conto('domande') || {}).titolo));
 
 const MANAGE = 'filo://manage/manage.html';
 const ora = Date.now();
