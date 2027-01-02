@@ -256,6 +256,83 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
   }
 });
 
+test('quanto Filo interrompe: quattro numeri col periodo prima, le colonne del guardiano, l’ordine col clic e il dettaglio di un’azione', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await mainFinto(app, { interruzioni: true });
+  try {
+    const page = await openTab(`${GESTIONE}#contatori`);
+    await expect(page.locator('#panel-contatori')).toHaveClass(/mg-panel--active/, { timeout: 15_000 });
+    await page.locator('#mgCtFinestra .mg-chip[data-preset="7"]').click();
+    const numero = (id) => page.locator(`.mg-ct-num[data-numero="${id}"]`);
+    const azioni = page.locator('#mgCtAzioni');
+    const ordineRighe = () => azioni.locator('tr.mg-ct-riga td:first-child').allTextContents();
+    const riga = (testo) => azioni.locator('tr.mg-ct-riga', { has: page.locator('td:first-child', { hasText: testo }) });
+
+    // 24 domande in 17 giorni d'uso (8 copie, più i 6 di ieri e i 3 di tre giorni fa); 24 azioni su 152; 16 sì e 8 no; 6 su 16.
+    await expect(numero('domande')).toContainText('1,4', { timeout: 15_000 });
+    await expect(numero('domande').locator('small')).toHaveText('prima 48 in 8 giorni');
+    await expect(numero('chiesto').locator('b')).toHaveText('16%');
+    await expect(numero('chiesto').locator('small')).toHaveText('prima 50%');
+    await expect(numero('si').locator('b')).toHaveText('67%');
+    await expect(numero('blocchi').locator('b')).toHaveText('38%');
+    await expect(numero('blocchi').locator('small')).toHaveText('prima —');
+    await expect(numero('domande')).toHaveAttribute('title', /A Normale, senza gli invii: 0,9/);
+
+    await expect(riga('Salva un ricordo').locator('td').nth(8)).toHaveText('8 (25%)');
+    await expect(riga('Salva un ricordo').locator('td').nth(9)).toHaveText('6');
+    await expect(riga('Legge una pagina').locator('td').nth(7)).toHaveText('meno di 5');
+    mkdirSync(SHOTS, { recursive: true });
+    await page.screenshot({ path: `${SHOTS}/4508-chiaro.png` });
+
+    // Il clic su un numero porta in cima l'azione che lo fa salire; il secondo rimette l'ordine di prima.
+    const prima = await ordineRighe();
+    expect(prima[0]).toBe('Legge una pagina');
+    await numero('blocchi').click();
+    await expect.poll(async () => (await ordineRighe())[0]).toBe('Salva un ricordo');
+    await expect(numero('blocchi')).toHaveAttribute('aria-pressed', 'true');
+    await numero('blocchi').click();
+    expect(await ordineRighe()).toEqual(prima);
+    await azioni.getByRole('button', { name: 'Guardate' }).click();
+    await expect.poll(async () => (await ordineRighe())[0]).toBe('Mette file nel cestino');
+    await azioni.getByRole('button', { name: 'Guardate' }).click();
+
+    // La riga aperta dice il resto, e solo ciò che la riguarda.
+    await riga('Clicca in una pagina').click();
+    const dettaglio = azioni.locator('.mg-ct-dett');
+    await expect(dettaglio.locator('[data-gruppo="ignote"]')).toContainText('portate a 2');
+    await expect(dettaglio.locator('[data-gruppo="dopo_blocco"], [data-gruppo="script"]')).toHaveCount(0);
+    await riga('Clicca in una pagina').click();
+    await expect(dettaglio).toHaveCount(0);
+    await riga('Salva un ricordo').click();
+    await expect(dettaglio.locator('[data-gruppo="dopo_blocco"]')).toContainText('sì6');
+    await page.screenshot({ path: `${SHOTS}/4508-dettaglio.png` });
+
+    // Tasto destro: la frase da copiare e come si calcola.
+    await numero('si').click({ button: 'right' });
+    await expect(page.locator('.mg-ctxmenu-nota')).toContainText('Sì sul totale di sì e no');
+    await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Copia' }).click();
+    await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toMatch(/^Sì alle domande: 67% \(dal .+; prima, dal .+: 100%\)$/);
+
+    // I documenti del guardiano negati: il resto si legge, e il suo numero diventa il modo di riprovare.
+    await app.evaluate(() => { globalThis.__ctGuastoGuardiano = true; });
+    await page.locator('#mgCtRileggi').click();
+    await expect(numero('blocchi')).toContainText('Riprova', { timeout: 10_000 });
+    await expect(numero('si').locator('b')).toHaveText('67%');
+    await page.screenshot({ path: `${SHOTS}/4508-guasto.png` });
+    await app.evaluate(() => { globalThis.__ctGuastoGuardiano = false; });
+    await numero('blocchi').click();
+    await expect(numero('blocchi').locator('b')).toHaveText('38%', { timeout: 10_000 });
+
+    await page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme: 'dark' } }));
+    await ricaricaSu(page, 'contatori');
+    await riga('Salva un ricordo').click({ timeout: 15_000 });
+    await page.screenshot({ path: `${SHOTS}/4508-scuro.png` });
+    await page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme: 'light' } }));
+  } finally {
+    await rimetti(app);
+  }
+});
+
 test('un guasto non lascia a schermo i numeri di prima, e la finestra scelta si ricorda intera', async ({ app, openTab }) => {
   test.setTimeout(60_000);
   const atteso = await mainFinto(app);
