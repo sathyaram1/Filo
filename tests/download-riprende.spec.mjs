@@ -478,7 +478,7 @@ test('in incognito, chiusa la finestra, non restano né la voce né il pezzo', a
     await expect.poll(async () => (await voce()).state, { timeout: 40_000 }).toBe('waiting');
     expect(filo.pezzi()).toHaveLength(1);
     expect(filo.pezzi()[0]).not.toContain('segreto');
-    await nellIncognito('chiusura', 'annulla').catch(() => {});
+    await nellIncognito(filo, 'chiusura', 'annulla').catch(() => {});
     await filo.app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito); if (w) w.destroy(); });
     await expect.poll(() => filo.pezzi(), { timeout: 10_000 }).toEqual([]);
     expect(await filo.elenco()).toEqual([]);
