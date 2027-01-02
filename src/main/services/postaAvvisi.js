@@ -140,6 +140,17 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
   } finally { rispondendo.delete(quale); }
 }
 
+// Uno scarto ripensato (#4505): la proposta torna ad aspettare, e con lei l'avviso che lo scarto aveva chiuso.
+async function ripensa({ id, proposta: quale }) {
+  const r = await conAvviso(id);
+  if (!r || !(r.proposte || []).some((x) => x.id === quale && x.stato === 'no')) return no('questa proposta non c\'è più');
+  await Archivio.aggiorna(id, { proposte: r.proposte.map((x) => (x.id === quale ? { ...x, stato: 'attesa' } : x)) });
+  const vivo = await conAvviso(id);
+  if (chiusiDalloScarto.delete(id) && vivo && vivo.avviso.stato === 'chiuso') await segna(vivo, 'attesa');
+  Archivio.annuncia();
+  return { ok: true };
+}
+
 // Il contatore tolto dalla home: le non lette restano nella pagina della memoria.
 async function congeda() {
   const ids = (await Archivio.nonLette()).map((r) => r.id);
