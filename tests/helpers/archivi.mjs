@@ -26,6 +26,23 @@ export async function archivio(percorso, file, opzioni = []) {
   return percorso;
 }
 
+/** Un .rar (RAR 5) senza compressione: 7-Zip i .rar li legge soltanto. */
+export function rarGrezzo(percorso, nome, testo) {
+  const dati = Buffer.from(testo);
+  const vint = (n) => { const b = []; do { b.push((n % 128) | (n >= 128 ? 128 : 0)); n = Math.floor(n / 128); } while (n); return Buffer.from(b); };
+  const quattro = (n) => { const b = Buffer.alloc(4); b.writeUInt32LE(n); return b; };
+  const blocco = (...campi) => {
+    const dentro = Buffer.concat(campi.map((c) => (typeof c === 'number' ? vint(c) : c)));
+    const testa = Buffer.concat([vint(dentro.length), dentro]);
+    return Buffer.concat([quattro(crc32(testa)), testa]);
+  };
+  const n = Buffer.from(nome);
+  mkdirSync(dirname(percorso), { recursive: true });
+  writeFileSync(percorso, Buffer.concat([Buffer.from('526172211a070100', 'hex'), blocco(1, 0, 0),
+    blocco(2, 2, dati.length, 4, dati.length, 0x20, quattro(crc32(dati)), 0, 0, n.length, n), dati, blocco(5, 0, 0)]));
+  return percorso;
+}
+
 /** voci: [{ nome, dati, dichiarati?, collegamento? }], senza compressione. `collegamento`: `dati` è dove porta. */
 export function zipGrezzo(percorso, voci) {
   const pezzi = [];
