@@ -47,7 +47,7 @@
   function carta(n, base) {
     const s = n.riavvio || { fase: '', frase: n.text, righe: [] };
     const c = {
-      ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase, s.saltato, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
+      ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase + (s.saltato || s.aperti ? '.' : ''), s.saltato, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
       piedeSopra: true, filo: s.frase, togli: null, etichettaTogli: null,
       // A riavvio cominciato la frase può nominare un programma.
       ...(s.fase ? { esterno: 'riavvio' } : {}),
