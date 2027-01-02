@@ -8,6 +8,7 @@ require('../../shared/firestoreValori.js');
 require('../../shared/manutenzione.js');
 
 const { firebaseApiKey: API_KEY, firebaseProjectId } = require('../auth/config');
+const { viaSistema } = require('./reteDiSistema');
 const { toFsValue, fromFsValue, fsDocToObject } = globalThis.SN_FIRESTORE_VALORI;
 const FIRESTORE_BASE = require('../variabiliDiProva').variabileDiProva('FILO_FIRESTORE_BASE')
   || globalThis.SN_FIRESTORE_VALORI.base(firebaseProjectId);
