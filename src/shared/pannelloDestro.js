@@ -704,7 +704,7 @@
       const cambia = n !== app;
       app = n;
       cat = c;
-      if (cambia) stato = P.normalizza(app, null);
+      if (cambia) { stato = P.normalizza(app, null); letto = false; }
       pannello.setAttribute('aria-label', etichetta());
       forma();
       disegnaElenco();
