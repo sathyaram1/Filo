@@ -203,6 +203,40 @@ test('un questionario a metà si perde anche se il testo accanto torna, e un dis
   expect(await pc(app, 'riavvii')).toBe(0);
 });
 
+test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «stanotte non riavviare» le Preferenze dicono fino a quando, e «Riprendi» lo toglie', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await homeIntera(app);
+  const casa = await home(app);
+  await windowsFinto(app);
+  await app.evaluate(() => { globalThis.__pc.pausa = 6000; globalThis.SN_RIAVVIO_PC_MAIN.chiedi(); });
+  const c = carta(casa);
+  const si = c.getByRole('button', { name: 'Chiudi e riavvia' });
+  await expect(c).toContainText('Guardo chi sta lavorando…');
+  await expect(si).toBeDisabled();
+  await expect(c.locator('.dash-carta-voce')).toHaveText([/^Excel/, /^Premiere/]);
+  await expect(c.locator('.dash-carta-voce', { hasText: 'Excel' })).toHaveAttribute('title', 'Excel\nConti.xlsx');
+  const prima = await si.boundingBox();
+  await dueTemi(casa, 'guardo');
+  await expect(si).toBeEnabled({ timeout: 10_000 });
+  await expect(c.locator('.dash-carta-voce').first()).toContainText('Premiere sta lavorando: chiudendolo si interrompe');
+  expect(Math.round((await si.boundingBox()).y), 'il tasto resta dov’era').toBe(Math.round(prima.y));
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+  await expect(c).toHaveCount(0);
+
+  const pref = await openTab('filo://preferences/preferences.html');
+  const ferma = pref.locator('#riavvioFermo');
+  await expect(ferma.locator('#riavvioFermoTesto')).toHaveText(/^Fermo fino a.*0?8:00$/);
+  await pref.evaluate(() => { document.getElementById('riavvioPcBlocco').hidden = false; });
+  await ferma.scrollIntoViewIfNeeded();
+  await dueTemi(pref, 'preferenze');
+  await ferma.getByRole('button', { name: 'Riprendi' }).click();
+  await expect(ferma).toBeHidden();
+  expect((await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.fermo())).fino).toBe(null);
+  // Fermato mentre la pagina è aperta, la riga compare.
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+  await expect(ferma).toBeVisible();
+});
+
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
   test.setTimeout(90_000);
   await homeIntera(app);
