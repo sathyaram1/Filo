@@ -202,6 +202,15 @@
     if (campi.some(campoCarta)) return true;
     return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   };
+  // Fatti che la scritta di un pulsante non dice, letti nel testo della pagina: una carta già salvata («Visa •••• 4242»), e
+  // un'altra app che chiede di entrare in un account («Posta Facile vuole accedere al tuo account»).
+  const CARTA_SALVATA = /\b(visa|mastercard|maestro|amex|american express|postepay|carta|card|karte|carte|tarjeta|cartao)\b[^\n\d]{0,40}(?:[•●*∙·.]{2,}\s?|\b(?:termina|finisce|ending|ends|endet|endend|finit|finissant|se terminant|terminada|termina en|final)\b[^\n\d]{0,12})\d{4}\b/;
+  const CHIEDE_ACCESSO = /\b(vuole|vorrebbe|chiede di|richiede) (accedere|l'accesso|accesso|il permesso|l'autorizzazione)\b|\b(wants?|would like|is requesting|requests?)( permission)?( to)? (access|permission)\b|\blet this app access\b|\bmochte (auf .{1,80} )?zugreifen\b|\b(souhaite|demande a) acceder\b|\b(quiere|solicita|desea) (acceder|acceso)\b|\b(quer|deseja|solicita) (acessar|acesso)\b/;
+  const haCartaSalvata = (testo) => CARTA_SALVATA.test(String(testo == null ? '' : testo).toLowerCase());
+  const chiedeAccesso = (testo) => CHIEDE_ACCESSO.test(norma(testo));
+  // Dove un pulsante può far partire un invio o un pagamento da uno script, qualunque cosa dica: né la scritta né il ruolo
+  // bastano a dirlo innocuo.
+  const delicato = (x) => conPagamento(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
