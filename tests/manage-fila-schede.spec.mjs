@@ -125,7 +125,7 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveAttribute('title', /^Aspetta la tua risposta alla domanda\nFermo dal /);
   await expect(riga(page, 'l5').locator('.mg-posto')).toHaveText('da ieri');
   await expect(riga(page, 'chiarire').locator('.mg-posto')).toHaveText('da oggi');
-  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(4)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('4');
   await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano.png') });
 
   // Il clic sulla riga apre la domanda.
