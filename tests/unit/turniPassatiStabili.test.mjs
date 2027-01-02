@@ -255,5 +255,5 @@ test('una pagina tolta esce dal blocco del messaggio già mandato, e il resto de
   const resa = (r) => testoDi(r.richiesta.find((m) => m.role === 'user' && testoDi(m).includes('hai visto?')));
   assert.doesNotMatch(json(tre.richiesta), /Tiramisù/, 'la pagina cancellata torna al modello');
   assert.match(resa(tre), /tema: chiaro → scuro/, 'con la pagina è uscito anche il cambio');
-  assert.equal(resa(tre).replace(/\n*Pagine aperte dal messaggio prima[\s\S]*?<<<FINE_DATI_PAGINA>>>/, ''), resa(due).replace(/\n*Pagine aperte dal messaggio prima[\s\S]*?<<<FINE_DATI_PAGINA>>>/, ''));
+  assert.equal(resa(tre).replace(/\n*Pagine aperte dal messaggio prima[\s\S]*?<<<FINE_VOCI_PAGINE>>>/, ''), resa(due).replace(/\n*Pagine aperte dal messaggio prima[\s\S]*?<<<FINE_VOCI_PAGINE>>>/, ''));
 });
