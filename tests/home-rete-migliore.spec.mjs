@@ -107,6 +107,12 @@ test('#4309 la rete di casa va male: Filo passa al ripetitore e non all\'hotspot
   await expect(torna).toHaveText('Torna a «Casa»', { timeout: 8_000 });
   await expect(torna).toHaveAttribute('title', /^Casa era lenta da \d+ secondi$/);
   await passano(app, 30);
+  // «Perché hai cambiato rete?»: ciò che il modello riceve ha il motivo e la rete a cui tornare, coi nomi mostrati.
+  const chat = await app.evaluate((_e, f) => process.mainModule.require(f).leggi(), resolve('src', 'main', 'services', 'reteMiglioreChat.js'));
+  const detto = [...chat.righe, ...chat.nomi].join('\n');
+  expect(detto).toMatch(/Da Casa a Garage: Casa era lenta da \d+ secondi/);
+  expect(detto).toContain('La rete di prima, a cui si può tornare: Casa');
+  expect(detto).toMatch(/iPhone di Aldo;.*hotspot di un telefono/);
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(SHOTS, '4309-torna.png') });
   await riga(page, 'Ripetitore-G').click({ button: 'right' });
