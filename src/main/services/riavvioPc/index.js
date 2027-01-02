@@ -620,9 +620,10 @@ async function riprova() {
     if (!g.cartella) await _dip.riapri(g);
     else if (!await _dip.apriCartella(g.cartella)) chiuse.push(g);
   }
-  const programmi = await chiManca(prima.filter((g) => !g.cartella));
-  if (!st.riga || !programmi) return no('Non riesco a vedere quali programmi sono aperti.');
-  const mancano = [...programmi, ...chiuse];
+  const contati = await chiManca(prima.filter((g) => !g.cartella));
+  if (!st.riga || !contati) return no('Non riesco a vedere quali programmi sono aperti.');
+  const mancano = [...contati.mancano, ...chiuse];
+  st.riga.meno = [...(st.riga.meno || []), ...contati.meno];
   const nonCi = new Set(mancano.map((g) => g.chiave));
   st.riga.tornati.push(...prima.filter((g) => !nonCi.has(g.chiave)).map(tornato));
   st.riga.mancano = mancano;
