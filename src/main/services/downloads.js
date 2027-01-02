@@ -1660,12 +1660,16 @@ function scaricaInCorso() {
   return false;
 }
 
-// Anche in pausa, o in attesa di un sì: chiudendo Filo ripartirebbe da capo (#4296).
-const nonFiniti = () => [...records.values()].some((r) => r && nonFinito(r));
+// Anche in pausa, o in attesa di un sì: su un sito che non regge le riprese chiudendo Filo si ripartirebbe da capo
+// (#4296). Uno che aspetta no: può durare un giorno, e chiudere non gli toglie niente.
+const nonFiniti = () => [...records.values()].some((r) => r && nonFinito(r) && r.state !== 'waiting');
 
+// Ciò che l'utente ha chiesto e deve ancora arrivare resta: in corso, in attesa, fermo per lo spazio o per un accesso.
 function clearCompleted(scope = '') {
   for (const [id, rec] of records) {
-    if (scopeOf(rec) === scope && !nonFinito(rec)) records.delete(id);
+    if (scopeOf(rec) !== scope || !svuotabile(rec)) continue;
+    Riprese.dimentica(rec);
+    records.delete(id);
   }
   // Tolte senza evento: la lista che lo dice è più nuova di ogni altra già partita.
   revisione++;
