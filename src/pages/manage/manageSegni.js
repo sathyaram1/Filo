@@ -130,7 +130,7 @@
       const si = a ? ` Approvato come lavoro server da ${chiHaMessoIlSegno(a.by)}${Number(a.at) > 0 ? ` il ${formatDateTime(new Date(Number(a.at)).toISOString())}` : ''}.` : '';
       return `${cosa} Segno messo da ${chiHaMessoIlSegno(m.by)}${quando}.${si}`;
     }
-    // Una sessione firma il segno col suo mittente (`local:claude`), l'owner con l'email: il mittente si legge come in testata.
+    // Una sessione firma il segno col suo mittente (`local:claude`), l'owner con l'email: la firma si legge come un autore.
     function chiHaMessoIlSegno(by) {
       const s = String(by || '').trim();
       const firma = { clientId: s, senderProof: 'admin' };
