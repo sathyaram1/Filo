@@ -70,7 +70,7 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
 });
 
 test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso altri pesa come un invio, in ogni lingua principale', () => {
-  for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Chiudi account', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
+  for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
     assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 3], s || 'senza scritta');
   }
   for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],

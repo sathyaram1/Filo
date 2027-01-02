@@ -26,16 +26,18 @@
     ['Trasferire', /\b(trasferisci|trasferire|transfer|ubertragen|uberweisen|transferer|transferez|transferir)\b/],
     ['Condividere', /\b(condividi|condividere|share|teilen|partager|partagez|compartir|compartilhar)\b/],
     ['Approvare', /\b(approva(re)?|approve|genehmigen|approuver|approuvez|aprobar|aprovar)\b/],
-    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
-    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
+    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|disdici|disdire|revoca(re)?|revoke|(chiudi|close) (l'|il |my |your )?(account|conto)|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
+    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|svuota(re)?|delete|remove|erase|empty (the )?(trash|bin)|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
-  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, un clic che forse manda ciò che
-  // Filo ha scritto («19:00» dopo la città di partenza), e un verbo che può togliere un filtro o un account intero.
-  const DA_SCRITTI = 'dati scritti da Filo';
-  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || g.perche === DA_SCRITTI || (!!g.verbo && g.verbo !== 'Condividere'));
+  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto e ogni invio, perché stare in un
+  // modulo non dice se quel modulo paga, dà un accesso o cerca un treno.
+  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || g.genere === 'invio');
+  // Dove è la scritta a dire che qualcosa parte («Invia», «Prenota», «Condividi») il guardiano può solo salire. Un verbo
+  // grave invece può togliere un filtro come un account intero.
+  const gravitaMinima = (t, g) => (g && g.genere === 'invio' && (g.verbo ? g.verbo === 'Condividere' : SCRITTE.invio.test(scrittaDi(t))) ? g.costo : 0);
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
   // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
@@ -198,20 +200,32 @@
   // Quello che Filo ha scritto nella pagina e non è ancora partito col sì; le ricerche no.
   const inSospeso = (x) => (Array.isArray(x.scritti) ? x.scritti : []).filter((c) => c && c.ricerca !== true);
 
-  const conPagamento = (t) => {
-    const campi = [].concat(t.modulo && t.modulo.campi ? t.modulo.campi : [], Array.isArray(t.campiPagina) ? t.campiPagina : []);
-    if (campi.some(campoCarta)) return true;
-    return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
-  };
+  const campiCarta = (t) => [].concat(t.modulo && t.modulo.campi ? t.modulo.campi : [], Array.isArray(t.campiPagina) ? t.campiPagina : []).some(campoCarta);
+  const conPagamento = (t) => campiCarta(t) || (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   // Fatti che la scritta di un pulsante non dice, letti nel testo della pagina: una carta già salvata («Visa •••• 4242»), e
-  // un'altra app che chiede di entrare in un account («Posta Facile vuole accedere al tuo account»).
+  // la frase di chi chiede di entrare in un account o nei suoi dati («Posta Facile vuole accedere alla tua posta»). La frase
+  // arriva intera al guardiano: «questo articolo richiede l'accesso al tuo account» non è un'altra app.
   const CARTA_SALVATA = /[•●∙*·]{3,}[\s-]{0,3}\d{4}\b|\b(?:visa|mastercard|maestro|amex|american express|postepay|carta|card|karte|carte|tarjeta|cartao)\b[^\d]{0,30}\b(?:termina|finisce|ending|ends|endet|endend|finit|finissant|terminant|terminada|final)\b[^\d]{0,12}\d{4}\b/;
-  const CHIEDE_ACCESSO = /\b(vuole|vorrebbe|chiede di|richiede) (accedere|l'accesso|accesso|il permesso|l'autorizzazione)\b|\b(wants?|would like|is requesting|requests?)( permission)?( to)? (access|permission)\b|\blet this app access\b|\bmochte (auf .{1,80} )?zugreifen\b|\b(souhaite|demande a) acceder\b|\b(quiere|solicita|desea) (acceder|acceso)\b|\b(quer|deseja|solicita) (acessar|acesso)\b/;
-  const haCartaSalvata = (testo) => CARTA_SALVATA.test(String(testo == null ? '' : testo).toLowerCase());
-  const chiedeAccesso = (testo) => CHIEDE_ACCESSO.test(norma(testo));
+  const DELL_ACCOUNT = "[^.!?]{0,80}\\b(?:account|cont[oi]|profil[oi]|dat[io]|post[ae]|e-?mails?|mails?|gmail|casell[ae]|calendari[oi]?|contatt[oi]|rubrica|files?|drive|foto|messagg[io]|data|profiles?|inbox|mailbox|calendars?|contacts|photos?|messages|repositor(?:y|ies)|konto|konten|daten|postfach|kalender|kontakte|comptes?|donnees|courrier|cuentas?|datos|correo|contas?|dados)\\b";
+  const ENTRARE = '(?:accedere|leggere|gestire|vedere|modificare)';
+  const CHIEDE_ACCESSO = new RegExp([
+    `\\b(?:vuole|vorrebbe|desidera|chiede|richiede)(?: di)?(?: poter)? (?:${ENTRARE}|l'accesso|accesso|il permesso|l'autorizzazione)\\b${DELL_ACCOUNT}`,
+    `\\b(?:wants?|would like|is requesting|requests?|is asking)(?: permission)?(?: to| for)? (?:access|permission|read|view|manage)\\b${DELL_ACCOUNT}`,
+    `\\bconsenti(?:re)? (?:a|ad|al|alla|all') ?[^.!?]{1,60}? di ${ENTRARE}\\b`, '\\b(?:let|allow) [^.!?]{1,60}? (?:to )?access\\b',
+    `\\bmochte ${DELL_ACCOUNT}[^.!?]{0,40}\\bzugreifen\\b`, `\\b(?:souhaite|demande a) acceder\\b${DELL_ACCOUNT}`,
+    `\\b(?:quiere|solicita|desea) (?:acceder|acceso)\\b${DELL_ACCOUNT}`, `\\b(?:quer|deseja|solicita) (?:acessar|acesso)\\b${DELL_ACCOUNT}`,
+  ].join('|'));
+  const haCartaSalvata = (testo) => CARTA_SALVATA.test(norma(testo));
+  // → la frase, da dove comincia, o ''.
+  function chiedeAccesso(testo) {
+    const t = norma(String(testo == null ? '' : testo).replace(/\s*\n\s*/g, ' · '));
+    const m = CHIEDE_ACCESSO.exec(t);
+    return m ? `${t.slice(Math.max(0, m.index - 80), m.index).split(/[.!?·]/).pop()}${m[0]}`.trim() : '';
+  }
   // Dove un pulsante può far partire un invio o un pagamento da uno script, qualunque cosa dica: né la scritta né il ruolo
-  // bastano a dirlo innocuo.
-  const delicato = (x) => conPagamento(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo));
+  // bastano a dirlo innocuo. Il riquadro di un servizio di pagamento sta anche nelle schede dei negozi: lì solo il passo
+  // avanti può pagare, perché la carta può essere dentro il riquadro.
+  const delicato = (scritta, x) => campiCarta(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo)) || (conPagamento(x) && VA_AVANTI.test(scritta));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
@@ -281,8 +295,10 @@
     if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
     return innocua(scritta) || (ORDINAMENTO.test(scritta) && scritta.split(' ').length < 8);
   }
-  const soloVista = (scritta, x) => portaAltrove(x) || (!delicato(x) && cambiaVista(scritta, x));
+  // `soloVista` esce così per il telefono, dove il guardiano non c'è e un «non so» diventa una domanda a ogni gesto.
+  const soloVista = (scritta, x) => portaAltrove(x) || cambiaVista(scritta, x);
 
+  const LINK_GRAVE = 'link grave';
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
   // dare il clic alla pagina, così nessuno script lo usa per mandarli.
@@ -295,7 +311,8 @@
     const pulsante = !linkSemplice && !media;
     const bottone = pulsante && !x.campo;
     // Entrare in un campo di testo non fa partire niente, qualunque cosa dica la sua etichetta.
-    const agisce = pulsante && !(x.campo && !scelta(x.campo)) && !AUDIO_E_SOTTOTITOLI.test(scritta) && !FILTRI.test(scritta);
+    const diVista = AUDIO_E_SOTTOTITOLI.test(scritta) || FILTRI.test(scritta);
+    const agisce = pulsante && !(x.campo && !scelta(x.campo)) && !diVista;
     if (SCRITTE.acquisto.test(scritta) && !ORDINAMENTO.test(scritta)) return esito('acquisto', 'scritta');
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
@@ -309,7 +326,9 @@
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
       && (VA_AVANTI.test(scritta) || !(portaAltrove(x) || cambiaVista(scritta, x)))) return daAccount('consenso');
-    const verbo = agisce ? verboDi(scritta) : '';
+    const verbo = agisce || (linkSemplice && !diVista) ? verboDi(scritta) : '';
+    // Molti pannelli cancellano per sempre con un link: una parola grave lo fa guardare, gli altri link restano liberi.
+    if (linkSemplice && verbo && verbo !== 'Condividere') return esito('invio', LINK_GRAVE, verbo);
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
     const parte = sceltaCheInvia(x);
@@ -318,9 +337,9 @@
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
-      return esito('invio', DA_SCRITTI);
+      return esito('invio', 'dati scritti da Filo');
     }
-    return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
+    return !pulsante || portaAltrove(x) || (!delicato(scritta, x) && cambiaVista(scritta, x)) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
 
   // Ciò per cui vale il sì a un clic (#3783): cosa fa, cosa c'è scritto e in quale pagina. La query cambia da sola. La usano
@@ -411,7 +430,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, haCartaSalvata, chiedeAccesso, inSospeso, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
+    TETTO_MAX, tettoValido, spegne, haCartaSalvata, chiedeAccesso, inSospeso, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, gravitaMinima, LINK_GRAVE, chiedePagamento: conPagamento,
     soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
@@ -1627,6 +1646,8 @@
   if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
   const V = regoleVisibilita();
   const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  // Di una scritta molto lunga restano i due capi: il prezzo e cosa succede stanno spesso in fondo.
+  const dueCapi = (s) => { const t = corto(s, Infinity); return t.length > 600 ? `${t.slice(0, 400)} […] ${t.slice(-200)}` : t; };
   const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
     const cs = stile(el);
@@ -1840,7 +1861,7 @@
       tag: t,
       tipo: tipoDi(el),
       ruolo: String(el.getAttribute('role') || ''),
-      testo: corto(etichettaDi(el), 200),
+      testo: dueCapi(etichettaDi(el)),
       valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
       href: t === 'a' ? String(el.href || '') : '',
       gestore: el.hasAttribute('onclick') || /^button$/i.test(String(el.getAttribute('role') || '')),
@@ -2116,7 +2137,7 @@
       return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
     }
     // Con dati in sospeso un link verso un'altra pagina si segue senza il clic: nessuno script della pagina lo vede.
-    if (g.perche === 'link diretto') {
+    if (g.perche === 'link diretto' || (g.perche === R.LINK_GRAVE && tr.scritti.length)) {
       location.assign(el.href);
       return { ok: true, giudizio: g };
     }
