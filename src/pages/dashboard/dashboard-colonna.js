@@ -37,6 +37,13 @@
       if (!t || a.colonna.contains(t) || t.closest(SOPRA)) return;
       a.chiudi();
     }, true);
+    // Esc vale dovunque sia il cursore: un'app aperta a parole lo lascia nella chat. Ultimo di tutti, sulla finestra: chi
+    // lo usa da sé (un campo che si rinomina, un menu, l'elenco delle app, una citazione) l'ha già preso.
+    global.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !attuale || document.querySelector(SOPRA)) return;
+      e.preventDefault();
+      attuale.chiudi();
+    });
   }
 
   // `chiudi`: la chiusura dell'app, che a sua volta chiama lascia(). `clicFuori`: un clic fuori dalla colonna la chiude
