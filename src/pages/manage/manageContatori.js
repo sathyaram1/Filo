@@ -562,11 +562,14 @@
     });
   }
 
-  function rigaAndamento(def, r) {
+  function rigaAndamento(def, r, { nelTempo, conDettaglio }) {
     const tr = document.createElement('tr');
     tr.className = 'mg-ct-andamento';
     const td = document.createElement('td');
     td.colSpan = def.colonne.length;
+    tr.appendChild(td);
+    if (conDettaglio) td.appendChild(INT.dettaglio(r));
+    if (!nelTempo) return tr;
     const box = document.createElement('div');
     box.className = 'mg-ct-grafico';
     box.setAttribute('role', 'group');
