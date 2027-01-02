@@ -86,7 +86,7 @@ const scheda = (nome) => leggi(L.REGISTRO + nome.replace('/', '%2f'));
 const installata = (lock, nome) => lock.packages[`node_modules/${nome}`]?.version || '';
 
 /**
- * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'indirette' }]. `setteZip`: la versione
+ * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'major'|'indirette' }]. `setteZip`: la versione
  * di 7-Zip da costruire, '' se siamo in pari.
  */
 export async function elenco({ pkg, lock, ferme, adesso, semver }) {
