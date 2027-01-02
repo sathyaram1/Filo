@@ -3,6 +3,7 @@
 // quello vero (pagina → main → gestore del triage); finti solo la sessione e Firestore.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const RIFIUTO = 'firestore update fallito (403): { "error": { "code": 403, "message": "Missing or insufficient permissions.", "status": "PERMISSION_DENIED" } }';
