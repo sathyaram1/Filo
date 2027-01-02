@@ -97,7 +97,7 @@ test('fermo sul bordo destro il pannello si apre; nella fila delle schede e scor
 
     // Fermo contro il bordo: la carta è fuori mentre aspetta, poi il pannello si apre.
     puntatore(`move:${xDentro}:${y};wait:150;move:${destra - 1}:${y};wait:40;move:${destra}:${y + 1};wait:120`);
-    await expect(ed.locator('.pd-striscia.pd-bordo')).toHaveCount(1);
+    await expect(ed.locator('.pd-carta')).toBeVisible();
     puntatore('wait:500');
     await expect.poll(() => aperto(ed), { timeout: 2000 }).toBe(true);
     expect(await motivo(app)).toBe('spinta');
