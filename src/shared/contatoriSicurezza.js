@@ -100,7 +100,7 @@
   // ── Le chiavi di ogni misura: l'elenco chiuso intero, e la forma che ne tengono le regole ──────────────────────
   const prodotto = (...liste) => liste.reduce((acc, l) => acc.flatMap((a) => l.map((b) => (a ? `${a}:${b}` : b))), ['']);
   const MAPPE = Object.freeze(['sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato',
-    'uscita_fermata', 'tetto_toccato', 'guardiano']);
+    'uscita_fermata', 'tetto_toccato']);
   const CAMPI = Object.freeze(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', ...MAPPE]);
   const CATEGORIE_CONTATE = Object.freeze([...CATEGORIE_DELICATE, FILTRO_GUASTO]);
   const REGOLE_SENZA_TIPO = Object.freeze(REGOLE_USCITA.filter((r) => r !== CUSTODITO));
