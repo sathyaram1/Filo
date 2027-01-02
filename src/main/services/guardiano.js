@@ -15,6 +15,15 @@ const SCRIPT = Object.freeze({ azione: ACTIONS.GUARDIANO_SCRIPT, primo: 25000, t
 
 const ascoltatori = new Set();
 
+// Il secondo guardiano, senza un modello suo, usa quello del primo.
+async function modelloDi(azione) {
+  if (azione === ACTIONS.GUARDIANO) return {};
+  const E = require('./impostazioniEffettive');
+  const settings = await E.getEffectiveSettings();
+  const di = globalThis.SN_CONST.funzioneDelModello(settings, azione);
+  return di === azione ? {} : { settings, attempts: E.buildAttemptChain(settings, E.modelForAction(settings, di), di) };
+}
+
 async function unaChiamata(messages, ms, segnale, chi) {
   const { Gate } = require('./impostazioniEffettive');
   const ctrl = new AbortController();
