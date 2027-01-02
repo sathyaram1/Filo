@@ -68,6 +68,8 @@
     if (sotto <= 0) return false;
     const detto = (v) => `${v.stato ? v.stato.frase : ''}|${v.torna ? v.torna.nome : ''}`;
     const per = new Map(elenco.map((v) => [v.nome, v]));
+    // Cambiata la rete in uso, l'elenco si rifà subito: direbbe collegata quella sbagliata.
+    if (righe.some((o) => { const v = per.get(o._riga.v.nome); return v && (v.attiva === true) !== (o._riga.v.attiva === true); })) return false;
     return righe.slice(0, sotto).some((o) => { const v = per.get(o._riga.v.nome); return v && detto(v) !== detto(o._riga.v); });
   }
 
