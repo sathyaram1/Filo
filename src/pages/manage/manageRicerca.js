@@ -213,14 +213,15 @@
         const num = FB.formatNum(fb.seq, fb.subSeq);
         const title = fb.name || FB.fallbackName(fb.text) || '(senza titolo)';
         item = document.createElement('div');
-        item.className = 'mg-item mg-item--result';
+        item.className = `mg-item mg-item--result${res.sotto ? ' mg-item--staged' : ''}`;
         item.dataset.id = fb._id;
-        item.innerHTML = `
+        const riga = `
         ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         <span class="mg-item-title">${esc(title)}</span>
         ${fiduciaSegnoHtml(fb)}
       `;
+        item.innerHTML = res.sotto ? `<div class="mg-item-row">${riga}</div><div class="mg-item-sotto">${esc(res.sotto)}</div>` : riga;
         resultCards.set(fb._id, item);
       }
       const num = FB.formatNum(fb.seq, fb.subSeq);
