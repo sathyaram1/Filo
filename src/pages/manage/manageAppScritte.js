@@ -77,7 +77,8 @@
         { nome: 'Elimina', icona: 'togli', fa: () => elimina(a) },
       ]];
     }
-    const spiegaScritta = (a) => [`${a.nome}: ${a.capito || a.domanda}`, a.errore ? 'adesso non riesce a contare' : '', `scritta da Filo il ${formatDate(a.creata)}`].filter(Boolean).join(' · ');
+    const spiegaScritta = (a) => [`${a.nome}: ${a.capito || a.domanda}`, a.errore ? `adesso non riesce a contare${a.risultato && a.al ? `, il risultato è delle ${D.quando(a.al)}` : ''}` : '',
+      a.avanza && !a.intero && !a.avanza.nuova ? `letti ${D.cifra(a.avanza.fatti)} feedback su ${D.cifra(a.avanza.di)}` : '', `scritta da Filo il ${formatDate(a.creata)}`].filter(Boolean).join(' · ');
 
     // ── le righe dei feedback dentro una vista ──
     function righeDi(ids, { prima = () => '' } = {}) {
