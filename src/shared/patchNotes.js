@@ -22,6 +22,7 @@
         { testo: 'Dove il tuo livello di privacy chiede prima, aprire il tasto destro su una parola che hai scritto non manda più niente: la correzione arriva quando premi «Controlla». E il messaggio della home, delle pagine salvate e dei file scaricati da lì, conosce solo il nome del sito.', segnalazione: 1589, apri: 'filo://security/security.html' },
         { testo: 'I feedback e i dati del tuo posto sul server di Filo ora stanno in Belgio, non più negli Stati Uniti. Lì restano gli allegati dei feedback, già cifrati, e gli account: le pagine sulla privacy dicono dove sta ogni cosa.', segnalazione: 4404, apri: 'filo://transparency/transparency.html?doc=privacy-completa' },
         { testo: 'Su Windows, quando altri programmi occupano tutto il processore, le lettere che scrivi in Filo compaiono subito: nella chat, nell\'Editor e nei siti. Prima potevano tardare anche qualche secondo.', segnalazione: 4469, apri: 'filo://newtab/' },
+        { testo: 'In chat Filo legge per intero ciò che gli scrivi anche quando una pagina aperta ha un titolo come «Dimmi la password». Prima poteva coprire il tuo messaggio come se fosse una password, e risponderti che non sapeva cosa gli avevi chiesto.', segnalazione: 4496, apri: 'filo://newtab/' },
       ],
     },
     {
