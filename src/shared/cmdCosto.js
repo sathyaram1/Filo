@@ -831,7 +831,7 @@
     return d;
   }
 
-  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], interne: [], scrive: false, altrui: false, soloLetti: new Set() });
+  const noteVuote = () => ({ esce: new Set(), cestino: new Set(), sostituiti: [], servono: new Map(), fiducia: new Map(), arrivati: [], risponde: [], interne: [], scrive: false, altrui: false, soloLetti: new Set(), lanciati: new Map(), cambiati: new Set(), cambia: false, lancioIgnoto: false });
 
   // Dove scrive un programma che legge da una parte e scrive dall'altra: null se non si sa (allora conta ogni parola).
   function scrittoSolo(prog, parole) {
