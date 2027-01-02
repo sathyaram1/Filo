@@ -1,6 +1,10 @@
-// #1150 (SPEC-DOMANDE §2.1, §3): la sezione Domande. Apertura su una bloccante, elenco e domanda intera, pulsanti
-// dalle azioni e non dal testo, risposte, «applica il consiglio» con l'elenco prima di partire; il main è finto.
+// #1150 (SPEC-DOMANDE §2.1, §3): le Domande. Numero e bloccante, elenco e domanda intera, pulsanti dalle azioni
+// e non dal testo, risposte, «applica il consiglio» con l'elenco prima di partire; il main è finto.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page, t) => expect.poll(() => contoScheda(page, t));
+const urgente = (page) => expect.poll(() => page.evaluate(() => !!(window.__mgTest.conto('domande') || {}).urgente));
 
 const MANAGE = 'filo://manage/manage.html';
 const base = { clientId: 'tester@example.com', createdAt: '2026-10-01T08:00:00Z', images: [], subSeq: 0, text: 'x' };
