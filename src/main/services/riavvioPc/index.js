@@ -356,7 +356,7 @@ const elenco = (g) => { passa({ fase: 'elenco' }); return { ok: true, elenco: tr
  * La strada di ogni riavvio chiesto: la carta, la chat, Salute del computer, il BIOS. Se non c'è niente da chiudere parte
  * subito; `conferma` chiede comunque (la chat: una pagina letta da Filo non deve poter riavviare).
  */
-async function chiedi({ da = 'carta', conferma: semprePrima = false } = {}) {
+async function chiedi({ da = 'carta', conferma: semprePrima = false, turno = null } = {}) {
   if (!_dip.adatto()) return no(NON_QUI);
   if (IN_MOTO.has(vivo.fase)) return no(GIA);
   await carica();
