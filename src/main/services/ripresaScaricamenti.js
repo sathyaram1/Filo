@@ -418,7 +418,11 @@ module.exports = function creaRiprese(D) {
     const indirizzi = candidati(rec);
     if (!indirizzi.length) return { causa: 'modulo' };
     let da = await puntoDiRipresa(rec);
-    if (da && da === r.totale) return finisci(rec, da);
+    if (da && da === r.totale) {
+      // Filo può essersi chiuso a file intero ma prima della domanda.
+      segnaProgramma(rec);
+      return vaChiesto(rec, D.servitoDi(rec)) ? chiediSi(rec) : finisci(rec, da);
+    }
     const manca = await spazioMancante(rec, da);
     if (manca > 0) return { causa: 'spazio', manca };
     const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: D.sessioneDi(rec), url: indirizzi[0], paese: rec.paese || null, scope: scopeOf(rec) });
