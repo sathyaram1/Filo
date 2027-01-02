@@ -53,7 +53,7 @@ function sitoCheCambia(d) {
   // Un modulo che apre una pagina è sempre un gesto, anche quando la risposta va in una scheda nuova.
   if (invio(d) && d.resourceType === 'mainFrame') return sitoDi(d.url);
   // C'è chi mette nel carrello con una lettura: conta solo se l'ultimo gesto era su un pulsante che lo dice.
-  const conta = invio(d) ? recente : !scrive(d) && LETTURE_CHE_FANNO.has(d.resourceType) ? (s) => recente(s) && s.azione : null;
+  const conta = invio(d) ? recente : lettura(d) ? (s) => recente(s) && s.azione : null;
   const da = conta && [...schede.values()].find((s) => conta(s) && vieneDa(d, s.wc.id, indirizzoDi(s)));
   return da ? sitoDellaScheda(da) : '';
 }
