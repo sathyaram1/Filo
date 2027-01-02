@@ -4,16 +4,21 @@ import { resolve } from 'node:path';
 import { test, expect } from '../../fixtures/electron.mjs';
 import { BUONA, LENTA, MORTA, casa } from './giro2-banco.mjs';
 
-const HZ = 8000;
-// Un WAV lungo un'ora, di cui il server manda i primi `secondi` e poi più niente: come una rete che smette di rispondere.
+const HZ = 48_000;
+const AL_SECONDO = HZ * 4;
+// Un WAV lungo mezz'ora, di cui il server manda i primi `secondi` e poi più niente: come una rete che smette di rispondere.
+const DATI = AL_SECONDO * 1800;
 function intestazione() {
-  const dati = HZ * 3600;
   const b = Buffer.alloc(44);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + dati, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(1, 22);
-  b.writeUInt32LE(HZ, 24); b.writeUInt32LE(HZ, 28); b.writeUInt16LE(1, 32); b.writeUInt16LE(8, 34); b.write('data', 36); b.writeUInt32LE(dati, 40);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + DATI, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22);
+  b.writeUInt32LE(HZ, 24); b.writeUInt32LE(AL_SECONDO, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(DATI, 40);
   return b;
 }
-const suono = (secondi) => Buffer.from(Array.from({ length: HZ * secondi }, (_, i) => 128 + Math.round(90 * Math.sin((i * 2 * Math.PI * 440) / HZ))));
+function suono(secondi) {
+  const b = Buffer.alloc(AL_SECONDO * secondi);
+  for (let i = 0; i < HZ * secondi; i += 1) { const v = Math.round(12_000 * Math.sin((i * 2 * Math.PI * 440) / HZ)); b.writeInt16LE(v, i * 4); b.writeInt16LE(v, i * 4 + 2); }
+  return b;
+}
 
 test('r1 il video che si ferma perché la rete tace non fa risultare via chi lo guarda', async ({ app, openTab }) => {
   test.setTimeout(120_000);
