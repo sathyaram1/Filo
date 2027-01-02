@@ -2512,10 +2512,11 @@
   // Gli esiti già pagati, per domanda (#1097.5): un campo lasciato e ripreso, o un annulla che torna a un testo già
   // controllato, non ripagano. Le domande in viaggio si aspettano invece di rifarle.
   // `ripeti`: la risposta di prima era illeggibile (correttoreRegole.senzaRighe), e non va riletta né qui né nella cache
-  // del main.
+  // del main. `anticipata`: la chiede l'apertura del menu, non un clic; conta come chiesta, ma dove il livello di privacy
+  // chiede prima aspetta (#1589.9).
   const esiti = new Map();
   const domandeInViaggio = new Map();
-  function chiedi(action, payload, { suRichiesta = false, giorno = '', ripeti = false } = {}) {
+  function chiedi(action, payload, { suRichiesta = false, anticipata = false, giorno = '', ripeti = false } = {}) {
     const chiave = `${action}\u0000${giorno}\u0000${JSON.stringify({ ...payload, campo: undefined, sopra: undefined })}`;
     if (esiti.has(chiave) && !ripeti) {
       const r = esiti.get(chiave);
