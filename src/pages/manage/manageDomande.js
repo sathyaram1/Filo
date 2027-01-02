@@ -425,9 +425,14 @@
 
   function disegnaTesta() {
     const titolo = $('mgDomandeTitolo');
-    if (titolo) titolo.textContent = NOMI_SCHEDA[scheda] || '';
+    if (titolo) titolo.textContent = scheda === TROVATE ? `Ricerca${stato.lette ? ` (${inOrdine(TROVATE).length})` : ''}` : (NOMI_SCHEDA[scheda] || '');
     const tutte = $('mgDomandeTutte');
     const btn = $('mgDomandeConsiglioSel');
+    // La ricerca guarda tutte le domande: filtro, ordine e scelta di più d'una restano della sezione, com'erano.
+    if (scheda === TROVATE) {
+      for (const x of [tutte, btn, $('mgDomandeFiduciaFiltro'), $('mgDomandeSortBtn')]) if (x) x.hidden = true;
+      return;
+    }
     const ids = stato.lette && scheda === 'domande' ? inOrdine('domande').map(idDi) : [];
     for (const id of [...scelte]) if (!ids.includes(id)) scelte.delete(id);
     if (tutte) {
