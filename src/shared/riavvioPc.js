@@ -260,6 +260,7 @@
     const sue = (k) => (k === 'filo' || k === 'testi' ? [...new Set(perse.filter((p) => p.passa === MOTIVI[k].passa).map((p) => p.frase))] : []);
     return ordine.flatMap((k) => {
       if (k === 'finestre' && nomi.length) return `${nomi.length > 1 ? 'sono aperti' : 'è aperto'} ${inFila(nomi)}`;
+      if (k === 'sveglia' && sveglia) return `c’è una sveglia o un timer ${quandoDetto(sveglia, ora)}, che dopo il riavvio potrebbe non suonare`;
       return sue(k).length ? sue(k) : MOTIVI[k].perche;
     });
   }
