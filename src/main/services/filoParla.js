@@ -15,7 +15,7 @@ const ESTERNO = globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO;
 const NOMI_RACCONTATI = 5;
 
 const app = {
-  // ({ eventi, fondi, precedente }) → { message, suggestions } | null; lo dà handlers.js.
+  // ({ eventi, fondi, precedente, scritto }) → { message, suggestions } | null; lo dà handlers.js.
   genera: null,
   puoParlare: async () => false,
   annuncia: () => {},
