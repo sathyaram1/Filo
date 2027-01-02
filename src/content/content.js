@@ -712,18 +712,29 @@
     // `daPerdere`: qui c'è un testo scritto o cambiato a mano che il sito non ha ricevuto, in qualunque campo; Filo non
     // prova a indovinare se saprebbe rimetterlo. Fra i gesti va quello che il sito ha ricevuto (di solito è arrivato, ma
     // un'anteprima lo riceve e non lo tiene) e il campo svuotato, di cui una richiesta non può dire se lo porta.
+    // `nonTorna`: di quel testo, ciò che Filo non saprebbe rimettere riaprendo la pagina (#4308).
     function testiDaInviare() {
       const st = gesti ? gesti.stato() : { gesti: [] };
-      let daPerdere = opachi.size > 0 || orfani.length > 0;
+      // Il campo tolto da una pagina di Filo è di un riquadro confermato o annullato.
+      let daPerdere = opachi.size > 0 || (orfani.length > 0 && !PAGINA_DI_FILO);
+      let nonTorna = daPerdere;
       for (const [area, base] of aree) {
-        if (!viva(area)) continue;
+        if (!viva(area) || siConserva(area)) continue;
         const t = pulito(testo(area));
         if (t === pulito(base) && !(t && formattate.has(area))) continue;
         const mandato = !!t && ricevuti.get(area) === t;
-        if (t && !mandato) daPerdere = true;
-        else if (gesti && (mandato || svuotate.has(area))) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti.nome(area), volte: 1, mandato });
+        if (t && !mandato) {
+          daPerdere = true;
+          if (!torna(area, base)) nonTorna = true;
+        } else if (gesti && (mandato || svuotate.has(area))) st.gesti.push({ t: scrittoIl.get(area) || 0, come: 'testo', nome: gesti.nome(area), volte: 1, mandato });
       }
-      return { daPerdere, ...st };
+      return { daPerdere, nonTorna, ...st };
+    }
+    // Una casella di Filo che salva da sé lo dice con l'attributo (src/shared/caselleAlSicuro.js).
+    const siConserva = (area) => PAGINA_DI_FILO && !!area.closest('[data-si-conserva]');
+    // Il testo di un sito torna solo in un campo che nasce vuoto: su uno già pieno Filo non scrive.
+    function torna(area, base) {
+      try { return !pulito(base) && !!globalThis.SN_TESTO_CHE_TORNA?.(area); } catch (_) { return false; }
     }
     function impronte() {
       const out = new Set(partiti);
