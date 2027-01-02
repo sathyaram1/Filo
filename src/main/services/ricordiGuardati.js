@@ -414,6 +414,7 @@ const mossa = ({ chat, id, cosa, testo = '' }) => inFila(async () => {
   if (riga && riga.errore) return { ok: false, error: riga.errore };
   // Già fatto da un'altra scheda: la pagina si rimette in pari.
   if (!riga) return { ok: true, voce: trovata.v };
+  if (cosa === 'annulla' && riga.tolta === 'si') contaSe('cambioAnnullato', [id]);
   const voce = await cambiaRiga(chat, trovata, riga);
   memoriaCambiata();
   return { ok: true, voce };
