@@ -28,6 +28,8 @@ const Riavvio = require(join(SERVIZI, 'riavvioPc', 'sistema.js'));
 const Schermo = require(join(SERVIZI, 'schermoIntero.js'));
 const Rimasti = require(join(SERVIZI, 'processiRimasti.js'));
 const Guardiano = require(join(ROOT, 'src', 'main', 'guardianoAggiornamento.js'));
+const Programmi = require(join(SERVIZI, 'programmiWindows.js'));
+const Apertura = require(join(ROOT, 'src', 'main', 'aperturaDalSistema.js')); // le sue voci di «Apri con», provate qui su Windows
 
 const WINDOWS = process.platform === 'win32';
 // Su Windows PowerShell c'è sempre: se non parte è un rosso, non un salto.
