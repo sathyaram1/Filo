@@ -22,7 +22,7 @@
     CARTELLE_LEGGI: 'cartelle_leggi',
     // { percorsi } → { ok, file, cartelle, peso, creato, percorso, parziale }
     CARTELLE_DETTAGLI: 'cartelle_dettagli',
-    // { cosa: 'apri'|'fuori'|'esplora'|'scheda'|'condividi'|'indicizza', p } → { ok, frase? }
+    // { cosa: 'apri'|'fuori'|'esplora'|'scheda'|'condividi'|'indicizza'|'sfondo', p } → { ok, frase? }
     CARTELLE_APRI: 'cartelle_apri',
     // { percorsi } → { ok }: trascinamento vero, che esce anche da Filo.
     CARTELLE_TRASCINA: 'cartelle_trascina',
