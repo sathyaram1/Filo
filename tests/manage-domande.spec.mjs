@@ -217,7 +217,7 @@ test('rispondere: un’opzione manda la scelta, le parole mandano il testo, «Di
   await dq.locator('button', { hasText: 'Rispondi' }).click();
   await expect(dq.locator('.mg-dq-msg')).toHaveText('Mandata: la prende un agente.');
   expect((await page.evaluate(() => window.__domande)).at(-1)).toEqual({ type: 'domanda_rispondi', id: 'D-8', testo: 'Facciamolo la settimana prossima' });
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (1)');
+  await conto(page, 'domande-lavoro').toBe('1');
 });
 
 test('applica il consiglio sulla scelta: prima l’elenco delle etichette, le una-per-una restano fuori, poi una chiamata', async ({ openTab }) => {
