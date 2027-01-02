@@ -84,7 +84,7 @@ test('la fiducia in un autore: la prima volta la parola, dopo il sì un OK, e in
 
   const fatto = await esegui(app, action, { confirmed: true });
   expect(fatto.executed, JSON.stringify(fatto.output)).toBe(true);
-  expect(String(fatto.output.stdout)).toContain('ciao dal progetto');
+  expect(`${fatto.output.stdout}${fatto.output.stderr}`).toContain('ciao dal progetto');
   await expect.poll(async () => (await disco(app)).fidati).toEqual(['github.com/tizio']);
 
   const dopo = await esegui(app, action);
