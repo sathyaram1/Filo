@@ -8,6 +8,15 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  // Un nome che arriva da fuori e può essere lunghissimo: tagliato coi puntini, `intero` si legge all'hover.
+  function breve(testo, max = 80) {
+    const t = Array.from(String(testo == null ? '' : testo));
+    return t.length > max ? `${t.slice(0, max - 1).join('').trimEnd()}…` : t.join('');
+  }
+  const citBreve = (testo, max) => {
+    const corta = breve(testo, max);
+    return corta === String(testo) ? cit(testo) : { citazione: corta, intero: String(testo) };
+  };
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
