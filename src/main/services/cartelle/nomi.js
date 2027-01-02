@@ -126,11 +126,12 @@ async function cerca(scritto, { qui = '', segnale = null, limite = 200 } = {}) {
     const ordine = new Map(nomi.voci.map((v, k) => [v.p, k]));
     out.splice(base, out.length - base, ...out.slice(base).sort((a, b) => (ordine.get(a.p) ?? 0) - (ordine.get(b.p) ?? 0)));
   }
-  let testo = [];
-  try { testo = await require('../documentiIndice').cercaSubito(parole, { limite: 40, segnale }); } catch (e) { console.warn('[Filo] ricerca nel testo:', e && e.message); }
-  for (const t of testo) await aggiungi(t.percorso, { frase: t.frase, ...(t.pagina ? { pagina: t.pagina } : {}) });
+  let t = { voci: [], lunghi: 0, legge: false };
+  try { t = await require('./testo').cerca(parole, { segnale, interi: seguito }); } catch (e) { console.warn('[Filo] ricerca nel testo:', e && e.message); }
+  for (const x of t.voci) await aggiungi(x.percorso, { frase: x.frase, trova: x.parole, ...(x.pagina ? { pagina: x.pagina } : {}) });
+  if (segnale && segnale.aborted) return { voci: [], altri: 0, cerco: false };
   for (const v of out) delete v.g;
-  return { voci: out, altri: nomi.altri, cerco: stato !== 'pronto', pieno };
+  return { voci: out, altri: nomi.altri, cerco: stato !== 'pronto' || t.legge, resta: t.lunghi > 0, pieno };
 }
 
 module.exports = { prepara, invecchia, cerca, dove, radici, _stato: () => stato, _azzera: () => { motore = null; stato = 'fermo'; quando = 0; } };
