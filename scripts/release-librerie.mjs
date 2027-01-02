@@ -88,6 +88,8 @@ const comandi = {
         if (!r.ok && !r.riprova) daAprire.push({ ...s, esito: 'rifiutata', dettaglio: String(r.reason) });
       } else if (s.esito === 'pronta' && s.corsa?.esito === 'incerta') {
         console.log('::warning::prove senza un verdetto sulla libreria (annullate, o rosse anche su main): si riprova domani.');
+      } else if (s.esito === 'attesa') {
+        console.log(`::notice::${s.nome}: ${s.dettaglio}. Entra da sola, non si apre un lavoro.`);
       } else if (s.esito !== 'niente') daAprire.push(s.esito === 'pronta' ? { ...s, esito: 'rossa' } : s);
       for (const x of daAprire) {
         const a = allarmi(x);
