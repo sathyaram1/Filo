@@ -47,7 +47,7 @@ async function apri(page) {
     window.__mgTest.setAdmin(true);
     window.__mgTest.setData(l);
   }, LISTA);
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
 }
 const chieste = (page) => page.evaluate(() => window.__server.chieste);
 const fidata = (page, id) => page.locator(`#mgList .mg-item[data-id="${id}"].mg-fiducia--fidata, #mgList .mg-item[data-id="${id}"].mg-fiducia--nonfidata`)
