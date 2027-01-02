@@ -243,6 +243,28 @@
       esterno: 'download',
       altreVoci: [{ etichetta: 'Mostra nei Download', fai: () => apri(URL_SCARICAMENTI) }],
     };
+    const AZ = global.SN_AZIONI_SCARICAMENTO;
+    const SA = global.SN_SCARICAMENTI_AVANZAMENTO;
+    // #4307 — cosa aspetta, perché ricomincia o perché si è fermato: le parole di ogni altra superficie.
+    const detto = SA.frase(r);
+    const riparti = () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
+      if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
+      caricaDownloads();
+    });
+    const diNuovo = AZ.tasto(r).filter((v) => v.id === 'riprovaAdesso' || v.id === 'riprova').map((v) => ({ etichetta: v.label, fai: riparti }));
+    if (r.state === 'waiting') {
+      return {
+        ...base,
+        stato: detto || 'in attesa',
+        hover: SA.dettaglio(r),
+        avanza: pct || 0,
+        quieta: true,
+        principale: { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) },
+        secondaria: { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) },
+        altreVoci: [...diNuovo, ...base.altreVoci],
+        filo: `«${nome}» è in attesa. ${detto}.`,
+      };
+    }
     if (r.state === 'progressing' || r.state === 'paused') {
       const fermo = r.state === 'paused';
       let quanto = pct != null ? `${pct}% · ${fmtBytes(r.receivedBytes)} di ${fmtBytes(r.totalBytes)}` : `${fmtBytes(r.receivedBytes)}`;
