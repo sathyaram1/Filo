@@ -194,7 +194,8 @@ function creaSchede({
   async function dalDisco() {
     const c = await disco.leggi();
     if (!c || !(adesso() - Number(c.testa.pienoAt) < pienoMs)) return null;
-    return { perId: c.righe, segnalibro: String(c.testa.segnalibro || ''), pienoAt: Number(c.testa.pienoAt), guardateAt: 0 };
+    const pienoAt = Number(c.testa.pienoAt);
+    return { perId: c.righe, segnalibro: String(c.testa.segnalibro || ''), pienoAt, contateAt: Number(c.testa.contateAt) || pienoAt, guardateAt: 0 };
   }
 
   async function tutte() {
