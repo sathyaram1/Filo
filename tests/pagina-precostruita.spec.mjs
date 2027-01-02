@@ -49,7 +49,8 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
       html(`${inizio}${LINK.map((id) => `<a id="${id}" style="display:block;height:30px" href="/${id}">pagina ${id}</a>`).join('')}<div style="height:3000px"></div>`);
       return;
     }
-    setTimeout(() => { if (!res.destroyed) html(pagine[req.url] || `<h1 id="arrivato">${req.url}</h1>`); }, lente[req.url] || 0);
+    const scritta = typeof pagine[req.url] === 'function' ? pagine[req.url]() : pagine[req.url];
+    setTimeout(() => { if (!res.destroyed) html(scritta || `<h1 id="arrivato">${req.url}</h1>`); }, lente[req.url] || 0);
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   return {
