@@ -26,6 +26,12 @@
 .ga-cella--tre { flex-direction: row; gap: 0; padding: 8px 4px; }
 .ga-terzo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .ga-cella--tre .ga-numero { font-size: 20px; }
+/* Un numero che non è quello di adesso: tono più chiaro, e sotto di quando è o su quanti feedback è fatto. */
+.ga-cella--vecchia :is(.ga-numero, .ga-testa-numero, .ga-quota, .ga-tabella) { color: var(--sn-muted); }
+.ga-cella--vecchia .ga-barre { opacity: 0.45; }
+.ga-vecchio { flex: 0 0 auto; font-size: 10.5px; color: var(--sn-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gp-accesa .ga-vecchio { color: inherit; }
+.gp-app[data-misura="1x1"] .ga-cella--vecchia .ga-nome { -webkit-line-clamp: 1; }
 
 /* Le code: il numero, e sotto i pallini che nella lista dicono la stessa priorità. */
 .ga-cella--code { flex-direction: row; gap: 2px; padding: 6px; }
