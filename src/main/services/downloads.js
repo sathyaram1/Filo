@@ -1637,17 +1637,26 @@ async function trascina(wc, id, scope = '') {
 }
 
 async function init() {
-  try { electron().app.on('before-quit', () => { uscendo = true; }); } catch (_) {}
+  try {
+    electron().app.on('before-quit', () => { uscendo = true; });
+    electron().app.on('will-quit', () => Riprese.chiudi());
+    electron().powerMonitor.on('resume', () => Riprese.torna());
+  } catch (_) {}
   await loadHistory();
-  // Nessuna attesa sopravvive a un riavvio (loadHistory le chiude): quello che
-  // resta in quarantena è orfano, e un programma orfano non deve restare su
-  // disco. Si svuota all'avvio, quando non può esserci niente di vivo dentro.
+  for (const rec of Riprese.carica()) records.set(rec.id, rec);
+  // Un programma che aspetta ancora la risposta tiene il suo pezzo; ogni altro file in quarantena è orfano, e un
+  // programma orfano non deve restare su disco. Si svuota all'avvio, quando non può esserci niente di vivo dentro.
   try {
     const dir = quarantineDir();
+    const tenuti = Riprese.pezziTenuti();
     for (const nome of fs.readdirSync(dir)) {
+      if (tenuti.some((p) => stessoPercorso(p, path.join(dir, nome)))) continue;
       try { fs.rmSync(path.join(dir, nome), { recursive: true, force: true }); } catch (_) {}
     }
   } catch (_) {}
+  revisione++;
+  persist();
+  notifyTabs();
   try { attachSession(electron().session.defaultSession); } catch (_) {}
 }
 
