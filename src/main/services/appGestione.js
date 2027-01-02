@@ -318,7 +318,8 @@ function crea({
   const correggi = ({ id }) => conScrittura(id, async (a) => {
     const e = esiti.get(a.id);
     if (!e || !e.errore) return { id: a.id };
-    return aggiungiVersione(a, await domanda({ prima: attualeDi(a), errore: e.sbaglio || 'non finisce' }, []), (versioneDi(a) || {}).frase);
+    const app = await domanda({ prima: attualeDi(a), errore: e.sbaglio || 'non finisce' }, []);
+    return aggiungiVersione(a, { ...app, nome: a.nome }, (versioneDi(a) || {}).frase);
   });
 
   // ── le altre mosse: nessuna chiama il modello ──
