@@ -7,6 +7,7 @@ const Guardiano = require('./guardiano');
 const Disco = require('../shim/storage');
 const { annunciaAlLato, memoriaCambiata } = require('./broadcast');
 const { misura } = require('./contatoriGuardiano');
+const { contaSe } = require('./handlersComuni');
 const { MSG } = globalThis.SN_MSG;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Attesa = () => require('./compattazioneFilo');
