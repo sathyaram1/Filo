@@ -99,6 +99,9 @@
   // «Solo non fidate» (#1575) vale per le schede dei feedback e per le Domande; non si ricorda, per lo stesso motivo.
   let soloNonFidate = false;
   const mgFiduciaFiltro = document.getElementById('mgFiduciaFiltro');
+  // Le origini scelte (#4389), su ogni scheda dei feedback: nessuna = tutte. Non si ricordano, per lo stesso motivo.
+  let originiScelte = [];
+  const mgOriginiFiltro = document.getElementById('mgOriginiFiltro');
   const DOMANDE_TABS = (MR.SEZIONI.find((s) => s.id === 'domande') || { schede: [] }).schede;
 
   const FILA = window.SN_MANAGE_FILA;
@@ -120,7 +123,7 @@
   const pagina = {
     mgTabs, mgLavoriServer, mgNoSections, mgListHead, mgListLoading, mgList, mgListEmpty, mgArchiveFilter, mgReevalBar,
     mgAlignedBar, mgDetailEmpty, mgDetail, mgForme, mgClasse, mgWorkState, mgSide, mgSideBody, mgOwnerBar, mgActions,
-    mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgSezioni, mgLivelliFiltro, mgFiduciaFiltro,
+    mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgSezioni, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro,
     FORME_SVG, TAB_LABELS, CHIAVE, FB, MR, ATT, TH, DOMANDE, DOMANDE_TABS, FILA, FIDUCIA_SEGNA,
     schedaPerSezione, attesiFuori, filaConPosti,
     esc, cssSel, formatDate, formatDateTime, sendToMain, apriFeedbackDi, descriviFeedbackDi, domandeRileggonoLista,
@@ -170,6 +173,10 @@
     set rivalutaChiesto(v) { rivalutaChiesto = v; },
     get soloNonFidate() { return soloNonFidate; },
     set soloNonFidate(v) { soloNonFidate = v; },
+    get originiScelte() { return originiScelte; },
+    set originiScelte(v) { originiScelte = v; },
+    // I filtri che valgono in ogni scheda delle pratiche, come li vuole MR.filtraVista.
+    get filtriVista() { return { soloNonFidate, origini: originiScelte }; },
     get localiLetti() { return localiLetti; },
     set localiLetti(v) { localiLetti = v; },
     get livelloAperto() { return livelloAperto; },
@@ -182,7 +189,7 @@
   // cerca quando serve. Una costante invece esiste solo da quando la sua parte è montata: l'ordine qui sotto conta.
   const offerte = {};
   for (const nome of [
-    'authorKindOf', 'authorMetaOf', 'authorIconHtml', 'senderLabel', 'senderKeyOf', 'chiaveServerMittente',
+    'autoreTesto', 'origineTesto', 'parolaOrigineHtml', 'senderKeyOf', 'chiaveServerMittente',
     'mittenteDaChiave', 'reindexByClient',
     'roleLabel', 'renderWorkerLog', 'loadWorkerLog', 'renderChannelLog',
     'toast',
@@ -199,7 +206,7 @@
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
     'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
-    'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'updateLivelliFiltro',
+    'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'aggiornaFiltroOrigini', 'updateLivelliFiltro',
     'loadHitCap', 'mostraSezioni', 'countText', 'setListHead', 'scriviTitoloTesta', 'updateTabCounts',
     'updateSezioniCounts',
     'ordineInVigore', 'applySortMode', 'reflectSortBtn', 'loadSortMode',
@@ -223,7 +230,7 @@
   }
 
   const {
-    senderLabel, chiaveServerMittente, mittenteDaChiave, reindexByClient, roleLabel, renderWorkerLog, loadWorkerLog,
+    origineTesto, autoreTesto, chiaveServerMittente, mittenteDaChiave, reindexByClient, roleLabel, renderWorkerLog, loadWorkerLog,
     renderChannelLog, toast, openLightbox, closeLightbox, refreshFromRemote, startLive, stopLive, segnaArrivi,
     listaOccupata, rimandaLista, ridisegnaListaPresto, ridisegnaSeInArrivo, rerenderAfterLive, idsDaSeguire, leggiTutti,
     loadData, segnoFermataHtml, fiduciaSegnoHtml, rispostaOfferta, pannelloRisposta, applyAction, renderList,
@@ -462,7 +469,7 @@
 
   // La fila dei livelli e i loro pannelli laterali (#634): manageLivelli.js.
   const LIVELLI = window.SN_MANAGE_LIVELLI.init({
-    mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
+    mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, origineTesto, autoreTesto, sendToMain, formatDateTime,
     opzioniLivelli: FUSIONI.opzioniLivelli, opzioniFusioni: FUSIONI.opzioniFusioni,
     loadMergeApprovals: FUSIONI.loadMergeApprovals, ridisegnaPannelloAperto: FUSIONI.ridisegnaPannelloAperto,
     feedbacksColNumero, apriFeedbackDi, formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
@@ -851,7 +858,7 @@
     // #906 — `#rivaluta` arriva dall'avviso dei giudici fermi: Ricevuti senza filtri, e il tasto dei non filtrati in vista.
     if (/^#rivaluta$/i.test(String(location.hash || ''))) {
       rivalutaChiesto = true;
-      if (livelliScelti.length) { livelliScelti = []; renderList(); }
+      if (livelliScelti.length || originiScelte.length) { livelliScelti = []; originiScelte = []; renderList(); }
       selectTab('inbox');
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {}
       updateReevalBar();

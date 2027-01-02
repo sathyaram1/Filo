@@ -1,5 +1,5 @@
 // #1517: un numero di feedback può essere di più documenti. In Gestione la richiesta di fusione e il collegamento di
-// una domanda aprono il documento del loro id, non il primo col numero; accanto al numero stanno stato e mittente di
+// una domanda aprono il documento del loro id, non il primo col numero; accanto al numero stanno stato e origine di
 // quel documento, e un avviso quando il numero è doppio.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -47,7 +47,7 @@ test('fusione: il bottone d’origine apre il documento della richiesta e dice c
   await apriScheda(page, 'log');
   const box = page.locator('#mgMergeApprovalsPreapproved');
   await expect(box).toBeVisible({ timeout: 8_000 });
-  await expect(box.locator('.sn-mac-fbinfo')).toHaveText('In lavorazione · sessione locale');
+  await expect(box.locator('.sn-mac-fbinfo')).toHaveText('In lavorazione · Tu');
   await expect(box.locator('.sn-mac-fbdoppio')).toHaveText('numero doppio');
   await expect(box.locator('.sn-mac-fbdoppio')).toHaveAttribute('title', /#5 è di 2 segnalazioni/);
   await scatta(page, 'fusione');
@@ -85,7 +85,7 @@ test('domanda: il collegamento apre il documento del suo id, con stato, mittente
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
   await expect(dq.locator('.mg-dq-legame')).toHaveText('#5');
   await expect(dq.locator('.mg-dq-legame')).toHaveAttribute('data-feedback-id', 'fb-vero');
-  await expect(dq.locator('.mg-dq-legame-info')).toHaveText('In lavorazione · sessione locale');
+  await expect(dq.locator('.mg-dq-legame-info')).toHaveText('In lavorazione · Tu');
   await expect(dq.locator('.mg-dq-legame-doppio')).toHaveText('numero doppio');
   await expect(dq.locator('.mg-dq-legame-doppio')).toHaveAttribute('title', /#5 è il numero di 2 segnalazioni/);
   await scatta(page, 'domanda');
@@ -112,6 +112,6 @@ test('domanda aperta prima della lista: stato e mittente arrivano quando la list
   // Senza la lista vale lo stato mandato dal server.
   await expect(dq.locator('.mg-dq-legame-info')).toHaveText('In lavorazione');
   await page.evaluate((l) => window.__mgTest.setData(l), [ESTRANEO, VERO]);
-  await expect(dq.locator('.mg-dq-legame-info')).toHaveText('In lavorazione · sessione locale');
+  await expect(dq.locator('.mg-dq-legame-info')).toHaveText('In lavorazione · Tu');
   await expect(dq.locator('.mg-dq-legame-doppio')).toHaveText('numero doppio');
 });

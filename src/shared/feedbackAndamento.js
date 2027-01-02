@@ -16,19 +16,11 @@
     { key: 'p3', label: 'Priorità 3' }, { key: 'p2', label: 'Priorità 2' },
     { key: 'p1', label: 'Priorità 1' }, { key: 'p0', label: 'Senza priorità' },
   ];
-  var ORIGINI = [
-    { key: 'utenti', label: 'Utenti' }, { key: 'owner', label: 'Owner' },
-    { key: 'sessione_locale', label: 'Sessioni locali' }, { key: 'routine', label: 'Routine' },
-    { key: 'manutentore', label: 'Manutentore' }, { key: 'audit', label: 'Audit' },
-    { key: 'altro', label: 'Altro' },
-  ];
   var FERMI = [
     { key: 'domande', label: 'Domande che fermano un lavoro' },
     { key: 'sicurezza', label: 'Controlli di sicurezza bocciati' },
     { key: 'fusioni', label: 'Fusioni da approvare' },
   ];
-  // I ruoli di routine che cercano difetti invece di lavorare un feedback.
-  var RUOLI_AUDIT = ['prober', 'secaudit'];
 
   function dueCifre(n) { return n < 10 ? '0' + n : String(n); }
 
@@ -74,24 +66,10 @@
     return { dal: dal, al: al, giorni: giorniFra(dal, al) };
   }
 
-  function FS() {
-    var f = global.SN_FEEDBACK_STATS;
-    if (!f || typeof f.mittenteDi !== 'function') throw new Error('feedbackAndamento: manca SN_FEEDBACK_STATS (va caricato prima)');
-    return f;
-  }
-
-  /** L'origine di un feedback per il grafico degli arrivi. PURA. */
-  function origineDi(fb) {
-    var m = FS().mittenteDi(fb);
-    switch (m.classe) {
-      case 'owner': return 'owner';
-      case 'utente': case 'filo_per_utente': return 'utenti';
-      case 'sessione_locale': return 'sessione_locale';
-      case 'routine':
-        if (m.ruolo === 'manutentore') return 'manutentore';
-        return RUOLI_AUDIT.indexOf(m.ruolo) >= 0 ? 'audit' : 'routine';
-      default: return 'altro';
-    }
+  function MT() {
+    var m = global.SN_MITTENTI;
+    if (!m) throw new Error('feedbackAndamento: manca SN_MITTENTI (va caricato prima)');
+    return m;
   }
 
   /** Il primo giorno con un arrivo o una fusione: dove comincia «Tutto». PURA. */
@@ -106,7 +84,7 @@
 
   /**
    * Gli arrivi per giorno e origine, con gli `_id` di chi è arrivato: il clic su una barra apre proprio quelli.
-   * `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
+   * `creatori`: il filtro per origine della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
    * di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
    */
   function arriviIds(feedbacks, giorni, creatori) {
@@ -118,8 +96,8 @@
       if (t == null) return;
       var g = giornoDi(t);
       if (!out[g]) return;
-      if (filtro && filtro.indexOf(FS().creatoreDi(f)) < 0) return;
-      var o = origineDi(f);
+      var o = MT().origineDi(f);
+      if (filtro && filtro.indexOf(o) < 0) return;
       (out[g][o] = out[g][o] || []).push(f && f._id != null ? String(f._id) : '');
     });
     return out;
@@ -246,8 +224,8 @@
 
   global.SN_FEEDBACK_ANDAMENTO = {
     COLLEZIONE: COLLEZIONE, GIORNO_RE: GIORNO_RE, GIORNI_MAX: GIORNI_MAX,
-    PRIORITA: PRIORITA, ORIGINI: ORIGINI, FERMI: FERMI, RUOLI_AUDIT: RUOLI_AUDIT,
-    giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, origineDi: origineDi, primoGiorno: primoGiorno,
+    PRIORITA: PRIORITA, FERMI: FERMI,
+    giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, primoGiorno: primoGiorno,
     arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

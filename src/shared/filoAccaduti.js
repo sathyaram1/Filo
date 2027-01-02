@@ -310,6 +310,11 @@
       riuscita: riuscito,
     },
     segnalazioni_mie_ritira: { azione: (m) => (stringa(m.id) ? { type: 'RITIRA_FEEDBACK', id: m.id } : null), riuscita: riuscito },
+    // I tasti della carta (#4308). «Lascia stare» annulla ciò che «riavvia» ha preparato.
+    riavvio_pc_pagina: {
+      azione: (m) => { const op = { chiedi: 'riavvia', stasera: 'ricorda', lascia: 'annulla' }[m.cosa]; return op ? { type: 'RIAVVIO_PC', operazione: op } : null; },
+      riuscita: riuscito,
+    },
   };
 
   // L'azione e il suo esito nella forma di executeFiloAction, o null se il messaggio non è un gesto del catalogo o il

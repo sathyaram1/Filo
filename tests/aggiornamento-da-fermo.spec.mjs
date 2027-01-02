@@ -470,8 +470,11 @@ test('una domanda lasciata a metà nell\'Aiuto ferma l\'aggiornamento; chiuso l\
   await expect.poll(() => impedimento(app)).toBe(null);
 });
 
-test('un messaggio per Filo non mandato ferma l\'aggiornamento: un\'immagine nella home, una domanda nella chat accanto', async ({ app, openTab, testServer }) => {
+test('un messaggio per Filo non mandato ferma l\'aggiornamento: un\'immagine nella home, una domanda nella chat accanto; una frase nella home, che torna da sola, no', async ({ app, openTab, testServer }) => {
   const h = await home(app);
+  await h.locator('#input').click();
+  await h.keyboard.type('domani ricordami di');
+  await expect.poll(() => impedimento(app)).toBe(null);
   await app.evaluate(({ clipboard, ClipboardItem, nativeImage }) => {
     const png = nativeImage.createFromBitmap(Buffer.alloc(40 * 40 * 4, 120), { width: 40, height: 40 }).toPNG();
     return clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);

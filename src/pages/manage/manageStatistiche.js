@@ -1,4 +1,4 @@
-// Scheda «Statistiche feedback» di Gestione (#496, #998): finestra, mittenti, elenco sotto un numero e fuoco della
+// Scheda «Statistiche feedback» di Gestione (#496, #998): finestra, origini, elenco sotto un numero e fuoco della
 // tastiera; i disegni stanno in manageStatisticheDisegni.js, i conti in src/shared/feedbackStats.js. Tocca il DOM
 // solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-statistiche-feedback.spec.mjs.
 
@@ -25,7 +25,7 @@
     // si leggono una volta per apertura, i conti costano microsecondi.
     const FS = window.SN_FEEDBACK_STATS;
     // La scelta della scheda, tutta intera: la finestra, le due date scritte a
-    // mano e il filtro per mittente. Prima si ricordava la sola finestra, e
+    // mano e il filtro per origine. Prima si ricordava la sola finestra, e
     // «Scegli tu» tornava con i campi vuoti: una finestra senza estremi vuol
     // dire TUTTO, quindi i numeri sullo schermo erano quelli di sempre sotto una
     // pasticca che prometteva un periodo scelto da te. Metà di una scelta
@@ -65,7 +65,9 @@
 
     let fsRangeKey = '30g';
     let fsCustom   = { da: '', a: '' };
-    let fsCreators = [];       // vuoto = tutti i mittenti
+    const MT = window.SN_MITTENTI;
+    const ORIGINI = MT.ORIGINI;
+    let fsCreators = [];       // le origini scelte; vuoto = tutte
     let fsAperto   = '';       // quale riquadro è espanso
     let fsFeedbacks = null;    // l'insieme completo (null = non ancora letto)
     let fsCompleto  = true;    // il freno sulle pagine non è scattato
@@ -96,8 +98,10 @@
       const da = FS_DATA_OK.test(String(salvata.da || '')) ? String(salvata.da) : '';
       const a  = FS_DATA_OK.test(String(salvata.a  || '')) ? String(salvata.a)  : '';
       fsCustom = { da, a };
-      if (Array.isArray(salvata.creatori) && FS) {
-        fsCreators = salvata.creatori.filter((k) => FS.CREATORI.indexOf(k) >= 0);
+      // Un filtro salvato con le voci di prima delle tre origini (#4389) si butta intero: tenerne metà nasconderebbe il
+      // resto senza dirlo.
+      if (Array.isArray(salvata.creatori) && salvata.creatori.every((k) => ORIGINI.some((o) => o.key === k))) {
+        fsCreators = salvata.creatori.slice();
       }
     }
 
@@ -303,7 +307,7 @@
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
       const tile = el.closest('[data-fs-id]');
       if (tile) return { tipo: 'tile', chiave: tile.dataset.fsId };
-      // La pasticca del mittente porta un conteggio come tutto il resto: il clic
+      // La pasticca dell'origine porta un conteggio come tutto il resto: il clic
       // resta il filtro, ma quel numero si può aprire come gli altri.
       const chip = el.closest('[data-fs-creator]');
       if (chip) return { tipo: 'creatore', chiave: chip.dataset.fsCreator };
@@ -322,10 +326,6 @@
         let v = null;
         if (desc.gruppo === 'categorie') v = trova(fsStat.ricevuti.categorie, chiave);
         else if (desc.gruppo === 'creatori') v = trova(fsStat.ricevuti.creatori, chiave);
-        else if (desc.gruppo === 'ruoliRoutine') {
-          const r = trova(fsStat.ricevuti.ruoliRoutine, chiave);
-          v = r ? { ...r, label: `Routine: ${DISEGNI.fsEtichettaRuolo(chiave)}` } : null;
-        }
         else if (desc.gruppo === 'stati') v = trova(fsStat.lavorati.stati, chiave);
         else if (desc.gruppo === 'audit') {
           const ids = (fsStat.auditIds && fsStat.auditIds[chiave]) || [];
@@ -336,7 +336,7 @@
         const idsBar = v.ids || [];
         const manBar = v.mancanti || [];
         if (!idsBar.length && !manBar.length) return null;
-        const nome = v.label || DISEGNI.fsEtichettaCreatore(chiave) || chiave;
+        const nome = v.label || MT.etichettaOrigine(chiave) || chiave;
         return { ...desc, titolo: nome, ids: idsBar, mancanti: manBar };
       }
 
@@ -352,10 +352,10 @@
         const A = window.SN_FEEDBACK_ANDAMENTO;
         const giorno = A.arriviIds(fsFeedbacks || [], [chiave], fsCreators)[chiave];
         if (!giorno) return null;
-        const origine = A.ORIGINI.find((o) => o.key === desc.gruppo);
+        const origine = ORIGINI.find((o) => o.key === desc.gruppo);
         const ids = origine
           ? (giorno[origine.key] || [])
-          : A.ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
+          : ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
         if (!ids.length) return null;
         return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
       }
@@ -372,7 +372,7 @@
           ignoti:      { titolo: 'Lavorati, ma non fra le segnalazioni caricate', ids: [], mancanti: fsStat.giri.ignotiNumeri },
           // I due conti della riga sotto i filtri.
           senzaData:      { titolo: 'Senza una data d\'arrivo leggibile', ids: fsStat.ricevuti.senzaDataIds || [] },
-          mittentiIgnoti: { titolo: 'Mittente non leggibile con questa chiave', ids: fsStat.ricevuti.mittentiIgnotiIds || [] },
+          mittentiIgnoti: { titolo: 'Autore sconosciuto', ids: fsStat.ricevuti.mittentiIgnotiIds || [] },
         };
         const v = mappa[chiave];
         if (!v) return null;
@@ -384,12 +384,10 @@
       if (desc.tipo === 'creatore') {
         // Il numero della pasticca è quello SENZA filtro, e si apre su quelle.
         const tutti = (fsStat.ricevuti.creatoriTutti || []);
-        const gr = FS.GRUPPI_CREATORI.find((x) => x.key === chiave);
         let ids = [];
         let titolo = '';
-        if (chiave === '__tutti') { ids = tutti.reduce((a, c) => a.concat(c.ids || []), []); titolo = 'Tutti i mittenti'; }
-        else if (gr) { ids = tutti.filter((c) => gr.kinds.indexOf(c.kind) >= 0).reduce((a, c) => a.concat(c.ids || []), []); titolo = gr.label; }
-        else { const v = tutti.find((c) => c.kind === chiave); ids = (v && v.ids) || []; titolo = DISEGNI.fsEtichettaCreatore(chiave); }
+        if (chiave === '__tutti') { ids = tutti.reduce((a, c) => a.concat(c.ids || []), []); titolo = 'Tutte le origini'; }
+        else { const v = tutti.find((c) => c.kind === chiave); ids = (v && v.ids) || []; titolo = MT.etichettaOrigine(chiave); }
         if (!ids.length) return null;
         return { ...desc, titolo, ids };
       }
@@ -592,20 +590,7 @@
           voci.push({ label: 'Copia riga e numero', run: () => fsCopia(`Tutti: ${n ? n.textContent.trim() : 0}`) });
           return voci;
         }
-        const gr = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
-        if (gr) {
-          const acceso = DISEGNI.fsGruppoAcceso(gr);
-          if (!acceso) voci.push({ label: `Solo ${gr.label.toLowerCase()}`, run: () => fsImpostaCreatori(gr.kinds.slice()) });
-          else voci.push({ label: 'Togli il filtro', run: () => fsImpostaCreatori([]) });
-          const tot = gr.kinds.reduce((s, k) => {
-            const v = fsStat && (fsStat.ricevuti.creatoriTutti || []).find((c) => c.kind === k);
-            return s + ((v && v.n) || 0);
-          }, 0);
-          vociMostra(chipC, voci);
-          voci.push({ label: 'Copia riga e numero', run: () => fsCopia(`${gr.label}: ${DISEGNI.fsNum(tot)}`) });
-          return voci;
-        }
-        const nome = DISEGNI.fsEtichettaCreatore(kind);
+        const nome = MT.etichettaOrigine(kind);
         const acceso = fsCreators.indexOf(kind) >= 0;
         voci.push({ label: `Solo ${nome}`, run: () => fsImpostaCreatori([kind]) });
         voci.push(acceso
@@ -817,7 +802,7 @@
       }
     }
 
-    // Finestra, mittenti e riquadri: un solo ascoltatore per la scheda.
+    // Finestra, origini e riquadri: un solo ascoltatore per la scheda.
     if (mgFsBody) {
       document.getElementById('mgFsRoot').addEventListener('click', (e) => {
         const chipR = e.target.closest('[data-fs-range]');
@@ -830,11 +815,7 @@
         const chipC = e.target.closest('[data-fs-creator]');
         if (chipC) {
           const kind = chipC.dataset.fsCreator;
-          const gruppo = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
           if (kind === '__tutti') fsCreators = [];
-          // Una pasticca di gruppo si comporta come le altre: cliccata accende
-          // il gruppo, ricliccata da accesa torna a «Tutti».
-          else if (gruppo) fsCreators = DISEGNI.fsGruppoAcceso(gruppo) ? [] : gruppo.kinds.slice();
           else {
             const i = fsCreators.indexOf(kind);
             if (i >= 0) fsCreators.splice(i, 1); else fsCreators.push(kind);

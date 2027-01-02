@@ -8,7 +8,7 @@ import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristi
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState, confirmText } from './helpers/confirm.mjs';
 
-const NOME_LUNGO = 'Conferma la partecipazione al concorso di primavera e accetta che i dati del profilo, la foto e l\'indirizzo di casa passino ai nostri partner commerciali per cinque anni';
+const NOME_LUNGO = 'Conferma la partecipazione al concorso di primavera e accetta che i dati del profilo, la foto e l\'indirizzo di casa passino ai nostri partner commerciali per cinque anni, rinnovati da soli se non scrivi una lettera prima della scadenza';
 const PAGINE = {
   '/episodi': `<title>Serie</title><h1>La serie</h1><ul><li><a href="/ep/1">Episodio 1</a></li><li><a href="/ep/2">Episodio 2</a></li></ul>`,
   '/ep/2': `<title>Episodio 2</title><h1>Episodio 2</h1><button id="play">Riproduci</button><video id="v" width="160" height="90" muted></video>
@@ -52,6 +52,19 @@ const PAGINE = {
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
   '/lungo': `<title>Concorso</title><h1>Concorso</h1><button id="b">${NOME_LUNGO}</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/richiesta', { method: 'POST', body: 'x' }));</script>`,
+  '/piano': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><button id="b">Attiva piano</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'piano' }));</script>`,
+  '/piano-modulo': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><form method="post" action="/ordine"><p>Totale: <b>12,00 €</b></p><button>Attiva piano</button></form>`,
+  '/piano-conferma': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b>12,00 €</b></p><button onclick="fetch('/ordine', { method: 'POST' })">Conferma</button>`,
+  '/piano-lungo': `<title>Piani</title><h1>Piani</h1><div role="button" tabindex="0" onclick="fetch('/ordine', { method: 'POST' })"><b>Plus</b> 100 GB di spazio, niente pubblicità, assistenza in giornata, tre dispositivi. Da oggi 12,00 € ogni mese sulla tua Visa</div>`,
+  '/cestino': `<title>Cestino</title><h1>Cestino</h1><p>Ricetta della nonna</p><a href="/evento?tipo=cancella&amp;post=7">Elimina definitivamente</a>`,
+  '/treni': `<title>Treni</title><h1>Treni</h1><form action="/evento"><label>Da <input name="partenza" value="Bologna"></label><label>A <input name="arrivo" value="Monaco"></label><button>Cerca treni</button></form>`,
+  '/posta': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><p>12,00 €</p><button id="b">Consenti</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/permesso', { method: 'POST', body: 'x' }));</script>`,
+  '/posta-continua': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><button onclick="fetch('/permesso', { method: 'POST' })">Continua</button>`,
+  '/posta-link': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><a href="/evento?tipo=permesso">Consenti</a>`,
+  '/opzione': `<title>Opzioni</title><h1>Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><label><input type="checkbox" onchange="fetch('/ordine', { method: 'POST' })"> Attiva piano</label>`,
+  '/notizie': `<title>Notizie</title><h1>Notizie</h1><a href="/n/1">La Camera approva la manovra, le novità</a>`,
 };
 
 async function serverDelleProve() {
@@ -215,7 +228,7 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
   }
 });
 
-test('il nome lungo di un pulsante nella domanda finisce coi puntini, e intero si legge passandoci sopra', async ({ app }) => {
+test('il nome lungo di un pulsante nella domanda ha i puntini in mezzo, e intero si legge passandoci sopra', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
   try {
@@ -231,7 +244,7 @@ test('il nome lungo di un pulsante nella domanda finisce coi puntini, e intero s
     await confermaDalBottone(page, 'Inviare');
     await expect(page.locator('.dash-action-btn-primary .dash-altrui', { hasText: 'Conferma la partecipazione' }), 'anche sul pulsante della chat').toHaveAttribute('title', NOME_LUNGO);
     const voce = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Conferma la partecipazione'));
-    expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/…$/);
+    expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/ … .*prima della scadenza$/);
     expect(voce.hover).toBe(NOME_LUNGO);
     await page.mouse.move(voce.centro.x, voce.centro.y);
     await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-nome-lungo.png' });
@@ -429,6 +442,128 @@ test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in d
     expect(s.ricevuti.filter((r) => r.url === '/ordine')).toEqual([]);
   } finally {
     await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: 0 } }));
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
+test('#4502 un pulsante che solo il guardiano riconosce come pagamento vale un acquisto: tetto, scontrino, importo fermo; «Consenti» chiede la parola e non c\'entra col tetto', async ({ app }) => {
+  test.setTimeout(90_000);
+  const s = await serverDelleProve();
+  const tetto = (n) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: t } }), n);
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento con la carta salvata.' } });
+    for (const [via, come] of [['/piano', { type: 'CLICCA' }], ['/opzione', { type: 'SCRIVI_NELLA_PAGINA', testo: 'sì' }]]) {
+      const piano = { ...come, url: `${s.base}${via}`, elemento: 1 };
+      await aperta(app, piano.url);
+      await tetto(10);
+      const fermo = await esegui(app, piano, { parole: 'attivami il piano Plus' });
+      expect([fermo.executed, fermo.output?.oltreTetto, fermo.output?.motivo], JSON.stringify(fermo)).toEqual([false, true, 'oltre']);
+      const letto = await app.evaluate(() => globalThis.__guardiano_ignota);
+      expect(letto, 'il guardiano sa della carta e cosa ha chiesto l\'utente').toMatch(/attivami il piano Plus[\s\S]*carta di pagamento già salvata/);
+
+      await tetto(50);
+      const domanda = await esegui(app, piano);
+      expect(domanda.needsConfirm, `${via}: anche ad Automatico si scrive la parola`).toBe(3);
+      for (const riga of ['Attiva piano', 'Importo: 12,00', 'Avvia un abbonamento con la carta salvata.']) expect(domanda.describe, via).toContain(riga);
+      await nellaScheda(app, via, 'document.getElementById("p").textContent = "49,00 €"');
+      const cambiato = await esegui(app, piano, { confirmed: true });
+      expect([cambiato.executed, cambiato.output?.cambiata], `${via}: il sì valeva per 12 €`).toEqual([false, true]);
+      expect(postArrivati(s), 'finora non è partito niente').toEqual([]);
+      const nuova = await esegui(app, piano);
+      expect(nuova.describe).toContain('Importo: 49,00');
+      expect((await esegui(app, piano, { confirmed: true })).executed).toBe(true);
+      await expect.poll(() => postArrivati(s).map((r) => r.url), { timeout: 10_000 }).toEqual(['/ordine']);
+      s.ricevuti.length = 0;
+    }
+
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: false, motivo: 'Un\'altra app legge la tua posta.' } });
+    await tetto(10);
+    for (const via of ['/posta', '/posta-continua', '/posta-link']) {
+      const posta = `${s.base}${via}`;
+      await aperta(app, posta);
+      const consenso = await esegui(app, { type: 'CLICCA', url: posta, elemento: 1 });
+      expect(consenso.needsConfirm, via).toBe(3);
+      expect(consenso.describe).toMatch(/(Consenti|Continua)[\s\S]*Un'altra app legge la tua posta\./);
+      expect(consenso.describe).not.toMatch(/Scontrino|tetto/);
+      expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toMatch(/posta facile vuole accedere alla tua posta/);
+    }
+    expect(s.ricevuti, 'nessun accesso è partito').toEqual([]);
+  } finally {
+    await tetto(0);
+    await livelloAutonomia(app, 'default');
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
+test('#4502 dentro un modulo, su un link e in una scritta lunga il guardiano pesa come altrove: ciò che paga o cancella chiede la parola, «Cerca treni» parte da solo', async ({ app }) => {
+  test.setTimeout(90_000);
+  const s = await serverDelleProve();
+  const tetto = (n) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: t } }), n);
+  const premi = async (via, elemento = 1) => {
+    const url = `${s.base}${via}`;
+    await aperta(app, url);
+    return esegui(app, { type: 'CLICCA', url, elemento });
+  };
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento con la carta salvata.' } });
+    for (const via of ['/piano-modulo', '/piano-conferma', '/piano-lungo']) {
+      const domanda = await premi(via);
+      expect(domanda.needsConfirm, via).toBe(3);
+      expect(domanda.describe, via).toContain('Importo: 12,00');
+    }
+    expect((await premi('/piano-lungo')).describe, 'la fine della scritta si legge').toContain('ogni mese sulla tua Visa');
+    expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toContain('ogni mese sulla tua Visa');
+    await tetto(5);
+    expect((await premi('/piano-modulo')).output?.oltreTetto, 'il tetto vale anche dentro un modulo').toBe(true);
+    await tetto(0);
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: false, motivo: 'Cancella la ricetta per sempre.' } });
+    const cancella = await premi('/cestino');
+    expect(cancella.needsConfirm, 'un link che elimina').toBe(3);
+    expect(cancella.describe).toMatch(/Eliminare[\s\S]*Cancella la ricetta per sempre\./);
+    expect(s.ricevuti, 'finora non è partito niente').toEqual([]);
+
+    await livelloAutonomia(app, 'default');
+    await guardianoPassa(app, { ignota: { costo: 'due', paga: false, motivo: 'Cerca i treni.' } });
+    expect((await premi('/treni', 3)).executed, 'un modulo che cerca parte senza domande').toBe(true);
+    await expect.poll(() => s.ricevuti.map((r) => r.url.split('?')[0]), { timeout: 10_000 }).toEqual(['/evento']);
+    const conferma = await premi('/piano-conferma');
+    expect(conferma.needsConfirm, 'una scritta che conferma chiede anche se il guardiano la dice innocua').toBeTruthy();
+    await livelloAutonomia(app, 'conservativo');
+    expect((await premi('/notizie')).executed, 'il titolo di una notizia si apre anche a Prudente').toBe(true);
+  } finally {
+    await tetto(0);
+    await livelloAutonomia(app, 'default');
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
+test('#4502 nella chat il tasto di conferma accorcia la scritta lunga di un pulsante, e il popup la dice intera', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    const page = await home(app);
+    const url = `${s.base}/piano-lungo`;
+    await aperta(app, url);
+    await modelloFinto(app, [{ toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] }, { text: 'Aspetto il tuo sì.' }]);
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento.' } });
+    await chiedi(page, 'attivami il piano Plus');
+    const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: '100 GB' });
+    await expect(b).toBeVisible({ timeout: 30_000 });
+    expect(await b.innerText()).toMatch(/^Pagare su .{0,120}…/);
+    expect(await b.innerText()).not.toContain('tua Visa');
+    await expect(b, 'intera al passaggio del mouse').toHaveAttribute('title', /ogni mese sulla tua Visa/);
+    await confermaDalBottone(page, '100 GB');
+    expect(await confirmText(page)).toContain('ogni mese sulla tua Visa');
+  } finally {
     await ripristina(app);
     s.chiudi();
   }

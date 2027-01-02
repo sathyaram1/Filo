@@ -425,7 +425,7 @@
   function avvisi(piano, l) {
     const suoi = piano.voci.filter((v) => DEL_SISTEMA.has(v.tipo));
     const out = [];
-    if (suoi.some(serveAdmin)) out.push(`Windows ti chiederà il permesso una volta, per «Windows PowerShell»${suoi.some((v) => v.tipo === 'windows' || v.tipo === 'driver') ? ', e alla fine può servire un riavvio: lo decidi tu' : ''}.`);
+    if (suoi.some(serveAdmin)) out.push(`Windows ti chiederà il permesso una volta, per «Windows PowerShell»${suoi.some((v) => v.tipo === 'windows' || v.tipo === 'driver') ? ', e alla fine può servire un riavvio: non lo faccio mentre usi il computer' : ''}.`);
     out.push(...finestre(suoi));
     if (suoi.some((v) => v.dati)) out.push('Attenzione: dentro ci sono dati tuoi, e possono andarsene con lui.');
     if (l.nonAdmin) out.push('Il tuo account non è amministratore: il resto, aggiornamenti e programmi installati per tutti, lo può fare solo chi lo è.');

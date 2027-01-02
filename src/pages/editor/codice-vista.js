@@ -56,7 +56,7 @@
     host.classList.add('cd-host');
     host.innerHTML = '<div class="cd-numeri" aria-hidden="true"><div class="cd-numeri-dentro"></div></div>'
       + '<div class="cd-vista"><div class="cd-dentro"><div class="cd-testa-posto"></div><div class="cd-foglio"><div class="cd-colori" aria-hidden="true"></div>'
-      + '<textarea class="cd-testo" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div></div></div>';
+      + '<textarea class="cd-testo" data-si-conserva spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea></div></div></div>';
     const numeri = host.querySelector('.cd-numeri');
     const numeriDentro = host.querySelector('.cd-numeri-dentro');
     const vista = host.querySelector('.cd-vista');

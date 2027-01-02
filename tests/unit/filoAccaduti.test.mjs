@@ -399,7 +399,7 @@ test('il registro dei cambi non scrive più in storage.json', () => {
 const SEGNO_DAI_TASTI = {
   // Il messaggio del tasto la dichiara (GESTI in src/shared/filoAccaduti.js).
   gesto: ['INVIA_FEEDBACK', 'RITIRA_FEEDBACK','TOGLI_PERMESSO_SITO', 'EVENTO_CALENDARIO', 'DIMENTICA', 'CORREGGI_MEMORIA',
-    'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE'],
+    'NON_TENERE_APERTA', 'CARTA_HOME', 'BARRA_SITI', 'INSTALLA_AGGIORNAMENTO', 'CANCELLA_ARCHIVIO', 'SVUOTA_CACHE', 'RIAVVIO_PC'],
   // Chat e tasti passano dallo stesso punto, che scrive l'azione: aprire un file, dargli un nome, instradare una scheda.
   punto: ['VOLUME', 'BLUETOOTH', 'WIFI', 'BATTERIA', 'SPOSTA_ICONA', 'APRI_FILE', 'RINOMINA_FILE', 'RIMETTI_FILE', 'PROXY_TAB', 'RIMUOVI_PROXY', 'BLOCCA_PC', 'REGISTRA_SCHERMO',
     'DIMENTICA_SITO'],
@@ -453,9 +453,10 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
   const prova = { percorso: '/tmp/a.pdf', testo: 'x', sempreAperta: 'a.it', payload: { text: 'x' }, evento: { titolo: 'x' }, mossa: { tipo: 'togli' }, ids: ['a'], country: 'fr', id: 'i', cosa: 'togli' };
   // Un gesto su una riga della chat sa cosa ha fatto solo dalla riga che torna.
   const delRicordo = [{ ...prova, cosa: 'correggi' }, { voce: { ridisegno: { output: { imparato: { text: 'x' } } } } }];
+  const SUOI = { filo_ricordo: delRicordo, riavvio_pc_pagina: [{ cosa: 'chiedi' }] };
   const dichiarateDaiTasti = new Set();
   for (const [tipo, g] of Object.entries(A.GESTI)) {
-    const a = g.azione(...(tipo === 'filo_ricordo' ? delRicordo : [prova]));
+    const a = g.azione(...(SUOI[tipo] || [prova]));
     assert.ok(a && catalogo.includes(a.type), `${tipo} dichiara un'azione del catalogo`);
     dichiarateDaiTasti.add(a.type);
   }
@@ -476,8 +477,9 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
 test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione dal punto che lo fa, per tutte le strade', () => {
   const tutti = sorgenti();
   const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(/.test(s.testo)).map((s) => s.p);
-  // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente.
-  const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js'];
+  // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente. Dopo un
+  // riavvio (#4308) tornano programmi e cartelle, e lo racconta la riga del riavvio.
+  const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js', 'src/main/services/riavvioPc/sistema.js'];
   for (const p of apronoFile.filter((x) => !nonFile.includes(x))) {
     assert.match(tutti.find((s) => s.p === p).testo, /\.fileAperto\(/, `${p} apre un file: lo segna nel filo`);
   }

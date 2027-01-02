@@ -25,10 +25,10 @@
       const cl = MR.classifyBlock(fb);
       return !!(cl && cl.reason === 'unfiltered');
     }
-    // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate. Un allineato di
+    // Le due barre agiscono solo su quello che si vede coi filtri di fiducia e origine accesi. Un allineato di
     // prima di #3794 con un'immagine mai vista dai giudici si ri-valuta anche lui: quel sì non la copre.
     function unfilteredFeedbacks() {
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate)
+      return MR.filtraVista(pagina.allFeedbacks, pagina.filtriVista)
         .filter((f) => isUnfiltered(f) || (statoLeggibile(f) && MR.isAligned(f) && MR.immaginiNonViste(f).length > 0));
     }
     function setReevalMsg(text, kind) {
@@ -60,14 +60,14 @@
     // L'approvazione È scrivere `todo`: la modalità automatica di oggi non sposta
     // più nulla nelle liste, quindi i blu si mettono in coda da qui (o uno a uno
     // dal dettaglio).
-    // `tutti`: anche quelli che il filtro della fiducia nasconde, per chi li conta fuori dalla lista (Automazioni).
+    // `tutti`: anche quelli che i filtri nascondono, per chi li conta fuori dalla lista (Automazioni).
     function alignedFeedbacks(tutti) {
       // Stesso motivo dei bianchi: "allineato" è una lettura dello status, e
       // approvare in blocco quello che non si è potuto leggere è la scrittura
       // più pesante della pagina.
       if (!sezioniAttendibili()) return [];
       // Un lavoro server non fidato si approva solo col suo tasto, che lo rende anche fidato (#2217).
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate && !tutti).filter((f) => statoLeggibile(f) && MR.isAligned(f) && !MR.chiedeFiduciaPerLaCoda(f));
+      return MR.filtraVista(pagina.allFeedbacks, tutti ? null : pagina.filtriVista).filter((f) => statoLeggibile(f) && MR.isAligned(f) && !MR.chiedeFiduciaPerLaCoda(f));
     }
     function updateAlignedBar() {
       if (!mgAlignedBar) return;

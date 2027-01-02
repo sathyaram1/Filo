@@ -1738,6 +1738,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
   if (type === 'SALUTE_COMPUTER' && res.output) return require('./azioni/salute').perModello(res.output);
+  if (type === 'RIAVVIO_PC' && res.output) return require('./azioni/riavvio').perModello(res.output);
   if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.error) return `Niente di fatto: ${o.error}.${o.nomi ? (o.nomi.length ? ` Ci sono:\n${nomiSalvati(o.nomi)}` : ' Non ce ne sono.') : ''}`;

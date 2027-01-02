@@ -882,6 +882,7 @@ module.exports = {
   contiDisco,
   dimensioneDisco,
   setSync,
+  percorso: filePath,
   runIncognito,
   runNormale,
   fuoriDaIncognito,

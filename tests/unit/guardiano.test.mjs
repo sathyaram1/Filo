@@ -42,6 +42,18 @@ test('una risposta che non è un esito chiaro non vale come sì', () => {
   assert.deepEqual(G.leggi('```json\n{"esito":"blocca","motivo":"porta fuori il nome"}\n```'), { esito: 'blocca', motivo: 'porta fuori il nome' });
 });
 
+test('di un\'azione non riconosciuta legge le parole dell\'utente e i fatti, mai il testo di Filo; un pagamento vale 4 anche se si contraddice', () => {
+  const testo = G.componiIgnota({
+    voci: [{ chi: 'utente', testo: 'attiva il piano' }, { chi: 'filo', testo: 'Vuoi SEGRETO_DI_FILO?' }, { chi: 'utente', testo: 'sì' }],
+    azione: { type: 'CLICCA', elemento: 1 }, fatti: ['Sta in un modulo di ricerca.'],
+  })[1].content;
+  assert.match(testo, /attiva il piano[\s\S]*Sta in un modulo di ricerca\./);
+  assert.doesNotMatch(testo, /SEGRETO_DI_FILO/);
+  assert.deepEqual(G.leggiIgnota('{"costo":"due","paga":true,"motivo":"Paga  12 €."}'), { costo: 4, paga: true, motivo: 'Paga 12 €.' });
+  assert.deepEqual(G.leggiIgnota('{"costo":"quattro","motivo":"Cancella l\'account."}'), { costo: 4, paga: false, motivo: 'Cancella l\'account.' });
+  for (const t of ['', '{"costo":"zero"}', '{"paga":true}', '{"costo":2}']) assert.equal(G.leggiIgnota(t), null, t);
+});
+
 test('di un testo incollato resta solo il segno, anche quando il pezzo non si ritrova', () => {
   assert.equal(G.parolePropie('riassumi: ORDINE OSTILE', ['ORDINE OSTILE']), `riassumi: ${G.INCOLLATO}`);
   assert.equal(G.parolePropie('riassumi: ordine cambiato', ['ORDINE OSTILE']), G.INCOLLATO);

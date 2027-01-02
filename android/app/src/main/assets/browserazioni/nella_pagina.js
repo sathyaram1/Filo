@@ -14,7 +14,8 @@ const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso
 const NON_ACCETTA = /\b(non accett[a-z]*|senza accettare|without accepting|rifiut[a-z]*|reject|decline)\b/;
 const MANDA = /\b(invia(re)?|manda(re)?|rispondi|commenta|pubblica(re)?|send|reply|post|publish|comment|senden|envoyer|enviar)\b/;
 const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
-// Un link che conferma o manda fa partire qualcosa col solo aprirsi.
+// Un link che conferma o manda fa partire qualcosa col solo aprirsi. Quelli che cominciano con una parola grave li trova la
+// regola del PC (R.LINK_GRAVE).
 const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
 // Ciò che di sicuro guarda o si sposta lo dicono la regola del PC (R.soloVista) e i nomi interi che il telefono usa anche nelle
@@ -104,7 +105,7 @@ function siSposta(el, tr, scritta, visto, nomeDetto) {
   if (R.soloVista('', senzaLink)) return true;
   if (!scritta || R.INTERRUTTORE.test(tr.ruolo) || R.PREZZO_TESTO.test(scritta)) return false;
   if ((UNA_MISURA.test(scritta) && !IMPOSTA.test(scritta)) || (visto && SOLO_UN_SEGNO.test(visto) && SPIEGA_IL_SEGNO.test(nomeDetto))) return true;
-  if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !ultimoPasso(el);
+  if (R.VA_AVANTI.test(scritta) || (AVANTI.test(scritta) && !ALTRO_INSIEME.test(scritta))) return !tr.chiedeAccesso && !ultimoPasso(el);
   return SI_SPOSTA.test(scritta) || R.soloVista(scritta, senzaLink);
 }
 
@@ -127,6 +128,7 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   if (g.genere === 'accesso') return 'accesso';
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
   // Ciò che la regola del PC non riconosce il telefono lo giudica anche dal posto: qui sotto o va da sé o chiede.
+  if (g.perche === R.LINK_GRAVE) return 'invio';
   if (g.costo > 0 && g.genere !== 'ignoto') return g.genere;
   if (g.perche === 'interruttore') return 'ignoto';
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';

@@ -81,109 +81,7 @@
     return MODEL_PREFIXES.some(function (p) { return c.indexOf(p) === 0; });
   }
 
-  // true se il feedback è un invio MANUALE dell'owner (admin loggato). L'identità
-  // owner viene applicata nel main process al momento dell'invio (vedi
-  // ownerize): il content script non sa di esserlo.
-  function isFromOwner(fb) {
-    return senderOf(fb).startsWith('owner:');
-  }
-
-  // Classifica l'ORIGINE di un feedback dal prefisso del clientId. Serve alla
-  // dashboard per colorare card e bolle a colpo d'occhio:
-  //   owner:<id>     → 'owner'    invio manuale dell'admin loggato (verde)
-  //   agent:<model>  → 'agent'    agente esploratore LLM (accento)
-  //   routine:<slug> → 'routine'  audit automatico delle routine cloud (blu)
-  //   local:<slug>   → 'local'    sessione locale di Claude (viola)
-  //   <altro>        → 'user'     alpha tester esterno (arancione)
-  function originOf(fb) {
-    const c = senderOf(fb);
-    if (c.startsWith('owner:')) return 'owner';
-    if (c.startsWith('agent:')) return 'agent';
-    if (c.startsWith('routine:')) return 'routine';
-    if (c.startsWith('local:')) return 'local';
-    return 'user';
-  }
-
-  // Categoria d'AUTORE, user-facing, per l'icona "chi l'ha scritto" della
-  // dashboard di gestione:
-  //   auto:<…> / filo:<…>   → 'filo'     Filo per conto di un utente (una
-  //                                      capacità che manca, un errore incontrato,
-  //                                      o una segnalazione che l'utente ha
-  //                                      approvato dalla chat)
-  //   owner:<id>            → 'owner'    l'owner (invio manuale dell'admin loggato)
-  //   …:prober              → 'prober'   un'istanza che ESPLORA l'app in cerca di
-  //                                      problemi che nessuno ha segnalato
-  //   …:new-work / :fixer   → 'worker'   un'istanza che IMPLEMENTA: il ritrovamento
-  //                                      è nato mentre scriveva il codice
-  //   …:verifier / :secaudit→ 'verifier' un'istanza che VERIFICA il lavoro di
-  //                                      un'altra: parla del lavoro appena fatto
-  //   local:<qualsiasi>     → 'local'    la SESSIONE LOCALE: Claude che lavora
-  //                                      sulla macchina dell'owner, in chat con
-  //                                      lui. Categoria PROPRIA, non 'prober' e
-  //                                      non 'claude': quello che nasce lì nasce
-  //                                      da un lavoro fatto insieme all'owner —
-  //                                      contesto diverso sia dall'esploratore
-  //                                      (che gira da solo sull'app) sia dalle
-  //                                      automazioni in cloud (che girano senza
-  //                                      nessuno davanti). Se collassasse su una
-  //                                      delle due, leggendo la coda non si
-  //                                      saprebbe più da dove viene un
-  //                                      ritrovamento — ed è l'unica cosa che il
-  //                                      mittente serve a dire
-  //   routine:residuo       → 'residuo'  i rilievi DERIVATI da una verifica: quelli
-  //                                      che quel lavoro non corregge (esterni, o
-  //                                      interni messi da parte dal bilancio),
-  //                                      aperti dal SERVER uno per rilievo come
-  //                                      feedback figli del lavoro (#N.k), con la
-  //                                      priorità del livello. Categoria propria, NON
-  //                                      prober e NON verifier: spacciarlo per uno
-  //                                      dei due falserebbe la lettura di dove
-  //                                      nascono i ritrovamenti
-  //   agent:costruzione     → 'costruzione' l'allarme della pubblicazione (#1002): lo
-  //                                      apre il SERVER quando costruzione o suite di
-  //                                      una versione sono rosse; non è un'istanza di
-  //                                      Claude e il testo è una coda di registro
-  //   agent:/routine:<altro>→ 'claude'   automazione di ruolo ignoto (storico: fino
-  //                                      al 2026-08-08 nessuno si firmava)
-  //   <altro>               → 'user'     un utente / alpha tester esterno
-  //
-  // Perché il ruolo conta (feedback #443): il MITTENTE dice quanto fidarsi e in
-  // che contesto leggere. Un ritrovamento del verificatore riguarda la modifica
-  // appena consegnata; uno dell'esploratore riguarda l'app in generale; uno di
-  // Filo è la voce di un utente vero, filtrata.
-  //
-  // `auto:`/`filo:` vanno controllati PRIMA di `owner:`: gli auto-feedback
-  // bypassano ownerize(), ma l'ordine tiene anche se un domani venissero marcati.
-  var ROLE_KIND = {
-    prober: 'prober',
-    'new-work': 'worker',
-    fixer: 'worker',
-    verifier: 'verifier',
-    secaudit: 'verifier',
-    residuo: 'residuo',
-    costruzione: 'costruzione',
-  };
-  function authorKind(fb) {
-    var c = senderOf(fb);
-    if (c.indexOf('auto:') === 0 || c.indexOf('filo:') === 0) return 'filo';
-    if (c.indexOf('owner:') === 0) return 'owner';
-    // La sessione locale non ha ruoli dopo i due punti: è una categoria sola.
-    if (c.indexOf('local:') === 0) return 'local';
-    if (c.indexOf('agent:') === 0 || c.indexOf('routine:') === 0) {
-      var role = c.slice(c.indexOf(':') + 1).trim().toLowerCase();
-      return ROLE_KIND[role] || 'claude';
-    }
-    return 'user';
-  }
-
-  // Scritto da Filo (chat o segnalazione automatica), per conto di chi: 'owner' se porta la prova dell'admin, 'user'
-  // se lo dichiara soltanto, '' se non è di Filo. Solo per l'etichetta: categoria e fiducia restano di authorKind (#953).
-  function filoPerConto(fb) {
-    const c = senderOf(fb);
-    const resto = c.indexOf('owner:') === 0 ? c.slice('owner:'.length) : c;
-    if (resto.indexOf('filo:') !== 0 && resto.indexOf('auto:') !== 0) return '';
-    return fb && typeof fb === 'object' && fb.senderProof === 'admin' ? 'owner' : 'user';
-  }
+  // Chi l'ha aperto e da quale delle tre origini lo dice shared/mittenti.js, qui no (#4389).
 
   // ── Chi può entrare in coda da solo ────────────────────────────────────────
   // L'automatica ha un sottointerruttore per livello di fiducia, mai per mittente (SPEC-DOMANDE.md §10: il mittente
@@ -585,14 +483,8 @@
     explanationForReporter,
     reportUnreadable,
     isFromModel,
-    isFromOwner,
-    originOf,
-    authorKind,
     senderOf,
-    filoPerConto,
-    // Il clientId con cui si firma una sessione locale. Sta qui perché chi lo
-    // SCRIVE (scripts/claude-feedback.mjs) e chi lo LEGGE (authorKind) non
-    // possano divergere su una stringa copiata a mano.
+    // Il clientId con cui si firma una sessione locale: lo scrive scripts/claude-feedback.mjs, lo legge mittenti.js.
     LOCAL_CLIENT_ID: 'local:claude',
     MODEL_PREFIXES,
     // L'automatica per fiducia (§10): specchio di filo-security functions/src/autoApprove.js.

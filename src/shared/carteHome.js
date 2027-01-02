@@ -401,7 +401,7 @@
 
   // Le carte la cui frase «Apri nel filo» ripete un nome scelto da un sito o da chi ha fatto il file: nella chat entra
   // come testo di altri, non come parole di Filo. La home e il main leggono la provenienza da qui.
-  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio', posta: 'da una mail letta in sottofondo' });
+  const FRASI_DI_ALTRI = Object.freeze({ download: 'dal nome di un file scaricato', audio: 'dal nome di un file audio', posta: 'da una mail letta in sottofondo', riavvio: 'dal nome di un programma del computer' });
 
   // La posta letta in sottofondo (#535): dal riassunto del main (services/postaAvvisi.js) alle carte, prima il conto del
   // giro. Il titolo, che la chat legge, dice il mittente e non le parole della mail.

@@ -355,6 +355,8 @@
       carta.hover = scheda.titolo || n.text;
       carta.apriStato = () => d.send({ type: MSG.FOCUS_TAB, id: String(scheda.id) }).catch(() => {});
     }
+    const riavvio = global.SN_DASH_RIAVVIO.carta(n, carta);
+    if (riavvio) return riavvio;
     // #906 — i giudici fermi: la carta dice uno stato del server e se ne va da sola quando il server lo azzera.
     if (tipo === 'giudici-fermi') return { ...carta, secondaria: null, togli: null, etichettaTogli: null };
     // #811 — il consiglio sul livello: chiuso può tornare fra un mese, «Non dirmelo più» lo spegne (si riaccende dalla chat).
@@ -581,14 +583,17 @@
   // ===== Le carte di destra =====
   // Il clic chiede alla carta di adesso cosa fare: due documenti con lo stesso titolo che si scambiano di
   // posto non rifanno la carta, e il pulsante deve aprire quello che mostra.
-  function voceLista({ testo, coda, codaSito, titolo, iconaEl }, art, i) {
+  function voceLista({ testo, coda, codaSito, codaLunga, rischio, titolo, iconaEl, fai }, art, i) {
     const li = el('li');
-    const b = el('button', 'dash-carta-voce');
-    b.type = 'button';
+    const b = el(fai ? 'button' : 'div', `dash-carta-voce${rischio ? ' rischio' : ''}${fai ? '' : ' ferma'}`);
     if (iconaEl) b.appendChild(iconaEl);
     b.appendChild(el('span', 'dash-carta-voce-testo', testo));
-    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}`, coda));
+    if (coda) b.appendChild(el('span', `dash-carta-voce-coda${codaSito ? ' sito' : ''}${codaLunga ? ' lunga' : ''}`, coda));
     b.title = titolo || testo;
+    li.appendChild(b);
+    // Una voce che si legge e basta: clic e tasto destro sono quelli della carta.
+    if (!fai) return li;
+    b.type = 'button';
     b.addEventListener('click', (e) => {
       e.stopPropagation();
       const v = art._carta && art._carta.voci && art._carta.voci[i];
@@ -601,6 +606,7 @@
       contaUso(art, 'tasto_destro');
       const v = art._carta && art._carta.voci && art._carta.voci[i];
       if (!v || v.piano || v.foglio) { apriMenu(x, y, vociMenu(art), art); return; }
+      if (v.menu) { apriMenu(x, y, v.menu, b); return; }
       const voci = [{ etichetta: `Apri «${v.testo}»`, fai: () => v.fai(b) }];
       if (v.filo) voci.push({ etichetta: 'Apri nel filo', fai: () => apriCartaNelFilo({ filo: v.filo }) });
       apriMenu(x, y, voci, b, v.spiegazione);
@@ -611,7 +617,6 @@
       const r = b.getBoundingClientRect();
       menuVoce(e, r.left + 12, r.bottom);
     });
-    li.appendChild(b);
     return li;
   }
 
@@ -809,7 +814,7 @@
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
       c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
-      (c.voci || []).map((v) => [v.testo, v.coda, v.titolo]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
+      c.nota, c.piedeSopra, (c.voci || []).map((v) => [v.testo, v.coda, v.titolo, v.rischio]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
   function costruisci(c, colonna) {
@@ -866,6 +871,21 @@
       bar.appendChild(i);
       art.appendChild(bar);
     }
+    // Il piede sopra l'elenco: la carta si allarga e i tasti restano dove il puntatore li ha lasciati.
+    const piede = () => {
+      if (inGriglia || (!c.principale && !c.secondaria)) return;
+      const riga = el('div', 'dash-carta-piede');
+      for (const [a, cls] of [[c.principale, 'principale'], [c.secondaria, 'secondaria']]) {
+        if (!a) continue;
+        const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
+        b.type = 'button';
+        if (a.titolo) b.title = a.titolo;
+        b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
+        riga.appendChild(b);
+      }
+      art.appendChild(riga);
+    };
+    if (c.piedeSopra) piede();
     if (c.voci && c.voci.length) {
       const ul = el('ul', 'dash-carta-voci');
       c.voci.forEach((v, i) => {
@@ -894,18 +914,8 @@
       });
       art.appendChild(riga);
     }
-    if ((c.principale || c.secondaria) && !inGriglia) {
-      const piede = el('div', 'dash-carta-piede');
-      for (const [a, cls] of [[c.principale, 'principale'], [c.secondaria, 'secondaria']]) {
-        if (!a) continue;
-        const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
-        b.type = 'button';
-        if (a.titolo) b.title = a.titolo;
-        b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
-        piede.appendChild(b);
-      }
-      art.appendChild(piede);
-    }
+    if (c.nota) art.appendChild(el('div', 'dash-carta-nota', c.nota));
+    if (!c.piedeSopra) piede();
 
     art.addEventListener('click', () => { contaUso(art, 'clic'); usaCarta(art); });
     art.addEventListener('keydown', (e) => {
@@ -1608,6 +1618,8 @@
     siAnnulla,
     // Un gesto sulle app a metà: la barra a scomparsa aspetta.
     alLavoro: () => trascinando || !!presa || !!menuAperto || menuIcone || !!document.querySelector('.sn-menu'),
+    avvisoErrore,
+    apri: (url) => apri(url),
     disegna: () => disegna(),
     cellaSotto: (nodo) => Griglia().cellaSotto(nodo),
     vociMisura: (id) => Griglia().vociMisura(id),

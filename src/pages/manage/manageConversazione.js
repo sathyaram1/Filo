@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, authorMetaOf, statoLeggibile, opzSezioni,
+      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, origineTesto, autoreTesto, statoLeggibile, opzSezioni,
       formatDate, riprovaDettaglio, fiduciaSegnoHtml,
     } = pagina;
 
@@ -18,12 +18,12 @@
       return v.find((x) => x && x.judge === name) || null;
     }
 
-    // `side` decide il lato, `who` è l'etichetta sopra il testo, `bodyHtml` è GIÀ escapato dal
+    // `side` decide il lato, `who` è l'etichetta sopra il testo e `whoHover` il suo hover, `bodyHtml` è GIÀ escapato dal
     // chiamante.
-    function appendBubble(side, who, bodyHtml, attachments) {
+    function appendBubble(side, who, bodyHtml, attachments, whoHover) {
       const b = document.createElement('div');
       b.className = `mg-bubble mg-bubble--${side}`;
-      let html = `<div class="mg-bubble-who">${esc(who)}</div>`;
+      let html = `<div class="mg-bubble-who"${whoHover ? ` title="${esc(whoHover)}"` : ''}>${esc(who)}</div>`;
       html += `<div class="mg-bubble-body">${bodyHtml}</div>`;
       const atts = Array.isArray(attachments) ? attachments : [];
       const imgs = atts.filter((a) => a && a.kind !== 'file' && a.url);
@@ -130,11 +130,11 @@
       const files = (Array.isArray(fb.files) ? fb.files : [])
         .filter((f) => f && typeof f.url === 'string' && f.url)
         .map((f) => ({ kind: 'file', url: f.url, name: f.name, type: f.type }));
-      // L'autore dalla stessa regola della testata, o le due righe dello stesso dettaglio si contraddicono.
+      // L'origine dalla stessa regola della testata, o le due righe dello stesso dettaglio si contraddicono.
       // Versione ed errori partiti col feedback (#2117), ripiegati sotto il testo: servono a chi lo lavora, non a chi lo legge.
       const diagnosi = typeof fb.diagnosi === 'string' && fb.diagnosi.trim()
         ? `<details class="mg-diagnosi"><summary>Versione ed errori recenti</summary><pre>${esc(fb.diagnosi)}</pre></details>` : '';
-      appendBubble(fromModel ? 'model' : 'user', authorMetaOf(fb).label, esc(fb.text || '') + diagnosi, imgs.concat(files));
+      appendBubble(fromModel ? 'model' : 'user', origineTesto(fb), esc(fb.text || '') + diagnosi, imgs.concat(files), autoreTesto(fb));
 
       // filoSummary può arrivare troncato: si ripiega sul parere dai verdetti (vedi
       // isCompleteSummary), per non mostrare né una frase spezzata né un falso «nessun parere».

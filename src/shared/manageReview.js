@@ -1246,11 +1246,11 @@
   //                sotto, il resto per priorità DESC (Claude affronta prima le
   //                alte), poi severità del blocco, poi recenza.
   //   altre      → createdAt DESC.
-  // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` è il filtro
-  // della fiducia, `opts.livelli` quello dei Ricevuti.
+  // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` e
+  // `opts.origini` sono i filtri di ogni scheda (filtraVista), `opts.livelli` quello dei Ricevuti.
   function listForManageTab(feedbacks, tab, opts) {
     const perId = perIdDi(feedbacks);
-    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts && opts.soloNonFidate);
+    const items = filtraVista((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
@@ -1288,8 +1288,8 @@
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
     const perId = perIdDi(feedbacks);
-    let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts && opts.soloNonFidate);
+    let items = filtraVista((feedbacks || []).filter((f) =>
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
@@ -1303,13 +1303,13 @@
   // In coda / Risolti l'ordinamento non cambia la lunghezza, quindi basta
   // l'appartenenza (manageTabFor, lo stesso filtro di listForManageTab);
   // Archiviati passa da listArchiveTab perché ha regole e filtri suoi.
-  // `opts`: { releasedVersion, starredOnly, confirmedOnly, livelli, soloNonFidate }. PURA.
+  // `opts`: { releasedVersion, starredOnly, confirmedOnly, livelli, soloNonFidate, origini }. PURA.
   function manageTabCounts(feedbacks, opts) {
     const list = feedbacks || [];
     const counts = { inbox: 0, queue: 0, waiting: 0, resolved: 0, archived: 0 };
     const inbox = [];
     const perId = perIdDi(list);
-    for (const f of filtraFiducia(list, opts && opts.soloNonFidate)) {
+    for (const f of filtraVista(list, opts)) {
       const tab = schedaInElenco(f, opts, perId);
       if (tab === 'inbox') inbox.push(f);
       else if (tab === 'queue' || tab === 'waiting' || tab === 'resolved') counts[tab]++;
@@ -1895,29 +1895,16 @@
     return f && fb ? MEMO().richiesteCon(f[elenco], chiaviDi(fb)) : [];
   }
 
-  // La classe del mittente detta accanto a un numero: al singolare, corta.
-  const CLASSE_BREVE = {
-    owner: 'owner', utente: 'utente', filo_per_utente: 'Filo per un utente', sessione_locale: 'sessione locale',
-    routine: 'routine', server: 'allarme del server', test: 'collaudo',
-  };
-
-  // Accanto al numero di una pratica nominata da una fusione o da una domanda (#1517): stato e mittente del documento
+  // Accanto al numero di una pratica nominata da una fusione o da una domanda (#1517): stato e origine del documento
   // `fb` (o della `riserva` del server se non è in pagina) e `doppi`, quanti documenti hanno quel numero. PURA.
   function descriviRiferimento(fb, riserva, doppi) {
     const n = Number(doppi) || 0;
     const r = riserva && typeof riserva === 'object' ? riserva : {};
     let stato = '';
-    let classe = '';
-    if (fb) {
-      stato = statusUnreadable(fb) ? publicStateLabel(fb) : ((FS().STATUSES[normalizeStatus(fb).status] || {}).label || '');
-      const MT = global.SN_MITTENTI;
-      const m = MT && MT.mittenteDi ? MT.mittenteDi(fb) : null;
-      classe = (m && CLASSE_BREVE[m.classe]) || '';
-    } else {
-      stato = (FS().STATUSES[String(r.stato || '')] || {}).label || '';
-      classe = CLASSE_BREVE[String(r.mittenteClasse || '')] || '';
-    }
-    const testo = [stato, classe].filter(Boolean).join(' · ');
+    if (fb) stato = statusUnreadable(fb) ? publicStateLabel(fb) : ((FS().STATUSES[normalizeStatus(fb).status] || {}).label || '');
+    else stato = (FS().STATUSES[String(r.stato || '')] || {}).label || '';
+    const origine = fb || r.mittenteClasse ? MT().etichettaOrigine(MT().origineDi(fb || r)) : '';
+    const testo = [stato, origine].filter(Boolean).join(' · ');
     return testo || n > 1 ? { testo, doppi: n } : null;
   }
 
@@ -2482,10 +2469,10 @@
     return items.filter((fb) => scelti.includes(livelloRicevuti(fb, opts)));
   }
 
-  /** Quante pratiche dei Ricevuti sono ferme a ogni livello, coi livelli spenti e la fiducia di `opts`; `senza` = nessun livello. PURA. */
+  /** Quante pratiche dei Ricevuti sono ferme a ogni livello, coi livelli spenti e gli altri filtri di `opts`; `senza` = nessun livello. PURA. */
   function contaLivelliRicevuti(feedbacks, opts) {
     const n = { l1: 0, l2: 0, l3: 0, l4: 0, l5: 0, senza: 0 };
-    for (const fb of filtraFiducia(feedbacks, opts && opts.soloNonFidate)) {
+    for (const fb of filtraVista(feedbacks, opts)) {
       if (manageTabFor(fb, opts) !== 'inbox') continue;
       const l = livelloRicevuti(fb, opts);
       n[l || 'senza']++;
@@ -2500,6 +2487,11 @@
   function filtraFiducia(lista, soloNonFidate) {
     const items = Array.isArray(lista) ? lista : [];
     return soloNonFidate ? items.filter((x) => !isFidato(x)) : items.slice();
+  }
+  /** I due filtri che valgono in ogni scheda delle pratiche, fiducia e origine (#4389): lista, numeri e azioni in blocco. PURA. */
+  function filtraVista(lista, opts) {
+    const o = opts || {};
+    return filtraFiducia(MT().filtraOrigini(lista, o.origini), o.soloNonFidate);
   }
   function contaNonFidate(lista) {
     return filtraFiducia(lista, true).length;
@@ -2628,7 +2620,7 @@
     SEZIONI, sezioneDiScheda, schedaPredefinita, schedaDaIndirizzo, leggiSceltaSezione, sezioneDiApertura,
     schedaDomanda, contaDomande, contaDaRispondere, bloccanteAperta,
     LIVELLI_RICEVUTI, FORMA_DI_LIVELLO, livelloRicevuti, filtraLivelli, contaLivelliRicevuti,
-    filtraFiducia, contaNonFidate, segnoFiducia, segnoFiduciaNota,
+    filtraFiducia, filtraVista, contaNonFidate, segnoFiducia, segnoFiduciaNota,
     vistaConsegna,
   };
 

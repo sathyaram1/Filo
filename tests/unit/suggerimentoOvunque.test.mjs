@@ -40,6 +40,8 @@ test('ogni pagina in src/pages è coperta: dal preload interno, dallo strato, o 
     'riquadri/striscia.html': 'script nella pagina',
     // #2651.1 — il contagocce: la foto dello schermo e la lente, niente con un title.
     'riquadri/contagocce.html': 'nessun title',
+    // #4308 — l'avviso dell'ultimo minuto: sotto il mouse ogni gesto annulla, niente da spiegare.
+    'riquadri/riavvio.html': 'nessun title',
     // #4306 — l'avviso al centro dello schermo: il puntatore ci passa attraverso.
     'riquadri/avviso-centro.html': 'nessun title' };
   const scoperte = [];

@@ -21,8 +21,8 @@
     const b = (a && a._bersaglio) || {};
     const cosa = b.etichetta ? citBreve(b.etichetta) : null;
     const dove = b.sito ? [' su ', cit(b.sito, true)] : [];
-    if (b.genere === 'acquisto') {
-      return ['Comprare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
+    if (b.genere === 'acquisto' || a && a._scontrino) {
+      return [b.genere === 'acquisto' ? 'Comprare' : 'Pagare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
         '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
     }
     if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
@@ -30,6 +30,7 @@
       return ['Dare il consenso a un\'altra app', ...dove, ...(cosa ? [' premendo ', cosa] : []), '\n\nL\'app riceve gli accessi elencati nella pagina: leggili prima di dire sì.'];
     }
     if (b.genere === 'ignoto') {
+      if (a._effetto && a._effetto.motivo) return cosa ? ['Premere ', cosa, ...dove] : ['Premere un pulsante senza scritta', ...dove];
       return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
     }
     if (b.genere === 'accesso') {
@@ -37,7 +38,10 @@
         b.costo === 4 ? '\n\nIl sito riceve l\'accesso al tuo account.' : '\n\nLa password, se serve, la scrivi tu: Filo non scrive credenziali.'];
     }
     if (b.genere === 'invio' && b.verbo) return [b.verbo, ...dove, ...(cosa ? [' premendo ', cosa] : []), ...destinatari().parti(b.destinatari)];
-    if (b.genere === 'invio') return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari), '\n\nIl sito riceve quello che c\'è nel modulo.'];
+    if (b.genere === 'invio') {
+      return ['Inviare', ...dove, ...(cosa ? [' con ', cosa] : []), ...destinatari().parti(b.destinatari),
+        b.modulo === false ? '' : '\n\nIl sito riceve quello che c\'è nel modulo.'];
+    }
     return cosa ? ['Cliccare ', cosa, ...dove] : 'Cliccare in una pagina';
   }
 
@@ -47,14 +51,19 @@
     return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
   }
   const bersaglioIncerto = (a) => !!(a && a._bersaglio && a._bersaglio.incerto);
+  const minimoDelBersaglio = (a) => (a && a._bersaglio && a._bersaglio.minimo) || 0;
   function fattiDelBersaglio(a) {
     const b = (a && a._bersaglio) || {};
     return [
       b.sito ? `Il sito è ${JSON.stringify(b.sito)}.` : '',
       b.genere ? (b.etichetta ? `L'elemento della pagina porta la scritta ${JSON.stringify(b.etichetta)}.` : 'L\'elemento della pagina non ha una scritta.') : '',
-      b.modulo ? 'Sta in un modulo.' : '',
+      b.link ? 'È un link che apre un\'altra pagina.' : '',
+      b.modulo ? (b.ricerca ? 'Sta in un modulo di ricerca.' : 'Sta in un modulo che non si dichiara di ricerca.') : '',
       b.prezzi && b.prezzi.length ? `Prezzi nella pagina: ${b.prezzi.map((p) => JSON.stringify(p)).join(', ')}.` : '',
       b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
+      b.cartaSalvata ? 'La pagina mostra una carta di pagamento già salvata.' : '',
+      b.scritti && b.scritti.length ? `Filo ha scritto in questi campi, e non sono ancora stati mandati: ${b.scritti.map((c) => JSON.stringify(c)).join(', ')}.` : '',
+      b.chiedeAccesso ? `La pagina parla di un accesso a un account o ai suoi dati: ${JSON.stringify(b.chiedeAccesso)}.` : '',
       a && a._exfilReason ? `Il testo ${a._exfilReason}.` : '',
     ];
   }
@@ -340,6 +349,7 @@
     CLICCA: {
       costo: (a) => costoDelBersaglio(a),
       ignota: bersaglioIncerto,
+      minimo: minimoDelBersaglio,
       fatti: fattiDelBersaglio,
       destinatari: (a) => a && a._bersaglio && a._bersaglio.destinatari,
       describe: descriviClic,
@@ -353,6 +363,7 @@
       // riconosce, costa come il clic.
       costo: (a) => Math.max(2, costoDelBersaglio(a)),
       ignota: bersaglioIncerto,
+      minimo: minimoDelBersaglio,
       fatti: fattiDelBersaglio,
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
@@ -360,9 +371,10 @@
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [citBreve(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
-          ...(b.genere === 'ignoto' ? ['\n\nNon so cosa cambia questa scelta.'] : []),
+          ...(a && a._scontrino ? ['\n\nScontrino:\n', elenco(righeScontrino(a._scontrino))] : []),
+          ...(b.genere === 'ignoto' && !(a._effetto && a._effetto.motivo) ? ['\n\nNon so cosa cambia questa scelta.'] : []),
           ...(b.genere === 'invio' && b.verbo ? [`\n\nÈ una scelta che può ${b.verbo.toLowerCase()} qualcosa.`] : []),
-          ...(b.genere === 'invio' && !b.verbo ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
+          ...(b.genere === 'invio' && !b.verbo ? [b.modulo === false ? '\n\nIl sito può ricevere la scelta appena cambia.' : '\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
           ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
       },
       describeDone: () => 'Scritto nel campo',

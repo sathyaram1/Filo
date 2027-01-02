@@ -65,7 +65,7 @@ Salute.imposta({
       },
     };
   },
-  corrente: async () => c.corrente, difesa: async () => c.difesa ?? null, riavvia: async () => { c.riavvii += 1; return true; }, avviato: () => c.avviato, sveglio: () => () => {},
+  corrente: async () => c.corrente, difesa: async () => c.difesa ?? null, riavvia: async () => { c.riavvii += 1; return { ok: true }; }, avviato: () => c.avviato, sveglio: () => () => {},
   adesso: () => c.adesso, fermo: () => 600, intervista: async () => ({ finita: true }), turnoInCorso: () => false, conta: () => {}, cambiata: () => {}, annuncia: () => {},
 });
 const messaggi = async () => (await Chats.list()).flatMap((x) => x.messages).filter((m) => m.spontaneo && m.salute);

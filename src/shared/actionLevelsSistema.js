@@ -21,6 +21,15 @@
   const descriviAltraApp = (a) => riquadroAltraApp().descrivi(a);
   const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
+  // L'ora la sceglie il modello: il sì si dà vedendola.
+  const nonPrimaDelle = (a) => {
+    const minuti = Math.round(Number(a && a.minuti)) || 0;
+    if (!(minuti > 0)) return 'più tardi';
+    if (!global.SN_RIAVVIO_PC && typeof require === 'function') require('./riavvioPc.js');
+    const ora = Date.now();
+    return `${global.SN_RIAVVIO_PC.quandoDetto(ora + minuti * 60000, ora)} o dopo`;
+  };
+
   const REGISTRY = {
     VEDI_SCHERMO: {
       // #778 — guardare una finestra non cambia niente: costo 0. Leggere fuori da Filo è un fatto di privacy, quindi
@@ -116,6 +125,16 @@
       describeDone: (a) => ({
         spazio: 'Guardo chi ha preso spazio', trovati: 'Riletto cosa ho trovato', leggi_tutto: 'Leggo tutto il disco', guarda: 'Guardato il computer', stato: 'Riletto cosa ho sistemato', lascia: 'Piano aggiornato', riammetti: 'Piano aggiornato', rimanda: 'Te lo ripropongo più tardi', sistema: 'Sistemo il computer', ferma: 'Mi fermo', annulla: 'Computer rimesso com\'era', rimetti: 'Rimesso al suo posto', no: 'Computer lasciato com\'è',
       }[String((a && a.operazione) || '')] || 'La salute del computer'),
+    },
+    // #4308 — «riavvia» prepara solo l'elenco nella home: il sì è un clic lì. «quando» invece riavvia senza un altro sì.
+    RIAVVIO_PC: {
+      costo: (a) => ({ perche: 0, quando: 2 }[String((a && a.operazione) || '')] ?? 1),
+      describe: (a) => ({
+        riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: 'Non riavviare il PC', perche: 'Guardare se il PC aspetta un riavvio',
+      }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
+      describeDone: (a) => ({
+        riavvia: 'Riavvio pronto nella home', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: 'Non riavvio il PC', perche: 'Guardato se il PC aspetta un riavvio',
+      }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
     },
     BLUETOOTH: {
       costo: (a) => {

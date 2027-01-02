@@ -207,6 +207,25 @@ test('alla riapertura senza schede da giudicare la barra si riordina comunque', 
   assert.deepEqual(tm.avvisi, ['Schede riordinate, nessuna da chiudere']);
 });
 
+test('dopo un riavvio del computer le schede tornano com’erano: niente pulizia né riordino (#4308)', async () => {
+  const Riavvio = require(join(ROOT, 'src', 'main', 'services', 'riavvioPc', 'index.js'));
+  const vero = Riavvio.appenaRiavviato;
+  const giri = [];
+  try {
+    for (const riavviato of [true, false]) {
+      Riavvio.appenaRiavviato = async () => riavviato;
+      const tm = gestore();
+      tm._readSettings = async () => ({ autoArchive: { enabled: true, onClose: true } });
+      tm.codaRiapertura = { finita: async () => {} };
+      tm._coloriPronti = async () => {};
+      tm.win.isDestroyed = () => false;
+      tm.runAutoTriage = async () => { giri.push(riavviato); };
+      await tm._maybeTriageOnReopen();
+    }
+  } finally { Riavvio.appenaRiavviato = vero; }
+  assert.deepEqual(giri, [false]);
+});
+
 test('fuori dalla riapertura un giro che non chiude niente non mostra avvisi, ma riordina', async () => {
   const tm = gestore();
   await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((_, i) => ({ i, action: 'keep' })) }),

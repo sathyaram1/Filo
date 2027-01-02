@@ -659,6 +659,22 @@ test('l’invio di una copia è uno alla volta: chi arriva mentre un altro manda
   assert.deepEqual(await secondo, { inviate: 0, rifiutate: 0, restano: 0, errori: [] });
 });
 
+test('#4272: mentre le spinte si raccolgono chi consegna le dichiara subito, senza aspettare la finestra', async () => {
+  const A = 'a'.repeat(40);
+  const dir = codaFinta([A]);
+  let chiudi;
+  const mai = finto([[500, {}]]);
+  const raccolta = S.inviaSpinte({ root: dir, deps: { ...mai.deps, attendiMs: 30000, sleep: () => new Promise((r) => { chiudi = r; }) } });
+  await aspettaChe(() => typeof chiudi === 'function', { cosa: 'la finestra aperta' });
+  // Una seconda spinta in finestra non apre un'altra chiamata: la porta chi raccoglie.
+  await S.inviaSpinte({ root: dir, deps: { ...mai.deps, attendiMs: 30000 } });
+  const consegna = finto([[200, { ok: true }]]);
+  assert.equal((await S.inviaSpinte({ root: dir, deps: consegna.deps, attesaMs: 0 })).inviate, 1);
+  chiudi();
+  await raccolta;
+  assert.equal(mai.chiamate.length, 0);
+});
+
 test('le spinte di una sessione locale con uno sporco annotato solo qui aspettano: entrerebbero pulite', async () => {
   const dir = cartellaTemporanea('filo-spinte-locale-');
   g(dir, ['init', '-q']);

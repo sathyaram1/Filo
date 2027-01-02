@@ -10,7 +10,7 @@
 //     lavorato oggi è lavoro di oggi;
 //   · i giri prima del via libera = lanci del verificatore meno uno, e un
 //     lavoro fermato in attesa dell'owner non entra nella media;
-//   · il filtro per creatore, che vale anche sui numeri che arrivano dal
+//   · il filtro per origine, che vale anche sui numeri che arrivano dal
 //     registro dei worker;
 //   · la copertura dichiarata: il registro è una finestra e il modulo dice
 //     da quando parte, invece di far passare un minimo per un totale.
@@ -27,6 +27,7 @@ const SHARED = join(__dirname, '..', '..', 'src', 'shared');
 require(join(SHARED, 'feedbackThread.js'));
 require(join(SHARED, 'feedbackTransitions.js'));
 require(join(SHARED, 'feedbackStatus.js'));
+require(join(SHARED, 'mittenti.js'));
 require(join(SHARED, 'manageReview.js'));
 require(join(SHARED, 'feedbackStats.js'));
 
@@ -125,7 +126,7 @@ test('i ricevuti si contano sulla data d\'invio e si dividono per categoria', ()
   assert.equal(perChiave.spam, 1);
 });
 
-test('il filtro per creatore tiene solo i mittenti scelti', () => {
+test('il filtro per origine tiene solo le origini scelte', () => {
   const lista = [
     fb({ seq: 1, clientId: 'routine:prober' }),
     fb({ seq: 2, clientId: 'routine:prober' }),
@@ -139,12 +140,12 @@ test('il filtro per creatore tiene solo i mittenti scelti', () => {
   });
   assert.equal(soloProber.ricevuti.totale, 2);
   assert.deepEqual(soloProber.ricevuti.creatori.map((c) => [c.kind, c.n]), [['routine', 2]]);
-  // …ma il conto di OGNI mittente resta quello vero: è il numero scritto nella
+  // …ma il conto di OGNI origine resta quello vero: è il numero scritto nella
   // pasticca, e serve a decidere quale accendere dopo. Col filtro acceso le
   // pasticche spente andavano tutte a zero.
   assert.deepEqual(
-    soloProber.ricevuti.creatoriTutti.map((c) => [c.kind, c.n]).sort(),
-    [['owner', 1], ['routine', 2], ['utente', 1]].sort(),
+    soloProber.ricevuti.creatoriTutti.map((c) => [c.kind, c.n]),
+    [['utenti', 1], ['tu', 1], ['routine', 2]],
   );
 });
 
@@ -403,13 +404,10 @@ test('un mittente che non si è potuto leggere non diventa «Utente»', () => {
     ],
     workerLog: [],
   });
-  assert.equal(S.creatoreDi({ clientId: cifrato }), S.CREATORE_ILLEGGIBILE);
   assert.equal(r.ricevuti.mittentiIgnoti, 2);
-  const perKind = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c.n]));
-  assert.equal(perKind.utente, 1, 'solo la segnalazione con un mittente leggibile è un utente');
-  assert.equal(perKind[S.CREATORE_ILLEGGIBILE], 2);
-  // E non entra fra le categorie filtrabili: non si filtra per «non lo so».
-  assert.equal(S.CREATORI.includes(S.CREATORE_ILLEGGIBILE), false);
+  const perOrigine = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c]));
+  assert.equal(perOrigine.utenti.n, 1, 'solo la segnalazione con un mittente leggibile è un utente');
+  assert.deepEqual(perOrigine.routine.autori, [{ autore: 'autore sconosciuto', n: 2 }]);
 });
 
 // ── Ogni numero che ha contato segnalazioni porta i suoi id ─────────────────
@@ -447,7 +445,7 @@ test('un lavoro senza nessuna verifica non entra nella torta', () => {
   assert.equal(r.giri.media, null);
 });
 
-test('il filtro per creatore vale anche sui numeri che arrivano dal registro', () => {
+test('il filtro per origine vale anche sui numeri che arrivano dal registro', () => {
   const lista = [
     fb({ seq: 1, clientId: 'routine:prober', status: 'done' }),
     fb({ seq: 2, clientId: 'utente-abc', status: 'done' }),
@@ -548,9 +546,9 @@ test('senza i moduli condivisi il conto si ferma dicendo cosa manca', () => {
   }
 });
 
-// ── Per classe di mittente (SPEC-DOMANDE.md §10) ────────────────────────────
+// ── Per origine (#4389) ─────────────────────────────────────────────────────
 
-test('le statistiche contano per classe: quella scritta dal server, o calcolata sui documenti di prima', () => {
+test('le statistiche contano per origine: dalla classe scritta dal server, o calcolata sui documenti di prima', () => {
   const r = S.compute({
     range: S.rangeOf('30g', ORA),
     feedbacks: [
@@ -567,12 +565,12 @@ test('le statistiche contano per classe: quella scritta dal server, o calcolata 
     ],
     workerLog: [],
   });
-  const perClasse = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c.n]));
-  assert.deepEqual(perClasse, { owner: 1, utente: 1, filo_per_utente: 1, sessione_locale: 1, routine: 3, server: 1, test: 1 });
+  assert.deepEqual(r.ricevuti.creatori.map((c) => [c.kind, c.n]), [['utenti', 2], ['tu', 2], ['routine', 5]], 'ordine fisso');
+  assert.equal(r.ricevuti.creatori.reduce((s, c) => s + c.n, 0), r.ricevuti.totale, 'la somma fa il totale');
   assert.equal(r.ricevuti.mittentiIgnoti, 0);
-  assert.deepEqual(r.ricevuti.ruoliRoutine.map((x) => [x.key, x.n]), [['fixer', 1], ['residuo', 1], ['ignoto', 1]]);
-  assert.deepEqual(S.CREATORI, ['owner', 'utente', 'filo_per_utente', 'sessione_locale', 'routine', 'server', 'test']);
-  for (const k of S.CREATORI) assert.ok(S.CLASSI_META[k] && S.CLASSI_META[k].label, `${k} ha un nome`);
+  const routine = r.ricevuti.creatori[2];
+  assert.deepEqual(routine.autori.map((a) => a.autore).sort(),
+    ['allarme del server', 'chi corregge', 'collaudo', 'residuo di una verifica', 'routine, ruolo non indicato']);
 });
 
 // ── Il conto della sezione della torta torna sempre (giro 18) ───────────────
@@ -652,7 +650,7 @@ test('con l\'esploratore fuori dal filtro, le sue segnalazioni non si contano pi
   assert.equal(tutti.prober.ritrovamenti, 2);
   assert.equal(tutti.prober.ritrovamentiIds.length, 2);
 
-  const solePersone = S.compute(Object.assign({ range: S.rangeOf('30g', ORA), creatori: ['utente'] }, dati));
+  const solePersone = S.compute(Object.assign({ range: S.rangeOf('30g', ORA), creatori: ['utenti'] }, dati));
   assert.equal(solePersone.prober.ritrovamenti, 0);
   assert.equal(solePersone.prober.ritrovamentiIds.length, 0);
   // Il NUMERO GRANDE del riquadro resta: una partenza dell'esploratore non ha
@@ -661,16 +659,6 @@ test('con l\'esploratore fuori dal filtro, le sue segnalazioni non si contano pi
 
   const soloEsploratore = S.compute(Object.assign({ range: S.rangeOf('30g', ORA), creatori: ['routine'] }, dati));
   assert.equal(soloEsploratore.prober.ritrovamenti, 2);
-});
-
-// ── I gruppi del filtro coprono tutti i mittenti, una volta sola (giro 18) ──
-
-test('le pasticche di gruppo coprono esattamente i mittenti, senza doppioni', () => {
-  const tutti = S.GRUPPI_CREATORI.flatMap((g2) => g2.kinds);
-  assert.equal(tutti.length, new Set(tutti).size, 'un mittente in due gruppi');
-  assert.deepEqual(tutti.slice().sort(), S.CREATORI.slice().sort(),
-    'i gruppi devono coprire tutti i mittenti e nessuno in più');
-  for (const gr of S.GRUPPI_CREATORI) assert.ok(gr.key.startsWith('__'), 'la chiave di un gruppo non è un mittente');
 });
 
 // ── Senza la chiave dell'owner: lo stato non si legge, e non si indovina ────
@@ -854,7 +842,7 @@ test('le segnalazioni senza data leggibile si contano solo se passano il filtro'
     workerLog: [],
   };
   assert.equal(S.compute(dati).ricevuti.senzaData, 1, 'senza filtro si contano tutte');
-  const solePersone = S.compute({ ...dati, creatori: ['owner', 'user', 'filo'] });
+  const solePersone = S.compute({ ...dati, creatori: ['utenti', 'tu'] });
   assert.equal(solePersone.ricevuti.senzaData, 0, 'quella segnalazione l\'ha mandata una routine');
 });
 

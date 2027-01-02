@@ -45,6 +45,8 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
   if (!S.segreti) { try { S.segreti = creaSegreti(window, cartaValida, { etichette: etichetteSegrete }); } catch (_) { S.segreti = null; } }
   const V = regoleVisibilita();
   const corto = (s, n) => { const t = String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
+  // Di una scritta molto lunga restano i due capi: il prezzo e cosa succede stanno spesso in fondo.
+  const dueCapi = (s) => { const t = corto(s, Infinity); return t.length > 600 ? `${t.slice(0, 400)} […] ${t.slice(-200)}` : t; };
   const stile = (el) => { try { return V.stile(el); } catch (_) { return null; } };
   const nascosto = (el) => {
     const cs = stile(el);
@@ -251,11 +253,14 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const campiPagina = Array.from(document.querySelectorAll('input, select, textarea')).slice(0, 300).map(datiCampo);
     const metaValuta = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
     const alCambio = (x) => !!x && ['onchange', 'oninput', 'onclick'].some((a) => x.hasAttribute(a));
+    const testoPagina = String((document.body && document.body.innerText) || '').slice(0, 200000);
     return {
+      cartaSalvata: R.haCartaSalvata(testoPagina),
+      chiedeAccesso: R.chiedeAccesso(testoPagina),
       tag: t,
       tipo: tipoDi(el),
       ruolo: String(el.getAttribute('role') || ''),
-      testo: corto(etichettaDi(el), 200),
+      testo: dueCapi(etichettaDi(el)),
       valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
       href: t === 'a' ? String(el.href || '') : '',
       gestore: el.hasAttribute('onclick') || /^button$/i.test(String(el.getAttribute('role') || '')),
@@ -531,7 +536,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
     }
     // Con dati in sospeso un link verso un'altra pagina si segue senza il clic: nessuno script della pagina lo vede.
-    if (g.perche === 'link diretto') {
+    if (g.perche === 'link diretto' || (g.perche === R.LINK_GRAVE && tr.scritti.length)) {
       location.assign(el.href);
       return { ok: true, giudizio: g };
     }
