@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync 
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ATTESA_BLOCCANTE_MAX_S, TIMEOUT_DI_SERIE } from './attesa-in-primo-piano.mjs';
 import { ganciDelProgetto, unisciGanci } from './ganci-del-progetto.mjs';
 
 export const ETICHETTA = 'filo-orchestratore-cieco';
