@@ -269,6 +269,7 @@
       return [
         voce(uno ? 'Copia l\'indirizzo' : 'Copia gli indirizzi', 'link', () => copia(r.fermati.map((a) => a._output.url).join('\n'))),
         voce(uno ? 'Copia il motivo' : 'Copia i motivi', 'copy', () => copia(r.fermati.map(motivoDi).join('\n'))),
+        vediTutte(),
       ];
     }
     const o = r.a._output;
