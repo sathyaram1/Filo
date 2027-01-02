@@ -603,6 +603,8 @@ module.exports = function creaRiprese(D) {
     for (const rec of seguite) {
       const r = dati(rec);
       if (rec.state === 'waiting') {
+        // L'interruttore spento mentre aspettava: resta fermo, col suo pezzo e «Riprova».
+        if (!D.daSoli() && !rec._motore) { ferma(rec, '', { muto: true }); continue; }
         if (rete.si && rec.attesa.motivo !== 'rete' && rec.attesa.motivo !== 'paese') r.rifiutiMs += Math.min(passati, 5000);
         if (r.rifiutiMs > RIFIUTI_MAX_MS) { r.rifiutiMs = 0; ferma(rec, 'rifiuti'); } else if (ora >= rec._alle) tenta(rec);
         else ridici(rec, ora);
