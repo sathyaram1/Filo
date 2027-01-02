@@ -101,7 +101,8 @@
 
   /**
    * Va detto adesso con la carta? '' no, 'carta' la volta al giorno, 'ora' l'ora fissata da Windows (che non aspetta il
-   * giorno dopo: lì si perde lavoro). `detti`: { giorno, scade, vicino, rimandaA } di ciò che è già stato detto.
+   * giorno dopo: lì si perde lavoro). `detti`: { giorno, scade, vicino, rimandaA } di ciò che è già stato detto. `f.saltato`:
+   * un riavvio chiesto a un'ora non è partito. Un promemoria l'ha chiesto l'utente: vale anche a funzione spenta.
    */
   function daDire(f, m, cfg, detti = {}, ora = Date.now()) {
     const c = normalizza(cfg);
