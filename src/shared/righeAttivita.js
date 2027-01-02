@@ -1184,6 +1184,8 @@
     if (type === 'TOGLI_SALVATA' && o && o.tolta && a._executed !== false) return true;
     // #1909.2 — «Rimetti» accanto a ciò che è andato nel cestino.
     if (type === 'ELIMINA_FILE' && o && Array.isArray(o.cestinati) && o.cestinati.length && a._executed !== false) return true;
+    // #4505 — le righe chieste in chat, coi loro tasti.
+    if (type === 'IN_SOSPESO' && o && Array.isArray(o.righe) && o.righe.length && a._executed !== false) return true;
     // Una scheda riaperta la cui pagina non c'è più (#884): sotto resta il riassunto salvato.
     if (type === 'RIAPRI_SCHEDA' && o && (o.nonRaggiungibile || o.tagliato)) return true;
     // Ciò che Filo lascia finire all'utente (l'evento): senza il bottone non si raggiunge.
