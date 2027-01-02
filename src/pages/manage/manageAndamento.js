@@ -337,5 +337,5 @@
     if (e.detail && e.detail.tab === 'fbstats') { lette = null; foto = new Map(); }
   });
 
-  window.__mgAndamento = { disegna, misura: () => ({ ...misura }), percentuali: () => ({ ...pct }) };
+  window.__mgAndamento = { disegna, misura: () => ({ ...misura }), percentuali: () => ({ ...pct }), lettura: () => lettura };
 })();
