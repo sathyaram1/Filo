@@ -56,7 +56,7 @@ module.exports = function crea({ _dip, carica, salva, scrivi, impostazioni, guar
     carico: caricoAltrui,
     stima: null,
     apri: (url) => require('electron').shell.openExternal(url),
-    mostra: (p) => require('electron').shell.showItemInFolder(p),
+    mostra: (p) => require('../cartelle/apri').mostra(p),
     apriPagina: (ancora) => require('../../propostaEmail').apriPassword(null, ancora),
   };
   for (const [k, v] of Object.entries(diServe)) if (!(k in _dip)) _dip[k] = v;
