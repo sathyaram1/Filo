@@ -171,6 +171,7 @@
     r.el.title = r.aperta ? '' : r.fermati.map(motivoDi).join('\n');
     r.el.draggable = true;
     r.el.replaceChildren(...fatta.childNodes);
+    if (fileDi(r)) global.SN_DASH_ATT_FILE.nomeCheApre(r.el.querySelector('.dash-altrui'), fileDi(r));
     // Di un indirizzo solo il perché è già nella riga.
     apribile(r, r.el.children[1], () => r.fermati.flatMap((a) => [voceDi('', testoFermato(a)), ...(uno && !r.azione ? [] : [elemento('div', 'dash-fermo-motivo', motivoDi(a))])]));
   }
