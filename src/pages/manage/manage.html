@@ -840,7 +840,10 @@
     .mg-and-sw { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
     /* La linea dell'età mediana: un segno diverso dalle barre, perché è un'altra scala. */
     .mg-and-sw--linea { height: 2px; width: 12px; border-radius: 1px; background: var(--sn-fg); }
-    .mg-and-testa .mg-chip { margin-left: auto; padding: 5px 10px; font-size: 12px; }
+    .mg-and-testa em, .mg-and-legenda li[title] { cursor: help; }
+    .mg-and-comandi { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .mg-and-letture { display: flex; gap: 6px; }
+    .mg-and-testa .mg-chip { padding: 5px 10px; font-size: 12px; }
     .mg-and-barre {
       position: relative; display: flex; align-items: flex-end; gap: 2px;
       height: 120px; border-bottom: 1px solid var(--sn-border);
