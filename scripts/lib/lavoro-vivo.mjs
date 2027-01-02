@@ -184,20 +184,26 @@ export function processiInOrdine(processi) {
   return lista.map((p, i) => ({ p, i, r: rango(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
 }
 
-/** Il rifiuto, con chi lavora ancora e cosa fare: `azione` è ciò che non si è fatto. PURA. */
-export function testoLavoroVivo(esito, azione) {
+/** Chi lavora ancora, su una riga: gli altri segni tutti, dei processi i primi `mostrati` e il numero del resto. PURA. */
+export function chiLavoraAncora(esito, mostrati = MOSTRATI) {
   const segni = (esito && esito.segni) || [];
   const processi = processiInOrdine(segni.filter((s) => s.tipo === 'processo'));
   // Una suite di test sono decine di processi: i primi bastano a dire chi è, il numero dice il resto.
-  const righe = [...segni.filter((s) => s.tipo !== 'processo'), ...processi.slice(0, MOSTRATI)].map((s) => {
+  const righe = [...segni.filter((s) => s.tipo !== 'processo'), ...processi.slice(0, mostrati)].map((s) => {
     if (s.tipo === 'battito') return `battito vivo del biglietto ${s.biglietto}… (pid ${s.pid})`;
     if (s.tipo === 'timbro') return `il gancio di salvataggio del biglietto ${s.biglietto}… ha salvato ${Math.round(s.etaMs / 60000)} minuti fa`;
     if (s.tipo === 'sotto-agente') return `sotto-agente ${s.nome}${s.descrizione ? ` «${s.descrizione}»` : ''} al lavoro (ultimo passo ${Math.round(s.etaMs / 60000)} minuti fa)`;
     return `processo ${s.pid} «${s.cmd}» in ${s.cwd}`;
   });
-  if (processi.length > MOSTRATI) righe.push(`e altri ${processi.length - MOSTRATI} processi`);
+  const altri = processi.length - mostrati;
+  if (altri > 0) righe.push(altri === 1 ? 'e un altro processo' : `e altri ${altri} processi`);
+  return rigaPerGuasto(righe.join('; '));
+}
+
+/** Il rifiuto, con chi lavora ancora e cosa fare: `azione` è ciò che non si è fatto. PURA. */
+export function testoLavoroVivo(esito, azione) {
   const c = esito && esito.commit;
   const commit = c ? ` Ultimo commit della cartella: ${c.sha} (${c.quando}) «${c.titolo}»${c.ramo ? ` sul ramo ${c.ramo}` : ''}.` : '';
   // Il testo finisce anche dentro un `--guasto "…"` copiato a mano.
-  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`);
+  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${chiLavoraAncora(esito)}.${commit}`);
 }
