@@ -49,6 +49,8 @@ const salva = (app, cosa) => app.evaluate(async (_e, cosa) => {
   const M = process.getBuiltinModule('module');
   const req = M.createRequire(`${process.cwd()}/src/main/main.js`);
   Object.assign(req('./auth/google-auth'), { isAdmin: () => true, isSignedIn: () => true, getIdToken: async () => 'tok' });
+  // Le letture passano da una sessione di rete sua, che il finto qui sopra non vede.
+  Object.assign(req('./ancoraRilascio'), { leggiRitirate: async () => ['0.3.9'], leggiPubblicate: async () => ['0.3.11', '0.3.10', '0.3.9'] });
   try {
     if (cosa === 'versione') return JSON.stringify(await req('./services/versioniRitirate').imposta('0.3.10', true));
     const E = globalThis.SN_ELENCO_IMPOSTAZIONI || {};
