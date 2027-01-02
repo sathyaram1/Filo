@@ -67,7 +67,12 @@ jobs:
           UNIT: ${{ matrix.parte.unit }}
         run: |
           esito=0
-          if [ -n "$UNIT" ]; then node scripts/run-unit-tests.mjs --test-shard="$UNIT" || esito=1; fi
+          if [ -n "$UNIT" ]; then
+            # Il registro esce nel registro del lavoro: dalla cloud gli allegati non si scaricano, e serve a giudicare i rossi.
+            node scripts/run-unit-tests.mjs --test-shard="$UNIT" --test-reporter=tap --test-reporter-destination=stdout \
+              --test-reporter=./scripts/lib/riepilogo-unit.mjs --test-reporter-destination=unit.jsonl || esito=1
+            sed 's/^/[registro-unit] /' unit.jsonl || esito=1
+          fi
           mapfile -t lanci < <(jq -r '.[]?' <<< "${LANCI:-[]}")
           for lancio in "${lanci[@]}"; do
             read -ra argomenti <<< "$lancio"
