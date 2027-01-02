@@ -487,7 +487,7 @@ AppFile.init({
   impostazioni: () => impostazioniHome,
   aggiornaTasto: () => aggiornaTasto(),
   // Le parole sono di un messaggio già cominciato, o di un comando: non si cercano.
-  siCerca: () => !Term.isEnabled() && !Accoglienza.isActive() && !pendingImages.length && !pendingFiles.length && !inArrivo.length && !riferimenti.length && !Rispondi.inCorso() && !/^[/$]/.test(inputEl.value),
+  siCerca: () => !Accoglienza.isActive() && !pendingImages.length && !pendingFiles.length && !inArrivo.length && !riferimenti.length && !Rispondi.inCorso() && !/^[/$]/.test(inputEl.value),
   aspetta: () => !!(pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti()),
   // A barra vuota Invio è del tasto che si vede: ferma o riprende Filo.
   invioOccupato: () => sending || !!ripresa,
