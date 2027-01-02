@@ -138,6 +138,7 @@ test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», u
   assert.deepEqual(aperte.map((a) => a.url), ['https://verde.example/']);
   assert.equal(aperte[0].opts.activate, false);
   assert.deepEqual(await tm.riapriPulizia(azione.riapriPulizia), { ok: false, error: 'scaduta' });
+  assert.notEqual(tm._pilaChiuse().prendi()?.url, 'https://rosso.example/', 'la scorciatoia ne aprirebbe una seconda copia');
 });
 
 // #349.3 — tornata e richiusa dall'utente, la scheda non è più della pulizia: «Riapri» e poi la scorciatoia ne farebbero due.
