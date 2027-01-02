@@ -1,5 +1,5 @@
-// Il pannello di destra di un'app di Filo, nella sua pagina (#1433): striscia sul bordo, elementi scelti, «+» col
-// catalogo, trascinamenti, lucchetto. Gli elementi li disegna l'app; quali sono e come li conserva il main.
+// Il pannello di destra di un'app di Filo, nella sua pagina (#1433): elementi scelti, «+» col catalogo, trascinamenti,
+// lucchetto. Gli elementi li disegna l'app; quali sono e come li conserva il main. Cosa lo fa trovare: linguettaDestra.js.
 // Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md
 
 (function (global) {
