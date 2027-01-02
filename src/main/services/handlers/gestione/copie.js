@@ -28,7 +28,7 @@ const portachiavi = {
 
 /** All'avvio, dopo la sessione: senza l'owner le copie non restano, e con lui se ne va quella in chiaro di prima. */
 function copieAllAvvio() {
-  for (const nome of [LISTA, CHIARO]) {
+  for (const nome of [LISTA, CHIARO, RISULTATI]) {
     const f = fileGestione(nome);
     if (!f) continue;
     if (auth.isAdmin()) togliSeInChiaro(f);
