@@ -212,7 +212,7 @@ test('impostazioni, conferme, intervista e prime volte contano le copie, nel ver
   assert.deepEqual(tema.celle.vie.mano, { n: 7, copie: 7 });
   assert.deepEqual(tema.celle.vie.import, { sotto: true });
   const naviga = riga(s.conferme, 'NAVIGA');
-  assert.equal(naviga.etichetta, 'Naviga');
+  assert.equal(naviga.etichetta, 'Apre una pagina');
   assert.deepEqual(naviga.celle.automatica, { n: 7, copie: 7 });
   assert.deepEqual(naviga.celle.annullati, { n: 7, copie: 7 });
   assert.deepEqual(naviga.celle.rifiutata, { sotto: true });
