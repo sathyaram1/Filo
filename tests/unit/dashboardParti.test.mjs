@@ -92,8 +92,8 @@ test('una parte si carica senza toccare il DOM e registra il suo SN_DASH_*', () 
     const { sandbox, nuovi } = r;
     assert.equal(nuovi.length, 1, `${f} deve registrare esattamente un globale SN_DASH_*, ne ha ${nuovi.length}`);
     const mod = sandbox[nuovi[0]];
-    // Un pezzo delle attività che non riceve niente dalla home non ha init.
-    if (PEZZI.includes(f) && !mod.init) {
+    // Un pezzo che non riceve niente dalla home non ha init.
+    if ([...PEZZI, ...DI_FILE].includes(f) && !mod.init) {
       assert.doesNotMatch(readFileSync(join(DIR, f), 'utf8'), /\bdeps\b|\bsend\b/, `${f} usa una dipendenza della home senza riceverla`);
       continue;
     }
