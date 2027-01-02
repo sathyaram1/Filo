@@ -259,6 +259,8 @@ function sincronizza(settings) {
       return r;
     }
     await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, tipi: t, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
+    // I tipi passati a questa voce escono dall'altra, e tornano: Filo in «Apri con» si legge una volta sola.
+    if (process.platform === 'linux') require('./aperturaDalSistema').sincronizza().catch(() => {});
     return { ok: true, fatto: true };
   });
   coda = giro.catch(() => {});
