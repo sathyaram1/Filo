@@ -79,6 +79,7 @@ const COMPOSTI = [
   { file: 'src/shared/indirizziDelComando.js', testo: 'new URL(`http://${s}`)', perche: 'l’indirizzo che un comando contatta, per giudicarlo prima che parta (#2293)' },
   { file: 'src/main/services/proxyTab.js', testo: 'new URL(`http://${indirizzo}`)', perche: 'ne estrae host e porta del proxy da chiedere' },
   { file: 'src/main/services/proxyTab.js', testo: "require('net').connect({ host, port", servizio: 'proxy-altro-paese' },
+  { file: 'src/main/services/reteSonde.js', testo: 'net.connect({ host, port })', servizio: 'internet-risponde' },
   { file: 'src/shared/indirizziDelComando.js', testo: '`http://${u.slice(s[0].length)}`', perche: 'la forma web di un indirizzo con un altro schema, per giudicarlo prima che parta (#2293)' },
   { file: 'src/shared/nomiSito.js', testo: '`http://${s}`).hostname', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/scriviOvunque.js', testo: 's : `http://${s}`', perche: 'ne estrae il nome del sito' },
