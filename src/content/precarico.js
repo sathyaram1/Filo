@@ -379,6 +379,24 @@
   }
   let timerRipresa = null;
 
+  // L'utente ha mandato qualcosa al sito (tabs/precaricoScaduto.js): ciò che era pronto mostra lo stato di prima. Si butta
+  // tutto, e si richiede a risposta arrivata. Un clic che sta portando via la pagina tiene il suo link.
+  let azioneInCorso = false;
+  let rifatti = 0;
+  function suScaduto(m) {
+    azioneInCorso = m.inCorso === true;
+    if (fermo) return;
+    clearTimeout(timerFermo);
+    timerFermo = null;
+    pronta = '';
+    if (passati.length || visibili.length || premuti.length) { passati = []; visibili = []; premuti = []; scrivi(); }
+    fatti.clear();
+    if (azioneInCorso) return;
+    if (rifatti < LIMITI.RIFATTI_DOPO_AZIONE) { rifatti++; contati = 0; }
+    if (sopra && !aspettaFermo(sopra)) precarica(sopra, 'fermo');
+    riprendi();
+  }
+
   // ── livello 2: i link a schermo, a rete ferma ──────────────────────────────
   let fermo = false;
   let fatti = new Set();
