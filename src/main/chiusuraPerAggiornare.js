@@ -36,8 +36,7 @@ async function chiudiBene(versione) {
   }
   const disco = Storage().statoDisco();
   if (disco.solaMemoria || disco.ultimoErrore) return false;
-  const mute = tabs.tabs.filter((t) => t.muted).map((t) => t.id);
-  return Riapertura.scrivi({ versione, ora: Date.now(), finestra: Riapertura.fotografa(win), video, punti, mute, accanto: !!tabs.chatAccanto?.aperta });
+  return Riapertura.scrivi({ versione, ora: Date.now(), ...com });
 }
 
 // All'avvio: la versione cambiata si ricorda con la sua ora, e quella installata da sola lascia una riga nel filo.
