@@ -84,6 +84,21 @@
       btn.dataset.percorso = p;
     };
     disegna();
+    gestiDelFile(btn, a, { chat, disegna });
+    return btn;
+  }
+  // Il nome di un file dentro una riga del diario: gli stessi gesti del bottone, senza la sua forma.
+  function nomeCheApre(el, percorso) {
+    if (!el) return;
+    const a = { percorso };
+    el.classList.add('dash-nome-file');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.draggable = true;
+    gestiDelFile(el, a, { disegna: () => { el.textContent = nomeDelPercorso(a.percorso); } });
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
+  }
+  function gestiDelFile(btn, a, { chat = '', disegna }) {
     btn.addEventListener('click', () => apriFileDaChat(btn, a, chat));
     btn.addEventListener('dragstart', (e) => {
       const p = String(a.percorso || a.path || '');
