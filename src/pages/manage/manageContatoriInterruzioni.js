@@ -53,6 +53,7 @@
     // I quattro numeri. `ordine`: il dato per cui è ordinata la tabella; `azioni`: ordina(id), rileggi(), copia(testo), frase(guasto).
     function numeri(box, somme, ordine, azioni) {
       const I = somme.interruzioni;
+      const piuMesi = somme.dal.slice(0, 7) !== somme.al.slice(0, 7);
       const nodi = NUMERI.map((def) => {
         // Il guardiano si legge a parte: se non è arrivato, il suo numero è il modo di riprovare.
         const guasto = def.id === 'blocchi' ? I.guasto : '';
