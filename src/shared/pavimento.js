@@ -1626,8 +1626,31 @@
   const CHIAVE_DI_CODICE = new RegExp(`^(?:${CHIAVI})(?:\\s+[A-Za-z_$][\\w$.]*)?$`);
   const chiamataNelCodice = (v, s) => CHIAVE_DI_CODICE.test(v)
     && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
-  function trova(valore, { giro = 0 } = {}) {
-    const vero = testo(valore);
+  // Un messaggio composto da Filo sono più testi: il blocco che Filo scrive davanti, le sue voci una per una e il
+  // messaggio dell'utente, che non risponde a un titolo che chiede la password (#4496). Il blocco si riconosce dai suoi
+  // segni, che un testo di altri non può scrivere (contenutoEsterno.js); i valori trovati si tolgono poi da tutto il testo.
+  function testiDi(s) {
+    if (!s.includes('<<<') && !s.includes('═══')) return [s];
+    if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
+    if (!global.SN_ESTERNO && typeof require === 'function') require('./contenutoEsterno.js');
+    const { INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE } = global.SN_CONST;
+    const tagli = new Set([0, s.length, ...global.SN_ESTERNO.iniziDelleVoci(s)]);
+    const blocco = s.indexOf(INIZIO_DA_FILO);
+    const utente = blocco < 0 ? -1 : s.indexOf(INIZIO_MESSAGGIO_UTENTE, blocco);
+    if (utente >= 0) tagli.add(utente).add(utente + INIZIO_MESSAGGIO_UTENTE.length);
+    const posti = [...tagli].sort((a, b) => a - b);
+    return posti.slice(1).map((fine, i) => s.slice(posti[i], fine));
+  }
+  function trova(valore, opzioni) {
+    const out = [];
+    let prima = 0;
+    for (const t of testiDi(testo(valore))) {
+      for (const x of trovaInUno(t, opzioni)) out.push(Number.isInteger(x.inizio) ? { ...x, inizio: x.inizio + prima } : x);
+      prima += t.length;
+    }
+    return out;
+  }
+  function trovaInUno(vero, { giro = 0 } = {}) {
     if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
     const R = global.SN_RISERVATI_TESTO;
     const copia = aCapo(vero);
