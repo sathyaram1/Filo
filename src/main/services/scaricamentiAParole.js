@@ -6,7 +6,8 @@ const Azioni = require('../../shared/azioniScaricamento');
 
 const COMANDI = Object.freeze({
   download_pause: { id: 'pausa', niente: 'nessuno scaricamento in corso si può mettere in pausa' },
-  download_resume: { id: 'riprendi', niente: 'nessuno scaricamento è in pausa' },
+  // «Riprendi» detto a parole: prima uno in pausa, poi uno che aspetta, poi uno fermo.
+  download_resume: { id: ['riprendi', 'riprovaAdesso', 'riprova'], niente: 'nessuno scaricamento è in pausa, in attesa o interrotto' },
   download_cancel: { id: 'annulla', niente: 'nessuno scaricamento è in corso' },
   download_link: { id: 'copiaLink', niente: 'nessuno scaricamento ha un collegamento da copiare' },
   download_status: { niente: 'nessuno scaricamento nell\'elenco' },
