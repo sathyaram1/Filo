@@ -834,6 +834,8 @@
     const nome = suo(o.dispositivo || o.rete);
     const con = (cosa) => aPezzi([`${cosa} · `, nome]);
     if (o.dimenticato || o.dimenticata) return con(o.dimenticata ? 'Rete dimenticata' : 'Dimenticato');
+    if (typeof o.storicoCancellato === 'number') return con(o.storicoCancellato ? 'Storico cancellato' : 'Nessuno storico');
+    if (typeof o.evitata === 'boolean') return con(o.evitata ? 'Mai da solo' : 'Di nuovo anche da solo');
     if (typeof o.preferito === 'boolean') return con(o.preferito ? 'Fra i preferiti' : 'Tolto dai preferiti');
     if (o.abbinato) return con(o.collegato === true ? 'Abbinato e collegato' : 'Abbinato');
     // #2400 — un nome dato nella home (anche a un dispositivo Bluetooth, che prima finiva fra i «Collegato»).
