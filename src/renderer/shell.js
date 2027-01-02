@@ -1995,7 +1995,8 @@
           ? `${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
           : `${fmtBytes(r.receivedBytes)} scaricati`;
         // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file.
-        if (r.nota) base = p != null || r.receivedBytes ? `${r.nota} · ${base}` : r.nota;
+        const nota = r.nota || detto;
+        if (nota) base = p != null || r.receivedBytes ? `${nota} · ${base}` : nota;
         // #1287 — quanto va veloce e quanto manca, misurati dal main.
         let corsa = '';
         try { corsa = window.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
