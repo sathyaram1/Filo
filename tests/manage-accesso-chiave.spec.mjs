@@ -108,7 +108,7 @@ test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si 
   const avviso = page.locator('#mgNoSections');
   await expect(avviso).toBeVisible();
   await expect(avviso).toContainText('manca la chiave privata dei feedback');
-  for (const tab of ['inbox', 'queue', 'archived']) await expect(page.locator(`.mg-tab[data-tab="${tab}"]`)).toBeHidden();
+  for (const tab of ['inbox', 'queue', 'archived']) expect(await contoScheda(page, tab), tab).toBe('');
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/manage-chiave-avviso.png' });
 
