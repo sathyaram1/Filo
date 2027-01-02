@@ -339,7 +339,7 @@ function ensureRequestHook(ses) {
     avvisaOsservatori('esito', details, true);
   });
   ses.webRequest.onErrorOccurred((details) => {
-    try { require('./primoClicDelFile').arrivata(ses, details); } catch (_) {}
+    try { require('./primoClicDelFile').arrivata(ses, details, { caduta: true }); } catch (_) {}
     avvisaOsservatori('esito', details, false);
   });
   return state;
