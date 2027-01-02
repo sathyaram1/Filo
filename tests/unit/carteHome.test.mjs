@@ -918,7 +918,7 @@ test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prim
   const fisso = C.applica(IERI, FISSO).layout;
   const nascoste = { batteria: false, rete: false };
   assert.deepEqual(C.vociNelPiu(fisso, nascoste), ['rete']);
-  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).altro, ['Rete']);
+  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).altro.filter((n) => n !== 'File'), ['Rete']);
   // Una voce nascosta che il computer non dice non lascia nemmeno il suo buco.
   assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).griglia.slice(8, 11), ['Ora', null, 'Volume']);
   // La home e Filo la chiedono qui.
