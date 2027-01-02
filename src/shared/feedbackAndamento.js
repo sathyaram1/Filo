@@ -236,6 +236,6 @@
     COLLEZIONE: COLLEZIONE, GIORNO_RE: GIORNO_RE, GIORNI_MAX: GIORNI_MAX,
     PRIORITA: PRIORITA, FERMI: FERMI,
     giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, primoGiorno: primoGiorno,
-    arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
+    arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, elencoFusioni: elencoFusioni, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
