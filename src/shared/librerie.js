@@ -194,7 +194,7 @@
   }
 
   /**
-   * Il giudizio intero. `fatti(nome, versione)` → { quando, integrity, vulnerabile }, da `raccogli`.
+   * Il giudizio intero. `fatti(nome, versione)` → { quando, integrity, vulnerabile, corretta }, da `raccogli`.
    * → { ok: true, cambiate } o { ok: false, motivo, dettaglio, nome? }. PURA.
    */
   function giudica({ primaPkg, dopoPkg, primaLock, dopoLock, fatti, adesso }) {
