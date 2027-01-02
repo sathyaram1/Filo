@@ -2328,12 +2328,19 @@
       esito('accettata');
       return SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, corr, { expectedSegment: wordCtx.word });
     };
+    let nota = '';
     const riga = (corr, alts) => ({
-      hidden: !corr, label: corr || '', loading: false,
+      hidden: !corr && !nota, label: corr || '', loading: false,
+      ...(nota ? { perche: notaDelControllo(nota) } : {}),
       onClick: corr ? () => applyAt(corr) : null,
       subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || [], true, esito),
     });
+    const mostraNota = (stato) => {
+      nota = stato === 'corretta' ? '' : stato;
+      if (nota) updateCorrection?.(riga(mostrata, altre));
+    };
     let mostrata = native[0] || '';
+    let altre = native.slice(1);
     items.unshift(
       { type: 'correction', ...riga(mostrata, native.slice(1)), onMount: (_root, update) => { updateCorrection = update; } },
       { type: 'separator', hidden: !mostrata },
