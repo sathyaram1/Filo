@@ -20,7 +20,6 @@ require('node:dns').promises.lookup = async (host) => {
 
 require('../../src/shared/eseguibili.js');
 const P = require('../../src/main/services/perContoDellaScheda.js');
-const R = require('../../src/main/services/riprovaConPagina.js');
 const DL = require('../../src/main/services/downloads.js');
 
 let passi = [];
@@ -41,13 +40,22 @@ const SES = {
 // Quello che il primo tentativo ha letto dalla scheda (contestoDi), senza la sessione.
 const contesto = (over = {}) => ({ pagina: 'https://pagina.example/articolo?id=7&token=abc', politica: '', origine: 'https://pagina.example', ua: 'Mozilla/5.0 (Filo)', politiche: [], kind: 'image', ...over });
 
-async function riprovaFinita(id, opzioni) {
-  await R.riprova({ id, scope: '', ses: SES, nome: 'foto.png', pagina: 'https://pagina.example/articolo?id=7&token=abc', ...opzioni });
-  return DL._records.get(id) || [...DL._records.values()].find((r) => r.url === opzioni.indirizzo);
+// La riga com'è dopo un primo tentativo caduto, e il clic su «Riprova».
+let quanti = 0;
+async function riprovaFinita({ indirizzo, nome = 'foto.png', perConto, presentata }) {
+  const id = `r${++quanti}`;
+  DL._records.set(id, {
+    id, url: indirizzo, filename: nome, state: 'interrupted', _sessione: SES, _nome: nome, _pagina: 'https://pagina.example/articolo?id=7&token=abc',
+    ...(perConto ? { _perConto: perConto } : {}), ...(presentata ? { _presentata: presentata } : {}),
+  });
+  assert.equal(DL.riprova(id).ok, true);
+  const rec = DL._records.get(id);
+  for (let i = 0; i < 200 && rec.state === 'progressing'; i++) await new Promise((r) => setTimeout(r, 20));
+  return rec;
 }
 
 test('dallo stesso sito presenta solo l\'origine della pagina, non il suo indirizzo intero, e l\'immagine arriva', async () => {
-  const rec = await riprovaFinita('', { indirizzo: 'https://pagina.example/foto.png', perConto: contesto() });
+  const rec = await riprovaFinita({ indirizzo: 'https://pagina.example/foto.png', perConto: contesto() });
   assert.equal(rec.state, 'completed');
   assert.ok(existsSync(rec.savePath));
   assert.equal(passi.length, 1);
@@ -57,16 +65,16 @@ test('dallo stesso sito presenta solo l\'origine della pagina, non il suo indiri
 });
 
 test('una pagina che chiede di non dire da dove arrivi non lo dice nemmeno al nuovo tentativo', async () => {
-  await riprovaFinita('', { indirizzo: 'https://cdn.example/a.png', perConto: contesto({ politica: 'no-referrer' }) });
+  await riprovaFinita({indirizzo: 'https://cdn.example/a.png', perConto: contesto({ politica: 'no-referrer' }) });
   assert.equal(passi[0].headers.Referer, '');
   passi = [];
-  await riprovaFinita('', { indirizzo: 'https://cdn.example/b.png', perConto: contesto({ politiche: ['no-referrer'] }) });
+  await riprovaFinita({indirizzo: 'https://cdn.example/b.png', perConto: contesto({ politiche: ['no-referrer'] }) });
   assert.equal(passi[0].headers.Referer, '');
 });
 
 test('un rimando verso la rete di casa da una pagina pubblica si ferma: non parte niente verso casa, e la riga dice non riuscito', async () => {
   rotte['https://cdn.example/c.png'] = { redirect: 'http://interno.example/c.png' };
-  const rec = await riprovaFinita('', { indirizzo: 'https://cdn.example/c.png', perConto: contesto() });
+  const rec = await riprovaFinita({indirizzo: 'https://cdn.example/c.png', perConto: contesto() });
   assert.deepEqual(passi.map((p) => p.url), ['https://cdn.example/c.png']);
   assert.equal(rec.state, 'interrupted');
 });
@@ -74,7 +82,7 @@ test('un rimando verso la rete di casa da una pagina pubblica si ferma: non part
 test('anche il «Riprova» di un link si ferma se il sito lo rimanda verso la rete di casa', async () => {
   rotte['https://cdn.example/d.pdf'] = { redirect: 'http://interno.example/d.pdf' };
   const presentata = { 'https://cdn.example': 'https://pagina.example/' };
-  const rec = await riprovaFinita('', { indirizzo: 'https://cdn.example/d.pdf', nome: 'd.pdf', presentata });
+  const rec = await riprovaFinita({indirizzo: 'https://cdn.example/d.pdf', nome: 'd.pdf', presentata });
   assert.deepEqual(passi.map((p) => [p.url, p.headers.Referer]), [['https://cdn.example/d.pdf', 'https://pagina.example/']]);
   assert.equal(rec.state, 'interrupted');
 });

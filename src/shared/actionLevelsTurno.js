@@ -45,7 +45,7 @@
     // Dove sta il file esportato, e che l'importazione aspetta ancora l'utente, li dice il modello (#1268); dopo le
     // password portate qui l'intervista prosegue (#4261).
     PULSANTE_PREFERENZE: senza('muto', 'spento', 'percorso', 'sceltaFile', 'porta'),
-    COMANDO_FINESTRA: senza('already', 'fra', 'gia'),
+    COMANDO_FINESTRA: senza('already', 'fra', 'gia', 'scaricamenti'),
     // L'indicatore e il riquadro parlano da sé; una traccia mancante o una registrazione già in corso le dice il modello.
     REGISTRA_SCHERMO: senza('mancanti', 'giaInCorso'),
     PANNELLO_APP: fatta,

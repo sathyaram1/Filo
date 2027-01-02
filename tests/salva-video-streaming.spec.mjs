@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 const require = createRequire(import.meta.url);
 const SHOTS = join(process.cwd(), 'tests', '.shots');
@@ -84,7 +85,8 @@ test('un video in streaming dice che sta scendendo, e quando arriva resta un avv
     titolo: 'Video col via', fine: 'Scaricato: Video col via.mp4', azione: 'Apri file', foto: 'salva-video-streaming-via.png',
   });
 });
-test('un video in streaming dice che sta scendendo, e quando cade resta un avviso solo', async ({ shell, openTab, testServer, avvisi }) => {
+test('un video in streaming dice che sta scendendo, e quando cade resta un avviso solo', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await ripresaSpenta(app);
   await viaDelloStreaming({ shell, openTab, testServer, avvisi }, {
     titolo: 'Video che cade', fine: 'La connessione non risponde', azione: 'Riprova',
     erroreDopo: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>',
@@ -234,17 +236,15 @@ test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({
   await expect(page.locator('.sn-toast', { hasText: 'Non sono riuscito' })).toHaveCount(0);
 });
 
-test('se la rete cade a metà, «Riprova» sull\'avviso salva il video nella stessa riga', async ({ app, shell, openTab, testServer, avvisi }) => {
+test('se la rete cade a metà, il video aspetta senza avvisi e riparte da solo nella stessa riga (#4307)', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>' });
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   const page = await testServer.openReady(openTab, PAGINA);
   await salvaDalMenu(page);
-  const vista = await avvisi();
-  const avviso = vista.locator('.shell-notif', { hasText: 'La connessione non risponde' }).last();
-  await expect(avviso).toBeVisible({ timeout: 15000 });
+  await expect.poll(async () => (await elenco(shell)).find((x) => x.via === 'streaming')?.state, { timeout: 15000 }).toBe('waiting');
+  await expect(shell.locator('.shell-notif-msg', { hasText: 'non risponde' })).toHaveCount(0);
   ilCaso({ titolo: 'Canzone della segnalazione', pausaMs: 20 });
-  await avviso.locator('.shell-notif-action', { hasText: 'Riprova' }).click();
   await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 20000 }).toContain('Canzone della segnalazione.mp4');
   const righe = (await elenco(shell)).filter((x) => x.via === 'streaming');
   expect(righe.map((x) => x.state)).toEqual(['completed']);
@@ -365,6 +365,7 @@ const proxyDelProgramma = () => righe().filter((r) => r.argv).map((r) => r.proxy
 test('da una scheda aperta da un altro paese il video esce dal suo proxy, e «Riprova» a scheda chiusa anche', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const proxy = await proxyDiProva();
+  await ripresaSpenta(app);
   try {
     await app.evaluate(async (_e, endpoint) => {
       await globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: endpoint, bypass: '<-loopback>' } });

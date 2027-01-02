@@ -207,7 +207,7 @@ const SENZA_CORPO = new Set([101, 103, 204, 205, 304]);
 
 // Un passo solo, senza seguire i rimandi: torna { rimando } o { risposta } (una Response del fetch). Il net di Electron
 // e non il fetch della sessione: quello non sa né fermarsi a un rimando né rispondere al proxy che chiede la password.
-function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziatore = '', referrerPolicy = 'no-referrer', signal } = {}) {
+function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziatore = '', referrerPolicy = 'no-referrer', signal, cache = '' } = {}) {
   const { net } = require('electron');
   return new Promise((resolve, reject) => {
     let finito = false;
@@ -216,7 +216,7 @@ function richiestaDiRete(ses, url, { headers = {}, credenziali = 'omit', iniziat
     try {
       req = net.request({
         url, session: ses, method: 'GET', redirect: 'manual', credentials: credenziali,
-        useSessionCookies: credenziali === 'include', referrerPolicy, ...(iniziatore ? { origin: iniziatore } : {}),
+        useSessionCookies: credenziali === 'include', referrerPolicy, ...(iniziatore ? { origin: iniziatore } : {}), ...(cache ? { cache } : {}),
       });
     } catch (e) { reject(e); return; }
     const annulla = () => { try { req.abort(); } catch (_) {} fine(reject, new Error('aborted')); };
@@ -292,6 +292,8 @@ function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
 //   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
 //   cookieStessoSito  con 'include', solo al sito della pagina, sottodomini compresi, ricontrollato a ogni rimando
+//   lanGiaServita     le origini di casa che avevano già dato quel file al clic: si possono richiedere (#4307)
+//   inPiu             intestazioni in più (il punto da cui riprendere un file): la risposta non passa dalla cache
 //   refererDelClic    (verso) → il Referer già presentato dal clic su un link: la richiesta esce come quel clic
 async function perContoDellaScheda(sender, url, opzioni = {}) {
   return perConto(contestoDi(sender), url, opzioni);
@@ -300,8 +302,8 @@ async function perContoDellaScheda(sender, url, opzioni = {}) {
 // La stessa richiesta col contesto già letto (contestoDi), anche a scheda chiusa.
 async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
-  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '', cookieStessoSito = false,
-  refererDelClic = null,
+  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, lanGiaServita = [], cookieSoloSu = '', cookieStessoSito = false,
+  refererDelClic = null, inPiu = null,
 } = {}) {
   const c = contesto || {};
   const ses = c.ses;
@@ -331,18 +333,18 @@ async function perConto(contesto, url, {
       } catch (e) {
         if (!e || e.message !== 'blocked-private-address') throw e;
         if (i === 0 && lanSeGiaDiPartenza && u.protocol === 'https:') origineLan = u.origin;
-        else if (!(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
+        else if (!lanGiaServita.includes(u.origin) && !(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
       }
     }
     const referer = refererDelClic ? refererDelClic(u.href) : conReferer ? refererPerConto(pagina, u.href, dette) : '';
-    const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
+    const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer, ...inPiu };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
     const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu)
       && (!cookieStessoSito || stessoSitoWeb(pagina, u.href)) ? 'include' : 'omit';
     const iniziatore = conCookie === 'include' && !refererDelClic ? iniziatorePer(origine, u.href) : '';
     const conPolitica = refererDelClic ? 'unsafe-url' : 'strict-origin';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal });
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal, ...(inPiu ? { cache: 'no-store' } : {}) });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
@@ -363,7 +365,7 @@ module.exports = {
   contestoDi,
   opzioniPerByte,
   perUnSitoDopoIlMenu,
-  // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (riprovaConPagina.js).
+  // Usa la stessa porta di dip.richiesta: una prova che la sostituisce vale anche per il «Riprova» (ripresaScaricamenti.js).
   richiestaDiRete: (...a) => dip.richiesta(...a),
   refererPerConto,
   refererDiUnClic,

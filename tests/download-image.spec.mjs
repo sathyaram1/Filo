@@ -20,6 +20,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 // PNG 1×1 valido.
 const PNG = Buffer.from(
@@ -193,7 +194,8 @@ test('«Salva immagine come» salva col nome vero, senza caratteri che capovolgo
   }
 });
 
-test('download che si interrompe a metà → l\'utente riceve un messaggio d\'errore (niente silenzio)', async ({ app, openTab, testServer }) => {
+test('con la ripresa da sola spenta, download che si interrompe a metà → l\'utente riceve un messaggio d\'errore (niente silenzio)', async ({ app, openTab, testServer, avvisi }) => {
+  await ripresaSpenta(app);
   // Prima richiesta (l'<img> della pagina): PNG valido. Richieste successive
   // (il download e l'eventuale ripresa): il server dichiara un file grande,
   // manda solo una parte e TRONCA la connessione. Chromium lascia il download
@@ -240,9 +242,11 @@ test('download che si interrompe a metà → l\'utente riceve un messaggio d\'er
     await expect(item).toBeVisible();
     await item.click();
 
-    // SUCCESSO del fix = il fallimento viene COMUNICATO: toast d'errore entro
+    // SUCCESSO del fix = il fallimento viene COMUNICATO, con «Riprova», entro
     // pochi secondi (prima: silenzio per sempre), scheda ancora sulla pagina.
-    await expect(page.locator('.sn-toast')).toContainText('Non sono riuscito a salvare', { timeout: 25000 });
+    const avviso = (await avvisi()).locator('.shell-notif', { hasText: 'Scaricamento non riuscito' });
+    await expect(avviso).toBeVisible({ timeout: 25000 });
+    await expect(avviso.locator('.shell-notif-action', { hasText: 'Riprova' })).toBeVisible();
     expect(page.url()).toBe(pageUrl);
 
     // Il download è stato davvero tentato (oltre alla richiesta dell'<img>).

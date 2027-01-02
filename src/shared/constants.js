@@ -834,6 +834,8 @@
     // #950 — nome sensato da solo agli scaricamenti col nome che non dice niente. Spento: il contenuto del file
     // andrebbe a un modello senza che l'utente l'abbia chiesto per quel file.
     nomiSensati: { scaricamenti: false },
+    // #4307 — un download caduto riparte da solo. Spento, si ferma e «Riprova» riprende dal punto in cui era.
+    scaricamenti: { riprendiDaSoli: true },
     // #3496 — inFilo: un archivio si apre in Filo invece che col suo programma. leggiDentro: Filo ne legge i documenti,
     // sul computer, per cercarci e rispondere.
     archivi: { inFilo: true, leggiDentro: true },

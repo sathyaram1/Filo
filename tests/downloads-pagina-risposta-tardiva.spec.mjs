@@ -4,6 +4,9 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
+
+test.beforeEach(({ app }) => ripresaSpenta(app));
 
 const META = Buffer.alloc(4096, 0x61);
 

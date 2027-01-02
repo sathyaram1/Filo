@@ -48,6 +48,9 @@
     return global.SN_NUMERI.byte(n);
   }
 
+  // Dentro una frase gli zeri in coda disturbano: «3,2 GB», «11 GB».
+  const tondo = (n) => peso(n).replace(/(,\d*?)0+(?=\s)/, '$1').replace(/,(?=\s)/, '');
+
   // Null se il totale non si sa (il server non lo dice): la barra resta indeterminata.
   function percentuale(r) {
     if (!r || !(r.totalBytes > 0)) return null;
@@ -55,7 +58,7 @@
   }
 
   const STATI = {
-    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma',
+    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma', waiting: 'In attesa',
   };
   function statoAParole(r) {
     return (r && Object.hasOwn(STATI, r.state)) ? STATI[r.state] : 'In corso';
@@ -88,7 +91,69 @@
     return t ? `${v} · ${t}` : v;
   }
 
+  // «11 di 18 GB»: l'unità una volta sola se è la stessa, e un totale che il sito non dice è un trattino.
+  function quanto(r) {
+    const ricevuti = Number(r.receivedBytes) || 0;
+    const totale = Number(r.totalBytes) || 0;
+    if (!ricevuti && !totale) return '';
+    const fatto = tondo(ricevuti);
+    const tutto = totale > 0 ? tondo(totale) : '–';
+    const unita = (s) => s.split(/\s/).pop();
+    return unita(fatto) === unita(tutto) ? `${fatto.slice(0, -unita(fatto).length).trim()} di ${tutto}` : `${fatto} di ${tutto}`;
+  }
+
+  function fraQuanto(alle, ora = Date.now()) {
+    const minuti = Math.ceil((Number(alle) - ora) / 60_000);
+    if (!Number.isFinite(minuti) || minuti <= 1) return 'riprovo fra poco';
+    if (minuti < 60) return `riprovo fra ${minuti} minuti`;
+    const ore = Math.round(minuti / 60);
+    return ore === 1 ? 'riprovo fra un’ora' : `riprovo fra ${ore} ore`;
+  }
+
+  function nomePaese(p) {
+    const codice = String((p && p.country) || '').toUpperCase();
+    try { return new Intl.DisplayNames(['it'], { type: 'region' }).of(codice) || codice; } catch (_) { return codice || '–'; }
+  }
+
+  // Cosa sta aspettando uno scaricamento, perché si è fermato o perché ricomincia (#4307), nelle parole di chi lo legge:
+  // le stesse su riga, carta, avviso e chat. '' quando non c'è niente di particolare da dire.
+  function frase(r, ora = Date.now()) {
+    if (!r) return '';
+    if (r.state === 'waiting' && r.attesa) {
+      const fra = fraQuanto(r.attesa.alle, ora);
+      switch (r.attesa.motivo) {
+        case 'sito': return `Il sito non risponde, ${fra}`;
+        case 'occupato': return `Il sito è sovraccarico, ${fra}`;
+        case 'rifiuto': return `Il sito rifiuta il download, ${fra}`;
+        case 'paese': return `Aspetta la connessione da un altro paese: ${nomePaese(r.paese)}`;
+        default: { const q = quanto(r); return q ? `Aspetta la rete · ${q}` : 'Aspetta la rete'; }
+      }
+    }
+    if (r.state === 'progressing' && r.daCapo) {
+      return `Ricomincia da capo: ${r.daCapo === 'cambiato' ? 'il file sul sito è cambiato' : 'il sito non permette di riprendere'}`;
+    }
+    if (r.state !== 'interrupted') return '';
+    switch (r.causa) {
+      case 'spazio': return `Non c’è spazio${r.manca > 0 ? `: mancano ${tondo(r.manca)}` : ''}. ${r.aMano ? 'Liberane un po’, poi premi Riprova.' : 'Liberane un po’ e riprendo da solo.'}`;
+      case 'accesso': return `Il sito vuole che rientri nel tuo account. ${r.aMano ? 'Poi premi Riprova.' : 'Poi finisco io.'}`;
+      case 'sparito': return 'Il file non è più sul sito.';
+      case 'modulo': return 'Per riaverlo va richiesto dalla pagina del sito.';
+      case 'rifiuti': return 'Il sito rifiuta il download da un giorno.';
+      case 'disco': return 'Non riesco a scrivere nella cartella dove va il file.';
+      default: return '';
+    }
+  }
+
+  // Passando sopra la frase di uno che aspetta: da quando, e cosa succede adesso.
+  function dettaglio(r) {
+    if (!r || r.state !== 'waiting' || !r.attesa) return '';
+    const da = new Date(r.attesa.da);
+    const quando = Number.isNaN(da.getTime()) ? '' : `Aspetta ${da.toDateString() === new Date().toDateString() ? 'dalle' : `dal ${da.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}, ore`} ${da.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}. `;
+    return `${quando}Riparte da solo appena può${r.via ? '' : ', dal punto in cui era se il sito lo permette'}.`;
+  }
+
   global.SN_SCARICAMENTI_AVANZAMENTO = {
+    frase, dettaglio,
     FINESTRA_MS, campiona, velocita, restano, peso, percentuale, statoAParole, testoVelocita, testoResto, velocitaEResto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

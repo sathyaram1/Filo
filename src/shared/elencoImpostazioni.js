@@ -273,6 +273,7 @@
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
+      'scaricamenti.riprendiDaSoli': siNo('Un download interrotto riparte da solo, dal punto in cui era se il sito lo permette.'),
       'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
       'documenti.apriQui': siNo('I documenti Word e LibreOffice si aprono in Filo, non nel loro programma.'),
       'documenti.apriScaricati': siNo('Un documento Word o LibreOffice appena scaricato si apre da solo in Filo.'),

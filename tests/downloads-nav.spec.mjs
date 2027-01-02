@@ -15,6 +15,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 // Un finto "PDF": basta che sia un file con byte noti servito come allegato.
 const FILE = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(2048));
@@ -85,8 +86,9 @@ test('cliccando un link a un file, Filo lo scarica, lo registra come "completato
   }
 });
 
-test('un download che si interrompe a metà viene segnalato (toast d\'errore + cronologia "interrotto")', async ({ app, shell, openTab, testServer }) => {
+test('con la ripresa da sola spenta un download che si interrompe a metà viene segnalato (toast d\'errore + cronologia "interrotto")', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
+  await ripresaSpenta(app);
   // Il server dichiara un file grande, manda solo una parte e TRONCA la
   // connessione: il download si interrompe. Niente silenzio.
   const fileServer = createServer((req, res) => {
@@ -212,7 +214,7 @@ test('una pagina web esterna non può leggere né comandare gli scaricamenti', a
     // Comandi: tutti negati (aprire un file scaricato = eseguirlo, su Windows).
     for (const type of ['download_open_file', 'download_open_folder', 'download_remove',
       'download_cancel', 'download_pause', 'download_resume', 'downloads_clear',
-      'download_riprova', 'download_trascina', 'download_chiusura']) {
+      'download_riprova', 'download_rimedia', 'download_trascina', 'download_chiusura']) {
       const r = await fromWeb({ type, id });
       expect(r.error, `${type} accessibile da una pagina web`).toBe('forbidden');
     }

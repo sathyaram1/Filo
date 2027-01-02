@@ -109,6 +109,10 @@ test('quale scaricamento: solo quelli su cui il comando vale, dal più recente, 
   assert.deepEqual(ids(righe, 'download_pause', ' VECCHIO '), ['vecchio']);
   assert.deepEqual(ids(righe, 'download_pause', 'altro'), []);
   assert.deepEqual(ids(righe, 'inventato'), []);
+  // «Riprendi» senza niente in pausa: quello che aspetta, e solo dopo uno fermo (#4307).
+  const attese = [riga('caduto', 'interrupted'), riga('finito', 'completed'), riga('aspetta', 'waiting')];
+  assert.deepEqual(ids(attese, 'download_resume'), ['aspetta']);
+  assert.deepEqual(ids(attese.slice(0, 2), 'download_resume'), ['caduto']);
 });
 
 test('il collegamento: prima di uno in corso, poi di uno finito, mai un indirizzo che non è del web', () => {

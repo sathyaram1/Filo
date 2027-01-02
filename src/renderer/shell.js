@@ -1577,6 +1577,14 @@
     }).catch(() => {});
   }
 
+  // #4307 — il pulsante di uno fermo per una causa: la cartella per fare spazio, o la pagina del sito.
+  function rimediaDownload(id) {
+    if (!api.downloads || !api.downloads.rimedia) return Promise.resolve();
+    return api.downloads.rimedia(id).then((res) => {
+      if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+    }).catch(() => {});
+  }
+
   // #588 — impostata dal pannello scaricamenti: porta lì la domanda «aprire un
   // programma?», dove la pagina non la copre.
   let chiediApertura = null;
@@ -1740,6 +1748,10 @@
             const id = a.riprovaDownloadId;
             return { label: a.label, onClick: () => riprovaDownload(id) };
           }
+          if (a && a.rimediaDownloadId && !a.onClick) {
+            const id = a.rimediaDownloadId;
+            return { label: a.label, onClick: () => rimediaDownload(id) };
+          }
           // #906 — una pagina di Filo (i giudici fermi aprono Gestione): solo indirizzi filo://.
           if (a && typeof a.apriFilo === 'string' && !a.onClick && /^filo:\/\/[a-z0-9-]+\/\S*$/i.test(a.apriFilo)) {
             const url = a.apriFilo;
@@ -1814,10 +1826,9 @@
     let firmaElenco = '';
     let timerArma = null;
 
-    const ACTIVE = new Set(['progressing', 'paused']);
-    const isActive = (r) => r && ACTIVE.has(r.state);
+    const isActive = (r) => !!r && r.state !== 'pending' && window.SN_AZIONI_SCARICAMENTO.nonFinito(r);
 
-    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
+    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel, frase, dettaglio } = window.SN_SCARICAMENTI_AVANZAMENTO;
 
     // Un elenco svuotato non lascia aperto un pannello che direbbe solo «Nessun download».
     function aggiornaPannello() {
@@ -1965,8 +1976,8 @@
         const fill = document.createElement('div');
         fill.className = 'dl-row-fill';
         const p = pct(r);
-        if (p == null) { bar.classList.add('indeterminate'); fill.style.width = '40%'; }
-        else fill.style.width = `${p}%`;
+        if (p == null && r.state !== 'waiting') { bar.classList.add('indeterminate'); fill.style.width = '40%'; }
+        else fill.style.width = `${p || 0}%`;
         bar.appendChild(fill);
         row.appendChild(bar);
       }
@@ -1974,12 +1985,18 @@
       const meta = document.createElement('div');
       meta.className = 'dl-row-meta';
       const p = pct(r);
-      if (isActive(r)) {
+      const detto = frase(r);
+      if (detto && r.state !== 'progressing') {
+        // #4307 — cosa aspetta, o cosa deve fare l'utente.
+        meta.textContent = detto;
+        if (dettaglio(r)) meta.dataset.tip = dettaglio(r);
+      } else if (isActive(r)) {
         let base = p != null
           ? `${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
           : `${fmtBytes(r.receivedBytes)} scaricati`;
         // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file.
-        if (r.nota) base = p != null || r.receivedBytes ? `${r.nota} · ${base}` : r.nota;
+        const nota = r.nota || detto;
+        if (nota) base = p != null || r.receivedBytes ? `${nota} · ${base}` : nota;
         // #1287 — quanto va veloce e quanto manca, misurati dal main.
         let corsa = '';
         try { corsa = window.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
@@ -2023,6 +2040,7 @@
         b.type = 'button';
         b.className = 'dl-row-btn';
         b.textContent = a.label;
+        if (a.indirizzo) b.dataset.tip = a.indirizzo;
         if (a.si && !siArmato()) b.disabled = true;
         b.addEventListener('click', a.fn);
         actions.appendChild(b);
@@ -2083,6 +2101,8 @@
         ).then(() => { if (panelOpen) renderPanel(); }),
         mostraNellaPagina: () => { api.tabs.open(`filo://downloads/downloads.html?mostra=${encodeURIComponent(r.id)}`); closePanel(); },
         riprova: () => riprovaDownload(r.id),
+        riprovaAdesso: () => riprovaDownload(r.id),
+        rimedia: () => rimediaDownload(r.id),
         riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
         rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
       };

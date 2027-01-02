@@ -82,6 +82,7 @@
         fogliInFilo: 'fogli.inFilo',
         terminalShell: 'terminal.shell',
         nomiSensatiScaricamenti: 'nomiSensati.scaricamenti',
+        scaricamentiRiprendi: 'scaricamenti.riprendiDaSoli',
         archiviInFilo: 'archivi.inFilo',
         archiviLeggiDentro: 'archivi.leggiDentro',
         schedeLeggere: 'schedeAperte.leggere',

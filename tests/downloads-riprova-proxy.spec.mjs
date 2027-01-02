@@ -12,6 +12,7 @@ import { menuDi } from './helpers/menuContestuale.mjs';
 import {
   FRANCIA, ascolta, fornitoreConPassword, sitoDelFile, impostaFornitore, conLaScheda, apriDallaFrancia, elenco, riga, chiedi, scarica, rifai,
 } from './helpers/fileDaUnPaese.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DA_FR = 'utente-fr:segreto';
@@ -20,6 +21,7 @@ async function conSito(app, nome, modo, corpo) {
   const proxy = await fornitoreConPassword();
   const sito = await sitoDelFile(nome, modo);
   try {
+    await ripresaSpenta(app);
     await impostaFornitore(app, proxy.port);
     await corpo({ proxy, sito });
     // Niente è arrivato al sito senza passare dal fornitore.
@@ -78,7 +80,8 @@ test('scheda passata a un altro paese: il file si rifà da quello della sua riga
 
 test('«Salva video come…» su un file da una scheda aperta da un altro paese: a scheda chiusa «Riprova» esce ancora da lì', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
-  const video = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
+  await ripresaSpenta(app);
+  const video =Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAAIZnJlZQ==', 'base64');
   const viste = [];
   let cade = true;
   const srv = await ascolta((req, res) => {
@@ -168,15 +171,13 @@ test('il paese di prima non è più disponibile: «Riprova» e «Ri-scarica» no
       const rigaDi = (nome) => dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: nome }) });
       const perche = dl.getByText('Questo file arrivava da un altro paese, ma adesso quella connessione non è disponibile');
       await rigaDi('fermato.pdf').locator('.dl-btn', { hasText: 'Riprova' }).click();
-      await expect(perche).toBeVisible({ timeout: 10000 });
-      await dl.reload();
-      await expect(rigaDi('finito.pdf')).toBeVisible({ timeout: 10000 });
-      await expect(perche).toHaveCount(0);
+      await expect(rigaDi('fermato.pdf')).toContainText('La connessione da quel paese adesso non è disponibile', { timeout: 10000 });
       await rigaDi('finito.pdf').click({ button: 'right' });
       await menuDi(dl).voce('Ri-scarica').click();
       await expect(perche).toBeVisible({ timeout: 10000 });
 
-      expect(await elenco(shell)).toEqual(prima);
+      const diOgni = (l) => l.map((x) => [x.id, x.filename, x.state, x.paese]);
+      expect(diOgni(await elenco(shell))).toEqual(diOgni(prima));
       expect([sito.stato.viste.length, altro.stato.viste.length]).toEqual(richieste);
     } finally { await altro.close(); }
   });

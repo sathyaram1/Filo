@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.81', date: '2027-01-02',
+      features: [
+        { testo: 'Un download interrotto riparte da solo dal punto in cui era, se cade la rete, spegni il computer o chiudi Filo. Dove il sito non permette di riprendere, ricomincia da capo senza chiederti niente. Ti avvisa solo se serve qualcosa da te, come liberare spazio o rientrare nel tuo account.', segnalazione: 4307, apri: 'filo://downloads/downloads.html' },
+      ],
       fixes: [
         { testo: 'Installazioni e copie lunghe lanciate da Filo arrivano in fondo: prima si fermavano dopo un minuto. Mentre un comando lavora vedi da quanto va e l\'ultima riga che ha scritto, anche se chiudi la home e ne apri un\'altra, e il quadrato lo ferma davvero. Se qualcosa va storto, Filo legge l\'errore anche in fondo a un testo lungo.', segnalazione: 4313, apri: 'filo://newtab/' },
         { testo: '«Detta» non si chiude più dopo cinque minuti: ascolta finché parli, anche con pause per pensare. Dopo un minuto di silenzio smette e te lo dice, con un suono. Il tempo e il suono li cambi in Preferenze.', segnalazione: 4313, apri: 'filo://preferences/preferences.html#sec-microfono' },

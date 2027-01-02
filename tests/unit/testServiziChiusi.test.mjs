@@ -183,7 +183,8 @@ test('ogni file delle prove che apre Filo lo fa coi servizi chiusi', () => {
       else if (/\.m?js$/.test(nome)) {
         const codice = readFileSync(p, 'utf8').split('\n').filter((r) => !/^\s*(\/\/|\*|\/\*)/.test(r)).join('\n');
         // `_electron.launch` sta solo nella porta (helpers/electronAlTurno.mjs), che passa l'ambiente di chi la chiama.
-        if (/(?<![\w$])electron\.launch\s*\(/.test(codice) &&!/NODE_ENV:\s*['"]test['"]|FILO_SERVIZI_CHIUSI:\s*['"]1['"]/.test(codice)) senza.push(relative(ROOT, p));
+        // `lancio()` è quello della fixture (helpers/appCondivisa.mjs), e NODE_ENV: 'test' lo mette lui.
+        if (/(?<![\w$])electron\.launch\s*\((?!lancio\()/.test(codice) &&!/NODE_ENV:\s*['"]test['"]|FILO_SERVIZI_CHIUSI:\s*['"]1['"]/.test(codice)) senza.push(relative(ROOT, p));
       }
     }
   };
