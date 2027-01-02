@@ -90,6 +90,8 @@
   // La riga aperta sul suo andamento, come «blocco|id»; e i blocchi con le voci sotto soglia in vista.
   let aperta = '';
   const espansi = new Set();
+  // Il dato per cui è ordinata «Azioni di Filo», di uno dei quattro numeri o di una colonna del guardiano; '' è la più usata.
+  let ordine = '';
 
   // ── Lettura ─────────────────────────────────────────────────────────────────
   function fraseGuasto(raw) {
