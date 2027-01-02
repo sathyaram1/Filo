@@ -61,7 +61,10 @@ export function apriCorsa(root, {
   });
   return {
     file,
-    fase(nome) { segno.fase = String(nome || ''); segno.faseDa = ora(); scrivi(); },
+    fase(nome) { passate.push([segno.fase, segno.faseDa]); segno.fase = String(nome || ''); segno.faseDa = ora(); scrivi(); },
+    // Quanto è durata ogni fase: è la misura di quanto aspetta chi lavora (#4475).
+    durate: () => [...passate, [segno.fase, segno.faseDa], ['', ora()]]
+      .map(([nome, da], i, t) => (t[i + 1] ? `${nome} ${Math.round((Date.parse(t[i + 1][1]) - Date.parse(da)) / 1000)} s` : '')).filter(Boolean).join(', '),
     bilancio: () => {
       const picco = piccoDelCampione(finale || campioneDellaCorsa(file, segno));
       return `${testoMemoria(memoria(), segno.memoria)}${picco ? `; ${picco} nei campioni` : ''}`;
