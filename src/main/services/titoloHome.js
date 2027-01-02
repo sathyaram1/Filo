@@ -40,12 +40,19 @@ function schedaDi(sender) {
 async function scritta(sender, { chatId, testo }) {
   const qui = schedaDi(sender);
   if (!qui || !chatId) return;
+  const quando = Date.now();
   const chat = String(chatId);
   const { tm, tab } = qui;
-  if (!tab._conversazione || tab._conversazione.chat !== chat) metti(tm, tab, { chat, titolo: primeParole([{ role: 'user', text: testo }]), nascosta: false });
-  // Una conversazione di prima, continuata da qui, ha già il suo titolo.
+  const parole = primeParole([{ role: 'user', text: testo }]);
+  const arriva = !tab._conversazione || tab._conversazione.chat !== chat;
+  if (arriva) metti(tm, tab, { chat, titolo: parole, nascosta: false });
+  // Un primo messaggio di sole immagini non aveva parole: le dà il primo che ne ha.
+  else if (tab._conversazione.daQui && !tab._conversazione.titolo) metti(tm, tab, { ...tab._conversazione, titolo: parole });
   const c = await leggi(chat);
-  if (c && titoloDi(c) && tab._conversazione && tab._conversazione.chat === chat) metti(tm, tab, daChat(c));
+  const ora = tab._conversazione;
+  if (!c || !ora || ora.chat !== chat) return;
+  if (arriva && scrittaPrimaDi(c, quando)) metti(tm, tab, { ...ora, titolo: parole, daQui: true });
+  else if (ora.daQui || titoloDi(c)) metti(tm, tab, aggiorna(ora, c));
 }
 
 function riaperta(sender, chat) {
