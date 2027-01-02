@@ -296,7 +296,7 @@ const CS_WLAN_COMANDI = String.raw`
             IntPtr xml;
             int opzioni = 0;
             bool letto = WlanGetProfile(h, ref scelta, nome, IntPtr.Zero, out xml, ref opzioni, IntPtr.Zero) == 0;
-            out.Add(new string[] { nome, letto ? Marshal.PtrToStringUni(xml) : "" });
+            profili.Add(new string[] { nome, letto ? Marshal.PtrToStringUni(xml) : "" });
             if (letto) WlanFreeMemory(xml);
           }
         }
