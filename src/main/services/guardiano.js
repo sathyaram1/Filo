@@ -2,7 +2,6 @@
 // chiamata, i due tentativi, la conversazione che vede e la Cronologia. Cosa entra nella richiesta: src/shared/guardiano.js.
 
 const { ACTIONS } = globalThis.SN_CONST;
-const { misura } = require('./contatoriSicurezza');
 const G = () => globalThis.SN_GUARDIANO;
 
 // In tutto: oltre, un indirizzo chiede all'utente e un ricordo aspetta.
