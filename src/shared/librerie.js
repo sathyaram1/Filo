@@ -15,7 +15,8 @@
   const VERSIONE = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/;
   const IMPRONTA = /^sha512-[A-Za-z0-9+/]{86}==$/;
   const INTERVALLO = /^\^?\d+\.\d+\.\d+$/;
-  const DIPENDENZE = ['dependencies', 'devDependencies', 'optionalDependencies', 'overrides'];
+  // Le parti di package.json che decidono cosa si installa.
+  const DIPENDENZE = Object.freeze(['dependencies', 'devDependencies', 'optionalDependencies', 'overrides']);
 
   const oggetto = (x) => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
