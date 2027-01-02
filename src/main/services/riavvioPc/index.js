@@ -807,7 +807,7 @@ function vista() {
     // Con l'elenco già a schermo l'attesa si dice sotto: una frase più corta in cima sposterebbe i pulsanti.
     nota: vivo.fase !== 'elenco' ? '' : vivo.guardo ? GUARDO : vivo.nota,
     aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
-    perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse))}` : '',
+    perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse, visto.sveglia, ora))}` : '',
     righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
     chiude: vivo.programmi.length > 0, piuTardi: visto.dopo,
   };
