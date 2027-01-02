@@ -495,10 +495,17 @@ module.exports = function creaRiprese(D) {
     if (!disposizione && R.HTML.test(x.headers.get('content-type') || '')) arrivato = `${path.basename(arrivato, path.extname(arrivato)) || 'pagina'}.html`;
     const nome = D.safeName(PrimoClic.nomeDelRifatto(D.nomeChiesto(rec), arrivato, { dalSito: PrimoClic.nomeDettoDalSito(disposizione) }), D.nomeChiesto(rec));
     rec._nome = nome;
-    rec.exe = (() => { try { return globalThis.SN_ESEGUIBILI.eEseguibile(nome); } catch (_) { return rec.exe; } })();
+    segnaProgramma(rec);
     if (r.posto) return;
     rec.savePath = D.uniquePath(D.downloadsDir(), nome, rec);
     rec.filename = path.basename(rec.savePath);
+  }
+
+  // Col posto già scelto il file prenderà quel nome, non quello del sito: un programma lo è per l'uno o per l'altro.
+  function segnaProgramma(rec) {
+    const { posto } = dati(rec);
+    if (posto) Object.assign(rec, { savePath: posto, filename: path.basename(posto) });
+    try { rec.exe = [D.nomeChiesto(rec), posto && path.basename(posto)].some((n) => globalThis.SN_ESEGUIBILI.eEseguibile(n)); } catch (_) {}
   }
 
   // Il sì a un programma vale per il sito che lo serviva: da un altro si richiede, e finché non c'è non scende niente.
