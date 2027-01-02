@@ -308,15 +308,13 @@ function somma(documenti, { dal, al, app = '', os = '', completo = true, lettoAl
 
     const misure = (m, prefisso) => {
       for (const [k, s] of Object.entries(mappa(m))) {
-        const x = doc.v === C.VERSIONE_GIORNO ? C.leggiUso(s) : C.leggiMisura(s);
+        const x = C.leggiAttese(doc.v, s);
         if (!x || !x.n) continue;
         const r = rigaAttesa(`${prefisso}:${k}`);
         principale(r, doc, per, x.n);
         aggiungi(r.n, doc, x.n);
-        if (doc.v !== C.VERSIONE_GIORNO) {
-          C.NOMI_FASCE.forEach((f, i) => { aggiungi(r.visto[i], doc, x.visto[f]); aggiungi(r.fine[i], doc, x.fine[f]); });
-          aggiungi(r.rifatte, doc, x.ripetute);
-        }
+        C.NOMI_FASCE.forEach((f, i) => { aggiungi(r.visto[i], doc, x.visto[f]); aggiungi(r.fine[i], doc, x.fine[f]); });
+        aggiungi(r.rifatte, doc, x.ripetute);
       }
     };
     misure(d.azioni, 'a');

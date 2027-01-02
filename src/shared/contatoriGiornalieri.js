@@ -9,23 +9,19 @@
   // in attesa partono nella forma di adesso; le copie vecchie mandano ancora v2 e v1, e le regole le accettano. La
   // chat e l'agente (#1463) hanno un documento loro per la stessa ora: nel primo le regole non hanno più posto (il
   // motore valuta al più mille espressioni per scrittura, e l'ora ne usa quasi tutte).
-  const VERSIONE = 3;
-  const VERSIONE_GIORNO = 1;
-  const VERSIONE_CHAT = 4;
+  // Versioni, forme e lettura di usi, errori e spesa: le stesse del server, in contatoriLettura.js.
+  if (!global.SN_CONTATORI_LETTURA && typeof require === 'function') require('./contatoriLettura.js');
+  const {
+    VERSIONE, VERSIONE_GIORNO, VERSIONE_CHAT, VERSIONE_CHIAMATE, ERRORI, FASCE, NOMI_FASCE, ORIGINI_SPESA, CENTOMILLESIMI,
+    N, F7, MOD, alternative, forma, formaModello, USO_FORMA, MISURA_FORMA, ERRORI_FORMA, USO_RE, MISURA_RE, ERRORI_RE,
+    fasceLette, leggiUso, leggiMisura, leggiErrori, vociModello, leggiAttese,
+  } = global.SN_CONTATORI_LETTURA;
   const COLLEZIONE = 'contatori-giornalieri';
   // Le misure delle chiamate ai modelli (#1464) partono in un documento a parte, con lo stesso id dell'ora: le regole
   // dell'ora sono già vicine al tetto di mille espressioni che Firestore valuta per scrittura.
-  const VERSIONE_CHIAMATE = 1;
   const COLLEZIONE_CHIAMATE = 'contatori-chiamate';
 
-  // Il tipo di guasto di una chiamata: l'elenco chiuso della decisione dell'owner (#969).
-  const ERRORI = Object.freeze(['rete', 'tempo', 'crediti', 'chiave', 'nessun_host', 'fornitore']);
   const OS = Object.freeze(['win', 'mac', 'linux', 'altro']);
-  // L'attesa in fasce, e non una mediana: le fasce di cento installazioni si sommano, le mediane no.
-  const FASCE = Object.freeze([
-    ['ms500', 500], ['s1', 1000], ['s2', 2000], ['s5', 5000], ['s10', 10000], ['s30', 30000], ['oltre', Infinity],
-  ]);
-  const NOMI_FASCE = Object.freeze(FASCE.map(([k]) => k));
   // La posizione della voce scelta in un pannello di ricerca, in fasce come le attese.
   const POSIZIONI = Object.freeze([['p1', 1], ['p2', 2], ['p3', 3], ['p5', 5], ['p10', 10], ['oltre', Infinity]]);
   const NOMI_POSIZIONI = Object.freeze(POSIZIONI.map(([k]) => k));
@@ -55,10 +51,6 @@
   // «error»: il fornitore si è fermato a metà dopo aver già scritto qualcosa (#1472).
   const FINI = Object.freeze(['stop', 'length', 'tool_calls', 'filtro', 'error', 'altro']);
   const TENTATIVI = Object.freeze(['t1', 't2', 't3', 't4_oltre']);
-  // Il costo detto dal router, quello stimato dal listino delle Opzioni, quello chiesto dopo (voce, dettatura, una
-  // risposta rotta a metà). Si somma in centomillesimi di dollaro.
-  const ORIGINI_SPESA = Object.freeze(['router', 'stima', 'tardiva']);
-  const CENTOMILLESIMI = 100000;
   const FASCE_CHIAMATE = Object.freeze([['c1', 1], ['c2', 2], ['c3_5', 5], ['c6_12', 12], ['oltre', Infinity]]);
   // Quando Filo cambia la richiesta per stare nei limiti del modello: la conversazione stretta dopo un rifiuto per
   // lunghezza e la finestra imparata più piccola del tetto delle Opzioni (la chat), il ragionamento tolto e richiesto.
@@ -460,17 +452,7 @@
   // mappa, ma ne uniscono valori e chiavi in una stringa sola, che si misura e si confronta. Le regole ne tengono la
   // copia esatta. Le chiavi degli elenchi che crescono a ogni funzione nuova (azioni, impostazioni, tipi d'azione)
   // hanno nelle regole la loro forma, non l'elenco: l'elenco chiuso lo tiene l'app, che ricostruisce ogni documento da lì.
-  const N = '[0-9]{1,9}';
-  const F7 = `${N}(,${N}){6}`;
   const P6 = `${N}(,${N}){5}`;
-  const MOD = '[a-z0-9._:/-]{1,120}';
-  const alternative = (l) => `(${l.join('|')})`;
-  const forma = (voce) => `^${voce}(;${voce})*$`;
-  const USO_FORMA = `^${N};${F7}$`;
-  const VOCE_ERRORE = `${MOD}[|][A-Za-z0-9 ._-]{0,48}[|]${alternative(ERRORI)}[|]${N}`;
-  const ERRORI_FORMA = forma(VOCE_ERRORE);
-  // Usi dei modelli e azioni: quante, attesa fino alla prima cosa visibile, attesa fino alla fine, quante rifatte subito.
-  const MISURA_FORMA = `^${N};${F7};${F7};${N}$`;
   const VOCE_IMPOSTAZIONE = `[A-Za-z0-9_.-]{1,40}[|]${alternative(VIE)}[|]${N}`;
   const IMPOSTAZIONI_FORMA = forma(VOCE_IMPOSTAZIONE);
   // Ricerche: aperture, attesa fino alla scelta, posizione della voce scelta, chiusure senza scelta.
@@ -497,7 +479,7 @@
     uscita: `${alternative(nomi(FASCE_USCITA))}[|]${alternative(FINI)}`, ripieghi: `${alternative(TENTATIVI)}[|](si|no)`,
     spesa: alternative(RESTI.spesa), adattamenti: alternative(RESTI.adattamenti),
   });
-  const FORME_MODELLI = Object.freeze(Object.fromEntries(MISURE_MODELLI.map((c) => [c, forma(`${MOD}[|]${RESTI_FORMA[c]}[|]${N}`)])));
+  const FORME_MODELLI = Object.freeze(Object.fromEntries(MISURE_MODELLI.map((c) => [c, formaModello(RESTI_FORMA[c])])));
   const CHIAMATE_FORMA = `^${N}(,${N}){4}$`;
   // Il sistema (#1466) esce in UN campo, una stringa «misura.voce[.sotto]|n;…» con le sole voci diverse da zero: le
   // regole hanno un tetto di mille espressioni a richiesta, e tredici mappe in più ci passerebbero sopra. Ogni
@@ -557,9 +539,6 @@
     `^${alternative([...DIMENSIONI_ATTIVITA[m].map((f) => f.map(parteForma).join('[|]')), ALTRO])}$`])));
 
   const re = (s) => new RegExp(s);
-  const USO_RE = re(USO_FORMA);
-  const ERRORI_RE = re(ERRORI_FORMA);
-  const MISURA_RE = re(MISURA_FORMA);
   const IMPOSTAZIONI_RE = re(IMPOSTAZIONI_FORMA);
   const RICERCA_RE = re(RICERCA_FORMA);
   const CORRETTORE_RE = re(CORRETTORE_FORMA);
@@ -2409,41 +2388,15 @@
     return oggetto(doc) && has(doc, 'ora') ? `${doc.pseudonimo}_${doc.giorno}_${doc.ora}` : `${doc.pseudonimo}_${doc.giorno}`;
   }
 
-  // ── Il contrario, per chi legge i documenti ───────────────────────────────
-  function fasceLette(s, nomi) {
-    const out = {};
-    String(s).split(',').forEach((v, i) => { if (Number(v) > 0) out[nomi[i]] = Number(v); });
-    return out;
-  }
-  function leggiUso(s) {
-    if (!USO_RE.test(String(s))) return null;
-    const [n, resto] = String(s).split(';');
-    return { n: Number(n), fasce: fasceLette(resto, NOMI_FASCE) };
-  }
-  function leggiMisura(s) {
-    if (!MISURA_RE.test(String(s))) return null;
-    const [n, visto, fine, rip] = String(s).split(';');
-    return { n: Number(n), visto: fasceLette(visto, NOMI_FASCE), fine: fasceLette(fine, NOMI_FASCE), ripetute: Number(rip) };
-  }
-  function leggiErrori(s) {
-    if (!ERRORI_RE.test(String(s))) return null;
-    return String(s).split(';').map((v) => {
-      const [modello, host, tipo, n] = v.split('|');
-      return { modello, host, tipo, n: Number(n) };
-    });
-  }
+  // ── Il contrario, per chi legge i documenti (usi, errori e spesa: contatoriLettura.js) ─────────────────────
   function leggiRicerca(s) {
     if (!RICERCA_RE.test(String(s))) return null;
     const [aperte, scelte, posizioni, vuote] = String(s).split(';');
     return { aperte: Number(aperte), scelte: fasceLette(scelte, NOMI_FASCE), posizioni: fasceLette(posizioni, NOMI_POSIZIONI), vuote: Number(vuote) };
   }
-  // Una misura delle chiamate: { modello, resto, n }, col resto com'è nella voce («o1k|stop», «t2|no»).
+  // Una misura delle chiamate: { modello, resto, n }.
   function leggiModelli(campo, s) {
-    if (!MODELLI_RE[campo] || !MODELLI_RE[campo].test(String(s))) return null;
-    return String(s).split(';').map((v) => {
-      const p = v.split('|');
-      return { modello: p[0], resto: p.slice(1, -1).join('|'), n: Number(p[p.length - 1]) };
-    });
+    return MODELLI_RE[campo] && MODELLI_RE[campo].test(String(s)) ? vociModello(s) : null;
   }
   function leggiChiamate(s) { return CHIAMATE_RE.test(String(s)) ? fasceLette(s, nomi(FASCE_CHIAMATE)) : null; }
   // Una voce della navigazione: un oggetto per gruppo, coi conti per nome («ok», «g1», «d100k»…).
@@ -2808,7 +2761,7 @@
     tipoProcesso, nomeEccezione, eventoLettura, eventoSalvataggio, eventoRinomina, eventoDimensione, eventoFlush,
     unisciSistema, sistemaVuoto,
     documento, documentoGiorno, documentoChiamate, senzaChiamate, documentoNavigazione, senzaNavigazione, idDocumento, valida,
-    validaChiamate, validaNavigazione, leggiUso, leggiMisura, leggiErrori, leggiRicerca, leggiModelli, leggiChiamate, leggiNavigazione,
+    validaChiamate, validaNavigazione, leggiAttese, leggiUso, leggiMisura, leggiErrori, leggiRicerca, leggiModelli, leggiChiamate, leggiNavigazione,
     registraTurno, registraStrumento, registraAzioniDelGiro, registraRecupero, registraReazione, registraCopia, registraChatChiusa,
     documentoChat, haChat,
     leggiSistema, sistemaInChiaro,

@@ -73,6 +73,7 @@ require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
 require(path.join(SHARED, 'immaginiModelli.js')); // #3497 — i modelli di partenza per creare immagini, prima di chi fonde la configurazione
 require(path.join(SHARED, 'sfondoHome.js')); // #3498 — lo sfondo della home chiesto a parole: misure, tetti, carosello (logica pura)
+require(path.join(SHARED, 'contatoriLettura.js')); // #3801 — le forme di usi, errori e spesa, le stesse che legge il server: prima dei contatori
 require(path.join(SHARED, 'contatoriGiornalieri.js')); // #969 — i contatori giornalieri: elenchi chiusi e forma del documento
 require(path.join(SHARED, 'contatoriFinestra.js')); // #1470 — i contatori della finestra, dopo quelli che ne danno gli errori
 require(path.join(SHARED, 'contatoriSicurezza.js')); // #1474 — i contatori della sicurezza, dopo quelli che ne danno le funzioni

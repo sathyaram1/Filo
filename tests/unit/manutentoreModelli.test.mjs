@@ -74,6 +74,8 @@ test('l’uso vero di una funzione si chiede col suo campo, e si legge un giorno
   assert.deepEqual(s.corpi.map((c) => [c.op, c.dati]), [['modelli.uso', { campo: 'profiloLeggero.filo_chat', giorni: 7 }]]);
   assert.match(s.out.join('\n'), /2026-12-15 {2}usi 3; prima risposta: s1 2; fine: s5 3; errori 1 \(rete 1; per modello: acme\/a 1\); spesa 0\.02 \$ \(acme\/a 0\.02 \$\)/);
   assert.deepEqual(righeUso({ giorni: [], dal: '2026-12-10', troncato: true, documentiMax: 5 }), ['Nessun uso contato dal 2026-12-10.', 'Attenzione: letti solo i primi 5 documenti per raccolta; restringi i giorni.']);
+  // Documenti che il server non sa leggere: senza la riga, zero usi sembrerebbe una funzione che nessuno usa.
+  assert.match(righeUso({ giorni: [], dal: '2026-12-10', nonLetti: 4 }).join('\n'), /parziali, 4 documenti/);
 });
 
 test('il registro vuoto lo dice, e una riga senza misura non inventa numeri', () => {
