@@ -1452,7 +1452,7 @@
     for (const r of g.querySelectorAll('.sn-menu-row:not([hidden])')) {
       const prima = [...r.children].find((b) => !b.hidden);
       if (!prima || r.style.justifyContent) continue;
-      r.style.paddingLeft = `${prima.offsetLeft - r.offsetLeft}px`;
+      r.style.paddingLeft = `${sinistra(prima) - sinistra(r)}px`;
       r.style.justifyContent = 'start';
     }
   }
