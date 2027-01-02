@@ -423,7 +423,7 @@
     for (const x of parti) {
       if (typeof x === 'string') out.push(x);
       else if (riquadro(x) && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => String(v ?? '')) });
-      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
+      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}), ...(typeof x.intero === 'string' ? { intero: x.intero } : {}) });
     }
     return out.length ? out : null;
   }
