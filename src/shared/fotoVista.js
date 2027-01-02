@@ -180,6 +180,9 @@
       app: global.SN_FOTO_APP.APP, elementi: app.definizioni, ...opzioni, spento: true,
     });
     app.collega(pannello);
+    // Una foto diversa, non una modifica di quella davanti: appena si vede, il cartellino della barra può uscire.
+    let daPresentare = false;
+    img.addEventListener('load', () => { if (daPresentare && corrente) { daPresentare = false; pannello.contenutoNuovo(); } });
     let acceso = false;
     function accendi(si) {
       if (si === acceso) return;
