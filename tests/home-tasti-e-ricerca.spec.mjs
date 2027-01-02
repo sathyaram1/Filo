@@ -9,7 +9,7 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
-import { homeIntera } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,6 +23,7 @@ const fuori = (page, id) => page.locator(`#altroFuori .dash-altro-app[data-id="$
 // La home intera, ricaricata: quella aperta all'avvio era ancora quella del primo incontro.
 async function casa(app) {
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
@@ -43,14 +44,15 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
   let app = await lancia();
   try {
     let page = await casa(app);
-    // Di serie (#2781) tutti i tasti sono nella griglia, profilo compreso, e il «+» è vuoto.
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
-    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
     await page.screenshot({ path: join(SHOTS, '2372-tasti-chiara.png') });
 
-    await tasto(page, 'impostazioni').dragTo(page.locator('#altroPiu'));
+    const centro = async (l) => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
+    await page.mouse.move(...await centro(tasto(page, 'impostazioni')));
+    await page.mouse.down();
+    await page.mouse.move(...await centro(page.locator('#altroPiu')), { steps: 5 });
+    await page.mouse.up();
     await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
-    await expect(page.locator('#altroPiu')).toHaveText(/1/);
     await apriPiu(page);
     await expect(fuori(page, 'impostazioni')).toBeVisible();
     await page.screenshot({ path: join(SHOTS, '2372-piu-aperto.png') });
@@ -62,7 +64,6 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     await tasto(page, 'cerca').scrollIntoViewIfNeeded();
     await expect(page.locator('#altroPiu')).toBeInViewport({ ratio: 1 });
     await expect(tasto(page, 'cerca')).toBeInViewport({ ratio: 1 });
-    const centro = async (l) => { const r = await l.boundingBox(); return [r.x + r.width / 2, r.y + r.height / 2]; };
     await page.mouse.move(...await centro(page.locator('#altroPiu')));
     await page.mouse.down();
     await page.mouse.move(...await centro(tasto(page, 'cerca')), { steps: 5 });
@@ -70,7 +71,7 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     expect(await inVista(page)).toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo']);
     await expect(page.locator('.dash-altro-griglia.vista > .dash-altro-cella').last().locator('#altroPiu')).toHaveCount(1);
     await page.locator('#altroPiu').click({ button: 'right' });
-    expect(await menuDi(page).haVoce('Metti nel «+»')).toBe(false);
+    expect(await menuDi(page).haVoce('Togli dalla griglia')).toBe(false);
     await expect.poll(async () => { await page.keyboard.press('Escape'); return menuDi(page).pannelli.count(); }).toBe(0);
     await chiudiApp(app);
 
@@ -82,8 +83,6 @@ test('trascino le Impostazioni nel «+», dopo il riavvio sono ancora lì e le r
     // Dal «+» lo riporto sulla ricerca: prende il suo posto, e la ricerca va nel primo posto libero.
     await fuori(page, 'impostazioni').dragTo(tasto(page, 'cerca'));
     await expect.poll(() => inVista(page)).toEqual(['impostazioni', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'cerca', 'profilo']);
-    await expect(fuori(page, 'impostazioni')).toHaveCount(0);
-    await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   } finally {
     await chiudiApp(app);
     try { rmSync(userData, { recursive: true, force: true }); } catch (_) {}
@@ -97,17 +96,17 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   // A icone (#2555): le stesse voci, ogni icona seguita dalle varianti del suo verbo.
   const menu = menuDi(page);
   await expect(menu.principale).toBeVisible();
-  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Metti nel «+»', 'Assegna una lettera']);
+  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Sposta prima', 'Sposta dopo', 'Togli dalla griglia', 'Assegna una lettera']);
   await menu.scegli('Sposta prima');
   await expect.poll(() => inVista(page)).toEqual(['cerca', 'perDopo', 'cronologia', 'scaricamenti', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   await tasto(page, 'cronologia').click({ button: 'right' });
-  await menu.scegli('Metti nel «+»');
+  await menu.scegli('Togli dalla griglia');
   await expect.poll(() => inVista(page)).not.toContain('cronologia');
   await apriPiu(page);
   await fuori(page, 'cronologia').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
-  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Rimetti in vista', 'Assegna una lettera']);
-  await menu.scegli('Rimetti in vista');
+  expect(await menu.vociScritte()).toEqual(['Apri Memorie', 'Metti nella griglia', 'Assegna una lettera']);
+  await menu.scegli('Metti nella griglia');
   await expect.poll(() => inVista(page)).toContain('cronologia');
 
   // A parole, con l'azione della chat: il tasto delle impostazioni va nel «+», le carte non si toccano.
@@ -119,7 +118,6 @@ test('tasto destro su un tasto: sposta, metti nel «+», rimetti in vista; e a p
   await page.locator('#sendBtn').click();
   await expect(page.locator('.dash-bubble-filo', { hasText: 'nel «+»' })).toBeVisible({ timeout: 10_000 });
   await expect.poll(() => inVista(page)).not.toContain('impostazioni');
-  await expect(fuori(page, 'impostazioni')).toHaveCount(1);
   await expect(page.locator('#tieni .dash-carta[data-tipo="rapide"]')).toHaveCount(1);
 });
 
@@ -199,8 +197,7 @@ test('#2780 — il pannello del «+» ha la sua X: la chiude col mouse e da tast
   await expect(x).toBeVisible();
   // Col puntatore sopra il title lo tiene l'etichetta di Filo: si legge da fuori.
   await page.mouse.move(5, 5);
-  await expect(x).toHaveAttribute('title', 'Chiudi');
-  await expect(page.locator('#altroFuori .dash-altro-vuoto')).toBeVisible();
+  await expect(x).toHaveAttribute('title', 'Chiudi l\'elenco');
   await page.screenshot({ path: join(SHOTS, '2780-piu-x.png') });
   await x.click();
   await expect(page.locator('#altroFuori')).toBeHidden();
@@ -546,15 +543,15 @@ test('col tasto del Profilo in vista o nel «+» c’è la foto dell’account, 
   // All'apertura il Profilo sta nella griglia (#2781): la foto c'è già.
   await expect(avatar(tasto(page, 'profilo'))).toHaveAttribute('src', foto);
   await expect(tasto(page, 'profilo')).toHaveAttribute('aria-label', 'Profilo: Mario Rossi');
-  // Messo nel «+», il tasto ridisegnato ha la sua foto.
+  // Tolto dalla griglia, nell'elenco ha la sua foto.
   await tasto(page, 'profilo').click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
-  await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
+  await menuDi(page).scegli('Togli dalla griglia');
   await apriPiu(page);
+  await expect(avatar(fuori(page, 'profilo'))).toHaveAttribute('src', foto);
   await expect.poll(() => avatar(fuori(page, 'profilo')).evaluate((i) => i.naturalWidth)).toBe(1);
   // Rimesso in vista, il tasto ridisegnato ha la sua foto.
   await fuori(page, 'profilo').click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(tasto(page, 'profilo')).toBeVisible();
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"] img.account-avatar')).toHaveAttribute('src', foto);
   // Un altro ridisegno (il «+» richiuso) non la perde.

@@ -204,15 +204,17 @@
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
   // Una mossa della home coi nomi e i campi dell'azione chiesta a parole, così le due lasciano lo stesso appunto.
-  const OPERAZIONI_CARTA = { togli: 'togli', nascondi: 'togli', aggiungi: 'rimetti', mostra: 'rimetti', sposta: 'sposta', 'ordina-sinistra': 'sposta', ripristina: 'ripristina' };
+  const OPERAZIONI_CARTA = { togli: 'togli', nascondi: 'togli', aggiungi: 'rimetti', mostra: 'rimetti', sposta: 'sposta', 'ordina-sinistra': 'sposta', ripristina: 'ripristina', annulla: 'annulla' };
   function cartaMossa(x, r) {
     const C = global.SN_CARTE_HOME;
     // «Annulla» su una disposizione rimessa riporta alla partenza: conta com'è la home adesso.
     if (x.tipo === 'riprendi') {
-      const partenza = !!C && oggetto(r) && oggetto(r.layout) && C.diPartenza(r.layout);
+      const partenza = !!C && oggetto(r) && oggetto(r.layout) && C.diPartenza(r.layout, r.spente);
       return { type: 'CARTA_HOME', operazione: partenza ? 'ripristina' : 'annulla_ripristino' };
     }
-    const operazione = Object.hasOwn(OPERAZIONI_CARTA, String(x.tipo)) ? OPERAZIONI_CARTA[x.tipo] : '';
+    // Il verso di una misura lo dice `passo`, anche quando è l'angolo a sceglierla.
+    const operazione = x.tipo === 'misura' ? (Number(x.passo) < 0 ? 'riduci' : 'ingrandisci')
+      : Object.hasOwn(OPERAZIONI_CARTA, String(x.tipo)) ? OPERAZIONI_CARTA[x.tipo] : '';
     if (!operazione) return null;
     const coll = oggetto(r) && stringa(r.collegamento) ? r.collegamento : '';
     const carta = coll || (stringa(x.chiave) ? (C && C.nomeDiChiave(x.chiave)) || '' : x.carta);

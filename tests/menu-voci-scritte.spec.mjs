@@ -7,6 +7,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 import { barraPage, comandaBarra, pannelloFermo, menuAperto } from './helpers/barra.mjs';
 
 // Le icone di una griglia del tasto destro nelle pagine: verbo, disegno e nome letto al passaggio.
@@ -31,7 +32,7 @@ function disegniDiversi(icone) {
 }
 
 test('la pastiglia «Tema scuro» e la carta Impostazioni rapide della home: il verbo che fanno, nessuna icona generica', async ({ app }) => {
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   const pastiglia = page.locator('.dash-pastiglia', { hasText: 'Tema scuro' });
   await expect(pastiglia).toBeVisible({ timeout: 8_000 });
   const acceso = await pastiglia.evaluate((b) => b.classList.contains('acceso'));

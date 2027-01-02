@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { neiRiquadri, nelMondoDiFilo, paginaDellAiuto } from './helpers/riquadri.mjs';
 import { chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -254,7 +255,7 @@ test('#870.1 home: le carte trascinate nel campo sono riferimenti in grassetto, 
     });
   });
   await casa.reload();
-  casa = await laHome(app);
+  casa = await conLeCarteSotto(app, await laHome(app));
   await modelloDellaHome(app);
   try {
     await casa.evaluate(() => new Promise((ok) => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.FILO_ADD_TIMER, label: 'Pasta', seconds: 900 }, ok)));

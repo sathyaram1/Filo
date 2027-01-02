@@ -295,7 +295,7 @@ module.exports = function register(on, ctx) {
     // La pagina che ha visto cadere o tornare la rete non aspetta il giro: la lettura nuova arriva con l'annuncio.
     if (davanti && segue && msg && msg.subito === true) Sistema.leggiUnaVolta();
     // #2096 — quali pannelli del sistema si aprono da qui: il tasto destro della home mostra solo quelli.
-    return { ok: true, stato: Sistema.stato(), pannelli: Object.keys(require('../comandiSistema').pannelliImpostazioni()) };
+    return { ok: true, stato: Sistema.stato(), pannelli: Object.keys(require('../comandiSistema').pannelliImpostazioni()), durataBatteria: require('../batteria').durataPerHome() };
   }));
 
   // #874 — i tasti della home comandano volume, Bluetooth e Wi-Fi dalla stessa porta dell'azione della chat. È un
@@ -990,22 +990,28 @@ module.exports = function register(on, ctx) {
   on(MSG.CARTE_HOME_GET, soloFilo(async (_msg, sender) => {
     const Carte = require('../carteHome');
     // Chi aveva già dei collegamenti prima che fossero app della griglia (#2711) li trova qui, ognuno nel suo posto.
-    const allineata = Carte.allineaCollegamenti().then((e) => {
-      if (e.cambiato) ctx.annunciaCarteHome(e.layout, sender);
+    let rinnovata = false;
+    const allineata = Carte.rinnova().then(async (r) => {
+      rinnovata = r.rinnovata;
+      const e = await Carte.allineaCollegamenti();
+      if (r.cambiato || e.cambiato) ctx.annunciaCarteHome(e.layout, sender);
       return e.layout;
-    }, () => Carte.leggi());
+    }).catch(() => Carte.leggi());
     const [layout, primoIncontro] = await Promise.all([allineata, ctx.getEffectiveSettings().then(Carte.primoIncontro).catch(() => false)]);
-    return { ok: true, layout, primoIncontro };
+    return { ok: true, layout, primoIncontro, ...(rinnovata ? { rinnovata } : {}) };
   }));
   on(MSG.CARTE_HOME_MODIFICA, soloFilo(async (msg, sender) => {
     const Carte = require('../carteHome');
     const mossa = msg && msg.mossa;
-    const esito = await Carte.modifica(mossa);
+    const esito = await (mossa && mossa.tipo === 'annulla' ? Carte.annulla() : Carte.modifica(mossa));
     if (esito.errore) return { ok: false, error: esito.errore, layout: esito.layout };
     if (esito.cambiato) ctx.annunciaCarteHome(esito.layout, sender);
-    // `cambiato`, `inVista` e `collegamento` servono all'appunto del gesto (src/shared/filoAccaduti.js).
+    // `cambiato`, `inVista`, `spente` e `collegamento` servono all'appunto del gesto (src/shared/filoAccaduti.js).
     const coll = globalThis.SN_CARTE_HOME.collegamento(mossa.carta) ? (await Carte.nomiCollegamenti())[mossa.carta] : '';
-    return { ok: true, layout: esito.layout, cambiato: esito.cambiato, ...(esito.inVista ? { inVista: true } : {}), ...(coll ? { collegamento: coll } : {}) };
+    return {
+      ok: true, layout: esito.layout, cambiato: esito.cambiato, ...(esito.inVista ? { inVista: true } : {}),
+      ...(esito.spente ? { spente: esito.spente } : {}), ...(coll ? { collegamento: coll } : {}),
+    };
   }));
   on(MSG.LAVORI_IN_CORSO, soloFilo(async (msg, sender) => ({
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),

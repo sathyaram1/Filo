@@ -83,6 +83,17 @@
     impostazioni: 'il suo menu',
     profilo: 'il suo menu',
   };
+  // Cosa fa ogni app, in poche parole: l'hover nell'elenco di tutte (#4310).
+  const COSA_FA = {
+    editor: 'Scrivi e riprendi i tuoi documenti', mazzi: 'I tuoi mazzi di carte da gioco', suggerimenti: 'Cosa potresti fare adesso',
+    rapide: 'Tema, terminale e altri interruttori', chatPura: 'Parla con un modello alla volta, o con più insieme', scacchissimi: 'Gli scacchi con insetti e robot',
+    cerca: 'Ritrova una cosa detta in una conversazione', perDopo: 'Le pagine che hai messo da parte', scaricamenti: 'I file che hai scaricato',
+    cronologia: 'Pagine visitate e conversazioni', bacheca: 'Idee e segnalazioni di tutti', ricorrenti: 'Le azioni che Filo ripete da solo',
+    impostazioni: 'Cambia come si comporta Filo', profilo: 'Il tuo account',
+    ora: 'L\'ora, la data e la prossima sveglia', batteria: 'Quanto dura e cosa la consuma', rete: 'Le reti Wi-Fi intorno a te',
+    bluetooth: 'Collega cuffie, casse e altri dispositivi', volume: 'Volume, uscite audio e microfono',
+  };
+  const cosaFa = (v) => (v.titolo === SEGNALAZIONI.titolo ? 'Le tue segnalazioni' : COSA_FA[v.id] || v.titolo);
   const CLIC_COLLEGAMENTO = 'il sito o il programma';
   const CLIC_SISTEMA = 'un riquadro coi comandi';
   // Le voci del computer (#873) sono app della griglia (#2781): si spostano come le altre, ma si mostrano e si nascondono
@@ -101,7 +112,29 @@
   const { COLONNE } = G;
   const CELLE = 20;
 
-  const VERSIONE = 2;
+  // Le misure [larghezza, altezza] di ogni app (#4310), la prima è quella con cui entra nella griglia; chi non c'è è
+  // un'icona. Una misura in più c'è solo dove dice qualcosa in più.
+  const ICONA = [[1, 1]];
+  const MISURE = {
+    ora: [[1, 1], [2, 1], [2, 2], [3, 2]],
+    rete: [[1, 1], [2, 1]], bluetooth: [[1, 1], [2, 1]], volume: [[1, 1], [2, 1]], batteria: [[1, 1], [2, 1]],
+    editor: [[3, 2], [1, 1], [3, 1], [3, 3]],
+    mazzi: [[3, 2], [1, 1], [3, 1], [3, 3]],
+    suggerimenti: [[3, 1], [1, 1], [3, 2]],
+    rapide: [[3, 1], [1, 1], [3, 2]],
+    chatPura: [[3, 1], [1, 1], [3, 2]],
+    scacchissimi: [[1, 1], [3, 1]],
+  };
+  const misureDi = (id) => MISURE[id] || ICONA;
+  // La griglia di chi non ha ancora toccato niente: [app, cella, misura]. Ogni posto è preso; quello di una voce che il
+  // computer non dice va alla prima della riserva.
+  const DI_PARTENZA = [
+    ['ora', 0, [2, 2]], ['batteria', 2], ['rete', 5], ['volume', 6], ['bluetooth', 7], ['cerca', 8],
+    ['editor', 9, [3, 2]], ['suggerimenti', 15, [3, 1]], ['perDopo', 18], ['scaricamenti', 19],
+  ];
+  const RISERVA = ['impostazioni', 'cronologia', 'bacheca', 'profilo'];
+
+  const VERSIONE = 3;
   // Chiavi di carte di sinistra già passate (download di ieri, timer finiti): ordine e «tolta» sono solo
   // promemoria di com'erano, e oltre questi numeri cade il più vecchio.
   const TETTO_ORDINE = 200;
@@ -111,6 +144,8 @@
   const IDS = CARTE.map((c) => c.id);
   const ID_TASTI = TASTI.map((t) => t.id);
   const ID_SISTEMA = SISTEMA.map((s) => s.id);
+  // Le app che si usano nella colonna stessa: si aprono anche a parole («apri il Wi-Fi», #4310).
+  const APP_IN_COLONNA = [...ID_SISTEMA.filter((id) => id !== 'ora'), 'cerca'];
   // I collegamenti dell'utente (siti e programmi, #2711) sono app della griglia come le altre: l'id è quello della voce
   // in src/shared/barraSiti.js col prefisso. Quali esistono lo dice la mossa `collegamenti`, che scrive il main.
   const PREFISSO_COLLEGAMENTO = 'sito:';
@@ -135,20 +170,36 @@
   // Una carta o un'app che il catalogo non conosceva quando l'utente ha salvato prende il primo posto libero: tolto è
   // solo quello che l'utente ha tolto. Nella griglia stanno i tasti, le voci del computer e le carte tolte; nel «+»
   // (`riposti`) quello che l'utente ci ha messo, o che non ci sta più.
+  // `unica`: le carte stanno solo nella griglia, e sotto non ce n'è nessuna; chi aveva disposto la home prima della
+  // griglia unica (#4310) le tiene sotto, dove le aveva. `partenza`: nessuno l'ha ancora toccata, e si rifà da sola.
+  // `misure`: [larghezza, altezza] delle app più grandi di un posto, il loro id sta nella cella in alto a sinistra.
   function normalizza(raw) {
     const r = raw && typeof raw === 'object' ? raw : {};
-    const tolte = unici(lista(r.tolte).filter((id) => IDS.includes(id)));
+    const mai = !['griglia', 'tasti', 'destra', 'tolte', 'riposti'].some((k) => Array.isArray(r[k]));
+    const unica = mai || r.unica === true || r.partenza === true;
+    const tolte = unica ? IDS.slice() : unici(lista(r.tolte).filter((id) => IDS.includes(id)));
     const destra = unici(lista(r.destra).filter((id) => IDS.includes(id) && !tolte.includes(id)));
     for (const id of IDS) if (!destra.includes(id) && !tolte.includes(id)) destra.push(id);
     const catalogo = [...ID_TASTI, ...tolte, ...ID_SISTEMA];
     const app = (id) => catalogo.includes(id) || collegamento(id);
     const daPosare = [...ID_TASTI, ...tolte, ...SISTEMA_SEMPRE];
-    const griglia = new Array(CELLE).fill(null);
+    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
+    let griglia = new Array(CELLE).fill(null);
+    let misure = {};
     let riposti;
-    if (Array.isArray(r.griglia)) {
+    if (mai || r.partenza === true) {
+      ({ griglia, misure, riposti } = grigliaDiPartenza(assenti, r));
+    } else if (Array.isArray(r.griglia)) {
       riposti = unici(lista(r.riposti).filter(app));
-      r.griglia.slice(0, CELLE).forEach((id, i) => {
-        if (app(id) && !riposti.includes(id) && !griglia.includes(id)) griglia[i] = id;
+      const prese = new Set();
+      r.griglia.slice(0, CELLE).forEach((id, c) => {
+        if (!app(id) || riposti.includes(id) || griglia.includes(id) || prese.has(c)) return;
+        const [w, h] = misuraSalvata(r.misure, id);
+        const mie = G.celle({ c, w, h });
+        const ciSta = G.dentro(c, w) === c && mie.every((x) => x < CELLE && !prese.has(x));
+        if (ciSta && w * h > 1) misure[id] = [w, h];
+        for (const x of ciSta ? mie : [c]) prese.add(x);
+        griglia[c] = id;
       });
     } else {
       // La disposizione di prima (#2781): i tasti in vista nel loro ordine, poi quello che stava nel «+», che adesso
@@ -161,18 +212,53 @@
     }
     for (const id of daPosare) {
       if (griglia.includes(id) || riposti.includes(id)) continue;
-      const i = griglia.indexOf(null);
+      // Nella griglia unica un'app nuova del catalogo aspetta nel «+»: un posto vuoto l'ha voluto l'utente.
+      const i = unica ? -1 : liberaIn({ griglia, misure });
       if (i >= 0) griglia[i] = id;
       else riposti.push(id);
     }
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
-    const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
     // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
     // Con lei le voci del computer che erano nascoste (`spente`): le tiene un'impostazione, non la griglia.
     const daParte = r.daParte && typeof r.daParte === 'object'
       ? { daParte: { ...senzaDaParte(normalizza({ ...r.daParte, daParte: null })), ...conSpente(r.daParte) } } : {};
-    return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
+    return {
+      // Una disposizione più vecchia tiene la sua versione finché la mossa `rinnova` non l'ha guardata.
+      versione: unica || r.versione === VERSIONE ? VERSIONE : 2,
+      destra, tolte, griglia, riposti, sinistra, nascoste, assenti,
+      ...(Object.keys(misure).length ? { misure } : {}), ...(unica ? { unica } : {}), ...(!unica && r.fissa === true ? { fissa: true } : {}),
+      ...(mai || r.partenza === true ? { partenza: true } : {}), ...daParte,
+    };
+  }
+  function misuraSalvata(misure, id) {
+    const m = misure && typeof misure === 'object' && Object.prototype.hasOwnProperty.call(misure, id) ? misure[id] : null;
+    return (Array.isArray(m) && misureDi(id).find((x) => x[0] === m[0] && x[1] === m[1])) || [1, 1];
+  }
+  // I posti come li conta grigliaApp.js, e ritorno.
+  const postiDi = (l) => l.griglia.map((id, c) => { const [w, h] = (id && l.misure && l.misure[id]) || [1, 1]; return { id, c, w, h }; }).filter((p) => p.id);
+  function conPosti(l, posti) {
+    const griglia = new Array(CELLE).fill(null);
+    const misure = {};
+    for (const p of posti) { griglia[p.c] = p.id; if (p.w * p.h > 1) misure[p.id] = [p.w, p.h]; }
+    return { ...l, griglia, misure };
+  }
+  const liberaIn = (l, w = 1, h = 1) => G.libera(postiDi(l), w, h, CELLE);
+
+  // I collegamenti dell'utente sono l'unica cosa che entra in una griglia non toccata: prendono il posto delle icone
+  // messe da Filo, che restano nel «+», e tengono quello che hanno.
+  function grigliaDiPartenza(assenti, r) {
+    const riserva = RISERVA.slice();
+    const messe = DI_PARTENZA.map(([id, c, m]) => (assenti.includes(id) ? { id: riserva.shift(), c, w: 1, h: 1, riserva: true } : { id, c, w: m ? m[0] : 1, h: m ? m[1] : 1 }));
+    const cedono = [...messe.filter((p) => p.riserva), ...['scaricamenti', 'perDopo'].map((id) => messe.find((p) => p.id === id))];
+    const prima = lista(r.griglia);
+    const suoi = unici([...prima, ...lista(r.riposti)].filter(collegamento));
+    const posti = new Map();
+    for (const id of suoi) { const p = cedono.find((x) => x.c === prima.indexOf(id)); if (p) posti.set(p, id); }
+    for (const id of suoi) { const p = [...posti.values()].includes(id) ? null : cedono.find((x) => !posti.has(x)); if (p) posti.set(p, id); }
+    const { griglia, misure } = conPosti({}, messe.map((p) => (posti.has(p) ? { ...p, id: posti.get(p) } : p)));
+    const riposti = [...ID_TASTI, ...IDS, ...suoi].filter((id) => !griglia.includes(id));
+    return { griglia, misure, riposti };
   }
   const conSpente = (l) => (l && Array.isArray(l.spente) ? { spente: ID_SISTEMA.filter((id) => l.spente.includes(id)) } : {});
   function senzaDaParte(l) {
@@ -184,7 +270,11 @@
   // salvata ma non si vedono e non lasciano un buco (#2781.2): lo chiudono solo le app che le seguono fino al primo
   // posto vuoto, che diventa doppio, così un'app messa dopo un vuoto non si muove (#2781.3). La home, le mosse e Filo
   // contano i posti di questa. `rientri`: [posto, voce] nell'ordine in cui escono, per rifare la salvata.
+  // Nella griglia unica, e in quella dove l'utente ha dato una misura a un'app (`fissa`), nessuna app scala: il posto
+  // della voce resta vuoto, e lei ci torna se è ancora libero.
+  const ferma = (l) => !!(l.unica || l.fissa);
   function senzaAssenti(l) {
+    if (ferma(l)) return { griglia: l.griglia.map((id) => (l.assenti.includes(id) ? null : id)), rientri: [] };
     const g = l.griglia.slice();
     const rientri = [];
     for (let p = 0; p < g.length;) {
@@ -199,6 +289,8 @@
   }
   const vistaDi = (l) => senzaAssenti(l).griglia;
   const vista = (raw) => vistaDi(normalizza(raw));
+  // I posti che si vedono, con le misure: { id, c, w, h }.
+  const posti = (raw) => { const l = normalizza(raw); return postiDi({ ...l, griglia: vistaDi(l) }); };
 
   // Dopo una mossa la griglia vista torna salvata, all'inverso: ogni voce assente rientra nel suo posto della vista di
   // prima e il doppio vuoto che la segue torna uno. Se quel vuoto l'utente l'ha riempito, rientrando la voce
@@ -215,10 +307,26 @@
     }
     return g;
   }
-  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]
-  function inVista(l, fai) {
-    const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
-    return errore ? [l, errore] : [{ ...n, griglia: salvataDa(n.griglia, l) }];
+  // Una mossa sulla griglia si fa su quella che si vede. → [layout, errore?]. `spente`: le voci del computer che l'utente
+  // ha nascosto, il cui posto si vede vuoto e quindi si può prendere.
+  function inVista(l, fai, spente = []) {
+    if (!ferma(l)) {
+      const [n, errore] = fai({ ...l, griglia: vistaDi(l) });
+      if (errore) return [l, errore];
+      // La prima misura data in una griglia che scalava la ferma com'è sullo schermo.
+      if (Object.keys(n.misure || {}).length) return [{ ...n, fissa: true }];
+      return [{ ...n, griglia: salvataDa(n.griglia, l) }];
+    }
+    const via = [...l.assenti, ...spente];
+    const [n, errore] = fai({ ...l, griglia: l.griglia.map((id) => (via.includes(id) ? null : id)) });
+    if (errore) return [l, errore];
+    const finali = postiDi(n);
+    for (const p of postiDi(l)) {
+      if (!via.includes(p.id) || finali.some((x) => x.id === p.id)) continue;
+      const prese = G.occupate(finali);
+      if (G.celle(p).every((c) => !prese.has(c))) finali.push(p);
+    }
+    return [conPosti(n, finali)];
   }
 
   // Le voci del computer nascoste che stanno nel «+», per la home e per Filo: quelle che il computer dice, secondo
@@ -439,7 +547,8 @@
 
   const uguali = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-  const GRIGLIA_PIENA = 'la griglia è piena: prima metti un\'app nel «+»';
+  const GRIGLIA_PIENA = 'la griglia è piena: prima togli o rimpicciolisci un\'app';
+  const NON_ENTRA = 'lì non ci sta: prima togli, sposta o rimpicciolisci un\'app';
   // L'avviso di chi è finito nel «+» chiuso: il nuovo che non ci sta, o l'app che gli ha fatto posto (#2711.2). Una
   // frase sola per l'avviso, la riga della chat e Filo; a pezzi, un nome può essere un riquadro `{ citazione }`.
   function partiNelPiu(nomi) {
@@ -465,12 +574,37 @@
 
   // `id` nel posto `cella`: chi ci stava prende il posto lasciato libero, così nient'altro si muove. Se `id` arriva da
   // fuori della griglia chi ci stava va nel primo posto libero, o nel «+» se non ce n'è.
-  function posa(l, id, cella) {
-    const posti = l.griglia.map((x, c) => ({ id: x, c, w: 1, h: 1 })).filter((p) => p.id);
-    const r = G.posa(posti, id, cella, { celleMax: CELLE });
-    const griglia = l.griglia.map(() => null);
-    for (const p of r.posti) griglia[p.c] = p.id;
-    return { ...l, griglia, riposti: [...l.riposti.filter((x) => x !== id), ...r.fuori] };
+  // Con un'app più grande di un posto (#4310) chi si sposta scambia il posto con chi trova, se ci sta, e altrimenti non
+  // va: spostando, nessun'altra app salta altrove. Chi cresce o entra manda chi copre nel primo posto che lo tiene.
+  // → [layout, errore?]
+  function posa(l, id, cella, misura = null) {
+    const posti = postiDi(l);
+    const prima = posti.find((p) => p.id === id);
+    const [w, h] = misura || (prima ? [prima.w, prima.h] : [1, 1]);
+    const mio = { id, c: G.dentro(cella, w), w, h };
+    const mie = G.celle(mio);
+    if (mie[mie.length - 1] >= CELLE) return [l, NON_ENTRA];
+    const con = (finali, fuori = []) => [{ ...conPosti(l, finali), riposti: [...l.riposti.filter((x) => x !== id), ...fuori] }];
+    const sotto = posti.filter((p) => p.id !== id && G.celle(p).some((c) => mie.includes(c)));
+    const fermi = posti.filter((p) => p.id !== id && !sotto.includes(p));
+    if (!sotto.length) return con([...fermi, mio]);
+    if (prima && prima.w === w && prima.h === h) {
+      const r = G.posa(posti, id, mio.c, { celleMax: CELLE });
+      const lasciate = G.celle(prima);
+      const scambio = r.posti.every((p) => p.id === id || fermi.some((f) => f.id === p.id && f.c === p.c)
+        || (sotto.some((s) => s.id === p.id) && G.celle(p).every((c) => lasciate.includes(c) && !mie.includes(c))));
+      return scambio ? con(r.posti) : [l, NON_ENTRA];
+    }
+    const messi = [...fermi, mio];
+    const fuori = [];
+    for (const p of sotto.slice().sort((a, b) => b.w * b.h - a.w * a.h)) {
+      const icone = p.w * p.h === 1 && w * h === 1;
+      const c = icone || w * h > 1 ? G.libera(messi, p.w, p.h, CELLE) : -1;
+      if (c >= 0) messi.push({ ...p, c });
+      else if (icone) fuori.push(p.id);
+      else return [l, NON_ENTRA];
+    }
+    return con(messi, fuori);
   }
 
   // Le app (collegamenti, voci del computer) che non stanno né nella griglia né nel «+», nel primo posto libero, poi nel «+».
@@ -478,10 +612,36 @@
     let x = l;
     for (const id of ids) {
       if (x.griglia.includes(id) || x.riposti.includes(id)) continue;
-      const libero = x.griglia.indexOf(null);
-      x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
+      const libero = liberaIn(x);
+      x = libero >= 0 ? posa(x, id, libero)[0] : { ...x, riposti: [...x.riposti, id] };
     }
     return x;
+  }
+
+  // Le misure con cui un'app prova a entrare: nella griglia unica la sua, poi le più piccole.
+  function misureIngresso(l, id) {
+    const [sua, ...altre] = misureDi(id);
+    if (!l.unica) return ICONA;
+    return [sua, ...altre.filter((m) => m[0] * m[1] < sua[0] * sua[1]).sort((a, b) => b[0] * b[1] - a[0] * a[1])];
+  }
+
+  // In fondo alla griglia un'app grande sale quanto basta per starci: il bordo non è un motivo per dire di no.
+  function sale(c, [w, h]) {
+    let su = c;
+    while (su >= COLONNE && G.riga(su) * COLONNE + (h - 1) * COLONNE + G.dentro(su, w) % COLONNE + w - 1 >= CELLE) su -= COLONNE;
+    return su;
+  }
+
+  // `id` cambia misura: quella chiesta, o un passo più grande o più piccola.
+  function ridimensiona(l, id, m) {
+    const qui = postiDi(l).find((p) => p.id === id);
+    const scala = misureDi(id).slice().sort((a, b) => a[0] * a[1] - b[0] * b[1]);
+    if (scala.length < 2) return [l, `ha una misura sola: cambiano ${unici(Object.keys(MISURE)).map((x) => titoloDi(x)).join(', ')}`];
+    if (!qui) return [l, 'è nel «+»: prima va messa nella griglia'];
+    const adesso = scala.findIndex((x) => x[0] === qui.w && x[1] === qui.h);
+    const meta = Array.isArray(m.misura) ? scala.find((x) => x[0] === m.misura[0] && x[1] === m.misura[1]) : scala[adesso + Math.sign(Number(m.passo) || 0)];
+    if (!meta) return [l, Array.isArray(m.misura) ? 'questa misura non ce l\'ha' : Number(m.passo) > 0 ? 'è già alla misura più grande' : 'è già alla misura più piccola'];
+    return posa(l, id, sale(qui.c, meta), meta);
   }
 
   // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
@@ -491,14 +651,25 @@
     return unici([...ID_SISTEMA.filter((id) => app.includes(id) && !l.assenti.includes(id)), ...app.filter(collegamento)]);
   }
   // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
-  const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
-  // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
-  // `spente`: le voci del computer che l'utente ha messo nel «+» (`vociNelPiu`), che alla partenza si vedono.
+  const diSerie = (l) => normalizza({ partenza: true, assenti: l.assenti, griglia: l.griglia.filter(collegamento), riposti: l.riposti.filter(collegamento) });
+  // La disposizione è già quella di partenza? `spente`: le voci del computer che l'utente ha messo nel «+» (`vociNelPiu`),
+  // che alla partenza si vedono.
   function diPartenza(raw, spente) {
     if (lista(spente).length) return false;
-    const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
     const l = normalizza(raw);
-    return uguali(cosa(l), cosa(diSerie(l)));
+    return !!l.partenza && !l.sinistra.length && !l.nascoste.length;
+  }
+
+  // La disposizione di partenza di prima della griglia unica (versione 2): serve a riconoscere chi non l'ha mai toccata.
+  const predefinitaDiPrima = () => normalizza({ versione: 2, destra: IDS, tasti: [] });
+  // Le app aggiunte al catalogo dopo la prima griglia: a chi l'aveva già stanno in coda, dopo le voci del computer.
+  const ARRIVATE_DOPO = ['ricorrenti'];
+  function maiToccata(l) {
+    if (l.daParte || l.fissa || l.tolte.length || !uguali(l.destra, IDS) || l.riposti.some((id) => !l.assenti.includes(id))) return false;
+    const v = vistaDi(l);
+    const voci = ID_SISTEMA.filter((id) => v.includes(id));
+    const piena = (ids) => uguali(v, [...ids, ...new Array(CELLE - ids.length).fill(null)]);
+    return piena([...ID_TASTI, ...voci]) || piena([...ID_TASTI.filter((id) => !ARRIVATE_DOPO.includes(id)), ...voci, ...ARRIVATE_DOPO]);
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
@@ -509,6 +680,15 @@
     const dove = l.griglia.indexOf(id);
     const cella = cellaValida(m.cella);
     const suRif = rif && rif !== id && l.griglia.includes(rif) ? l.griglia.indexOf(rif) : null;
+    // Chi entra da fuori prova le sue misure, dalla più sua; il primo rifiuto è quello che si dice.
+    const mette = (c) => {
+      const misure = dove >= 0 ? [(l.misure && l.misure[id]) || ICONA[0]] : misureIngresso(l, id);
+      const prove = misure.map((m2) => posa(l, id, sale(c, m2), m2));
+      return prove.find((p) => !p[1]) || prove[0];
+    };
+    const primoCheVa = (celle) => celle.map(mette).find((p) => !p[1]) || [l, GRIGLIA_PIENA];
+    const tutte = Array.from({ length: CELLE }, (_, i) => i);
+    if (tipo === 'misura') return ridimensiona(l, id, m);
     if (tipo === 'togli') {
       if (ID_SISTEMA.includes(id)) return [l, 'le voci del computer non vanno nel «+»: si nascondono dalla loro impostazione'];
       return [{ ...l, griglia: l.griglia.map((x) => (x === id ? null : x)), riposti: [...l.riposti.filter((x) => x !== id), id] }];
@@ -516,20 +696,27 @@
     if (tipo !== 'aggiungi' && tipo !== 'sposta') return [l, 'mossa sconosciuta'];
     if ((tipo === 'aggiungi' || dove < 0) && cella == null && suRif == null && !m.verso) {
       if (dove >= 0) return [l];
-      const libero = l.griglia.indexOf(null);
-      if (libero < 0) return [l, GRIGLIA_PIENA];
-      return [posa(l, id, libero)];
+      for (const [w, h] of misureIngresso(l, id)) {
+        const libero = liberaIn(l, w, h);
+        if (libero >= 0) return posa(l, id, libero, [w, h]);
+      }
+      return [l, GRIGLIA_PIENA];
     }
-    if (cella != null) return [posa(l, id, cella)];
-    if (suRif != null) return [posa(l, id, suRif)];
-    if (m.verso === 'cima') return [posa(l, id, 0)];
-    if (m.verso === 'fondo') return [posa(l, id, CELLE - 1)];
+    if (cella != null) return mette(cella);
+    if (suRif != null) return mette(suRif);
+    if (m.verso === 'cima') return primoCheVa(tutte);
+    if (m.verso === 'fondo') return primoCheVa(tutte.reverse());
     if (!m.verso) return [l, `dove? serve un verso, un posto da 1 a ${CELLE} o un'altra app della griglia`];
     if (!Object.prototype.hasOwnProperty.call(PASSI, m.verso)) return [l, rifiutoVerso(m.verso, true)];
     if (dove < 0) return [l, 'è nel «+»: prima va rimessa in vista'];
-    const meta = dove + PASSI[m.verso];
-    if (meta < 0 || meta >= CELLE) return [l, 'è già al bordo della griglia'];
-    return [posa(l, id, meta)];
+    // Un passo che finirebbe su un'app più grande la scavalca; un'app larga quanto la griglia si muove di una riga.
+    const w = (l.misure && l.misure[id] ? l.misure[id][0] : 1);
+    const passo = w === COLONNE ? Math.sign(PASSI[m.verso]) * COLONNE : PASSI[m.verso];
+    for (let c = dove + passo; c >= 0 && c < CELLE; c += passo) {
+      const p = G.dentro(c, w) === c ? posa(l, id, c) : [l, NON_ENTRA];
+      if (!p[1]) return p;
+    }
+    return [l, 'è già al bordo della griglia'];
   }
 
   // Una mossa → { layout, cambiato, errore? }. Una mossa che non si può fare dice perché e lascia tutto com'era.
@@ -594,10 +781,15 @@
     // non ha trovato posto. `chiestaNelPiu`: quella che l'utente ci ha messo. Le mosse che la home fa da sé non lo dicono.
     let daDire = false;
     let chiestaNelPiu = null;
+    const spente = lista(m.spente).filter((id) => ID_SISTEMA.includes(id));
     const fine = (layout, errore) => {
-      const n = normalizza(layout);
       if (errore) return { layout: prima, cambiato: false, errore };
-      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
+      // La prima mossa su un'app della griglia di partenza la fa dell'utente: da qui Filo non la rifà più.
+      const suoi = ['griglia', 'riposti', 'misure'];
+      const sua = prima.partenza && layout.partenza && !['ripristina', 'riprendi', 'collegamenti', 'colloca'].includes(tipo) && suoi.some((k) => !uguali(layout[k], prima[k]));
+      const n = normalizza(sua ? { ...layout, partenza: false } : layout);
+      // Tornando di partenza le app di Filo rimaste fuori sono quelle che la partenza non ha: si dicono solo i collegamenti.
+      const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x) && (tipo !== 'ripristina' || collegamento(x))) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
     // Le due mosse su tutta la disposizione dicono anche quali voci del computer vanno nascoste (`spente`), partendo da
@@ -609,6 +801,13 @@
       daDire = true;
       return conVoci(fine({ ...diSerie(prima), daParte: diPartenza(prima, adesso.spente) ? prima.daParte : { ...prima, ...adesso } }), []);
     }
+    // Una volta, alla prima home con la griglia unica (#4310): chi non aveva mai toccato niente riceve la partenza nuova, e
+    // la sua torna con «Annulla». Una voce del computer nascosta (`spente`) è una cosa toccata. Nel dubbio non cambia.
+    if (tipo === 'rinnova') {
+      if (prima.versione >= VERSIONE) return fine(prima);
+      if (spente.length || !maiToccata(prima)) return fine({ ...prima, versione: VERSIONE });
+      return fine({ ...diSerie(prima), sinistra: prima.sinistra, nascoste: prima.nascoste, daParte: prima });
+    }
     // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
     // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
     if (tipo === 'riprendi') {
@@ -617,7 +816,7 @@
       const ci = restano(prima);
       const via = (id) => collegamento(id) && !ci.includes(id);
       const l = {
-        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima, adesso.spente) ? null : { ...prima, ...adesso },
+        ...torna, versione: VERSIONE, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima, adesso.spente) ? null : { ...prima, ...adesso },
         griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
       };
       return conVoci(fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]), conSpente(m.layout || prima.daParte).spente);
@@ -642,19 +841,12 @@
     // primo libero, nell'ordine del catalogo, o il «+» a griglia piena; `assenti` quelle che il computer non dice.
     if (tipo === 'colloca') {
       const assenti = Array.isArray(m.assenti) ? DAL_COMPUTER.filter((id) => m.assenti.includes(id)) : prima.assenti;
+      if (prima.partenza) return fine({ ...prima, assenti });
       const voci = lista(m.voci).filter((id) => !assenti.includes(id));
       // Una che l'utente ha nascosto esce da `riposti`: rimostrata, riprende un posto se c'è invece di restare nel «+».
       const nascosta = (id) => Array.isArray(m.assenti) && ID_SISTEMA.includes(id) && !voci.includes(id) && !assenti.includes(id);
-      const [l] = inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) }, (v) => {
-        let x = v;
-        for (const id of ID_SISTEMA) {
-          if (!voci.includes(id) || x.griglia.includes(id) || x.riposti.includes(id)) continue;
-          const libero = x.griglia.indexOf(null);
-          x = libero >= 0 ? posa(x, id, libero) : { ...x, riposti: [...x.riposti, id] };
-        }
-        return [x];
-      });
-      return fine(l);
+      return fine(inVista({ ...prima, assenti, riposti: prima.riposti.filter((id) => !nascosta(id)) },
+        (v) => [posaMancanti(v, ID_SISTEMA.filter((id) => voci.includes(id)))])[0]);
     }
     if (tipo === 'ordina-sinistra') {
       const ordine = lista(m.ordine).filter(chiaveValida);
@@ -671,16 +863,16 @@
     if (tipo === 'togli' && prima.destra.includes(id)) {
       const tolta = { ...prima, destra: prima.destra.filter((x) => x !== id), tolte: [...prima.tolte, id] };
       if (m.nelPiu) return fine({ ...tolta, riposti: [...tolta.riposti, id] });
-      const [l] = inVista(tolta, (v) => {
-        const cella = cellaValida(m.cella) ?? v.griglia.indexOf(null);
-        return [cella >= 0 ? posa(v, id, cella) : v];
-      });
-      return fine(l);
+      return fine(...inVista(tolta, (v) => {
+        const cella = cellaValida(m.cella) ?? liberaIn(v);
+        return cella >= 0 ? posa(v, id, cella) : [v];
+      }));
     }
     if (prima.assenti.includes(id)) return fine(prima, 'il computer adesso non la dice: torna al suo posto quando la dirà');
-    if (!IDS.includes(id) || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
-      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif)));
+    if (!IDS.includes(id) || prima.unica || (prima.tolte.includes(id) && tipo !== 'aggiungi')) {
+      return fine(...inVista(prima, (v) => mossaGriglia(v, tipo, id, m, rif), spente.filter((x) => x !== id)));
     }
+    if (tipo === 'misura') return fine(prima, 'sotto la griglia le carte hanno una misura sola: prima va tolta da lì, e diventa un\'app della griglia');
     if (tipo === 'aggiungi') {
       const dove = m.verso === 'cima' ? prima.destra.filter((x) => x !== id)[0] ?? null : rif;
       return fine({ ...prima, destra: inserisci(prima.destra, id, dove), tolte: prima.tolte.filter((x) => x !== id) });
@@ -712,10 +904,16 @@
     const l = normalizza(raw);
     const via = vociNelPiu(l, visibili);
     const nome = (id) => titoloDi(id, nomi);
+    const inGriglia = posti(l).filter((p) => !via.includes(p.id));
+    const celle = new Array(CELLE).fill(null);
+    for (const p of inGriglia) for (const c of G.celle(p)) celle[c] = nome(p.id);
+    const grandi = inGriglia.filter((p) => p.w * p.h > 1);
     return {
       destra: l.destra.map((id) => carta(id).titolo),
-      // I posti della griglia dal primo, tre per riga: null è un posto vuoto.
-      griglia: vistaDi(l).map((id) => (id && !via.includes(id) ? nome(id) : null)),
+      // I posti della griglia dal primo, tre per riga: null è un posto vuoto, e un'app più grande ripete il suo nome in
+      // ogni posto che copre.
+      griglia: celle,
+      ...(grandi.length ? { misure: Object.fromEntries(grandi.map((p) => [nome(p.id), `${p.w}x${p.h}`])) } : {}),
       // Nel «+»: quello che l'utente ci ha messo o non aveva posto. Una voce che il computer non dice non si vede.
       altro: unici([...l.riposti.filter((id) => !l.assenti.includes(id)), ...via]).map(nome),
     };
@@ -737,17 +935,18 @@
     for (const c of CARTE) gruppiCarte.set(clic(c.id), [...(gruppiCarte.get(clic(c.id)) || []), c.titolo]);
     return [
       `- a sinistra le carte di ciò che accade (${nomiSinistra()}): clic → si apre nel filo (l'audio nel lettore), × → via;`,
-      `- a destra, sempre visibile, la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con le altre); clic: `
+      `- a destra la griglia delle app (${quanti(COLONNE)} colonne, ${quanti(CELLE)} posti, più il «+» con l'elenco di tutte), sempre visibile o a `
+        + 'scomparsa se l\'utente ha aperto il lucchetto in fondo; clic: '
         + `${[...gruppi].map(([cosa, chi]) => `${chi.join(', ')} → ${cosa}`).join('; ')}. `
-        + `Sotto, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
+        + `Anche più grandi di un posto, o sotto la griglia per chi le teneva lì, le carte: ${[...gruppiCarte].map(([cosa, chi]) => `${chi.join(', ')} (${cosa})`).join(', ')};`,
     ].join('\n');
   }
 
   global.SN_CARTE_HOME = {
-    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, mappa, nomiSinistra,
-    CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
+    PASTIGLIE, INTERRUTTORI, ACCADE, CLIC, cosaFa, mappa, nomiSinistra,
+    CARTE, APP, TASTI, SISTEMA, SEGNALAZIONI, IDS, ID_TASTI, ID_SISTEMA, APP_IN_COLONNA, COLONNE, CELLE, VERSIONE, TETTO_ORDINE, TETTO_NASCOSTE,
     DOWNLOAD_RECENTE_MS, LAVORO_LUNGO_MS, PREFISSO_COLLEGAMENTO, VERSI, postoInLista,
-    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, diPartenza, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
+    carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, predefinitaDiPrima, diPartenza, normalizza, vista, posti, misureDi, GRIGLIA_PIENA, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
     chiaveTimer, chiaveDownload, nomeDiChiave, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,

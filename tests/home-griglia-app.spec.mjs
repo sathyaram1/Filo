@@ -8,7 +8,7 @@ import { mkdirSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { home, modelloFinto, chiamateAlModello } from './helpers/chatFinta.mjs';
-import { homeIntera } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -22,12 +22,13 @@ const PIENO = {
   volume: { livello: 58, muto: false },
 };
 
-async function casa(app) {
+async function casa(app, { nuova = false } = {}) {
   await app.evaluate(async (_, l) => {
     globalThis.__sistemaFinto = l;
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   }, PIENO);
   await homeIntera(app);
+  if (!nuova) await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await page.waitForLoadState('domcontentloaded');
@@ -136,20 +137,20 @@ test('trascino l\'ora in un posto vuoto: mentre la porto si vedono i posti, lasc
 // #2556.1 — un clic sulla voce sbagliata non costa la disposizione fatta a mano, neanche il giorno dopo.
 test('dalla disposizione di partenza si torna alla propria: subito con «Annulla», e dopo dal tasto destro', async ({ app }) => {
   test.setTimeout(90_000);
-  const page = await casa(app);
+  const page = await casa(app, { nuova: true });
   const menu = menuDi(page);
-  const destra = () => page.locator('#tieni .dash-carta').evaluateAll((els) => els.map((n) => n.dataset.chiave));
-  const casaMia = async () => ({ destra: await destra(), posti: await posti(page) });
+  const casaMia = () => posti(page);
   const serie = await casaMia();
   await page.locator('#altroPiu').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   expect(await menu.haVoce('Disposizione di partenza'), 'già di partenza: niente da fare').toBe(false);
   await page.keyboard.press('Escape');
 
-  await trascina(page, cella(page, 'ora').locator('.dash-sis-voce'), celle(page).nth(16));
-  await expect.poll(() => posto(page, 'ora')).toBe(16);
-  await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click({ force: true });
-  await expect(cella(page, 'editor')).toHaveCount(1);
+  await trascina(page, cella(page, 'cerca').locator('button'), cella(page, 'volume'));
+  await expect.poll(() => posto(page, 'cerca')).toBe(6);
+  await cella(page, 'perDopo').locator('button').click({ button: 'right' });
+  await menu.scegli('Togli dalla griglia');
+  await expect(cella(page, 'perDopo')).toHaveCount(0);
   // Anche una voce del computer messa nel «+» fa parte della disposizione (#349.3).
   await trascina(page, cella(page, 'volume').locator('.dash-sis-voce'), page.locator('#altroPiu'));
   await expect(cella(page, 'volume')).toHaveCount(0);
@@ -186,7 +187,7 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   // Il giorno dopo.
   await page.reload();
   await expect(cella(page, 'batteria')).toHaveCount(1, { timeout: 8_000 });
-  await celle(page).nth(18).click({ button: 'right' });
+  await page.locator('#altroPiu').click({ button: 'right' });
   await expect(menu.principale).toBeVisible();
   await menu.superficie.screenshot({ path: join(SHOTS, '2556-rimetti-menu.png') });
   await menu.scegli('Rimetti le mie carte');
@@ -209,13 +210,16 @@ test('un gesto a mano sulla home lascia a Filo l\'appunto di ciò che è success
     await expect.poll(async () => (await appunti()).slice(n), { timeout: 15_000 }).toEqual([atteso]);
   };
   const TOLTA = 'Carta «Editor» tolta dalla home: ora è un\'icona fra le app';
+  const NEL_PIU = 'Carta «Editor» tolta dalla home: resta fra tutte le app, nel «+»';
   const daTogliere = page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli');
   await ultimo(() => daTogliere.click({ force: true }), TOLTA);
-  await ultimo(() => trascina(page, cella(page, 'editor').locator('button'), page.locator('#altroPiu')), 'Carta «Editor» messa nel «+»');
+  await ultimo(() => trascina(page, cella(page, 'editor').locator('button'), page.locator('#altroPiu')), NEL_PIU);
   await ultimo(() => trascina(page, cella(page, 'cerca').locator('button'), celle(page).nth(17)), 'Tasto «Cerca nel filo» spostato');
   const voce = (nome) => async () => { await page.locator('#altroPiu').click({ button: 'right' }); await menu.scegli(nome); };
   await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
-  await ultimo(() => page.locator('#dashFlash').getByText('Annulla').click(), 'Carte della home rimesse come le aveva disposte l\'utente');
+  await ultimo(() => page.locator('#dashFlash').getByText('Annulla').click(), 'La home è com\'era prima dell\'ultima mossa');
+  await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
+  await ultimo(voce('Rimetti le mie carte'), 'Carte della home rimesse come le aveva disposte l\'utente');
   await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"togli","carta":"editor"}' }] },
@@ -224,7 +228,7 @@ test('un gesto a mano sulla home lascia a Filo l\'appunto di ciò che è success
   await ultimo(async () => {
     await page.locator('#input').fill('togli la carta dell\'editor');
     await page.locator('#sendBtn').click();
-  }, TOLTA);
+  }, NEL_PIU);
 });
 
 test('una voce del computer messa nel «+» si nasconde e da lì torna al suo posto; a parole si sposta in un posto preciso', async ({ app }) => {
@@ -232,11 +236,11 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   const page = await casa(app);
   await trascina(page, cella(page, 'volume').locator('.dash-sis-voce'), page.locator('#altroPiu'));
   await expect(cella(page, 'volume')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   const s = await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).homeSistema);
   expect(s.volume).toBe(false);
   await page.locator('#altroPiu').click();
-  await page.locator('#altroFuori .dash-altro-cella:has([data-id="volume"]) .dash-altro-rimetti').click();
+  await page.locator('#altroFuori [data-id="volume"]').click({ button: 'right' });
+  await menuDi(page).scegli('Metti nella griglia');
   await expect.poll(() => posto(page, 'volume')).toBe(11);
 
   // A parole: «metti la batteria al primo posto».
@@ -250,35 +254,11 @@ test('una voce del computer messa nel «+» si nasconde e da lì torna al suo po
   expect(await posto(page, 'cerca')).toBe(12);
 });
 
-// #2781.1 — una voce che il computer non dice non tiene un posto: alla prima apertura le altre stanno una dopo l'altra.
 const FISSO = { batteria: null, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: null, volume: { livello: 40, muto: false } };
-const SENZA_VOLUME = { batteria: { livello: 42, inCarica: false, collegata: false }, rete: { online: true, tipo: 'wifi', nome: 'Casa' }, bluetooth: { acceso: true, dispositivi: ['Cuffie'] } };
-for (const [nome, lettura, ultima, attese] of [
-  ['un computer fisso senza Bluetooth', FISSO, 'volume', ['ora', 'rete', 'volume']],
-  ['un portatile che non dice il volume', SENZA_VOLUME, 'batteria', ['ora', 'rete', 'bluetooth', 'batteria']],
-]) {
-  test(`su ${nome} alla prima apertura le app stanno una dopo l'altra, senza buchi`, async ({ app }) => {
-    test.setTimeout(60_000);
-    await app.evaluate(async (_, l) => {
-      globalThis.__sistemaFinto = l;
-      await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
-    }, lettura);
-    await homeIntera(app);
-    const page = await home(app);
-    await page.reload();
-    await page.waitForLoadState('domcontentloaded');
-    await expect(cella(page, ultima)).toHaveCount(1, { timeout: 15_000 });
-    await page.screenshot({ path: join(SHOTS, `2781-1-senza-buchi-${ultima}.png`) });
-    const p = await posti(page);
-    expect(p.slice(8, 8 + attese.length + 1)).toEqual([...attese, null]);
-    expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
-  });
-}
-
 // #2781.2 — anche con un posto già salvato, una voce che il computer non dice non lascia un buco, e Filo conta i posti
 // che si vedono. L'esito che il modello legge lo si chiede con un nome che non c'è.
 const SALVATA_IERI = {
-  versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
+  versione: 3, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
   griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
     'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null],
 };
@@ -313,7 +293,6 @@ test('una griglia salvata con un posto per ogni voce, su un computer fisso: nien
   const p = await posti(page);
   expect(p.slice(8, 12)).toEqual(['ora', 'rete', 'volume', null]);
   expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   const dove = await dovePerFilo(app, page);
   expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Rete', 'Volume', null]);
   expect(dove.griglia).not.toContain('Bluetooth');
@@ -347,6 +326,7 @@ async function bluetoothNelPiu(app) {
     await globalThis.SN_SISTEMA_MAIN._perProve.usaLettore(async () => globalThis.__sistemaFinto);
   }, { ...PIENO, bluetooth: null });
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await page.reload();
   await expect(cella(page, 'volume')).toHaveCount(1, { timeout: 15_000 });
@@ -367,7 +347,7 @@ async function bluetoothNelPiu(app) {
 }
 const liberaUnPosto = async (page) => {
   await page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-collegamento]').last().click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await menuDi(page).scegli('Togli dalla griglia');
 };
 
 test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna app si sposta, e liberato un posto si rimette in vista', async ({ app }) => {
@@ -375,15 +355,14 @@ test('un adattatore Bluetooth attaccato a griglia piena sta nel «+»: nessuna a
   const { page, nelPiu } = await bluetoothNelPiu(app);
   // Finché la griglia è piena lo dice; con un posto libero torna fra le app.
   await nelPiu.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
-  await expect(page.locator('#dashFlash')).toContainText('griglia');
-  await expect(nelPiu).toBeVisible();
+  await expect(menuDi(page).principale).toBeVisible();
+  expect(await menuDi(page).haVoce('Metti nella griglia')).toBe(false);
   await page.screenshot({ path: join(SHOTS, '3927-bluetooth-nel-piu.png') });
+  await page.keyboard.press('Escape');
   await liberaUnPosto(page);
   await nelPiu.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
-  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
 });
 
 // #3927 — la stessa voce chiesta a Filo, che la mostra dall'impostazione (già accesa).
@@ -401,7 +380,9 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
   const letto = [...(await chiamateAlModello(app))[1]].reverse().find((m) => m.role === 'tool');
   expect(String(letto.content)).toContain('Bluetooth è nel «+»');
   await expect(page.locator('.dash-activity').last()).toContainText('Bluetooth è nel «+»');
+  await page.locator('#altroPiu').click();
   await expect(nelPiu).toBeVisible();
+  await page.keyboard.press('Escape');
   await liberaUnPosto(page);
   await mostralo();
   await expect(cella(page, 'bluetooth')).toHaveCount(1);
@@ -412,6 +393,7 @@ test('«mostra il Bluetooth nella home»: a griglia piena Filo dice che è nel �
 test('«prima di Wikipedia» trova il collegamento «Wikipedia italiana» anche spostando un\'app di Filo', async ({ app }) => {
   test.setTimeout(60_000);
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await home(app);
   await app.evaluate(() => chrome.storage.local.set({ filo_barra_siti: [{ id: 'wiki', tipo: 'sito', url: 'https://it.wikipedia.org/', nome: 'Wikipedia italiana' }] }));
   await page.reload();
@@ -466,12 +448,12 @@ test('il Bluetooth nascosto nel «+», staccato l\'adattatore a home aperta, esc
   const page = await casa(app);
   await page.evaluate(() => window.filo.message({ type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: { homeSistema: { bluetooth: false } } }));
   await expect(cella(page, 'bluetooth')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   expect((await dovePerFilo(app, page)).altro).toEqual(['Bluetooth']);
-  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   await page.locator('#altroPiu').click();
+  await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(1);
+  await app.evaluate(async (_, x) => { globalThis.__sistemaFinto = x; await globalThis.SN_SISTEMA_MAIN._perProve.leggiOra(); }, { ...PIENO, bluetooth: null });
   await expect(page.locator('#altroFuori [data-id="bluetooth"]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
   expect((await dovePerFilo(app, page)).altro).toEqual([]);
 });
 
@@ -505,7 +487,6 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   await trascina(page, carta('rapide'), page.locator('#altroPiu'), null, { x: 40, y: 12 });
   await expect(carta('rapide')).toHaveCount(0);
   await expect(cella(page, 'rapide')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   // Su un posto preciso della griglia, vuoto: ci va lei e nient'altro si muove.
   const prima = await posti(page);
   await trascina(page, carta('editor'), celle(page).nth(17), null, { x: 40, y: 12 });
@@ -514,10 +495,9 @@ test('una carta di destra lasciata sul «+» ci va, lasciata su un posto ci va, 
   // Dal «+», il tasto destro la rimette fra le app (non nella colonna), nel primo posto libero.
   await page.locator('#altroPiu').click();
   await page.locator('#altroFuori .dash-altro-app[data-id="rapide"]').click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti fra le app');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect.poll(() => posto(page, 'rapide')).toBe(13);
   await expect(carta('rapide')).toHaveCount(0);
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
 });
 
 test('a parole una voce del computer si nasconde e si rimette; nascosta, per Filo sta nel «+», e spostata torna a vedersi', async ({ app }) => {
@@ -546,7 +526,6 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await scambio({ operazione: 'togli', carta: 'batteria' }, 'togli la batteria dalla home');
   await expect(cella(page, 'batteria')).toHaveCount(0);
   expect(await visibile()).toBe(false);
-  await expect(page.locator('#altroPiu')).toHaveText(/1/);
   const nascosta = await disposizione();
   expect(nascosta).toMatch(/"altro":\["Batteria"\]/);
   expect(nascosta).toMatch(/"griglia":\[/);
@@ -562,7 +541,6 @@ test('a parole una voce del computer si nasconde e si rimette; nascosta, per Fil
   await scambio({ operazione: 'sposta', carta: 'batteria', posto: 1 }, 'metti la batteria al primo posto');
   await expect.poll(() => posto(page, 'batteria'), { timeout: 15_000 }).toBe(0);
   expect(await visibile()).toBe(true);
-  await expect(page.locator('#altroPiu')).toHaveText(/^\s*$/);
   const spostata = await disposizione();
   expect(spostata).toMatch(/"griglia":\["Batteria"/);
   expect(spostata).toMatch(/"altro":\[\]/);

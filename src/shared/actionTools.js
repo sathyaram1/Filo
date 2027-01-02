@@ -287,7 +287,7 @@
       // Posti e versi sono quelli della griglia e delle liste: una copia a mano proporrebbe al modello parole che non valgono.
       description: () => {
         const H = modulo('SN_CARTE_HOME', './carteHome.js');
-        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
+        return `togli|rimetti|sposta (verso ${H ? H.VERSI.join('|') : ''}, posto 1-${H ? H.CELLE : ''})|ingrandisci|riduci (un passo)|annulla (l'ultima mossa)|ripristina|annulla_ripristino. Destra: editor,suggerimenti,rapide,chatPura,scacchissimi…; sinistra: timer,avvisi…`;
       },
       properties: { operazione: S(), carta: S(), verso: S(), prima_di: S(), posto: I() }, required: ['operazione'],
     },
@@ -313,8 +313,9 @@
       via: ['home', 'pannello'],
       description: () => {
         const P = global.SN_PANNELLI_APP;
+        const H = modulo('SN_CARTE_HOME', './carteHome.js');
         const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
-        return `gli strumenti a destra dell'Editor, di un file di testo o di codice, di una foto aperta: apri|chiudi|blocca|sblocca|aggiungi|togli|sposta un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}; foto: il nome che dice l'utente). dove = cima|fondo|prima|dopo, accanto = un elemento. Solo foto: riduci|ingrandisci, rimetti com'era all'inizio, annulla l'ultima mossa. app (editor|codice|foto) se la nomina. operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
+        return `gli strumenti a destra dell'Editor, di un file di testo o di codice, di una foto aperta: apri|chiudi|blocca|sblocca|aggiungi|togli|sposta un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}; foto: il nome che dice l'utente). dove = cima|fondo|prima|dopo, accanto = un elemento. Solo foto: riduci|ingrandisci, rimetti com'era all'inizio, annulla l'ultima mossa. app (editor|codice|foto|home) se la nomina; home = la barra delle app della home: blocca la tiene in vista, sblocca la nasconde finché non si va sul bordo destro, apri|chiudi; apri con elemento = ${H ? H.APP_IN_COLONNA.join('|') : ''} apre quell'app («apri il Wi-Fi»). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
       properties: { operazione: S(), elemento: S(), richiesta: S(), app: S(), dove: S(), accanto: S() }, required: ['operazione'],
     },

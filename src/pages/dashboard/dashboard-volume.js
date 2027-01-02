@@ -95,6 +95,15 @@
     dove(r.ok ? null : r);
   });
 
+  // Il cursore accanto alla voce, quando il volume occupa due posti della griglia (dashboard-griglia.js).
+  function cursoreGriglia() {
+    const dove = (r) => { if (r) global.SN_DASH_CARTE.avviso([r.frase, r.dove].filter(Boolean).join(' ')); };
+    const k = cursore('Volume del computer', (n, intanto) => tutto.metti({ n, intanto, dove }));
+    const riga = el('div', 'dash-sis-cursore dash-vol-griglia');
+    riga.appendChild(k.c);
+    return { el: riga, aggiorna: (x) => { if (tutto.libero()) k.imposta(x ? x.livello : null); } };
+  }
+
   // ── Il riquadro rapido della voce (dashboard-sistema.js) ──
 
   function comandiRiquadro(q, wrap) {
@@ -573,5 +582,5 @@
     };
   })();
 
-  global.SN_DASH_VOLUME = { init, apri, chiudi, precarica, statoNuovo, comandiRiquadro, aggiornaRiquadro, vociRiquadro, aperta: () => aperta };
+  global.SN_DASH_VOLUME = { init, apri, chiudi, precarica, statoNuovo, cursoreGriglia, comandiRiquadro, aggiornaRiquadro, vociRiquadro, aperta: () => aperta };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

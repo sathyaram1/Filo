@@ -18,14 +18,84 @@ require(join(ROOT, 'src', 'shared', 'actionLevels.js'));
 
 const C = globalThis.SN_CARTE_HOME;
 const ordine = (l) => l.destra.join(',');
+// Chi aveva già la home prima della griglia unica (#4310): le carte sotto, le app piccole e i posti liberi in coda.
+const diPrima = () => C.predefinitaDiPrima();
 // La home di un computer che dice tutte le voci, dopo la prima lettura.
-const conTutte = (l = C.predefinita()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
+const conTutte = (l = diPrima()) => C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA }).layout;
 
-test('chi non ha ancora spostato niente vede tutte le carte, Editor sopra i Mazzi', () => {
+// #4310 — la griglia unica: di partenza è piena, le app hanno più misure, e chi l'aveva già sistemata non la perde.
+const copre = (l) => C.posti(l).reduce((n, p) => n + p.w * p.h, 0);
+test('#4310 la griglia di partenza riempie tutti i posti su ogni computer, e resta di Filo finché nessuno la tocca', () => {
   const l = C.normalizza(null);
-  assert.deepEqual(l.destra, ['editor', 'mazzi', 'suggerimenti', 'rapide', 'chatPura', 'scacchissimi']);
-  assert.deepEqual(l.tolte, []);
   assert.deepEqual(C.normalizza('rotta'), l);
+  assert.deepEqual(l.destra, [], 'sotto la griglia non c\'è niente');
+  assert.deepEqual(C.posti(l).find((p) => p.id === 'ora'), { id: 'ora', c: 0, w: 2, h: 2 });
+  const dati = ['rete', 'bluetooth', 'volume', 'batteria'];
+  for (let n = 0; n < 2 ** dati.length; n += 1) {
+    const assenti = dati.filter((_, i) => n & (1 << i));
+    const qui = C.applica(l, { tipo: 'colloca', voci: C.ID_SISTEMA.filter((x) => !assenti.includes(x)), assenti }).layout;
+    assert.equal(copre(qui), C.CELLE, `posti pieni senza ${assenti.join(', ') || 'niente'}`);
+    assert.equal(qui.partenza, true);
+  }
+  // I collegamenti che c'erano restano in vista.
+  const conSito = C.applica(l, { tipo: 'collegamenti', ids: ['sito:yt'] }).layout;
+  assert.ok(conSito.griglia.includes('sito:yt'));
+  assert.equal(copre(conSito), C.CELLE);
+  // Toccata, è dell'utente: un posto lasciato vuoto resta vuoto anche quando il computer cambia.
+  const sua = C.applica(l, { tipo: 'togli', carta: 'perDopo' }).layout;
+  assert.equal(sua.partenza, undefined);
+  const dopo = C.applica(sua, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout;
+  assert.equal(dopo.griglia[18], null);
+});
+
+test('#4310 ingrandire e rimpicciolire: chi è coperto va nel primo posto che lo tiene, se non c\'è la misura non cambia', () => {
+  const l = C.normalizza(null);
+  const dove = (x, id) => C.posti(x).find((p) => p.id === id);
+  // Piena: l'ora più grande non ci sta, e lo dice.
+  const pieno = C.applica(l, { tipo: 'misura', carta: 'ora', passo: 1 });
+  assert.match(pieno.errore, /non ci sta/);
+  assert.deepEqual(pieno.layout, l);
+  const piccola = C.applica(l, { tipo: 'misura', carta: 'ora', misura: [1, 1] }).layout;
+  assert.deepEqual(dove(piccola, 'ora'), { id: 'ora', c: 0, w: 1, h: 1 });
+  assert.deepEqual(C.vista(piccola).slice(0, 5), ['ora', null, 'batteria', null, null], 'lo spazio liberato resta vuoto');
+  // Di nuovo grande, poi a tutta larghezza: la batteria e la rete trovano un altro posto.
+  const grande = C.applica(piccola, { tipo: 'misura', carta: 'ora', misura: [2, 2] }).layout;
+  assert.deepEqual(C.posti(grande), C.posti(l));
+  const conPosto = ['perDopo', 'scaricamenti'].reduce((x, id) => C.applica(x, { tipo: 'togli', carta: id }).layout, l);
+  const larga = C.applica(conPosto, { tipo: 'misura', carta: 'ora', passo: 1 }).layout;
+  assert.deepEqual(dove(larga, 'ora'), { id: 'ora', c: 0, w: 3, h: 2 });
+  assert.deepEqual(['batteria', 'rete'].map((id) => dove(larga, id).c).sort(), [18, 19]);
+  // La misura si salva, e una che l'app non ha si rifiuta.
+  assert.deepEqual(C.posti(JSON.parse(JSON.stringify(larga))), C.posti(larga));
+  assert.ok(C.applica(l, { tipo: 'misura', carta: 'cerca', passo: 1 }).errore);
+  assert.ok(C.applica(l, { tipo: 'misura', carta: 'ora', misura: [3, 3] }).errore);
+  // In fondo un'app grande sale quanto basta, anche chiesta a parole con un posto: dall'elenco e già in griglia.
+  const quasiVuota = C.normalizza({ versione: 3, unica: true, griglia: ['ora'], riposti: ['editor'] });
+  const inFondo = C.applica(quasiVuota, { tipo: 'sposta', carta: 'editor', cella: 15 });
+  assert.equal(inFondo.errore, undefined);
+  assert.deepEqual(dove(inFondo.layout, 'editor'), { id: 'editor', c: 12, w: 3, h: 2 });
+  const inAlto = C.applica(inFondo.layout, { tipo: 'sposta', carta: 'editor', cella: 3 }).layout;
+  assert.equal(dove(C.applica(inAlto, { tipo: 'sposta', carta: 'editor', cella: 18 }).layout, 'editor').c, 12);
+});
+
+test('#4310 chi non aveva toccato niente riceve la partenza nuova e può tornare indietro; chi l\'aveva toccata la ritrova identica', () => {
+  const rinnova = (l, spente = []) => C.applica(l, { tipo: 'rinnova', spente });
+  for (const assenti of [[], ['bluetooth', 'batteria']]) {
+    const mai = C.applica(diPrima(), { tipo: 'colloca', voci: C.ID_SISTEMA.filter((x) => !assenti.includes(x)), assenti }).layout;
+    const r = rinnova(JSON.parse(JSON.stringify(mai)));
+    assert.equal(copre(r.layout), C.CELLE);
+    assert.equal(C.applica(r.layout, { tipo: 'rinnova' }).cambiato, false, 'una volta sola');
+    const torna = C.applica(r.layout, { tipo: 'riprendi' }).layout;
+    assert.deepEqual([C.vista(torna), torna.destra], [C.vista(mai), mai.destra]);
+  }
+  const tutte = conTutte();
+  const toccate = [{ tipo: 'sposta', carta: 'ora', cella: 19 }, { tipo: 'togli', carta: 'mazzi' }, { tipo: 'togli', carta: 'cerca' },
+    { tipo: 'sposta', carta: 'rapide', verso: 'cima' }, { tipo: 'collegamenti', ids: ['sito:yt'] }].map((m) => C.applica(tutte, m).layout);
+  for (const l of toccate) {
+    const r = rinnova(l).layout;
+    assert.deepEqual([C.vista(r), r.destra, r.riposti, C.posti(r)], [C.vista(l), l.destra, l.riposti, C.posti(l)]);
+  }
+  assert.deepEqual(C.vista(rinnova(tutte, ['batteria']).layout), C.vista(tutte), 'una voce nascosta è una cosa toccata');
 });
 
 test('una carta nuova del catalogo compare in fondo a chi aveva già salvato; tolte restano solo le sue', () => {
@@ -41,7 +111,7 @@ test('le parole del verso dette come le dice l’utente: «all’inizio», «all
     ['in fondo', 'fondo'], ['l\'ultimo', 'fondo'], ['giù', 'giu'], ['su', 'su'], ['', undefined], [null, undefined]]) {
     assert.equal(C.versoDi(parole), verso, String(parole));
   }
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'all\'inizio' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'all\'inizio' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
 });
 
 test('«per prima», «la prima», «per ultima»: una carta è femminile, e il «per» davanti non la ferma (#2914.1)', () => {
@@ -53,8 +123,8 @@ test('«per prima», «la prima», «per ultima»: una carta è femminile, e il 
     assert.equal(C.versoDi(parole), verso, String(parole));
   }
   // A destra: la carta va davvero in cima o in fondo.
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'per prima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'per prima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'editor', verso: 'per ultima' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   // Nella griglia: «per prima» è il primo posto, «per ultima» l'ultimo, «prima» da sola un posto indietro.
   const p = conTutte();
   const id = p.griglia[4];
@@ -62,7 +132,7 @@ test('«per prima», «la prima», «per ultima»: una carta è femminile, e il 
   assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'per ultima' }).layout.griglia[C.CELLE - 1], id);
   assert.equal(C.applica(p, { tipo: 'sposta', carta: id, verso: 'prima' }).layout.griglia[3], id);
   // Una parola che non è un verso: il rifiuto dice quelle buone.
-  assert.match(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, prima, dopo, cima o fondo/);
+  assert.match(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'di traverso' }).errore, /su, giu, prima, dopo, cima o fondo/);
 });
 
 test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e «prima» da sola su una lista (#2914.2)', () => {
@@ -72,11 +142,11 @@ test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e
     assert.equal(C.versoDi(parole), verso, String(parole));
   }
   // A destra (Editor, Mazzi, Suggerimenti, Rapide): «prima» è un posto più su, «dopo» uno più giù, come nella griglia.
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', verso: 'prima' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', verso: 'dopo' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'editor', verso: 'prima' }).layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'editor', verso: 'in ultima posizione' }).layout), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'in prima posizione' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
   // Il conto delle liste, lo stesso per le carte di sinistra: al bordo resta al bordo.
   assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'prima'), 0);
   assert.equal(C.postoInLista(['a', 'b', 'c'], 'b', 'dopo'), 2);
@@ -87,8 +157,8 @@ test('«in prima posizione», «in cima a tutte», «prima di tutte le altre» e
 
 test('le parole che il rifiuto suggerisce funzionano tutte, e quelle dello strumento valgono ovunque (#2914.2)', () => {
   const suggerite = (errore) => errore.replace(/^verso sconosciuto: /, '').split(/, | o /);
-  const lista = suggerite(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: 'di traverso' }).errore);
-  for (const v of lista) assert.equal(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: v }).errore, undefined, v);
+  const lista = suggerite(C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', verso: 'di traverso' }).errore);
+  for (const v of lista) assert.equal(C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', verso: v }).errore, undefined, v);
   const p = conTutte();
   const id = p.griglia[4];
   const griglia = suggerite(C.applica(p, { tipo: 'sposta', carta: id, verso: 'di traverso' }).errore);
@@ -113,7 +183,7 @@ test('la parola di testa porta il verso qualunque sia il resto: «nella prima po
   // Ogni parola è letta una volta sola: il verso già letto si rilegge uguale (la chat lo legge, poi la mossa).
   for (const parole of ['nella prima posizione', 'prima delle altre', 'prima della pasta']) assert.equal(C.versoDi(C.versoDi(parole)), C.versoDi(parole));
   // Le carte di destra (Editor, Mazzi, Suggerimenti, Rapide) si spostano davvero.
-  const ord = (verso, carta) => ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta, verso }).layout);
+  const ord = (verso, carta) => ordine(C.applica(diPrima(), { tipo: 'sposta', carta, verso }).layout);
   assert.equal(ord('in fondo alla lista', 'editor'), 'mazzi,suggerimenti,rapide,chatPura,scacchissimi,editor');
   assert.equal(ord('nella prima posizione', 'rapide'), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
   assert.equal(ord('prima delle altre', 'suggerimenti'), 'suggerimenti,editor,mazzi,rapide,chatPura,scacchissimi');
@@ -128,7 +198,7 @@ test('la parola di testa porta il verso qualunque sia il resto: «nella prima po
 test('quando il resto nomina un’altra carta il posto resta preciso: non diventa la cima, e il rifiuto dice come chiederlo (#2914.3)', () => {
   for (const parole of ['prima della pasta', 'dopo il forno', 'prima dell’editor', 'in fondo dopo la pasta', 'la prima dopo il forno',
     'sopra la pasta', 'prima della carta della pasta']) {
-    const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', verso: parole });
+    const r = C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', verso: parole });
     assert.equal(r.cambiato, false, parole);
     assert.match(r.errore, /nomina un'altra carta.*prima_di/, parole);
     assert.match(C.rifiutoVerso(C.versoDi(parole)), /prima_di/, parole);
@@ -138,20 +208,20 @@ test('quando il resto nomina un’altra carta il posto resta preciso: non divent
   const p = conTutte();
   assert.match(C.applica(p, { tipo: 'sposta', carta: p.griglia[4], verso: 'prima della pasta' }).errore, /prima_di/);
   // Con la carta di riferimento il posto è quello, anche se il verso c'è: a destra come nella griglia e a sinistra.
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima dell\'editor', prima: 'editor' }).layout),
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'prima dell\'editor', prima: 'editor' }).layout),
     'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'rapide', verso: 'prima', prima: 'mazzi' }).layout),
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'sposta', carta: 'rapide', verso: 'prima', prima: 'mazzi' }).layout),
     'editor,rapide,mazzi,suggerimenti,chatPura,scacchissimi');
 });
 
 test('trascinare i Mazzi sopra l’Editor li scambia', () => {
-  const r = C.applica(C.predefinita(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
+  const r = C.applica(diPrima(), { tipo: 'sposta', carta: 'mazzi', prima: 'editor' });
   assert.equal(r.cambiato, true);
   assert.equal(ordine(r.layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
 });
 
 test('sposta su, giù, in cima e in fondo; ai bordi non si muove', () => {
-  const p = C.predefinita();
+  const p = diPrima();
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'suggerimenti', verso: 'su' }).layout), 'editor,suggerimenti,mazzi,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'editor', verso: 'giu' }).layout), 'mazzi,editor,suggerimenti,rapide,chatPura,scacchissimi');
   assert.equal(ordine(C.applica(p, { tipo: 'sposta', carta: 'rapide', verso: 'cima' }).layout), 'rapide,editor,mazzi,suggerimenti,chatPura,scacchissimi');
@@ -175,7 +245,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   const nelPosto = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
   assert.equal(nelPosto.griglia[0], 'mazzi');
   assert.equal(nelPosto.griglia[13], 'cerca');
-  const nelPiu = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
+  const nelPiu = C.applica(diPrima(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.deepEqual(nelPiu.riposti, ['mazzi']);
   assert.ok(!nelPiu.griglia.includes('mazzi'));
   assert.equal(ordine(C.applica(tolta, { tipo: 'aggiungi', carta: 'mazzi' }).layout), 'editor,suggerimenti,rapide,chatPura,scacchissimi,mazzi');
@@ -186,7 +256,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
 });
 
 test('una mossa impossibile lo dice e non cambia niente', () => {
-  const p = C.predefinita();
+  const p = diPrima();
   for (const m of [{ tipo: 'togli', carta: 'posta' }, { tipo: 'sposta' }, { tipo: 'vola', carta: 'editor' }, null,
     { tipo: 'sposta', carta: 'editor', verso: 'a destra' }, { tipo: 'nascondi' }, { tipo: 'ordina-sinistra', ordine: [] }]) {
     const r = C.applica(p, m);
@@ -234,7 +304,7 @@ test('le voci del computer sono app della griglia: si spostano, ma non vanno nel
 
 // #2781.1 — una voce che il computer non dice non tiene un posto: le altre stanno una dopo l'altra.
 test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra, senza buchi', () => {
-  const p = C.predefinita();
+  const p = diPrima();
   assert.deepEqual(p.griglia.slice(8, 10), ['ora', null], 'prima della lettura c\'è solo l\'ora');
   const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
   assert.deepEqual(fisso.griglia.slice(8, 12), ['ora', 'rete', 'volume', null]);
@@ -247,8 +317,6 @@ test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra,
   assert.equal(C.applica(dopo.layout, { tipo: 'colloca', voci: C.ID_SISTEMA }).cambiato, false);
   // Solo voci del computer: un nome qualunque non entra.
   assert.equal(C.applica(p, { tipo: 'colloca', voci: ['boh', 'editor'] }).cambiato, false);
-  // «Come all'inizio» le riporta al loro posto di partenza.
-  assert.deepEqual(C.applica(dopo.layout, { tipo: 'ripristina' }).layout.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
 });
 
 test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, poi quelli che stavano nel «+»', () => {
@@ -257,7 +325,6 @@ test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, po
   assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
     'profilo', 'ricorrenti', 'mazzi', 'suggerimenti', 'rapide', 'ora']);
   assert.deepEqual(vecchia.riposti, []);
-  assert.equal(vecchia.versione, C.VERSIONE);
 });
 
 test('tutte le app del catalogo, carte tolte comprese, stanno nei venti posti senza passare dal «+»', () => {
@@ -280,14 +347,14 @@ test('il nome come lo dice l’utente porta alla carta giusta', () => {
   assert.equal(C.risolvi('DECK'), 'mazzi');
   assert.equal(C.risolvi('la posta'), null);
   assert.equal(C.risolvi(''), null);
-  assert.equal(ordine(C.applica(C.predefinita(), { tipo: 'togli', carta: 'i suggerimenti' }).layout), 'editor,mazzi,rapide,chatPura,scacchissimi');
+  assert.equal(ordine(C.applica(diPrima(), { tipo: 'togli', carta: 'i suggerimenti' }).layout), 'editor,mazzi,rapide,chatPura,scacchissimi');
   assert.equal(C.risolvi('la chat pura'), 'chatPura');
   assert.equal(C.risolvi('il gioco degli scacchi'), 'scacchissimi');
 });
 
 // #2372, #2781 — i tasti della griglia: la ricerca, le app, le impostazioni e il profilo si spostano e vanno nel «+».
 test('di serie nella griglia c\'è tutto, profilo compreso, e il «+» è vuoto', () => {
-  const l = C.predefinita();
+  const l = diPrima();
   assert.deepEqual(l.griglia.slice(0, 8), ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo']);
   assert.deepEqual(l.riposti, []);
   // Un'app che il catalogo non conosce sparisce; una che c'è in tutte e due le liste resta dove l'utente l'ha messa via.
@@ -298,7 +365,7 @@ test('di serie nella griglia c\'è tutto, profilo compreso, e il «+» è vuoto'
 });
 
 test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo si lascia; il «+» non è un tasto', () => {
-  const via = C.applica(C.predefinita(), { tipo: 'togli', carta: 'impostazioni' });
+  const via = C.applica(diPrima(), { tipo: 'togli', carta: 'impostazioni' });
   assert.equal(via.cambiato, true);
   assert.ok(!via.layout.griglia.includes('impostazioni'));
   assert.equal(via.layout.griglia[6], null);
@@ -311,12 +378,12 @@ test('un tasto si mette nel «+», si rimette nel primo posto libero o dove lo s
   const dalPiu = C.applica(via.layout, { tipo: 'sposta', carta: 'impostazioni', cella: 17 }).layout;
   assert.equal(dalPiu.griglia[17], 'impostazioni');
   assert.deepEqual(dalPiu.riposti, []);
-  assert.equal(C.applica(C.predefinita(), { tipo: 'sposta', carta: 'impostazioni', verso: 'cima' }).layout.griglia[0], 'impostazioni');
+  assert.equal(C.applica(diPrima(), { tipo: 'sposta', carta: 'impostazioni', verso: 'cima' }).layout.griglia[0], 'impostazioni');
   assert.match(C.applica(via.layout, { tipo: 'sposta', carta: 'impostazioni', verso: 'su' }).errore, /rimess/);
-  for (const nome of ['+', 'piu', 'altro']) assert.ok(C.applica(C.predefinita(), { tipo: 'togli', carta: nome }).errore, nome);
+  for (const nome of ['+', 'piu', 'altro']) assert.ok(C.applica(diPrima(), { tipo: 'togli', carta: nome }).errore, nome);
   // Le carte restano dove sono: un tasto non le scavalca e una carta rimessa lascia la griglia com'era.
   assert.equal(ordine(via.layout), 'editor,mazzi,suggerimenti,rapide,chatPura,scacchissimi');
-  assert.deepEqual(C.applica(C.predefinita(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, C.predefinita().griglia);
+  assert.deepEqual(C.applica(diPrima(), { tipo: 'aggiungi', carta: 'mazzi', prima: 'cerca' }).layout.griglia, diPrima().griglia);
   // «Come all'inizio» rimette anche la griglia.
   assert.deepEqual(C.applica(dalPiu, { tipo: 'ripristina' }).layout, { ...C.predefinita(), daParte: dalPiu });
 });
@@ -333,17 +400,17 @@ test('i tasti si nominano a parole; «impostazioni» è il tasto, le rapide sono
   assert.equal(C.risolvi('download', { esatto: true }), null);
   assert.equal(C.risolvi('scaricamenti', { esatto: true }), null);
   assert.equal(C.risolvi('il tasto dei download', { esatto: true }), 'scaricamenti');
-  assert.ok(!C.applica(C.predefinita(), { tipo: 'togli', carta: 'le memorie' }).layout.griglia.includes('cronologia'));
+  assert.ok(!C.applica(diPrima(), { tipo: 'togli', carta: 'le memorie' }).layout.griglia.includes('cronologia'));
 });
 
 test('a sinistra: le carte nuove vengono prima, quelle già disposte tengono il posto che ha dato l’utente', () => {
-  const l = C.applica(C.predefinita(), { tipo: 'ordina-sinistra', ordine: ['download:1', 'timer:a'] }).layout;
+  const l = C.applica(diPrima(), { tipo: 'ordina-sinistra', ordine: ['download:1', 'timer:a'] }).layout;
   assert.deepEqual(C.ordinaSinistra(['timer:a', 'avviso:x', 'download:1'], l), ['avviso:x', 'download:1', 'timer:a']);
-  assert.deepEqual(C.ordinaSinistra(['timer:a'], C.predefinita()), ['timer:a']);
+  assert.deepEqual(C.ordinaSinistra(['timer:a'], diPrima()), ['timer:a']);
 });
 
 test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di sinistra nascoste', () => {
-  let l = C.applica(C.predefinita(), { tipo: 'nascondi', chiave: 'download:7' }).layout;
+  let l = C.applica(diPrima(), { tipo: 'nascondi', chiave: 'download:7' }).layout;
   l = C.applica(l, { tipo: 'nascondi', chiave: 'crediti' }).layout;
   l = C.applica(l, { tipo: 'togli', carta: 'editor' }).layout;
   assert.deepEqual(l.nascoste, ['download:7', 'crediti']);
@@ -354,7 +421,7 @@ test('nascondere e ripristinare: «come all’inizio» rimette anche le carte di
 // #2556.1 — chi torna alla disposizione di partenza non perde la sua.
 test('la disposizione di partenza mette da parte quella dell\'utente, che torna intera anche dopo un riavvio', () => {
   const [A, B, N] = ['a', 'b', 'n'].map((x) => `${C.PREFISSO_COLLEGAMENTO}${x}`);
-  let mia = C.applica(C.predefinita(), { tipo: 'collegamenti', ids: [A, B] }).layout;
+  let mia = C.applica(C.applica(conTutte(), { tipo: 'collegamenti', ids: [A, B] }).layout, { tipo: 'rinnova' }).layout;
   for (const m of [{ tipo: 'togli', carta: 'mazzi' }, { tipo: 'sposta', carta: 'cerca', cella: 17 }, { tipo: 'togli', carta: 'profilo' }, { tipo: 'nascondi', chiave: 'crediti' }]) mia = C.applica(mia, m).layout;
   assert.equal(C.diPartenza(mia), false);
   const parte = C.normalizza(JSON.parse(JSON.stringify(C.applica(mia, { tipo: 'ripristina' }).layout)));
@@ -369,11 +436,11 @@ test('la disposizione di partenza mette da parte quella dell\'utente, che torna 
   const app = [...tornata.griglia, ...tornata.riposti];
   assert.ok(app.includes(A) && app.includes(N) && !app.includes(B));
   assert.equal(tornata.daParte, undefined, 'niente da rimettere: c\'era quella di partenza');
-  assert.match(C.applica(C.predefinita(), { tipo: 'riprendi' }).errore, /messa da parte/);
+  assert.match(C.applica(diPrima(), { tipo: 'riprendi' }).errore, /messa da parte/);
 });
 
 test('una carta di sinistra tolta si rimette da sola: la destra dell’utente non cambia', () => {
-  let l = C.applica(C.predefinita(), { tipo: 'togli', carta: 'mazzi' }).layout;
+  let l = C.applica(diPrima(), { tipo: 'togli', carta: 'mazzi' }).layout;
   l = C.applica(l, { tipo: 'nascondi', chiave: 'crediti' }).layout;
   l = C.applica(l, { tipo: 'nascondi', chiave: 'download:7' }).layout;
   const dati = { crediti: true, downloads: [{ id: '7', filename: 'tetto.pdf', state: 'completed', endedAt: new Date().toISOString() }] };
@@ -491,7 +558,7 @@ test('l’azione è di livello 1 e la descrizione usa il nome che l’utente ved
 });
 
 test('due mosse quasi insieme non si cancellano: il main le mette in fila', async () => {
-  let salvato = null;
+  let salvato = diPrima();
   const attesa = () => new Promise((r) => setTimeout(r, 5));
   globalThis.chrome = {
     storage: {
@@ -803,7 +870,7 @@ test('#2887.1 a parole, l\'app finita nel «+» per far posto la nomina la riga 
 
 test('#3927 a griglia piena una voce che il computer comincia a dire sta nel «+», e una carta tolta che non ha posto la mossa la dice', () => {
   const ids = Array.from({ length: C.CELLE - 11 }, (_, i) => `sito:v${i}`);
-  const fisso = C.applica(C.predefinita(), FISSO).layout;
+  const fisso = C.applica(diPrima(), FISSO).layout;
   const piena = C.applica(fisso, { tipo: 'collegamenti', ids }).layout;
   assert.ok(!C.vista(piena).includes(null));
   const conBluetooth = { tipo: 'colloca', voci: [...FISSO.voci, 'bluetooth'], assenti: ['batteria'] };
@@ -839,9 +906,9 @@ test('#2711.2 il segno di un collegamento sta in un posto solo, e il posto sotto
   assert.equal(C.collegamento(`${C.PREFISSO_COLLEGAMENTO}yt`), true);
   assert.equal(C.collegamento('sitoXyt'), false);
   // La griglia ha una sola regola per il posto sotto il puntatore: la usano i rilasci da dentro, da fuori e dalla fila.
-  const carte = SRC('pages', 'dashboard', 'dashboard-carte.js');
+  const griglia = SRC('pages', 'dashboard', 'dashboard-griglia.js');
   const barra = SRC('pages', 'dashboard', 'dashboard-barra-siti.js');
-  assert.equal(carte.split('.dash-altro-cella[data-cella]').length - 1, 1);
+  assert.equal(griglia.split('.dash-altro-cella[data-cella]').length - 1, 1);
   assert.doesNotMatch(barra, /dash-altro-cella/);
   assert.match(barra, /Carte\(\)\.cellaSotto\(/);
 });
@@ -912,7 +979,7 @@ test('#2711 «come all\'inizio» tiene i collegamenti; Filo li vede col loro nom
   const nelPiu = C.applica(C.applica(l, { tipo: 'togli', carta: 'sito:wiki' }).layout, { tipo: 'togli', carta: 'cerca' }).layout;
   const r = C.applica(nelPiu, { tipo: 'ripristina' }).layout;
   assert.ok(r.griglia.includes('sito:yt') && r.griglia.includes('sito:wiki'), 'i collegamenti dell\'utente non spariscono');
-  assert.equal(r.griglia[0], 'cerca');
+  assert.ok(r.griglia.includes('cerca'));
   const dove = C.descrivi(l, { visibili: {}, nomi: { 'sito:yt': 'YouTube', 'sito:wiki': 'Wikipedia' } });
   assert.deepEqual(dove.griglia.slice(13, 15), ['YouTube', 'Wikipedia']);
   assert.equal(C.risolvi('sito:yt'), 'sito:yt');

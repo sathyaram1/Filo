@@ -61,7 +61,8 @@ async function modifica(app, op) {
     let dopo = null;
     // «Annulla» a parole: la griglia di prima dell'ultima mossa, che non è di chi l'ha fatta (il mouse, la chat).
     const chiave = `${storage.inIncognito() ? 'incognito ' : ''}${app}`;
-    if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
+    if (P().catalogo(app).ospite) dopo = op.op === 'blocca' ? { ...prima, bloccato: op.bloccato === true } : null;
+    else if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
     else if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
     else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
     else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
@@ -74,6 +75,7 @@ async function modifica(app, op) {
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
     if (prima.griglia && op.op !== 'blocca') dellaMossaPrima.set(chiave, prima.griglia);
+    if (P().catalogo(app).ospite) require('./carteHome').ricordaLucchetto(prima.bloccato);
     return { stato: dopo, prima, cambiato: true, valida: true };
   });
   if (esito.cambiato) annuncia(app, esito.stato);

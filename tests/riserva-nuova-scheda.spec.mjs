@@ -72,7 +72,7 @@ async function ctrlT(shell, page) {
     window.__comparsa = null;
     chrome.runtime.onMessage.addListener((m) => {
       if (!m || m.type !== window.SN_MSG.MSG.TAB_IN_VISTA || !m.inVista || window.__comparsa) return;
-      window.__comparsa = { alle: Date.now(), carte: document.querySelectorAll('#tieni .dash-carta').length, pronta: document.readyState };
+      window.__comparsa = { alle: Date.now(), carte: document.querySelectorAll('#right .dash-carta').length, pronta: document.readyState };
     });
   });
   const t0 = Date.now();
@@ -110,7 +110,7 @@ test('dopo l\'avvio una home caricata aspetta nascosta, fuori da schede, barra e
   expect(r.visibile).toBe(false);
   const page = await paginaDi(app, r.wcId);
   expect(await inVista(page)).toBe(false);
-  await expect(page.locator('#tieni .dash-carta').first()).toBeAttached();
+  await expect(page.locator('#right .dash-carta').first()).toBeAttached();
 
   const s = await schede(app);
   expect(s.n).toBe(1);
@@ -178,11 +178,12 @@ test('una carta tolta e il tema cambiati prima del Ctrl+T si vedono nella scheda
   const s = await schede(app);
   const home = await paginaDi(app, s.attiva.wcId);
   const riserva = await paginaDi(app, r.wcId);
-  await expect(riserva.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
+  const suggeriti = (p) => p.locator('#right .dash-carta[data-tipo="suggerimenti"]');
+  await expect(suggeriti(riserva)).toHaveCount(1);
 
-  await home.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
-  await menuDi(home).scegli('Togli dalla home');
-  await expect(home.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
+  await suggeriti(home).click({ button: 'right' });
+  await menuDi(home).scegli('Togli dalla griglia');
+  await expect(suggeriti(home)).toHaveCount(0);
 
   const temaPrima = await riserva.evaluate(() => document.documentElement.dataset.snTheme);
   const tema = temaPrima === 'dark' ? 'light' : 'dark';
@@ -190,8 +191,7 @@ test('una carta tolta e il tema cambiati prima del Ctrl+T si vedono nella scheda
 
   await ctrlT(shell, riserva);
   expect((await schede(app)).attiva.wcId).toBe(r.wcId);
-  await expect(riserva.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-  await expect(riserva.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeAttached();
+  await expect(suggeriti(riserva)).toHaveCount(0);
   expect(await riserva.evaluate(() => document.documentElement.dataset.snTheme)).toBe(tema);
 });
 
@@ -231,7 +231,7 @@ test('due Ctrl+T di fila aprono due home intere, e una riserva morta rinasce', a
   expect(ids).toContain(r.wcId);
   for (const id of ids.slice(1)) {
     const p = await paginaDi(app, id);
-    await expect(p.locator('#tieni .dash-carta').first()).toBeAttached({ timeout: 10_000 });
+    await expect(p.locator('#right .dash-carta').first()).toBeAttached({ timeout: 10_000 });
   }
 
   const viva = await aspettaRiserva(app, { diversaDa: r.wcId });

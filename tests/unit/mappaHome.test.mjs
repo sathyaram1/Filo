@@ -38,7 +38,7 @@ test('la mappa dice la forma vera della griglia e le zone che la home ha', () =>
     assert.match(html, new RegExp(`id="${id}"`), `la home ha #${id}`);
   }
   assert.match(m, /a sinistra le carte/);
-  assert.match(m, /a destra, sempre visibile, la griglia/);
+  assert.match(m, /a destra la griglia delle app .* sempre visibile o a scomparsa/);
   assert.match(m, /In basso il campo dove ti scrive/);
 });
 

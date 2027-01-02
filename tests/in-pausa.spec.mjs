@@ -16,6 +16,7 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { home as homeChat, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 test.use({ inPausaAperte: false });
 
@@ -161,6 +162,7 @@ async function home(app) {
     { message: 'nessuna home' }).toBe(true);
   await win.reload();
   await win.waitForLoadState('domcontentloaded');
+  await conLeCarteSotto(app, win);
   await expect(win.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 10_000 });
   return win;
 }
@@ -394,7 +396,7 @@ test('#1592 — all’agente di chi non è owner, in pausa, non arrivano né la 
   void shell; // Filo avviato del tutto: il fetch del main si ridirige dopo che l'avvio ha messo il suo
   await preparaMain(app);
   await entra(app, 'utente');
-  const page = await homeChat(app);
+  const page = await conLeCarteSotto(app, await homeChat(app));
   await modelloFinto(app, [
     { toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"rimetti","carta":"mazzi"}' }] },
     { text: 'Fatto.' },

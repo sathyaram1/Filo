@@ -436,6 +436,9 @@ Suggerimenti.init({
   aggiornaSuggerimenti: () => loadDashboard({ force: true }).catch(() => {}),
   iconaDelSito: (url, opz) => iconaDelSito(url, opz),
 });
+// La colonna delle app che può diventare una barra a scomparsa (#4310).
+const BarraApp = self.SN_DASH_BARRA_APP;
+BarraApp.init({ send, dash: $('dash'), destra: $('destra'), form: $('inputForm'), filo: bubblesEl, input: inputEl });
 Carte.init({
   send,
   accadeEl,
@@ -450,6 +453,8 @@ Carte.init({
   // scheda nuova (#869), lì non lo mostra.
   chatCorrente: () => (sending ? chatId : null),
   editorDalCampo: () => EditorCampo.apri(),
+  ridotta: (si) => BarraApp.accoglienza(si),
+  finito: () => BarraApp.rivedi(),
 });
 // Il campo che diventa l'Editor (#2389): la bozza lascia il campo, e se l'editor non la prende ci torna.
 const EditorCampo = self.SN_DASH_EDITOR_CAMPO;

@@ -432,7 +432,10 @@ async function azionePannelloApp(action, { sender }) {
   // L'app che il modello nomina vince su quella davanti: «metti Specchia nella barra della foto» si chiede anche dalla home.
   const detta = P && P.catalogo(String(action.app || '')) ? String(action.app) : '';
   const scheda = [daChi, davanti].find((t) => t && t.pannelloApp && (!detta || t.pannelloApp.app === detta)) || null;
-  const app = scheda ? scheda.pannelloApp.app : detta || 'editor';
+  // Dalla home aprire, chiudere e bloccare senza dire di che cosa parlano della sua barra delle app (#4310).
+  const eHome = (t) => !!t && /^filo:\/\/(newtab|dashboard)\b/i.test(String(t.url || ''));
+  const dallaHome = ['apri', 'chiudi', 'blocca', 'sblocca'].includes(op) && eHome(daChi);
+  const app = scheda ? scheda.pannelloApp.app : detta || (dallaHome ? 'home' : 'editor');
   if (op === 'foto') {
     const richiesta = String(action.richiesta ?? '').trim();
     if (!richiesta || !tabs?.barra?.destro) return { executed: false, kept: false, output: { error: 'manca la richiesta' } };
@@ -441,6 +444,30 @@ async function azionePannelloApp(action, { sender }) {
     return { executed: false, kept: false, output: { foto: esito === 'quale' ? 'nel documento ce n\'è più d\'una: l\'utente deve cliccare quella da modificare' : 'nessuna foto aperta: l\'utente deve aprirne una' } };
   }
   const Pannelli = require('../pannelliApp');
+  if (app === 'home') {
+    // A lucchetto chiuso la barra è già in vista, e a nasconderla è il lucchetto.
+    const fermo = (await Pannelli.leggi(app)).bloccato;
+    if (op === 'blocca' || op === 'sblocca') {
+      const esito = await Pannelli.modifica(app, { op: 'blocca', bloccato: op === 'blocca' });
+      return { executed: true, kept: false, output: { app, bloccato: op === 'blocca', giaCosi: !esito.cambiato } };
+    }
+    // «Apri il Wi-Fi»: l'app prende la colonna come col suo clic, e a barra nascosta la fa uscire.
+    if (op === 'apri' && action.elemento) {
+      const id = globalThis.SN_CARTE_HOME.risolvi(action.elemento);
+      const nellaColonna = globalThis.SN_CARTE_HOME.APP_IN_COLONNA;
+      if (!nellaColonna.includes(id)) return { executed: false, kept: false, output: { app, error: `qui si aprono ${nellaColonna.join(', ')}; il resto si apre come pagina` } };
+      const s = globalThis.SN_SISTEMA_MAIN?.stato?.();
+      if (id !== 'cerca' && s && !s[id]) return { executed: false, kept: false, output: { app, error: 'questo computer non ce l\'ha, o il sistema non lo dice' } };
+      const casa = [daChi, davanti].find(eHome);
+      if (!casa || !tabs?.barra?.destro) return { executed: false, kept: false, output: { app, error: 'la home non è davanti' } };
+      tabs.barra.destro.usa(casa, id);
+      return { executed: true, kept: false, output: { app, aperta: globalThis.SN_CARTE_HOME.titoloDi(id) } };
+    }
+    if (op === 'apri' && fermo) return { executed: true, kept: false, output: { app, giaCosi: true } };
+    if (op === 'chiudi' && fermo) return { executed: false, kept: false, output: { app, error: 'le app sono sempre in vista: per nasconderle si sblocca la barra (sblocca)' } };
+    if (op !== 'apri' && op !== 'chiudi') return { executed: false, kept: false, output: { app, error: 'le app della home si cambiano con home(carta)' } };
+    if (!scheda || !tabs?.barra?.destro) return { executed: false, kept: false, output: { app, error: 'la home non è davanti' } };
+  }
   if (['aggiungi', 'togli', 'sposta', 'riduci', 'ingrandisci', 'rimetti', 'annulla'].includes(op)) {
     const m = P.aParole(app, await Pannelli.leggi(app), { operazione: op, elemento: action.elemento ?? action.id, dove: action.dove, accanto: action.accanto });
     if (m.errore) return { executed: false, kept: false, output: { error: m.errore, ...(m.disponibili ? { disponibili: m.disponibili } : {}) } };
@@ -464,10 +491,17 @@ async function azionePannelloApp(action, { sender }) {
 
 async function azioneCartaHome(action, { sender, chatId }) {
   const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
-  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi' }[op];
+  const tipo = { togli: 'togli', rimetti: 'aggiungi', aggiungi: 'aggiungi', sposta: 'sposta', ripristina: 'ripristina', annulla_ripristino: 'riprendi', ingrandisci: 'misura', riduci: 'misura' }[op];
   const tutta = tipo === 'ripristina' || tipo === 'riprendi';
-  if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   const CH = globalThis.SN_CARTE_HOME;
+  if (op === 'annulla') {
+    const esito = await require('../carteHome').annulla();
+    if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
+    return { executed: !esito.errore, kept: false, output: {
+      ...(esito.errore ? { error: esito.errore } : {}), ...('bloccato' in esito ? { bloccato: esito.bloccato } : {}), ...await descriviCarte(esito.layout),
+    } };
+  }
+  if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
   const verso = CH.versoDi(action.verso);
   // Un collegamento dell'utente detto per nome è la sua app della griglia (#2711): lo trova la sua voce, solo per nome
@@ -506,7 +540,8 @@ async function azioneCartaHome(action, { sender, chatId }) {
     const perChiave = sx.find((v) => v.chiave === String(action.carta ?? '').trim());
     if (perChiave || !CH.risolvi(action.carta, { esatto: true })) {
       const trovate = perChiave ? { voci: [perChiave], perTipo: false, tipo: perChiave.tipo } : CH.trovaSinistra(action.carta, sx);
-      if (trovate.voci.length || trovate.tipo || !CH.risolvi(action.carta)) return cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender });
+      if (tipo === 'misura') { if (trovate.voci.length) return { executed: false, kept: false, output: { error: 'le carte a sinistra hanno una misura sola' } }; }
+      else if (trovate.voci.length || trovate.tipo || !CH.risolvi(action.carta)) return cartaSinistraDaChat({ tipo, verso, action, sx, trovate, sender });
     }
   }
   // Il Deck builder in pausa (#1592) non ha una carta da rimettere o spostare: per chi chiede non esiste.
@@ -518,9 +553,11 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const mossa = CH.risolvi(action.carta) || action.carta;
   const accanto = (await require('../carteHome').leggi()).destra.includes(mossa) ? [] : voci.filter((v) => CH.PREFISSO_COLLEGAMENTO + v.id !== mossa);
   const prima = action.prima_di == null ? null : require('../barraSiti').riferimento(accanto, action.prima_di) ?? action.prima_di;
-  const esito = await require('../carteHome').modifica({ tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
+  const esito = await require('../carteHome').modifica(tipo === 'misura'
+    ? { tipo, carta: action.carta, passo: op === 'ingrandisci' ? 1 : -1 }
+    : { tipo, carta: action.carta, verso, prima, ...(cella != null ? { cella } : {}) });
   if (esito.errore) return { executed: false, kept: false, output: { error: esito.errore, ...await descriviCarte(esito.layout) } };
-  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tipo, prima: esito.prima } : null);
+  if (esito.cambiato) annunciaCarteHome(esito.layout, sender, tutta ? { tornate: { tipo, prima: esito.prima } } : {});
   // Portata in un posto, una voce del computer nascosta torna a vedersi: come trascinata dal «+».
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
@@ -800,6 +837,18 @@ async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, ric
   };
 }
 
+// Una mossa della home chiesta a parole vale per il Ctrl+Z della home come una del mouse (#4310). Un ritorno no, e quelle
+// che cambiano tutta la disposizione lo dicono già con `tornate`.
+const TORNA_INDIETRO = ['annulla', 'ripristina', 'annulla_ripristino'];
+const colCtrlZ = (azione) => async (action, opzioni) => {
+  const Home = require('../carteHome');
+  const prima = Home.ultimaMossa();
+  const esito = await azione(action, opzioni);
+  const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
+  if (Home.ultimaMossa() !== prima && !TORNA_INDIETRO.includes(op)) annunciaCarteHome(await Home.leggi(), opzioni.sender, { aParole: true });
+  return esito;
+};
+
 const PRIMA_DELL_USCITA = {
   BARRA_SITI: indirizzoPerLaBarra,
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
@@ -825,9 +874,9 @@ module.exports = {
   CAPACITA_DETTAGLIO: azioneCapacitaDettaglio,
   ANNULLA_CAMBIO: azioneAnnullaCambio,
   SPOSTA_ICONA: azioneSpostaIcona,
-  PANNELLO_APP: azionePannelloApp,
-  CARTA_HOME: azioneCartaHome,
-  BARRA_SITI: azioneBarraSiti,
+  PANNELLO_APP: colCtrlZ(azionePannelloApp),
+  CARTA_HOME: colCtrlZ(azioneCartaHome),
+  BARRA_SITI: colCtrlZ(azioneBarraSiti),
   PULSANTE_PREFERENZE: azionePulsantePreferenze,
   ACCOUNT: azioneAccount,
   primaDellUscita: PRIMA_DELL_USCITA,
