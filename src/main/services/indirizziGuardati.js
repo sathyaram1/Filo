@@ -3,6 +3,7 @@
 
 const Guardiano = require('./guardiano');
 const PageRead = require('./pageRead');
+const { misura } = require('./contatoriGuardiano');
 
 // Contattano l'indirizzo e basta: passato il guardiano non resta niente da chiedere.
 const LETTURE = new Set(['LEGGI_PAGINA', 'NAVIGA', 'TRASCRIVI_MEDIA', 'RITAGLIA_VIDEO']);
