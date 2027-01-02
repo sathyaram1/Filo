@@ -28,8 +28,14 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const memory = await FiloMem.getMemory();
   const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
   // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
-  const conversazioni = await ContestoFilo.messaggiDelFilo().catch(() => []);
-  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni });
+  const filtro = await globalThis.SN_DELICATE.filtroSicuro();
+  const riserbo = await HomeRiservata.riserbo(filtro, { cache: await FiloMem.getDashboardCache() });
+  const RACCONTO = globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO;
+  const conversazioni = (await ContestoFilo.messaggiDelFilo().catch(() => []))
+    .filter((m) => m.esterno !== RACCONTO || riserbo.vale(m.ts))
+    // Prima del taglio delle righe lunghe: un nome tagliato a metà non si riconosce più.
+    .map((m) => ({ ...m, text: riserbo.nascondi(m.text) }));
+  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni, titolo: riserbo.titolo, dashboard: riserbo.cache });
   // #379.5 — i "file" dell'editor (appunti inclusi: sono file come gli altri)
   // entrano nel contesto come riassunti, non come testo integrale. Sostituisce
   // la vecchia iniezione degli appunti dall'archivio (silo ormai vuoto dopo la
