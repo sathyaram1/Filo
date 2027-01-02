@@ -989,11 +989,10 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     site: sito,
     siteUncertain: incerto,
     servedBy: servito,
-    _pagina: paginaDi(webContents) || (origine ? origine._pagina || '' : ''),
-    _apertaDa: apertaDa(webContents) || (origine ? origine._apertaDa || '' : ''),
-    // Una copia («Ri-scarica», «Salva file»): se il sito la rifiuta, si rifà presentando la pagina.
-    ...(origine ? { _rifatto: true, _eraPagina: eraPagina } : {}),
-    ...(dalMenu ? { _nomeDelLink: safeName(nomeChiesto(origine) || nomeNellIndirizzo(primo)) } : {}),
+    _pagina: paginaDi(webContents),
+    _apertaDa: apertaDa(webContents),
+    // Un «Salva file» rifiutato dal sito si rifà presentando la pagina.
+    ...(origine ? { _rifatto: true, _nomeDelLink: safeName(nomeChiesto(origine) || nomeNellIndirizzo(primo)) } : {}),
     // Da dove il primo clic ha detto di arrivare: un nuovo tentativo non dice di più (primoClicDelFile.js).
     _presentata: origine ? origine._presentata || null : PrimoClic.presentata(ses, chain.concat(url)),
     _nome: filename,
