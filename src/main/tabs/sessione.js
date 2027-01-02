@@ -320,6 +320,7 @@ class SessioneSchede {
         if (!nata) return null;
         if (storie[i]) nata.storia = storie[i];
         nata._casella = caselle[i];
+        nata._conversazione = conversazioni[i];
         Strade.misura('pagina', url, 'sessione_ripristinata', { incognito: this.incognito });
         this.visite.giaVista(nata.view.webContents, url);
         // §1.2/§1.3 — ripristina subito il colore identità salvato: la barra
