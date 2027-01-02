@@ -69,7 +69,7 @@ test('ogni pulsante filtra il suo livello, più pulsanti l’unione, spenti tutt
 
   await pulsante(page, 'l3').click();
   await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l3']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (3)');
+  await conto(page, 'inbox').toBe('3');
 
   await pulsante(page, 'l1').click();
   await pulsante(page, 'l3').click();
