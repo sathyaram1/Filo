@@ -43,6 +43,7 @@
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
       case 'fogli.inFilo': return $('fogliInFilo').checked;
       case 'nomiSensati.scaricamenti': return $('nomiSensatiScaricamenti').checked;
+      case 'scaricamenti.riprendiDaSoli': return $('scaricamentiRiprendi').checked;
       case 'archivi.inFilo': return $('archiviInFilo').checked;
       case 'archivi.leggiDentro': return $('archiviLeggiDentro').checked;
       case 'altreApp.enabled': return $('altreAppEnabled').checked;
