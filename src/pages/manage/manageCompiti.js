@@ -377,9 +377,7 @@
   }
 
   function apriRicorrente(c) {
-    const scheda = document.querySelector('.mg-tab[data-tab="ricorrenti"]');
-    if (!scheda || !window.__mgRicorrenti) { avvisa('La scheda dei compiti ricorrenti non è in questa pagina.'); return; }
-    scheda.click();
+    window.SN_MANAGE_SCHEDA.apri('ricorrenti');
     window.__mgRicorrenti.mostra(c.ricorrenteId);
   }
 
