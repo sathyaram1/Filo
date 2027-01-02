@@ -1,0 +1,127 @@
+# Le librerie di altri, ogni giorno e senza modelli (#4394): un difetto noto si corregge subito, ogni altra versione entra
+# dopo sette giorni. Prove verdi: la fusione la fa il server. Il resto diventa un lavoro, uno per libreria.
+# Regole: patterns/le-librerie-si-aggiornano-da-sole.md
+
+name: Librerie
+
+on:
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: librerie
+  cancel-in-progress: false
+
+jobs:
+  elenco:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      voci: ${{ steps.elenco.outputs.voci }}
+      sette_zip: ${{ steps.elenco.outputs.sette_zip }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Cosa c'e' da aggiornare
+        id: elenco
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-librerie.mjs elenco
+
+  sette-zip:
+    needs: elenco
+    if: needs.elenco.outputs.sette_zip != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/sette-zip.yml
+    with:
+      versione: ${{ needs.elenco.outputs.sette_zip }}
+
+  # Una alla volta, ognuna sul main che ha lasciato quella prima. Qui non si installa niente: npm rifa' solo il lock, e le
+  # prove girano in un'altra corsa, su un ramo che non vede l'ambiente.
+  libreria:
+    name: ${{ matrix.voce.nome }} (${{ matrix.voce.tipo }})
+    needs: [elenco, sette-zip]
+    if: ${{ !cancelled() && needs.elenco.result == 'success' }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        voce: ${{ fromJSON(needs.elenco.outputs.voci) }}
+    runs-on: ubuntu-latest
+    environment: rilascio
+    timeout-minutes: 220
+    permissions:
+      contents: write
+      actions: write
+    env:
+      STATO: ${{ github.workspace }}/../librerie-stato.json
+    steps:
+      - name: Checkout di main
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          ref: main
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Prepara l'aggiornamento
+        id: prepara
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOME: ${{ matrix.voce.nome }}
+          TIPO: ${{ matrix.voce.tipo }}
+          SETTE_ZIP_CHIESTA: ${{ needs.elenco.outputs.sette_zip }}
+          SETTE_ZIP_URL: ${{ needs.sette-zip.outputs.url }}
+        run: node scripts/release-librerie.mjs prepara "$NOME" "$TIPO"
+
+      - name: Prove
+        if: steps.prepara.outputs.esito == 'pronta'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-librerie.mjs prova
+
+      - name: Fusione, o un lavoro per le routine
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+        run: node scripts/release-librerie.mjs chiudi
+
+  guasto:
+    needs: [elenco, libreria]
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.elenco.result == 'failure' || needs.libreria.result == 'failure') }}
+    runs-on: ubuntu-latest
+    environment: rilascio
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Il controllo non e' riuscito - apri un feedback
+        env:
+          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
+          ESECUZIONE: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/release-librerie.mjs guasto

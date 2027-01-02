@@ -16,7 +16,7 @@ porta.on('message', (e) => {
   // Uno alla volta: pdf.js in parallelo moltiplica la memoria senza finire prima.
   coda = coda.then(async () => {
     let r;
-    try { r = await estrai(percorso, msg.misure || {}); } catch (_) { r = { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' }; }
+    try { r = await estrai(percorso, msg.misure); } catch (_) { r = { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' }; }
     porta.postMessage({ id, r });
   });
 });

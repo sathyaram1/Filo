@@ -248,7 +248,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
         Att.conRiquadri(testo, riga.parti || [riga.testo]);
         nota.append(Att.segnoRiga(riga.icona), testo);
         if (riga.fumetto || riga.title) nota.title = riga.fumetto || riga.title;
-        metti(nota);
+        metti(Att.rigaColTesto(nota, v));
       }
     } else if (!isUser && types.length && !m.esiti) {
       const note = document.createElement('div');
@@ -277,6 +277,7 @@ function rendiMessaggi(messaggi, dove, { storia = null } = {}) {
     if (m.key && nodi[0]) nodi[0].dataset.key = m.key;
     if (storia) storia.push(rigaDiStoria(m, { quante, guardate, types, esiti: Array.isArray(m.esiti) ? m.esiti : [] }));
   }
+  if (messaggi.some((m) => m.role === 'user' && String(m.text || '').startsWith('/'))) Term.righeDisegnate();
 }
 
 // Cosa veniva da fuori resta con la frase (#810): la porta delle uscite lo rilegge da qui.
@@ -341,7 +342,10 @@ async function reopenChat(id, { riprendi = true } = {}) {
     if (chatId) closeCurrentChat({ via: 'home' });
     await adotta(chat.id);
   }
-  if (riprendi && chatId === chat.id) chatScelta = chat.id;
+  if (riprendi && chatId === chat.id) {
+    chatScelta = chat.id;
+    riagganciaTurno().catch(() => {});
+  }
   inputEl.focus();
   return true;
 }

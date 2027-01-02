@@ -360,6 +360,14 @@
           <span>Ripulisci quello che detti, anche nei campi delle pagine (circa 0,10 $ al mese con mezz'ora di dettatura, mezzo secondo in più a frase)</span>
         </label>
       </div>
+      <label for="dictationLungo" class="sn-muted" title="Vale quando scegli «Detta» in un campo di testo. Finché parli non si chiude mai; il silenzio non costa niente, perché al modello vanno solo le frasi." style="display:block;margin-top:12px;margin-bottom:4px;">Silenzio che chiude «Detta»: <span id="dictationLungoVal">60 s</span></label>
+      <input type="range" id="dictationLungo" min="10" max="600" step="10" value="60" style="width:100%;max-width:360px;display:block;" />
+      <div class="sn-toggle-row" style="margin-top:12px;">
+        <label title="Quando Filo si ferma senza che tu glielo dica: troppo silenzio, o la trascrizione che si interrompe. Il volume è quello degli avvisi.">
+          <input type="checkbox" id="dictationSuono" />
+          <span>Suono quando Filo smette di ascoltare da solo</span>
+        </label>
+      </div>
     </section>
 
     <!-- #3492 — stima: un'ora di vocali al mese, ai prezzi OpenRouter del lavoro (da 0,03 $ l'ora di Whisper large v3 a

@@ -42,6 +42,11 @@ function registraTurno(reqId, wc) {
   if (prima && prima.wcId === turno.wcId) turno.fermato = true;
   return turno;
 }
+// La scheda che riprende un turno lasciato da un'altra (#4313) lo ferma e ci aggiunge un seguito come se fosse nato lì.
+function passaTurno(reqId, wc) {
+  const t = turniInCorso.get(String(reqId || ''));
+  if (t && wc) t.wcId = wc.id;
+}
 function togliTurno(reqId, turno) {
   if (reqId && turniInCorso.get(String(reqId)) === turno) turniInCorso.delete(String(reqId));
 }
@@ -109,6 +114,7 @@ module.exports = {
   claimOnboardingResume,
   releaseOnboardingResume,
   registraTurno,
+  passaTurno,
   togliTurno,
   fermaFiloChat,
   seguitoFiloChat,

@@ -13,6 +13,12 @@
       features: [
         { testo: 'Su Windows scrivi a Filo «stanotte non riavviare», o «fino a venerdì», e il PC non si riavvia da solo fino ad allora. Se invece dici «riavvia stanotte», Filo tiene sveglio il PC fino a quell\'ora e ti avvisa subito se una sveglia lo impedirebbe.', segnalazione: 4308, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
       ],
+      fixes: [
+        { testo: 'Installazioni e copie lunghe lanciate da Filo arrivano in fondo: prima si fermavano dopo un minuto. Mentre un comando lavora vedi da quanto va e l\'ultima riga che ha scritto, anche se chiudi la home e ne apri un\'altra, e il quadrato lo ferma davvero. Se qualcosa va storto, Filo legge l\'errore anche in fondo a un testo lungo.', segnalazione: 4313, apri: 'filo://newtab/' },
+        { testo: '«Detta» non si chiude più dopo cinque minuti: ascolta finché parli, anche con pause per pensare. Dopo un minuto di silenzio smette e te lo dice, con un suono. Il tempo e il suono li cambi in Preferenze.', segnalazione: 4313, apri: 'filo://preferences/preferences.html#sec-microfono' },
+        { testo: 'Filo trova una frase anche in fondo a un contratto lungo, con la pagina se è un PDF, e ti dice quando un documento l\'ha letto solo in parte.', segnalazione: 4313, apri: 'filo://newtab/' },
+        { testo: 'I documenti eliminati nell\'Editor restano nel cestino, tutti e con le loro foto, finché non li elimini per sempre tu. Una segnalazione scritta senza rete parte appena la rete torna, anche dopo giorni.', segnalazione: 4313, apri: 'filo://editor/editor.html' },
+      ],
     },
     {
       version: '0.3.80', date: '2027-01-02',

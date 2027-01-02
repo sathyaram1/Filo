@@ -108,6 +108,7 @@ const DURATE = {
   'ctrlTab.elencoMs': ['mezzo secondo', (p) => p.ctrlTab.elencoMs, 500],
   'dictation.silenceSec': ['tre secondi', (p) => p.dictation.silenceSec, 3],
   'dictation.cancelSec': ['due secondi', (p) => p.dictation.cancelSec, 2],
+  'dictation.lungoSec': ['un minuto e mezzo', (p) => p.dictation.lungoSec, 90],
   'contestoFilo.giorni': ['due settimane', (p) => p.contestoFilo.giorni, 14],
   'testoDeiCampi.giorni': ['una settimana', (p) => p.testoDeiCampi.giorni, 7],
   'filoParla.downloadOgniMin': ['un\'ora', (p) => p.filoParla.downloadOgniMin, 60],

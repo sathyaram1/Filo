@@ -1,5 +1,5 @@
 // I contatori delle attività (#1467) nell'app vera: una sessione dell'Aiuto si conta alla chiusura coi suoi passi e le
-// sue ricerche web (il ripiego di Tavily e il tetto compresi), una dettatura con quello che è successo al testo, le
+// sue ricerche web (il ripiego di Tavily compreso), una dettatura con quello che è successo al testo, le
 // lezioni, il riordino e le righe tolte e rimesse dal quaderno, un giro di pulizia e la scheda riaperta, la home senza
 // modello e il suggerimento usato. Mai il testo: le chiavi sono nomi da elenchi chiusi. Forma e regole: tests/unit/.
 
@@ -43,7 +43,7 @@ async function trovaPagina(app, prova, timeout = 10_000) {
 }
 
 // ── L'Aiuto e le sue ricerche web ─────────────────────────────────────────
-// Il modello dell'Aiuto, finto nella pagina: alla domanda chiede tre ricerche di fila (la terza oltre il tetto di due),
+// Il modello dell'Aiuto, finto nella pagina: alla domanda chiede tre ricerche di fila, e partono tutte (#4313),
 // poi risponde e chiude. Le ricerche vanno al main vero: Tavily risponde 500, DuckDuckGo due risultati.
 async function aiutoFinto(page) {
   await page.evaluate(() => {
@@ -76,7 +76,7 @@ async function ricercheFinte(app) {
   });
 }
 
-test('l’Aiuto chiuso conta la sessione: com’è finita e i passi da solo; le sue ricerche contano il ripiego e il tetto', async ({ app, openTab }) => {
+test('l’Aiuto chiuso conta la sessione: com’è finita e i passi da solo; la terza ricerca parte come le prime, e contano il ripiego', async ({ app, openTab }) => {
   test.setTimeout(90_000);
   await ricercheFinte(app);
   const page = await openTab('filo://newtab/');
@@ -87,16 +87,16 @@ test('l’Aiuto chiuso conta la sessione: com’è finita e i passi da solo; le 
   await page.press('.sn-sidebar-input textarea', 'Enter');
   // La risposta arriva a schermo: la persona legge e chiude.
   await expect(page.locator('.sn-sidebar-conv')).toContainText('Ecco come si fa.', { timeout: 20_000 });
-  await expect(page.locator('.sn-sidebar-conv')).toContainText('ricerca web: limite raggiunto');
+  await expect(page.locator('.sn-sidebar-conv')).toContainText('ricerca web: "come si disdice 3"');
   // Aperta, non è ancora una sessione finita.
   expect(await misura(app, 'aiuto')).toEqual({});
   await page.locator('.sn-sidebar-close').click();
   await expect(page.locator('.sn-sidebar')).toHaveCount(0);
 
-  // Tre turni fatti da solo dopo la domanda (le due ricerche e il tetto), nessun clic, niente da trovare.
+  // Tre turni fatti da solo dopo la domanda (le ricerche), nessun clic, niente da trovare.
   await expect.poll(() => misura(app, 'aiuto'), { timeout: 5_000 }).toEqual({ 'fatto|p2_5|p0|n0|n0': 1 });
-  // Le due ricerche partite: Tavily giù, ha risposto DuckDuckGo; la terza, oltre il tetto, è il tetto.
-  expect(await misura(app, 'ricercaWeb')).toEqual({ 'aiuto|duckduckgo|si|r1_2': 2, 'aiuto|al_tetto': 1 });
+  // Tavily giù, ha risposto DuckDuckGo.
+  expect(await misura(app, 'ricercaWeb')).toEqual({ 'aiuto|duckduckgo|si|r1_2': 3 });
   const chiavi = await tutteLeChiavi(app);
   expect(chiavi).not.toMatch(/disdic|esempio\.it|Guida/);
 

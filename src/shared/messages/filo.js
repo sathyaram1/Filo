@@ -198,7 +198,8 @@
     // `chat`: la conversazione in cui un comando sconosciuto è partito come messaggio.
     FILO_BARRA: 'filo_barra',                     // { testo, dove: 'filo' | 'comando', risultati, chat? } → { ok }
     // I lavori lunghi in corso (una risposta di Filo, un comando del terminale): la home li mostra a sinistra.
-    LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato }] }
+    LAVORI_IN_CORSO: 'lavori_in_corso',           // {} → { ok, lavori: [{ id, tipo, chat, testo, iniziato, siFerma? }] }
+    LAVORO_FERMA: 'lavoro_ferma',                 // { id } → { ok }: solo quelli con `siFerma`
     LAVORI_CAMBIATI: 'lavori_cambiati',           // broadcast { lavori }
     // I cambi di stato come eventi del filo (#867). Solo dalle pagine di Filo: leggono e riscrivono le
     // impostazioni dell'utente. LEGGI { ids } → { eventi }; ANNULLA { id } → { ok, eventi }.

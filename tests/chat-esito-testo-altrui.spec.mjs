@@ -381,7 +381,7 @@ test('#2648.1 riaperta, un comando finito male dice la riga d\'errore del progra
     const riga = page.locator('.dash-esiti-archiviati .dash-activity-row', { hasText: 'Comando non riuscito' });
     await expect(riga).toBeVisible({ timeout: 8_000 });
     const r = await pezzi(riga);
-    expect(r.fuori).toMatch(/^.*Comando non riuscito · uscito con codice \d+: $/);
+    expect(r.fuori).toMatch(/^.*Comando non riuscito · $/);
     // Su Windows il programma ripete il percorso con le sue barre.
     expect(r.dentro.replaceAll('\\', '/')).toContain(SBAGLIATO);
     await riga.scrollIntoViewIfNeeded();

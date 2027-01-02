@@ -209,6 +209,8 @@
       'dictation.silenceSec': numero('Secondi di silenzio dopo cui il microfono si chiude.', limiti(C.DICTATION_LIMITS.silenceSec), 0.5),
       'dictation.cancelSec': numero('Secondi per fermare un messaggio dettato prima che parta.', limiti(C.DICTATION_LIMITS.cancelSec), 0.5),
       'dictation.ripulisci': siNo('Filo toglie ripetizioni ed esitazioni da quello che si detta.'),
+      'dictation.lungoSec': numero('Secondi di silenzio dopo cui «Detta» si chiude.', limiti(C.DICTATION_LIMITS.lungoSec), 10),
+      'dictation.suonoFine': siNo('Un suono quando Filo smette di ascoltare da solo.'),
       ...fuori(PERSONALE, { 'tts.voice': 'La voce del computer usata quando quella naturale manca.' }),
     } },
     { nome: 'Lettore audio', voci: {

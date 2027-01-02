@@ -26,6 +26,7 @@ const FILE_ESCLUSI = {
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
   'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
   'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
+  'src/shared/librerie.js': 'il controllo giornaliero delle librerie: gira in GitHub e nel server, mai nell’app dell’utente (#4394)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
 
@@ -128,6 +129,8 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/shared/themeTokens.js', funzione: 'declsFor', testo: 'url("${grezzo}")', perche: 'un token immagine vale solo se validate lo riconosce come copia di Filo (filo://icone/)' },
   { file: 'src/pages/editor/editor.js', funzione: 'inlineToHtml', testo: '<img src="${escapeHtml(String(n.attrs.src).trim())}"', servizio: 'immagini-nei-documenti' },
   { file: 'src/pages/editor/editor.js', funzione: 'incollaImmagine', testo: '<img src="${escapeHtml(quale)}"', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/editor/editor-cestino.js', funzione: 'miniatura', testo: 'img.src = src;', perche: 'la prima foto del documento eliminato: primaFoto lascia passare solo un data:' },
+  { file: 'src/pages/editor/editor-cestino.js', funzione: 'disegna', testo: 'src="${esc(v.foto)}"', perche: 'la miniatura fatta da Filo qui sopra, un data: che l’archivio ricontrolla' },
   { file: 'src/shared/formeAppunti.js', funzione: 'pulisci', testo: '<img src="${scrivi(src)}"', perche: 'il testo formattato che va negli appunti o nel campo di un sito: Filo non lo disegna, e nell’Editor un’immagine entra solo da incollaImmagine' },
   { file: 'src/shared/formeAppunti.js', funzione: 'diImmagine', testo: '<img src="${scrivi(String(src).trim())}"', perche: 'il testo formattato di una copia, scritto negli appunti: Filo non lo disegna' },
   { file: 'src/pages/decks/decks.js', funzione: 'manaHtml', testo: 'src="${esc(uri)}"', servizio: 'scryfall' },

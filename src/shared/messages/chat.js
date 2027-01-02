@@ -40,7 +40,11 @@
     // La home ricaricata mentre Filo lavora (#1700.1). { chatId } → { ok, turno: { reqId, richiesta } | null, arrivata }:
     // il turno di questa scheda che la pagina di prima ha lasciato, o se la sua risposta è già nella conversazione.
     // { reqId } → rimanda la diretta dall'inizio e risponde come FILO_CHAT. Solo pagine di Filo, solo la scheda del turno.
+    // La home davanti all'utente prende anche il turno di una home chiusa (#4313); a una dietro torna { lasciato: true }.
     FILO_CHAT_RIAGGANCIA: 'filo_chat_riaggancia',
+    // ANNUNCIO (main → pagine di Filo): la home di un turno è stata chiusa e il lavoro continua. { chat }; chi mostra
+    // quella conversazione lo chiede con FILO_CHAT_RIAGGANCIA.
+    FILO_TURNO_LASCIATO: 'filo_turno_lasciato',
     // === Archivio delle chat con Filo (#525) ===
     // Ogni chat si salva per intero, turno per turno, mentre la si fa (il
     // salvataggio lo fa il main dentro FILO_CHAT, che riceve `chatId`). Questi
@@ -127,8 +131,12 @@
     // L'utente ha detto no alla stessa conferma: non parte niente, lo contano solo i contatori (#1461). { action }
     FILO_CONFIRM_RIFIUTATA: 'filo_confirm_rifiutata',
     // ANNUNCIO (main → pagine di Filo): una conferma ha avuto risposta in una home, e le altre che ne mostrano il bottone
-    // si aggiornano (#1685.2). { chat, pagina, voci } con com'è andata, o { alla, pagina, inCorso } appena il sì è preso.
+    // si aggiornano (#1685.2). { chat, pagina, voci } con com'è andata, o { alla, pagina, inCorso } appena il sì è preso,
+    // o { alla, lasciata } se la home del sì è stata chiusa mentre l'azione gira (#4313).
     FILO_CONFERMA_RISPOSTA: 'filo_conferma_risposta',
+    // Le azioni confermate che girano adesso: {} → { ok, inCorso: [{ alla, lasciata }] }. { alla, pagina, reqId }: questa home,
+    // se è davanti, prende il posto di quella chiusa → { ok, presa, esito? } ad azione finita, l'esito come FILO_CONFIRM_ACTION. Solo filo://.
+    FILO_CONFERMA_RIPRENDI: 'filo_conferma_riprendi',
     // Le miniature di quello che una segnalazione della chat allegherebbe (#1668), prese dalla conversazione. Solo
     // pagine filo://. { action, chatId } → { allegati: [{ id, tipo, nome, anteprima?, problema? }], scartati, limiti }
     FILO_FEEDBACK_ALLEGATI: 'filo_feedback_allegati',

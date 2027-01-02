@@ -46,8 +46,9 @@ async function handleFiloChat(richiesta) {
     nuovo: !(richiesta && richiesta.internal),
     // Fermato dalla striscia: la scheda chiude il filo come col suo quadrato, che poi rimanda lo stesso stop.
     ferma: () => {
-      fermaFiloChat(reqId, wc);
-      try { if (wc && !wc.isDestroyed()) wc.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
+      const sua = TurniVivi.schedaDi(reqId) || wc;
+      fermaFiloChat(reqId, sua);
+      try { if (sua && !sua.isDestroyed()) sua.send('filo:action', { reqId, kind: 'fermato' }); } catch (_) {}
     },
   });
   const scheda = SeguitiInAttesa.idScheda(wc);

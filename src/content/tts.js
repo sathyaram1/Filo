@@ -601,6 +601,7 @@
     };
     const sessione = await global.SN_ASCOLTO.avvia({
       provvisorie: true,
+      silenzioLungoMs: global.SN_CONST.dictationTimes((deps.getSettings() || {}).dictation).lungoSec * 1000,
       suProvvisoria: showLive,
       // Dove il cursore si trova ADESSO: mentre si detta si può continuare a scrivere o spostarsi nel campo.
       suFrase: (text) => deps.insertDictatedText(text + ' '),

@@ -73,7 +73,15 @@ const soloLetture = (azioni) => azioni.every((a) => !a || a._auto || (globalThis
 const fraseSenzaRisposta = (passi) => `Mi sono fermato dopo ${passi === 1 ? 'un passo' : `${passi} passi`} senza arrivare a una risposta.`;
 
 // L'output dei comandi torna al modello come osservazione accodata al suo messaggio.
-// La dimensione è limitata per non far esplodere il prompt.
+// Un'uscita lunga arriva intera, a pagine come ogni esito (esitiAPagine.js). Davanti ne stanno le ultime righe, di
+// stdout e di stderr: è lì che un comando dice perché non è riuscito, e la prima pagina deve averlo (#4313.2).
+const USCITA_CORTA = 4000;
+const ULTIME_RIGHE = 2000;
+function ultimeRighe(out) {
+  const { fine } = require('./raccoltaUscita');
+  return [out.stdout, out.stderr].map((t) => String(t || '').trim()).filter(Boolean).map((t) => fine(t, ULTIME_RIGHE)).join('\n');
+}
+const durata = (ms) => globalThis.SN_TIME.fmtDurationLabel(Math.max(1, Math.round(Number(ms) / 1000)));
 function commandOutputsForPrompt(actions) {
   if (!Array.isArray(actions)) return '';
   const blocks = [];
@@ -99,6 +107,11 @@ function commandOutputsForPrompt(actions) {
         + 'il comando è girato nella cartella personale, dillo all\'utente');
     }
     if (out.timedOut) meta.push('interrotto per timeout');
+    if (out.ancoraVivo) meta.push('ho provato a fermarlo ma il sistema non l\'ha chiuso: può essere ancora in corso, dillo all\'utente');
+    else if (out.fermato) meta.push(`fermato dall'utente dopo ${durata(out.durationMs)}, a metà: ciò che aveva già fatto resta fatto`);
+    const lunga = body.length > USCITA_CORTA;
+    if (lunga) meta.push(`uscita di ${globalThis.SN_NUMERI.cifra(body.length)} caratteri: prima le ultime righe, poi tutta dall'inizio`);
+    const esito = meta.length ? `[Esito] ${meta.join(' · ')}` : '';
     // #593 (terzo giro di verifica) — IL COMANDO È DI FILO, QUELLO CHE STAMPA
     // NO. Un `curl`, un `cat` di un file appena scaricato, la risposta di un
     // servizio: dentro l'output ci finisce testo scritto da chi sta dall'altra
@@ -110,10 +123,11 @@ function commandOutputsForPrompt(actions) {
     // sistema perché non apra una riga per conto suo.
     blocks.push(
       `[${a._dallaChat ? 'L\'utente ha eseguito nel terminale, scrivendolo in chat' : 'Ho eseguito nel terminale'}: ${E.perCanaleSistema(cmd)}]\n` +
-      (body
-        ? E.imbusta({ tipo: 'ESITO_COMANDO', testo: body, conIntestazione: true, max: 4000 })
-        : '[Nessun output]') +
-      (meta.length ? `\n[Esito] ${meta.join(' · ')}` : ''),
+      (lunga
+        ? `${esito}\nLe ultime righe:\n${E.imbusta({ tipo: 'ESITO_COMANDO', testo: ultimeRighe(out), conIntestazione: true, max: Infinity })}`
+          + `\nTutta l'uscita:\n${E.imbusta({ tipo: 'ESITO_COMANDO', testo: body, max: Infinity })}`
+        : (body ? E.imbusta({ tipo: 'ESITO_COMANDO', testo: body, conIntestazione: true, max: Infinity }) : '[Nessun output]')
+          + (esito ? `\n${esito}` : '')),
     );
   }
   return blocks.join('\n\n').trim();

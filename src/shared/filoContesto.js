@@ -265,6 +265,7 @@
       .map((m) => ({ testo: String(m.text == null ? '' : m.text), fonte: daPaginaIl(m) ? ESTERNO_AIUTO : osservataIl(m) ? ESTERNO_OSSERVA : m.esterno }))
       .filter((x) => x.testo.trim());
   }
+  const conUscite = (msgs) => (global.SN_ESITO ? global.SN_ESITO.conUscite(msgs) : msgs);
 
   // La risposta di Filo che l'utente cita col suo messaggio (#1620), già ritrovata nel filo (SN_RISPOSTA_A.risolvi). Un
   // testo arrivato da fuori resta fuori anche qui, come nel resto del filo: l'ora e l'id bastano a rileggerlo.
@@ -297,7 +298,7 @@
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     return {
-      daFuori: daFuoriDi(msgs),
+      daFuori: daFuoriDi(conUscite(msgs)),
       parole: global.SN_PAROLE_UTENTE.testi(msgs).join('\n'),
     };
   }
@@ -307,7 +308,7 @@
     const A = global.SN_FILO_APP;
     const msgs = A ? A.conProvenienza(chat) : (Array.isArray(chat && chat.messages) ? chat.messages : []);
     const pezzo = String(frammento || '').replace(/^…|…$/g, '').trim();
-    const da = pezzo ? msgs.filter((m) => m && String(m.text == null ? '' : m.text).replace(/\s+/g, ' ').includes(pezzo)) : [];
+    const da = pezzo ? conUscite(msgs).filter((m) => m && String(m.text == null ? '' : m.text).replace(/\s+/g, ' ').includes(pezzo)) : [];
     const fuori = daFuoriDi(da);
     return fuori.length ? [{ testo: pezzo, fonte: fuori[0].fonte }] : [];
   }
@@ -600,7 +601,7 @@
       const CA = global.SN_CHAT_ARCHIVE;
       const riga = CA ? CA.rigaTrascritta(m) : '';
       if (riga) t.righe.push(riga);
-      t.daFuori.push(...daFuoriDi([m]));
+      t.daFuori.push(...daFuoriDi(conUscite([m])));
       t.fine = m.ts;
     }
     return out.filter((t) => t.righe.length).map((t) => ({ ...t, testo: t.righe.join('\n') }));

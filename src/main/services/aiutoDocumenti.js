@@ -14,7 +14,7 @@ const CARTELLA_MAX = 2000;
 // Nel popup la richiesta la scrive il modello, che può averla copiata dalla pagina: si mostra corta e su una riga.
 const COSA_NEL_POPUP = 160;
 // I bottoni delle ricerche di prima restano in chat e devono aprire ancora il loro file: le chiavi si tengono tutte
-// finché la pagina non cambia; il tetto è solo una guardia (quattro ricerche per conversazione da otto candidati).
+// finché la pagina non cambia; il tetto è solo una guardia (più di cento ricerche da otto candidati).
 const CHIAVI_MAX = 1000;
 
 const deps = {
@@ -96,6 +96,8 @@ function indicePerLaPagina(ind) {
     scansioni: i.scansioni || 0,
     senzaTesto: i.senzaTesto || 0,
     troppi: !!i.troppi,
+    // Solo quanti: i nomi di documenti che non sono fra i trovati il sito li leggerebbe nella risposta.
+    parziali: { quanti: (i.parziali && i.parziali.quanti) || 0, primi: [] },
     cartelle: (Array.isArray(i.cartelle) ? i.cartelle : []).map((c) => ({ nome: String((c && c.nome) || ''), esiste: !!(c && c.esiste), negata: !!(c && c.negata) })),
     negate: (Array.isArray(i.negate) ? i.negate : []).map((c) => ({ nome: String((c && c.nome) || '') })),
     comePermesso: String(i.comePermesso || ''),

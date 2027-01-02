@@ -273,14 +273,6 @@ describe('chi costruisce la versione non tiene in mano più del necessario (#377
       'un tag come @v4 si sposta: chi lo sposta gira accanto ai segreti del rilascio');
   });
 
-  test('a ogni scelta si guarda se Electron è indietro, e un errore del controllo non ferma la scelta', () => {
-    const ps = passi(lavori.scegli);
-    const i = ps.findIndex((p) => /node scripts\/motore-ultima-patch\.mjs \|\| echo "::warning::/.test(p));
-    assert.ok(i >= 0, 'nessuno lancia il controllo: Electron resta indietro in silenzio');
-    assert.ok(i < ps.findIndex((p) => /ultima-suite-verde\.mjs/.test(p)), 'la scelta può fermare il lavoro prima');
-    assert.match(ps[i], /FILO_BUILD_PASSPHRASE:\s*\$\{\{\s*secrets\.FILO_BUILD_PASSPHRASE\s*\}\}/);
-  });
-
   // La prima impronta registrata accende il controllo per tutti: una piattaforma senza il passo non aggiornerebbe più.
   test('Windows registra le impronte subito dopo la pubblicazione, senza fermare il lavoro ma avvisando', () => {
     const ps = passi(lavori.release);

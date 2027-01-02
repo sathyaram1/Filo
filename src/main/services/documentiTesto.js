@@ -7,11 +7,14 @@
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 require('../../shared/lettoreAudio.js');
+const { TESTA, piano } = require('./documentiRicerca');
 
-// Per ritrovare un documento basta l'inizio: una bolletta dice cos'è nella prima pagina, un contratto nelle prime
-// dieci. Il tetto tiene fermo il costo di un libro di trecento pagine, non quello di una bolletta.
-const MAX_CARATTERI = 20000;
-const MAX_PAGINE = 40;
+// Cinquecento pagine fitte: ci sta ogni contratto e quasi ogni libro. Il tetto ferma solo un file fuori misura, che
+// occuperebbe il lettore e il disco; chi ne esce tagliato lo dice (`tagliato`).
+const MAX_CARATTERI = 2_000_000;
+const MAX_PAGINE = 500;
+// Sotto il tempo del lettore (documentiLettore.js): di un PDF lento si tiene ciò che si è letto, invece di niente.
+const TEMPO_PDF_MS = 30_000;
 // Oltre questo peso un file non si apre per l'indice (un PDF da mezzo giga terrebbe occupato il lettore per minuti):
 // resta cercabile per nome, e l'esito lo dice.
 const MAX_BYTE = 64 * 1024 * 1024;
@@ -44,7 +47,7 @@ function apribileColProgramma(percorso) {
 
 // { testo, tagliato }: chi cerca una parola deve sapere se il testo è intero.
 function taglia(t, max) {
-  const s = String(t || '').replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+  const s = String(t || '').replace(/[ \t]+/g, ' ').replace(/\n[^\S\f]*\n+/g, '\n').trim();
   if (s.length <= max) return { testo: s, tagliato: false };
   let n = max;
   const c = s.charCodeAt(n - 1);
@@ -52,21 +55,27 @@ function taglia(t, max) {
   return { testo: s.slice(0, n), tagliato: true };
 }
 
-async function testoPdf(buf, max, pagineMax) {
+async function testoPdf(buf, max, pagineMax, segnaPagine) {
+  const fine = Date.now() + TEMPO_PDF_MS;
   const { getDocumentProxy } = require('unpdf');
   const pdf = await getDocumentProxy(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength));
   try {
     let t = '';
     const pagine = Number(pdf.numPages) || 0;
     let n = 1;
-    for (; n <= Math.min(pagine, pagineMax) && t.length < max; n++) {
+    for (; n <= Math.min(pagine, pagineMax) && t.length < max && (n === 1 || Date.now() < fine); n++) {
       const page = await pdf.getPage(n);
       const c = await page.getTextContent();
+      if (segnaPagine && n > 1) t += '\f';
       t += `${c.items.map((it) => (it.str || '') + (it.hasEOL ? '\n' : '')).join('')}\n`;
       try { page.cleanup(); } catch (_) {}
     }
+    // Le pagine senza testo in testa (una copertina) contano: il taglio degli spazi si porterebbe via i loro segni.
+    const davanti = segnaPagine ? (/^\s*/.exec(t)[0].match(/\f/g) || []).join('') : '';
     const x = taglia(t, max);
-    return { ...x, tagliato: x.tagliato || n <= pagine, pagine };
+    const testo = x.testo ? davanti + x.testo : '';
+    const lette = x.tagliato && segnaPagine ? testo.split('\f').length : n - 1;
+    return { testo, tagliato: x.tagliato || n <= pagine, pagine, lette };
   } finally {
     try { await pdf.loadingTask.destroy(); } catch (_) {}
   }
@@ -75,9 +84,17 @@ async function testoPdf(buf, max, pagineMax) {
 /**
  * → { testo, pagine, vuoto, errore, tagliato } — `vuoto`: un PDF senza testo (una scansione); `errore`: perché il testo
  * manca ('grande' | 'illeggibile' | 'tipo' | 'non_trovato'); `tagliato`: ne è uscita solo una parte. `caratteri` e
- * `paginePdf`: di più, per chi ci cerca dentro (gli archivi).
+ * `paginePdf`: di meno, per gli archivi. Senza misure è la lettura dell'indice: le pagine di un PDF separate da «\f»,
+ * `lette` le pagine lette, e di un testo oltre TESTA anche il `piano` su cui si cerca (fatto qui, fuori dal processo
+ * principale: su un libro costa decimi di secondo).
  */
-async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAGINE } = {}) {
+async function estrai(percorso, misure = null) {
+  const r = await leggi(percorso, misure || {}, !misure);
+  if (!misure && r.testo.length > TESTA) r.piano = piano(r.testo);
+  return r;
+}
+
+async function leggi(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAGINE }, segnaPagine) {
   const tipo = tipoDi(percorso);
   if (!tipo) return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
   if (tipo === 'nome') return { testo: '', pagine: 0, vuoto: false, errore: 'tipo' };
@@ -90,7 +107,7 @@ async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAG
       const fh = await fsp.open(percorso, 'r');
       let buf;
       try {
-        buf = Buffer.alloc(Math.min(st.size, TESTA_TESTO));
+        buf = Buffer.alloc(Math.min(st.size, Math.max(TESTA_TESTO, caratteri * 2)));
         const { bytesRead } = await fh.read(buf, 0, buf.length, 0);
         buf = buf.subarray(0, bytesRead);
       } finally { await fh.close(); }
@@ -101,12 +118,12 @@ async function estrai(percorso, { caratteri = MAX_CARATTERI, paginePdf = MAX_PAG
       return { testo: x.testo, pagine: 0, vuoto: false, errore: '', tagliato: x.tagliato || st.size > buf.length };
     }
     if (tipo === 'office') {
-      const t = await require('./nomiFile').testoDocumento(percorso, { intero: caratteri > MAX_CARATTERI });
+      const t = await require('./nomiFile').testoDocumento(percorso, { intero: caratteri > TESTA });
       return { ...taglia(t, caratteri), pagine: 0, vuoto: !String(t || '').trim(), errore: '' };
     }
     const buf = await fsp.readFile(percorso);
-    const r = await testoPdf(buf, caratteri, paginePdf);
-    return { testo: r.testo, pagine: r.pagine, vuoto: !r.testo.trim(), errore: '', tagliato: r.tagliato };
+    const r = await testoPdf(buf, caratteri, paginePdf, segnaPagine);
+    return { testo: r.testo, pagine: r.pagine, vuoto: !r.testo.trim(), errore: '', tagliato: r.tagliato, lette: r.lette };
   } catch (_) {
     return { testo: '', pagine: 0, vuoto: false, errore: 'illeggibile' };
   }

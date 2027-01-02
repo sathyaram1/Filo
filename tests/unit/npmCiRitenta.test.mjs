@@ -104,7 +104,7 @@ describe('npm ci che ritenta', () => {
       const r = spawnSync(process.execPath, [join(base, 'collegamento', 'npm-ci-ritenta.mjs')], { cwd: progetto, env, encoding: 'utf8', timeout: TETTO_ATTESA_MS });
       const uscita = `${r.stdout}${r.stderr}`;
       assert.match(uscita, /EUSAGE/, `npm ci non è nemmeno partito:\n${uscita}`);
-      assert.equal(readFileSync(chiamata, 'utf8').trim(), 'ci', 'lo script deve lanciare proprio `npm ci`');
+      assert.equal(readFileSync(chiamata, 'utf8').trim(), 'ci --ignore-scripts', 'lo script deve lanciare proprio `npm ci`, senza gli script delle librerie');
       assert.equal(r.status, 1, 'il lockfile fuori sincrono deve arrivare rosso, al primo tentativo');
       assert.match(uscita, /niente altri tentativi/);
     } finally {

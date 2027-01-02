@@ -34,7 +34,7 @@ const DOMANDE_WEB = Object.freeze(new Set([
   'capture_feedback_topbar', 'capture_visible_tab', 'clear_clipboard_history', 'close_other_menus', 'close_tab', 'combinazioni_stato', 'contagocce',
   'contatori_evento', 'contatori_uso', 'controlla_campo', 'cookies_accesso', 'cookies_answer_base', 'cookies_banner_tokens',
   'credenziali_inviate', 'credenziali_sito', 'credenziali_stato', 'cookies_config', 'cookies_frame_banner', 'cookies_outcome', 'cookies_rule', 'copy_image_to_clipboard',
-  'copy_text_to_clipboard', 'correttore_impara', 'download_image', 'download_link',
+  'copy_text_to_clipboard', 'correttore_impara', 'dettatura_chiusa', 'download_image', 'download_link',
   'download_media', 'eccezione_sito', 'eccezioni_sito_stato', 'esc_chiedi_tasto', 'esc_consumato', 'exit_fullscreen',
   'feedback_annotate', 'feedback_clear_draw', 'feedback_diagnosi', 'feedback_l0_anticipa', 'fetch_link_meta', 'fila_finestra',
   'fila_finestra_esegui', 'filo_aiuto_nuovo', 'filo_confirm_action',
@@ -157,8 +157,8 @@ const CAMPI_WEB = Object.freeze({
   // Quanto restano gli avvisi di Filo dentro la pagina: la durata delle Preferenze vale anche lì, con quelle proprie
   // delle conferme brevi e degli avvisi con un pulsante (#1289).
   notifications: Object.freeze({ durationSec: true, breviSec: true, pulsanteSec: true }),
-  // Il microfono dell'Aiuto su una pagina: finito di parlare, la richiesta parte da sola o resta da correggere.
-  dictation: Object.freeze({ autoSend: true, silenceSec: true, cancelSec: true }),
+  // Il microfono dell'Aiuto su una pagina (la richiesta parte da sola o resta da correggere) e «Detta» nei campi del sito.
+  dictation: Object.freeze({ autoSend: true, silenceSec: true, cancelSec: true, lungoSec: true }),
   models: Object.freeze({ transcribe_audio: true }),
   // Voci aperte (le scrive anche l'owner dalla config condivisa): di ognuna
   // passa solo quanto serve al menu della dettatura per scegliere il modello.

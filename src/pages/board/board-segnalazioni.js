@@ -9,13 +9,14 @@
   // Chiusa, la sezione mostra le più recenti: in cima alla bacheca non deve spingere giù i miglioramenti.
   const RECENTI = 3;
   const CONFERMA_MS = 3000;
+  const RIMANDARLA = 'Per rimandarla: tasto destro sulla riga → «Rimanda»';
   const STATI = {
-    in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena c’è la rete' },
+    in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena c’è la rete: Filo riprova per un mese' },
     inviata: { testo: 'in coda', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
-    non_partita: { testo: 'non partita', hover: 'Non è arrivata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
+    non_partita: { testo: 'non partita', hover: `Non è arrivata. ${RIMANDARLA}` },
     risolta: { testo: 'risolta', hover: 'È stata sistemata' },
     chiusa: { testo: 'chiusa', hover: 'Chiusa senza modifiche' },
-    ritirata: { testo: 'ritirata', hover: 'L’hai ritirata. Per rimandarla: tasto destro sulla riga → «Rimanda»' },
+    ritirata: { testo: 'ritirata', hover: `L’hai ritirata. ${RIMANDARLA}` },
   };
 
   // `#segnalazione=1956` porta a quella riga, aperta (ci arriva la pagina Novità); `#segnalazioni` all'elenco intero.
@@ -276,14 +277,15 @@
     r.sub.textContent = [quando(v.creataIl), n ? (n === 1 ? '1 allegato' : `${n} allegati`) : ''].filter(Boolean).join(' · ');
     const s = STATI[v.stato] || STATI.in_partenza;
     r.stato.textContent = s.testo;
-    r.stato.title = s.hover;
+    const motivo = v.stato === 'non_partita' ? String(v.motivo || '') : '';
+    r.stato.title = motivo ? `${motivo} ${RIMANDARLA}` : s.hover;
     r.stato.dataset.stato = STATI[v.stato] ? v.stato : 'in_partenza';
     r.testo.textContent = String(v.testo || '').trim();
     r.testo.hidden = !r.testo.textContent;
     r.allegati.textContent = n ? `Allegati: ${v.allegati.join(', ')}` : '';
     r.allegati.hidden = !n;
     // Chiusa senza una frase: il motivo sta qui, perché la home non la annuncia (#3487).
-    r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : (v.stato === 'chiusa' ? `${STATI.chiusa.hover}.` : '');
+    r.risposta.textContent = v.risposta ? `Risposta: ${v.risposta}` : (v.stato === 'chiusa' ? `${STATI.chiusa.hover}.` : motivo);
     r.risposta.hidden = !r.risposta.textContent;
     r.ritira.hidden = !v.siRitira;
     if (r.ritira.hidden) r.esito.hidden = true;

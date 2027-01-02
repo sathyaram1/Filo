@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
+const crypto = require('node:crypto');
 
 const Ricerca = require('./documentiRicerca');
 const DentroCartella = require('./dentroCartella');
@@ -162,7 +163,10 @@ function daPercorrere(rs) {
 
 // ── L'indice in memoria e su disco ──────────────────────────────────────────
 
-let voci = null;          // percorso → { n, m, s, k, t, pg, vuoto, e, tp?, np?, pp? }
+// `t`: il testo, o l'inizio di un documento lungo (`l`), che intero sta in un file suo (fileIntero). `tg`: letto solo in
+// parte, fino a pagina `pl`. `lv`: con che tetto è stato letto.
+let voci = null;          // percorso → { n, m, s, k, t, pg, vuoto, e, l?, tg?, pl?, lv, tp?, np?, pp? }
+const LETTURA = 2;
 // Le cartelle fuori elenco in cui l'utente ha chiesto di cercare: quello che se ne è letto resta finché il file non
 // cambia, così la richiesta dopo lì rilegge solo il nuovo. Si vedono e si dimenticano da Preferenze.
 let occasionali = new Map(); // percorso → quando ci si è cercato l'ultima volta
@@ -180,6 +184,28 @@ let daRifare = false;
 // file si ricompatta a fine giro quando le righe superate sono più di quelle vive.
 const fileIndice = () => path.join(deps.cartellaDati(), 'documenti', 'indice.jsonl');
 let righeSuDisco = 0;
+
+// Il testo intero di un documento lungo: in memoria ne resta l'inizio, il resto si legge a ogni ricerca (tenerlo
+// costerebbe 400 MB su tremila documenti). La prima riga è il testo piano, su cui si cerca; dopo viene quello vero.
+const cartellaInteri = () => path.join(deps.cartellaDati(), 'documenti', 'testi');
+const nomeIntero = (p) => `${crypto.createHash('sha1').update(p).digest('hex')}.txt`;
+const fileIntero = (p) => path.join(cartellaInteri(), nomeIntero(p));
+async function scriviIntero(p, piano, testo) {
+  await fsp.mkdir(cartellaInteri(), { recursive: true });
+  await fsp.writeFile(fileIntero(p), `${piano}\n${testo}`, { encoding: 'utf8', mode: 0o600 });
+}
+async function leggiIntero(p) {
+  const s = await fsp.readFile(fileIntero(p), 'utf8');
+  const a = s.indexOf('\n');
+  return { piano: s.slice(0, a), testo: s.slice(a + 1) };
+}
+const togliIntero = (p) => inFila(() => fsp.rm(fileIntero(p), { force: true }));
+// Una voce che esce dall'indice si porta via il suo testo intero.
+function togliVoce(p) {
+  const v = voci.get(p);
+  voci.delete(p);
+  if (v && v.l) togliIntero(p);
+}
 
 async function carica() {
   if (voci) return voci;
@@ -245,6 +271,10 @@ function compatta() {
     const tmp = `${f}.${process.pid}.tmp`;
     await fsp.writeFile(tmp, righe.length ? `${righe.join('\n')}\n` : '', 'utf8');
     await fsp.rename(tmp, f);
+    // I testi interi rimasti soli dopo una chiusura a metà.
+    const vivi = new Set();
+    for (const [p, v] of voci) if (v.l) vivi.add(nomeIntero(p));
+    for (const n of await fsp.readdir(cartellaInteri()).catch(() => [])) if (!vivi.has(n)) await fsp.rm(path.join(cartellaInteri(), n), { force: true });
   });
 }
 
@@ -253,7 +283,10 @@ async function elimina() {
   occasionali = new Map();
   caricamento = Promise.resolve(voci);
   righeSuDisco = 0;
-  await inFila(() => fsp.rm(fileIndice(), { force: true }));
+  await inFila(async () => {
+    await fsp.rm(fileIndice(), { force: true });
+    await fsp.rm(cartellaInteri(), { recursive: true, force: true });
+  });
 }
 
 // ── Il giro: elencare le cartelle, leggere i file nuovi o cambiati ─────────
@@ -331,6 +364,12 @@ function avvisa(stato) {
   for (const f of inAscolto) { try { f(stato); } catch (_) {} }
 }
 
+// Letto col tetto di prima (20.000 caratteri, 40 pagine, tre diapositive, niente numeri dei fogli) e rimasto a metà:
+// si rilegge da sé, o la frase a pagina 60 resterebbe introvabile proprio nei documenti che l'utente ha già.
+function tagliatoDaPrima(v) {
+  return !v.lv && !v.e && (v.pg > 40 || String(v.t || '').length >= Ricerca.TESTA - 1 || /\.(pptx|xlsx)$/i.test(v.n));
+}
+
 async function eseguiGiro(extra) {
   await carica();
   const rs = await radici();
@@ -348,7 +387,7 @@ async function eseguiGiro(extra) {
   const righe = [];
   for (const p of Array.from(voci.keys())) {
     if (trovati.has(p) || (percorsa(p) ? (pieno && fs.existsSync(p)) : tenuta(p))) continue;
-    voci.delete(p);
+    togliVoce(p);
     righe.push(JSON.stringify({ p, via: true }));
   }
   const ora = Date.now();
@@ -369,7 +408,7 @@ async function eseguiGiro(extra) {
   for (const [p, st] of trovati) {
     const v = voci.get(p);
     // Un file che era solo nel cloud e adesso è scaricato si rilegge anche se data e misura sono le stesse.
-    if (!v || v.m !== st.m || v.s !== st.s || (v.e === 'nuvola' && !st.nuvola)) daLeggere.push([p, st]);
+    if (!v || v.m !== st.m || v.s !== st.s || (v.e === 'nuvola' && !st.nuvola) || tagliatoDaPrima(v)) daLeggere.push([p, st]);
   }
   // Prima i più recenti: è più probabile che si cerchi la bolletta arrivata ieri che quella del 2019.
   daLeggere.sort((a, b) => b[1].m - a[1].m);
@@ -381,8 +420,17 @@ async function eseguiGiro(extra) {
     if (globalThis.SN_CSV_PASSWORD.esportazione(r.testo)) r.testo = '';
     const v = {
       n: path.basename(p), m: st.m, s: st.s, k: tipoDi(p), t: r.testo || '', pg: r.pagine || 0,
-      vuoto: !!r.vuoto, e: r.errore || '',
+      vuoto: !!r.vuoto, e: r.errore || '', lv: LETTURA,
     };
+    if (r.tagliato) { v.tg = true; if (r.lette) v.pl = r.lette; }
+    if (v.t.length > Ricerca.TESTA) {
+      const testo = v.t;
+      v.t = testo.slice(0, Ricerca.TESTA);
+      // Se il disco non lo prende resta l'inizio, e si dice che è letto in parte.
+      await inFila(async () => {
+        try { await scriviIntero(p, r.piano || Ricerca.piano(testo), testo); v.l = true; } catch (_) { v.tg = true; delete v.pl; }
+      });
+    } else if (voci.has(p) && voci.get(p).l) togliIntero(p);
     voci.set(p, v);
     accoda([rigaDi(p, v)]);
     letti += 1;
@@ -428,24 +476,47 @@ function aspettaStop(segnale) {
   return new Promise((ok) => segnale.addEventListener('abort', () => ok(), { once: true }));
 }
 
+// Fin dove è arrivata la lettura di un documento tagliato: le pagine quando si sanno (PDF), se no 0.
+const lettoFinoA = (v) => ({ lette: (v.pg && v.pl) || 0, pagine: v.pg || 0 });
+
 function riassuntoIndice(rs, sotto) {
   let documenti = 0; let conTesto = 0; let scansioni = 0; let senzaTesto = 0;
+  const parziali = { quanti: 0, primi: [] };
   const qui = sottoUna(sotto);
   for (const [p, v] of voci || new Map()) {
     if (!qui(p)) continue;
     documenti += 1;
+    if (v.tg && v.t) { parziali.quanti += 1; if (parziali.primi.length < 3) parziali.primi.push({ nome: v.n, ...lettoFinoA(v) }); }
     if (v.t) conTesto += 1;
     else if (v.vuoto) scansioni += 1;
     else senzaTesto += 1;
   }
   const negata = (p) => !!p && negate.has(path.resolve(p));
   return {
-    documenti, conTesto, scansioni, senzaTesto, troppi,
+    documenti, conTesto, scansioni, senzaTesto, troppi, parziali,
     cartelle: rs.map((r) => ({ voce: r.voce, nome: r.nome, percorso: r.percorso, esiste: r.esiste, negata: r.esiste && negata(r.percorso) })),
     // Anche una cartella chiesta per l'occasione, fuori dall'elenco.
     negate: sotto.filter(negata).map((p) => ({ nome: (rs.find((r) => r.percorso && path.resolve(r.percorso) === path.resolve(p)) || {}).nome || path.basename(p) || p, percorso: p })),
     comePermesso: negate.size ? comeDarePermesso() : '',
   };
+}
+
+// Quattro alla volta: letti in fila si aspetterebbe il disco, tutti insieme starebbero in memoria.
+async function cercaNegliInteri(candidati, richiesta) {
+  const lunghi = candidati.filter((c) => voci.get(c.id).l);
+  let k = 0;
+  const uno = async () => {
+    while (k < lunghi.length) {
+      const c = lunghi[k++];
+      try { c.brano = Ricerca.nelBrano((await leggiIntero(c.id)).piano, richiesta); } catch (_) { perso(c.id); }
+    }
+  };
+  await Promise.all([uno(), uno(), uno(), uno()]);
+}
+// Il testo intero non c'è più (tolto da fuori): il documento si rilegge al giro dopo, e intanto si dice che è in parte.
+function perso(p) {
+  const v = voci.get(p);
+  if (v) { delete v.l; delete v.pl; v.tg = true; v.m = 0; }
 }
 
 /**
@@ -497,6 +568,7 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
     if (v.pp == null) v.pp = Ricerca.periodi(v.t);
     candidati.push({ id: p, nome: v.n, testo: v.t, data: v.m, testoPiano: v.tp, nomePiano: v.np, periodi: v.pp });
   }
+  await cercaNegliInteri(candidati, richiesta);
   const ordinati = Ricerca.ordina(candidati, richiesta, { limite: limite + 4 });
   const risultati = [];
   for (const o of ordinati) {
@@ -505,8 +577,10 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
     // versione di prima, nemmeno (#810.14).
     if (!fs.existsSync(o.id) || DatiFilo.dentro(o.id, { reale: false })) continue;
     const v = voci.get(o.id);
-    const testo = String(v.t || '');
-    const sq = Ricerca.squarcioMigliore(testo, richiesta);
+    if (!v) continue;
+    let testo = String(v.t || '');
+    if (v.l) { try { testo = (await leggiIntero(o.id)).testo; } catch (_) {} }
+    const { testo: sq, pagina } = Ricerca.squarcioConPagina(testo, richiesta);
     const inizio = testo ? Ricerca.squarcio(testo, '', 140) : '';
     risultati.push({
       percorso: o.id,
@@ -519,6 +593,8 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
       senzaTesto: !v.t && !v.vuoto ? (v.e || 'tipo') : '',
       inizio: sq.startsWith(inizio.replace(/…$/, '')) ? '' : inizio,
       squarcio: sq,
+      pagina: v.pg > 1 ? pagina : 0,
+      parziale: v.tg && v.t ? lettoFinoA(v) : null,
       trovati: o.trovati,
       punteggio: Math.round(o.punteggio * 100) / 100,
     });
@@ -619,7 +695,7 @@ async function dimentica(cartella) {
   let documenti = 0;
   for (const p of Array.from(voci.keys())) {
     if (!dentro(p, c) || resta(p)) continue;
-    voci.delete(p);
+    togliVoce(p);
     righe.push(JSON.stringify({ p, via: true }));
     documenti += 1;
   }

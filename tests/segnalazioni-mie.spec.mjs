@@ -369,6 +369,29 @@ test('rimandata dal tasto destro, la segnalazione «non partita» lascia il post
   await expect(righe(bacheca).first().locator('.bd-mia-titolo')).toHaveText(/^#1000 /);
 });
 
+// #4313: l'avviso si chiude e non torna, la riga è il solo posto dove il motivo resta.
+test('una segnalazione scaduta dopo un mese senza rete dice nella sua riga perché non è partita', async ({ app, openTab }) => {
+  await reteFinta(app, {});
+  const bacheca = await openTab(`${BACHECA}#segnalazioni`);
+  await app.evaluate(async () => {
+    globalThis.SN_FEEDBACK.submit = async () => { throw new Error('offline (test)'); };
+    const M = globalThis.SN_SEGNALAZIONI_MIE;
+    const O = globalThis.SN_FEEDBACK_OUTBOX;
+    O._setAuto(false);
+    await M.registra({ id: 'scaduta', testo: 'La stampante non si vede' });
+    await O.enqueue({ submissionId: 'scaduta', text: 'La stampante non si vede', url: 'filo://newtab/' });
+    const vero = Date.now;
+    Date.now = () => vero() + 40 * 864e5;
+    // Scade dopo qualche tentativo di questa sessione, non al primo.
+    try { for (let i = 0; i < 20 && O.size(); i++) await O.flush(); } finally { Date.now = vero; }
+  });
+  const riga = righe(bacheca).first();
+  await expect(riga.locator('.bd-mia-stato')).toHaveText('non partita', { timeout: 10_000 });
+  await expect(riga.locator('.bd-mia-stato')).toHaveAttribute('title', /per un mese Filo non è riuscito a mandarla.*Rimanda/);
+  await riga.locator('.bd-mia-testa').click();
+  await expect(riga.locator('.bd-mia-risposta')).toContainText('per un mese Filo non è riuscito a mandarla');
+});
+
 // ── Riavvio: la stessa cartella dati in tre avvii ──────────────────────────────
 async function avvia(userData) {
   const app = await electron.launch({

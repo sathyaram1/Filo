@@ -49,6 +49,9 @@ fusione che ha rotto ogni prova). A suite verde la versione costruita da quel
 commit si segna «stabile» (`scripts/segna-stabile.mjs`). Per provare la suite
 su un ramo: `gh workflow run suite.yml --ref <ramo>`.
 
+Le librerie, Electron e 7-Zip li aggiorna ogni giorno `.github/workflows/librerie.yml`
+(`patterns/le-librerie-si-aggiornano-da-sole.md`).
+
 Sulla macchina di chi sviluppa Filo durerebbe quasi sette ore con un solo
 worker. Si lancia `npm run finish:check`, più lo spec mirato della feature
 toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`

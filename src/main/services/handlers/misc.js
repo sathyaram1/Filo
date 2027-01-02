@@ -654,15 +654,15 @@ module.exports = function register(on, ctx) {
       // cornice della finestra, dove resta finché non la si chiude.
       // Il riquadro aveva già svuotato il campo: il testo torna lì, e l'avviso dice dove ritrovarlo (#602.1).
       onGiveUp: (item, motivo) => {
-        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id)?.catch?.(() => {}); } catch (_) {}
+        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id, motivo)?.catch?.(() => {}); } catch (_) {}
         const payload = item?.payload || {};
         Rimessa.rimetti(payload).catch((e) => console.warn('[Filo feedback] testo non rimesso nel riquadro:', e?.message || e));
         const dove = Rimessa.fraseRimessa(payload);
         return avvisoNellaFinestra(`${String(motivo || 'La tua segnalazione non è partita.')}${dove ? ` ${dove}` : ''}`, { errore: 'segnalazione_non_partita' });
       },
-      // Dopo un giorno di soli tentativi la coda rinuncia: nell'elenco locale non resta «in partenza».
+      // Dopo un mese di soli tentativi la coda rinuncia: nell'elenco locale non resta «in partenza».
       onScaduta: (item) => {
-        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id)?.catch?.(() => {}); } catch (_) {}
+        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id, Rimessa.fraseScaduta())?.catch?.(() => {}); } catch (_) {}
         Rimessa.rimetti(item?.payload).catch((e) => console.warn('[Filo feedback] testo non rimesso nel riquadro:', e?.message || e));
         return avvisoNellaFinestra(Rimessa.fraseScaduta(item?.payload), { errore: 'segnalazione_non_partita' });
       },
@@ -748,6 +748,18 @@ module.exports = function register(on, ctx) {
   let inUscita = false;
   try { require('electron').app.on('before-quit', () => { inUscita = true; }); } catch (_) {}
 
+  // La coda ha detto no mentre qualcuno aspettava: il riquadro, se c'è ancora, lo dice e resta aperto (niente voce «non
+  // partita» nell'elenco); se la sua pagina non c'è più, lo dice la cornice.
+  function nonParte(payload, riquadroVivo, motivo) {
+    const id = String(payload.submissionId);
+    try {
+      const Mie = globalThis.SN_SEGNALAZIONI_MIE;
+      (riquadroVivo ? Mie?.togli?.(id) : Mie?.nonPartita?.(id, motivo))?.catch?.(() => {});
+    } catch (_) {}
+    if (!riquadroVivo) avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
+    return { ok: false, detto: true, frase: true, error: motivo };
+  }
+
   async function mandaFeedback(msg, sender, origin) {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
@@ -813,7 +825,13 @@ module.exports = function register(on, ctx) {
       const vivo = () => {
         try { return !!(chi && !msg.senzaRiquadro && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
-      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      let r;
+      try {
+        r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      } catch (e) {
+        if (!e?.codaPiena) throw e;
+        return nonParte(payload, vivo(), e.message);
+      }
       await Rimessa.togliBozza(payload).catch(() => {});
       ctx.broadcastToTabs({ type: MSG.FEEDBACK_BOZZA_PARTITA, testo: String(payload.text || '').trim() },
         { incognito: require('../../shim/storage').inIncognito(), soloFrame: Rimessa.stessaBozza(payload.url) });
@@ -828,8 +846,9 @@ module.exports = function register(on, ctx) {
           if (vivo()) {
             try { globalThis.SN_SEGNALAZIONI_MIE?.togli?.(id)?.catch?.(() => {}); } catch (_) {}
           } else {
-            try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(id)?.catch?.(() => {}); } catch (_) {}
-            avvisoNellaFinestra('Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare. '
+            const perche = 'Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare.';
+            try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(id, perche)?.catch?.(() => {}); } catch (_) {}
+            avvisoNellaFinestra(`${perche} `
               + 'Lo ritrovi in «Le tue segnalazioni», da dove puoi rimandarlo.', { errore: 'segnalazione_non_partita' });
           }
           return { ok: false, detto: true, rilettura: letto.esito };
@@ -839,18 +858,7 @@ module.exports = function register(on, ctx) {
         tentativo = Outbox.rilascia(r.id, { attendiMs: ATTESA_CONSEGNA_MS }).tentativo;
       }
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
-      if (esito.esito === 'rinuncia') {
-        const motivo = String(esito.motivo || 'Il tuo feedback non è partito.');
-        // La rinuncia l'ha passata la coda a chi aspettava: il riquadro, se c'è ancora, la dice e resta aperto (niente
-        // voce «non partita» nell'elenco); se la sua pagina non c'è più, la dice la cornice.
-        if (vivo()) {
-          try { globalThis.SN_SEGNALAZIONI_MIE?.togli?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
-        } else {
-          try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
-          avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
-        }
-        return { ok: false, detto: true, frase: true, error: motivo };
-      }
+      if (esito.esito === 'rinuncia') return nonParte(payload, vivo(), String(esito.motivo || 'Il tuo feedback non è partito.'));
       const consegnato = esito.esito === 'consegnato';
       return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
     } catch (e) {

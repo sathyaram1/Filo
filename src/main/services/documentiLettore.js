@@ -6,7 +6,7 @@
 
 const path = require('node:path');
 
-// Una bolletta si legge in decimi di secondo, un PDF di quaranta pagine in qualche secondo: oltre, il file è
+// Una bolletta si legge in decimi di secondo, un PDF di cinquecento pagine in qualche secondo: oltre, il file è
 // costruito male o il lettore è bloccato.
 const TEMPO_MAX_MS = 45_000;
 // Il lettore si spegne da sé quando non serve: pdf.js tiene memoria anche a riposo.
@@ -59,7 +59,7 @@ function programmaRiposo() {
 }
 
 /** Il testo di un documento: { testo, pagine, vuoto, errore, tagliato? }; `misure` di documentiTesto.js. Non rifiuta mai. */
-async function estrai(percorso, misure = {}) {
+async function estrai(percorso, misure = null) {
   if (!senzaFiglio && !figlio) figlio = avvia();
   if (!figlio) {
     try { return await require('./documentiTesto').estrai(percorso, misure); } catch (_) {
