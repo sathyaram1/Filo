@@ -127,6 +127,10 @@ test('Preferenze su Windows: ogni riga dice chi apre quei file, il clic porta al
   const avviso = await conAvviso(app, 'Con Filo si aprono .jpg, non ancora .jpeg e .png.');
   await expect(avviso).toBeVisible();
   await expect(riga('foto')).toContainText('Visore per .jpeg e .png, Filo per .jpg');
+  // Scelto Filo per tutte, la riga dice quale programma rimettere.
+  await sistema(app, 'win32', { ...CHI, jpg: 'filo', jpeg: 'filo', png: 'filo' });
+  await app.evaluate(({ app: a, BrowserWindow }) => { a.emit('browser-window-focus', {}, BrowserWindow.getAllWindows()[0]); });
+  await expect(riga('foto')).toHaveAttribute('title', /scegli Visore al posto di Filo/);
 });
 
 test('Preferenze su Linux: il clic cambia subito, e «Annulla» rimette il programma di prima', async ({ app, openTab }) => {
