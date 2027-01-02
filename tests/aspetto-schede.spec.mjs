@@ -124,7 +124,7 @@ test('una Home prende il nome della sua conversazione, lo tiene dopo una ricaric
   await expect.poll(nomi, { timeout: 15_000 }).toEqual(['Home', 'IVA Bianchi e Rossi', 'Ricetta del ragù']);
 
   await app.evaluate(async () => { for (const c of await globalThis.SN_FILO_CHATS.list()) await globalThis.SN_FILO_CHATS.remove(c.id); });
-  await expect.poll(nomi, { timeout: 10_000, message: 'la conversazione cancellata doveva lasciare «Home»' }).toEqual(['Home', 'Home']);
+  await expect.poll(nomi, { timeout: 10_000, message: 'la conversazione cancellata doveva lasciare «Home»' }).toEqual(['Home', 'Home', 'Home']);
 });
 
 test('un sito senza icona mostra la sua iniziale, mai uno che ce l’ha; spenta l’opzione torna il globo', async ({ app, shell, testServer }) => {
