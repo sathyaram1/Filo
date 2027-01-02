@@ -376,12 +376,36 @@ test('quello che vuole un sì aspetta nella home e nelle Preferenze: deciso in u
   await expect(voci).toHaveCount(2);
   await expect(voci.nth(0)).toContainText('la parola bollette trova anche enel energia');
   await casa.screenshot({ path: `${SHOTS}/riflessione-proposte.png` });
-  await voci.nth(1).getByRole('button', { name: 'No' }).click();
-  await expect(voci.nth(1)).toContainText('lasciato stare');
-  await voci.nth(0).getByRole('button', { name: 'Fallo' }).click();
+
+  const pref = await openTab('filo://preferences/preferences.html#aspettano');
+  const sospese = pref.locator('#aspettano .sosp-riga');
+  await expect(sospese).toHaveCount(2, { timeout: 15_000 });
+  const [bollette, luce] = ['bollette', 'luce'].map((t) => sospese.filter({ hasText: `la parola ${t} trova` }));
+  await expect(bollette).toContainText('La pagina che hai aperto dopo parla di quello.');
+  for (const t of ['light', 'dark']) { await tema(pref, t); await pref.screenshot({ path: `${SHOTS}/sospesi-proposte-${t}.png` }); }
+  await pref.setViewportSize({ width: 420, height: 700 });
+  await pref.locator('#aspettano').scrollIntoViewIfNeeded();
+  await pref.screenshot({ path: `${SHOTS}/sospesi-proposte-stretta.png` });
+  await pref.setViewportSize({ width: 1280, height: 800 });
+
+  // Approvata dall'avviso della home, sparisce dall'elenco già aperto.
+  await voci.nth(0).getByRole('button', { name: 'Approva' }).click();
   await expect(voci.nth(0).getByRole('button', { name: 'Annulla' })).toBeVisible();
   expect(await parole(app)).toEqual({ 'bollette = enel energia': 2 });
+  await expect(bollette).toHaveCount(0);
+
+  await luce.getByRole('button', { name: 'Scarta' }).click();
+  await expect(luce).toContainText('Scartata');
+  await expect(voci.nth(1)).toContainText('scartata');
   await casa.screenshot({ path: `${SHOTS}/riflessione-proposte-risposte.png` });
+  await luce.getByRole('button', { name: 'Annulla' }).click();
+  await luce.getByRole('button', { name: 'Approva' }).click();
+  await expect(luce).toContainText('Fatto');
+  expect(await parole(app)).toEqual({ 'bollette = enel energia': 2, 'luce = enel energia': 2 });
+  await luce.getByRole('button', { name: 'Annulla' }).click();
+  await expect(luce.getByRole('button', { name: 'Approva' })).toBeVisible();
+  await expect(voci.nth(1).getByRole('button', { name: 'Approva' })).toBeVisible();
+  expect(await parole(app)).toEqual({ 'bollette = enel energia': 2 });
 });
 
 test('raggiunto il limite lo dice una volta sola, e la riga porta a Uso di Filo', async ({ app }) => {
