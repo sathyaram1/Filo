@@ -353,6 +353,17 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
       'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
   $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
 ` + esitoWlan,
+      // #4309 — le reti che l'utente paga a consumo: Filo non ci passa da solo.
+      'wifi-consumo': PS_INIZIO + String.raw`try {
+  $info = [Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]
+  foreach ($p in @($info::GetConnectionProfiles())) {
+    if (-not $p.IsWlanConnectionProfile) { continue }
+    $tipo = [string]$p.GetConnectionCost().NetworkCostType
+    if ($tipo -eq 'Fixed' -or $tipo -eq 'Variable') { Dice 'consumo' ([string]$p.ProfileName) }
+  }
+  Dice 'letto' '1'
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
     },
     linux: {
       'wifi-elenco': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
