@@ -205,7 +205,8 @@
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
   // Una mossa della home coi nomi e i campi dell'azione chiesta a parole, così le due lasciano lo stesso appunto.
   const OPERAZIONI_CARTA = { togli: 'togli', nascondi: 'togli', aggiungi: 'rimetti', mostra: 'rimetti', sposta: 'sposta', 'ordina-sinistra': 'sposta', ripristina: 'ripristina', annulla: 'annulla' };
-  function cartaMossa(x, r) {
+  // `genere`: il tipo della carta di sinistra, che la home sa e la chiave no (un timer e una sveglia hanno la stessa).
+  function cartaMossa(x, r, genere) {
     const C = global.SN_CARTE_HOME;
     // «Annulla» su una disposizione rimessa riporta alla partenza: conta com'è la home adesso.
     if (x.tipo === 'riprendi') {
