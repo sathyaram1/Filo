@@ -16,6 +16,13 @@
     { key: 'p3', label: 'Priorità 3' }, { key: 'p2', label: 'Priorità 2' },
     { key: 'p1', label: 'Priorità 1' }, { key: 'p0', label: 'Senza priorità' },
   ];
+  // Il grafico delle priorità (#1415) conta le segnalazioni, non la fotografia: lì lo 0 scelto e la priorità mai messa si
+  // distinguono.
+  var PRIORITA_VOCI = PRIORITA.slice(0, 3).concat([{ key: 'p0', label: 'Priorità 0' }, { key: 'senza', label: 'Senza priorità' }]);
+  // La barra degli aperti (#3115.1), divisa dalla fila del manutentore o intera.
+  var APERTI = [
+    { key: 'fuori', label: 'Fuori dalla fila' }, { key: 'fila', label: 'Nella fila' }, { key: 'interi', label: 'Aperti' },
+  ];
   var FERMI = [
     { key: 'domande', label: 'Domande che fermano un lavoro' },
     { key: 'sicurezza', label: 'Controlli di sicurezza bocciati' },
