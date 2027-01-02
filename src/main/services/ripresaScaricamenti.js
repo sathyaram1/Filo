@@ -226,7 +226,8 @@ module.exports = function creaRiprese(D) {
   function ferma(rec, causa, { nota = '', manca = 0, riprovabile = true, muto = false } = {}) {
     if (!records.has(rec.id)) { senzaFinestra.delete(rec); buttaPezzo(rec); salva(); return; }
     const gia = rec.state === 'interrupted' && rec.causa === causa && !!causa;
-    if (causa === 'sparito') buttaPezzo(rec);
+    // Un pezzo che non si può più continuare non resta fra i file dell'utente.
+    if (causa === 'sparito' || (causa === 'modulo' && !candidati(rec).length)) { buttaPezzo(rec); rec.receivedBytes = 0; }
     azzera(rec);
     Object.assign(rec, { state: 'interrupted', causa, manca, nota, _riprovabile: riprovabile, endedAt: new Date().toISOString() });
     if (causa === 'accesso' || causa === 'modulo') guardaAccesso(rec);
