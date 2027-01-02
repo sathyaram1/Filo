@@ -666,7 +666,7 @@
   // La disposizione di partenza di prima della griglia unica (versione 2): serve a riconoscere chi non l'ha mai toccata.
   const predefinitaDiPrima = () => normalizza({ versione: 2, destra: IDS, tasti: [] });
   // Le app aggiunte al catalogo dopo la prima griglia: a chi l'aveva già stanno in coda, dopo le voci del computer.
-  const ARRIVATE_DOPO = ['ricorrenti'];
+  const ARRIVATE_DOPO = [[], ['file'], ['ricorrenti', 'file']];
   function maiToccata(l) {
     if (l.daParte || l.fissa || l.tolte.length || !uguali(l.destra, IDS) || l.riposti.some((id) => !l.assenti.includes(id))) return false;
     const v = vistaDi(l);
