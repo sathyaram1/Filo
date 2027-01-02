@@ -633,9 +633,7 @@
     const adesso = scala.findIndex((x) => x[0] === qui.w && x[1] === qui.h);
     const meta = Array.isArray(m.misura) ? scala.find((x) => x[0] === m.misura[0] && x[1] === m.misura[1]) : scala[adesso + Math.sign(Number(m.passo) || 0)];
     if (!meta) return [l, Array.isArray(m.misura) ? 'questa misura non ce l\'ha' : Number(m.passo) > 0 ? 'è già alla misura più grande' : 'è già alla misura più piccola'];
-    let { c } = qui;
-    while (c >= COLONNE && G.riga(c) * COLONNE + (meta[1] - 1) * COLONNE + G.dentro(c, meta[0]) % COLONNE + meta[0] - 1 >= CELLE) c -= COLONNE;
-    return posa(l, id, c, meta);
+    return posa(l, id, sale(qui.c, meta), meta);
   }
 
   // Quello che una disposizione porta e che non è una scelta dell'utente sul posto: le voci che il computer dice, poi i
