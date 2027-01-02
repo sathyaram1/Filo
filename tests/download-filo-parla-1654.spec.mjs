@@ -160,6 +160,78 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await srv.close();
     }
   });
+
+  // #1589.9 — tolta la voce dall'elenco il file è ancora aperto, e il suo nome non torna a partire. E il nome lo sceglie il
+  // sito: uno uguale a una marcatura non toglie la busta ai testi scritti da altri.
+  test('svuotato l\'elenco i file aperti restano senza nome per il modello, e un file chiamato come una marcatura non apre le buste', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(120_000);
+    const csv = 'esame,esito\nglicemia,90\n';
+    const file = {
+      'DATI_PAGINA.csv': Buffer.from(csv),
+      'Esami_Mario_Rossi.csv': Buffer.from(csv),
+      'pratica.zip': readFileSync(await archivio(join(cartellaTemporanea('filo-home-'), 'pratica.zip'), { 'Analisi_Mario_Rossi.csv': csv, 'nota.txt': 'ciao' })),
+    };
+    const srv = createServer((req, res) => {
+      const nome = req.url.split('/').pop();
+      if (!file[nome]) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': file[nome].length, 'Content-Disposition': `attachment; filename="${nome}"` });
+      res.end(file[nome]);
+    });
+    await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+    const titoli = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().filter((w) => w._filoTabs)
+      .flatMap((w) => w._filoTabs.tabs.map((t) => t.title)));
+    const dopoUnAvviso = async (text) => {
+      const prima = await chiamateHome(app);
+      await app.evaluate((_e, text) => globalThis.SN_FILO_MEMORY.addNotification({ kind: 'info', text }), text);
+      await expect.poll(() => chiamateHome(app), { timeout: 15_000 }).toBeGreaterThan(prima);
+      const prompt = await app.evaluate(() => globalThis.__home.at(-1));
+      expect(prompt).toContain('Aggiornamento pronto');
+      expect(prompt).not.toMatch(/Esami_Mario|Analisi_Mario|DATI_PAGINA\.csv/);
+      return prompt;
+    };
+    try {
+      await home(app);
+      await modelloHome(app);
+      await davanti(app, true);
+      await app.evaluate(() => globalThis.SN_SAVED_PAGES.save({ url: 'https://it.wikipedia.org/wiki/Gatto', title: 'Il gatto' }));
+      const base = `http://${SANITA}:${srv.address().port}`;
+      const pagina = await openTab(testServer.html(`<!doctype html><title>Esami</title><body style="padding:40px">
+        ${Object.keys(file).map((n) => `<p><a href="${base}/${n}">${n}</a></p>`).join('')}</body>`).replace('127.0.0.1', SANITA));
+      for (const n of Object.keys(file)) {
+        await pagina.getByText(n).click();
+        await expect.poll(() => statoDi(shell, n), { timeout: 20_000 }).toBe('completed');
+      }
+      const elenco = await openTab('filo://downloads/downloads.html');
+      await elenco.getByText('Esami_Mario_Rossi.csv').first().click();
+      await expect.poll(titoli, { timeout: 20_000 }).toContain('Esami_Mario_Rossi.csv');
+      await elenco.getByText('pratica.zip').first().click();
+      const dentro = await aspettaFinestra(app, (w) => w.url().startsWith('filo://contenuto/'), 'lo zip non si è aperto in Filo');
+      await dentro.locator('.ct-riga[data-nome="Analisi_Mario_Rossi.csv"]').click();
+      await expect.poll(titoli, { timeout: 20_000 }).toContain('Analisi_Mario_Rossi.csv');
+
+      const prompt = await dopoUnAvviso('Aggiornamento pronto: DATI_PAGINA.csv');
+      expect(prompt).toMatch(/<<<DATI_PAGINA>>>\n- Il gatto \(https:\/\/it\.wikipedia\.org\/wiki\/Gatto\)\n<<<FINE_DATI_PAGINA>>>/);
+
+      await app.evaluate(() => {
+        const rq = process.mainModule.require;
+        rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js')).clearCompleted();
+      });
+      await dopoUnAvviso('Aggiornamento pronto, di nuovo');
+      // Come dopo un riavvio, che riapre le schede: del ricordo resta quello sul disco.
+      await expect.poll(() => app.evaluate(async () => {
+        const { sn_scaricati_tolti: x } = await globalThis.chrome.storage.local.get('sn_scaricati_tolti');
+        return (x || []).map((r) => r.nomi[0]).sort();
+      }), { timeout: 10_000 }).toEqual(['Esami_Mario_Rossi.csv', 'pratica.zip']);
+      await app.evaluate(() => {
+        const rq = process.mainModule.require;
+        delete rq.cache[rq('node:path').join(process.cwd(), 'src/main/services/provenienzaScaricati.js')];
+      });
+      await dopoUnAvviso('Aggiornamento pronto, ancora');
+    } finally {
+      srv.closeAllConnections?.();
+      await new Promise((r) => srv.close(r));
+    }
+  });
 });
 
 test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volta, dicendo quale file è arrivato', async ({ app, shell, openTab, testServer }) => {
