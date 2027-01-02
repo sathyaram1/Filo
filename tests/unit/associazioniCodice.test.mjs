@@ -57,6 +57,15 @@ test('Windows: spento rimette il programma di prima dove c\'era, e Filo resta in
   assert.equal(A.leggiRegQuery('    (Default)    REG_SZ    Filo.Codice'), null, 'il valore di Filo non è un programma di prima');
 });
 
+// Un CSV è già di Filo come foglio: con due classi comparirebbe due volte, e allo spegnimento la seconda resterebbe lì.
+test('Windows: un CSV scelto col codice non mette Filo due volte in «Apri con», né acceso né spento', () => {
+  for (const acceso of [true, false]) {
+    const reg = A.piano('win32', acceso, { ...ctx, tipi: L.associazioni({ csv: true }) }).passi[0].contenuto;
+    for (const e of ['csv', 'tsv']) assert.ok(reg.includes(`Classes\\.${e}\\OpenWithProgids]\r\n"Filo.Codice"=-`), `${e}, ${acceso}`);
+    assert.ok(reg.includes(`Classes\\.csv]\r\n@=${acceso ? '"Filo.Codice"' : '-'}`), 'il doppio clic segue la scelta');
+  }
+});
+
 test('Linux: una voce .desktop nascosta col percorso protetto, e xdg-mime per i tipi', () => {
   const p = A.piano('linux', true, { ...ctx, eseguibile: '/home/u/Scaricati/Filo $1 "x".AppImage' });
   const voce = p.passi[0];
