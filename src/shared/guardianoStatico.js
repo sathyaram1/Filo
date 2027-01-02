@@ -10,6 +10,9 @@
   const SEGRETO_MIN = 12;
   // Una password nota come tale (#2134) la sceglie l'utente, e 8-11 caratteri sono comuni: lì la soglia scende.
   const PASSWORD_MIN = 8;
+  // Cosa si legge al posto di un dato tolto da un testo diretto ai modelli: pavimento, correttore e file aperti lo
+  // prendono da qui, e da lui riconoscono un testo già ripulito.
+  const SEGNAPOSTO = '[dato riservato]';
 
   // Chi custodisce una password la segna qui: vale col suo minimo anche dove arriva come semplice stringa.
   const PASSWORD_NOTE = new Set();
@@ -1290,7 +1293,7 @@
 
   global.SN_GUARDIANO_STATICO = {
     controlla, ibanValido, luhn, cartaValida, carteNelTesto,circuitoDi, hostNominato, hostDi, stessoSito, linkNelTesto,
-    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, OSCURATO, FINESTRA,
+    segretiNelTesto, pezziScritti, pezziScrittiAPassi, segretiInUscita, codiciInElenco, LO_STESSO_CODICE, MISURE_CIFRE, cifre, oscuraSegreti, trattiSegreti, partiSegreto, finestreDi, finestreSegreto, haFinestra, SEGRETO_MIN, PASSWORD_MIN, segretoDi, segnaPassword, SEGNAPOSTO, OSCURATO, FINESTRA,
     sembraPassword, senzaSegnoDiFrase, indirizzoOEmail, composto, ANNUNCI, ANNUNCIO_LARGO, ANNUNCIO_DOPO_PAROLE, VERSO, AVVERBI, MODALI, COMPLEMENTO, CAMBI, PARTICIPI, PASSATI, PROPRIETA_PASSWORD,
     AVVERBIO, avverbiComeSpazi, VERBI_CAMBIO, CAMBIO: CAMBIO_VALORE, cambioFra, valoriDopoIlNome, ALTRO_SEGRETO, UNITA,
     pinDiFabbrica, pinDopoQuelloDiFabbrica, annoDelDiscorso, CAMBI_INFINITI, DIMENTICATA,
