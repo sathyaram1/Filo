@@ -89,7 +89,7 @@ test('i campi sono quelli che l’app costruisce, obbligatori quelli della prima
 });
 
 test('ogni misura ha nelle regole la forma e i tetti dell’app, e nessuna in più', () => {
-  assert.deepEqual(Object.keys(MAPPE).sort(), [...S.MAPPE].sort());
+  assert.deepEqual(Object.keys(MAPPE).sort(), [...S.MAPPE, ...RITIRATE].sort());
   for (const c of S.MAPPE) {
     assert.equal(MAPPE[c].chiavi, S.FORME.CHIAVI[c], `chiavi di ${c}`);
     assert.deepEqual([MAPPE[c].tettoChiavi, MAPPE[c].tetto], S.TETTI[c], `tetti di ${c}`);
