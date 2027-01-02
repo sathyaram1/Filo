@@ -82,7 +82,7 @@ function radice(v) {
 async function apertiDaDentro() {
   await carica();
   return [...voci.values()].filter((v) => !v.ambito).map((v) => ({
-    nomi: [v.da && v.da.nome, ...(v.copie || []).map((c) => c[0])].filter(Boolean).map((n) => String(n).split('/').pop()),
+    nomi: [v.da && v.da.nome, ...(v.copie ? v.copie.keys() : []), ...(v.usciti || [])].filter(Boolean).map((n) => String(n).split('/').pop()),
     radice: radice(v).percorso,
   })).filter((x) => x.nomi.length);
 }
