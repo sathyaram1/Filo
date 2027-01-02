@@ -21,7 +21,10 @@
       const m = M.mittenteDi(fb);
       if (!m || m.classe !== 'routine') return null;
       const daOrigine = { tipo: 'feedback', id: fb.origineId };
-      const d = (m.ruolo === 'residuo' && fb.origineId ? daOrigine : fb.apertoDurante) || daOrigine;
+      const suo = fb.apertoDurante;
+      // Un residuo è del lavoro verificato; il numero lo porta `apertoDurante`, quando è lo stesso lavoro.
+      const altrui = m.ruolo === 'residuo' && fb.origineId && !(suo && suo.id === fb.origineId);
+      const d = (altrui ? daOrigine : suo) || daOrigine;
       const id = String(d.id || '');
       if (!id || id === fb._id) return null;
       if (d.tipo === 'domanda') {
