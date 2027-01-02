@@ -7,13 +7,15 @@
 
   // Le voci del computer nella home, l'unico elenco (#2781.1): la griglia, le Preferenze, la pagina e la chat le prendono
   // da qui, nomi a parole compresi. L'ordine è quello in cui prendono posto nella griglia. `dalComputer`: la legge il main.
+  // Nome e disegno sono quelli della barra laterale (appDiFilo.js, che nelle pagine si carica prima).
+  if (!global.SN_APP_DI_FILO && typeof require === 'function') require('./appDiFilo.js');
   const CATALOGO = Object.freeze([
-    { id: 'ora', titolo: 'Ora', detto: "l'ora", icona: 'timer', dalComputer: false, nomi: ['ora', 'orologio', 'data e ora'] },
-    { id: 'rete', titolo: 'Rete', detto: 'la rete', icona: 'wifi', dalComputer: true, nomi: ['rete', 'wifi', 'wi-fi', 'internet', 'connessione'] },
-    { id: 'bluetooth', titolo: 'Bluetooth', detto: 'il Bluetooth', icona: 'bluetooth', dalComputer: true, nomi: ['bluetooth'] },
-    { id: 'volume', titolo: 'Volume', detto: 'il volume', icona: 'volume', dalComputer: true, nomi: ['volume', 'audio'] },
-    { id: 'batteria', titolo: 'Batteria', detto: 'la batteria', icona: 'battery', dalComputer: true, nomi: ['batteria'] },
-  ].map((v) => Object.freeze({ ...v, nomi: Object.freeze(v.nomi) })));
+    { id: 'ora', detto: "l'ora", dalComputer: false, nomi: ['ora', 'orologio', 'data e ora'] },
+    { id: 'rete', detto: 'il Wi-Fi', dalComputer: true, nomi: ['rete', 'wifi', 'wi-fi', 'internet', 'connessione'] },
+    { id: 'bluetooth', detto: 'il Bluetooth', dalComputer: true, nomi: ['bluetooth'] },
+    { id: 'volume', detto: 'il volume', dalComputer: true, nomi: ['volume', 'audio'] },
+    { id: 'batteria', detto: 'la batteria', dalComputer: true, nomi: ['batteria'] },
+  ].map((v) => Object.freeze({ ...v, ...global.SN_APP_DI_FILO[v.id], nomi: Object.freeze(v.nomi) })));
   const VOCI = Object.freeze(CATALOGO.map((v) => v.id));
   // Un SSID sta in 32 byte; un nome Bluetooth arriva a 248. Oltre, il taglio si vede.
   const NOME_MAX = 64;
@@ -132,7 +134,8 @@
       // Tre icone per tre stati: staccare il caricatore a batteria piena deve cambiare quello che si vede.
       icona: b.inCarica ? 'batteryCharging' : b.collegata ? 'batteryPlugged' : 'battery',
       livello: b.livello,
-      bassa: !b.collegata && b.livello <= 15,
+      // Per la pila disegnata (src/shared/pila.js), la stessa nella home e nella barra laterale.
+      pila: { livello: b.livello, carica: !!b.inCarica, collegata: !!b.collegata },
       dettaglio: [`Batteria ${alPercento(b.livello)}`, `${frase.charAt(0).toUpperCase()}${frase.slice(1)}`],
       copia: `Batteria ${alPercento(b.livello)}, ${frase}`,
     };

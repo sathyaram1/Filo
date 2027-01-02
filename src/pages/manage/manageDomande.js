@@ -23,6 +23,7 @@
   };
   const MR = window.SN_MANAGE_REVIEW;
   const D = window.SN_DOMANDE;
+  const { rimetti, evidenzia } = window.SN_MG_DOMANDE_RIGHE;
   const $ = (id) => document.getElementById(id);
 
   const NOMI_SCHEDA = {
@@ -125,8 +126,13 @@
     ridisegna: () => cambia(),
   });
   let conferma = null;
+  // La lente aperta da qui (#2976.1): i risultati prendono il posto della lista come una scheda in più, e `prima` è ciò
+  // che si ritrova chiudendola. { testo, prima: { scheda, aperta, tieni }, su, trovate, chiesto, disegnata }
+  const TROVATE = 'trovate';
+  const PER_CHIEDERE_MS = 250;
+  let ricerca = null;
   const ascoltatori = [];
-  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null };
+  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null, cercaFraFeedback: null };
   let firmaLista = '';
   let firmaDettaglio = '';
 
@@ -265,6 +271,7 @@
   // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
   // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
   function blocchi(tab) {
+    if (tab === TROVATE) return trovate().ids.map(trova).filter(Boolean).map((d) => ({ priorita: '', gruppo: '', domande: [d] }));
     const base = blocchiPredefiniti(tab, diScheda(tab));
     if (ordine === 'smart') return base;
     const lista = base.flatMap((b) => b.domande);
@@ -282,7 +289,7 @@
     return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
   }
   // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
-  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
+  function conTeste(tab) { return tab !== TROVATE && (ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab))); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
@@ -327,7 +334,9 @@
     return r && typeof r.num === 'string' && r.num ? r.num : 'un lavoro';
   }
 
-  function riga(d, tab, nelGruppo) {
+  function riga(d, qui, nelGruppo) {
+    // Fra i risultati ogni riga dice ciò che direbbe nella sua sezione, e il nome di quella.
+    const tab = qui === TROVATE ? MR.schedaDomanda(d) : qui;
     const li = el('li', `mg-domanda mg-fiducia--${MR.segnoFiducia(d).classe}`);
     li.dataset.id = idDi(d);
     li.dataset.priorita = String(d.priorita || '');
@@ -335,17 +344,17 @@
     li.draggable = true;
     if (nelGruppo) li.classList.add('mg-domanda--gruppo');
     if (aperta && aperta.ids.includes(li.dataset.id)) li.classList.add('mg-domanda--aperta');
-    if (tab === 'domande') li.appendChild(casella([li.dataset.id], `Scegli ${li.dataset.id} per «Applica il consiglio»`));
+    if (qui === 'domande') li.appendChild(casella([li.dataset.id], `Scegli ${li.dataset.id} per «Applica il consiglio»`));
     li.dataset.tipo = tipoDi(d);
     li.appendChild(el('span', 'mg-domanda-num', li.dataset.id));
     li.appendChild(segnoTipo(d, 'mg-domanda-tipo'));
     const titolo = el('span', 'mg-domanda-titolo', d.illeggibile ? 'Non si legge' : String(d.titolo || '(senza titolo)'));
     // Sotto il titolo quello che la scheda deve dire senza aprire: la scelta e il principio di un'automatica,
     // il lavoro che una in smistamento tiene fermo, chi ha risposto fuori da qui (#2011).
-    const sotto = [];
+    const sotto = qui === TROVATE && NOMI_SCHEDA[tab] ? [NOMI_SCHEDA[tab]] : [];
+    const scelta = tab === 'domande-automatiche' || qui === TROVATE ? (d.opzioni || [])[sceltaFatta(d)] : null;
+    if (scelta && scelta.testo) sotto.push(`scelta: ${scelta.testo}`);
     if (tab === 'domande-automatiche') {
-      const o = (d.opzioni || [])[sceltaFatta(d)];
-      if (o && o.testo) sotto.push(`scelta: ${o.testo}`);
       const da = principioUsato(d);
       if (da) sotto.push(`principio di ${da}`);
       else if (fuoriElenco(d)) sotto.push('fuori dall’elenco');
@@ -371,51 +380,6 @@
     return li;
   }
 
-  // La lista si aggiorna al suo posto (#1331): una riga che c'era resta lo stesso nodo, così un clic a metà (giù sulla
-  // riga di prima, su sulla rifatta), il fuoco e il puntatore sopra non si perdono a una rilettura.
-  function morfa(v, n) {
-    if (v.nodeType !== n.nodeType || v.nodeName !== n.nodeName) { v.replaceWith(n); return n; }
-    if (v.nodeType === 3) { if (v.nodeValue !== n.nodeValue) v.nodeValue = n.nodeValue; return v; }
-    if (v.nodeType !== 1) return v;
-    for (const a of Array.from(v.attributes)) if (!n.hasAttribute(a.name)) v.removeAttribute(a.name);
-    for (const a of Array.from(n.attributes)) if (v.getAttribute(a.name) !== a.value) v.setAttribute(a.name, a.value);
-    if (v.nodeName === 'INPUT') { v.checked = n.checked; v.indeterminate = n.indeterminate; }
-    const vf = Array.from(v.childNodes);
-    const nf = Array.from(n.childNodes);
-    nf.forEach((x, i) => { if (vf[i]) morfa(vf[i], x); else v.appendChild(x); });
-    for (const x of vf.slice(nf.length)) x.remove();
-    return v;
-  }
-  function chiaveNodo(n) {
-    if (n.dataset.id) return `d:${n.dataset.id}`;
-    if (n.dataset.gruppo) return `g:${n.dataset.gruppo}`;
-    return `p:${n.textContent}`;
-  }
-  function rimetti(lista, nuove) {
-    const prima = Array.from(lista.children);
-    const att = document.activeElement;
-    const conFuoco = att && att !== lista && lista.contains(att) ? prima.findIndex((n) => n.contains(att)) : -1;
-    const voluti = new Set(nuove.map(chiaveNodo));
-    const vecchie = new Map();
-    for (const n of prima) {
-      const k = chiaveNodo(n);
-      if (voluti.has(k) && !vecchie.has(k)) vecchie.set(k, n); else n.remove();
-    }
-    let cursore = lista.firstElementChild;
-    for (const n of nuove) {
-      const v = vecchie.get(chiaveNodo(n));
-      const nodo = v && v.nodeName === n.nodeName ? morfa(v, n) : n;
-      if (nodo === cursore) cursore = cursore.nextElementSibling;
-      else lista.insertBefore(nodo, cursore);
-    }
-    // Chiusa la riga che aveva il fuoco, lo prende quella venuta al suo posto: la tastiera non riparte dall'inizio.
-    if (conFuoco >= 0 && !lista.contains(document.activeElement)) {
-      const ora = Array.from(lista.children);
-      const da = Math.min(conFuoco, ora.length - 1);
-      const vicina = ora.slice(da).concat(ora.slice(0, da).reverse()).find((n) => n.tabIndex >= 0);
-      if (vicina) vicina.focus({ preventScroll: true });
-    }
-  }
   function listaCheScorre() {
     const lista = $('mgDomandeLista');
     return [lista && lista.parentElement, lista].find((x) => x && x.scrollHeight > x.clientHeight) || null;
@@ -453,17 +417,28 @@
       }
       for (const d of b.domande) nuove.push(riga(d, scheda, gruppo));
     }
-    // La riga sotto il puntatore, o col fuoco, resta dov'è anche se ne arriva o se ne chiude una più su.
+    // La riga sotto il puntatore, o col fuoco, resta dov'è anche se ne arriva o se ne chiude una più su. Una ricerca nuova
+    // no: è un'altra lista, e si guarda dalla prima.
     const PAG = window.SN_FEEDBACK_LIVE_PAGINA;
-    if (PAG && typeof PAG.alSuoPosto === 'function') PAG.alSuoPosto({ lista, voci: '.mg-domanda', scorre: listaCheScorre }, () => rimetti(lista, nuove));
+    if (ricerca && !ricerca.disegnata) {
+      ricerca.disegnata = true;
+      rimetti(lista, nuove);
+      lista.parentElement.scrollTop = 0;
+      lista.scrollTop = 0;
+    } else if (PAG && typeof PAG.alSuoPosto === 'function') PAG.alSuoPosto({ lista, voci: '.mg-domanda', scorre: listaCheScorre }, () => rimetti(lista, nuove));
     else rimetti(lista, nuove);
   }
 
   function disegnaTesta() {
     const titolo = $('mgDomandeTitolo');
-    if (titolo) titolo.textContent = NOMI_SCHEDA[scheda] || '';
+    if (titolo) titolo.textContent = scheda === TROVATE ? `Ricerca${stato.lette ? ` (${inOrdine(TROVATE).length})` : ''}` : (NOMI_SCHEDA[scheda] || '');
     const tutte = $('mgDomandeTutte');
     const btn = $('mgDomandeConsiglioSel');
+    // La ricerca guarda tutte le domande: filtro, ordine e scelta di più d'una restano della sezione, com'erano.
+    if (scheda === TROVATE) {
+      for (const x of [tutte, btn, $('mgDomandeFiduciaFiltro'), $('mgDomandeSortBtn')]) if (x) x.hidden = true;
+      return;
+    }
     const ids = stato.lette && scheda === 'domande' ? inOrdine('domande').map(idDi) : [];
     for (const id of [...scelte]) if (!ids.includes(id)) scelte.delete(id);
     if (tutte) {
@@ -1101,6 +1076,10 @@
   }
 
   function disegnaDettaglio() {
+    ridisegnaDettaglio();
+    segnaParole();
+  }
+  function ridisegnaDettaglio() {
     const box = $('mgDomandaDettaglio');
     if (!box) return;
     const ds = aperta ? aperta.ids.map(trova).filter(Boolean) : [];
@@ -1516,11 +1495,62 @@
     if (r) dopo(id, r, fidata ? 'Fidata: chi riprende il lavoro riceve le note senza sporcarsi.' : 'Non è più fidata.');
   }
 
+  // ── La ricerca fra le domande (#2976.1) ───────────────────────────────────
+  const CERCA = window.SN_MANAGE_SEARCH;
+  // I risultati si rifanno solo se cambiano il testo o le domande: un ridisegno li chiede più volte.
+  function trovate() {
+    if (ricerca.su !== stato.domande) {
+      ricerca.su = stato.domande;
+      ricerca.trovate = CERCA.cercaDomande(stato.domande, ricerca.testo) || { ids: [], parole: [], numero: null };
+    }
+    return ricerca.trovate;
+  }
+
+  // Un numero che qui non c'è può essere di una chiusa oltre il tetto dell'elenco: si chiede al main, a scrittura ferma.
+  function chiediNumero() {
+    const r = ricerca;
+    const n = trovate().numero;
+    if (n == null || finte || !stato.lette || trova(D.idDi(n))) return;
+    r.chiesto = true;
+    setTimeout(async () => {
+      if (ricerca !== r) return;
+      const d = await leggiUna(D.idDi(n));
+      if (ricerca !== r) return;
+      r.chiesto = false;
+      if (d) apri([d.id]);
+      disegna();
+    }, PER_CHIEDERE_MS);
+  }
+
+  /**
+   * Cerca fra tutte le domande, aperte e chiuse, e apre la prima (o `id`, tornando a una ricerca di prima). Un testo in
+   * cui non c'è ancora niente da cercare rimette la sezione com'era. Dice se ha cercato.
+   */
+  function cerca(testo, { id = '' } = {}) {
+    const t = String(testo || '').trim();
+    if (!CERCA.cercaDomande([], t)) { finisciRicerca(); disegna(); return false; }
+    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false, disegnata: false };
+    // I risultati di un altro testo sono un'altra lista, anche se le righe sono le stesse: si riparte dalla prima.
+    firmaLista = '';
+    scheda = TROVATE;
+    const ids = trovate().ids;
+    apri(ids.length ? [ids.includes(id) ? id : ids[0]] : null);
+    chiediNumero();
+    disegna();
+    return true;
+  }
+  /** Chiude la ricerca e rimette sezione e domanda aperta di prima, da disegnare. */
+  function finisciRicerca() {
+    if (!ricerca) return;
+    ({ scheda, aperta, tieni } = ricerca.prima);
+    ricerca = null;
+  }
+
   // ── Disegno e scelta di cosa mostrare ─────────────────────────────────────
   function apri(ids, gruppo) {
     const nuove = ids && ids.length ? ids.slice() : [];
-    // Un esito vale per la domanda su cui si è agito: aprendone un'altra se ne va.
-    for (const id of [...avvisi.keys()]) if (!nuove.includes(id) && !inCorso.has(id)) avvisi.delete(id);
+    // Un esito vale per la domanda su cui si è agito: aprendone un'altra se ne va. Cercando resta, perché si torna lì.
+    if (!ricerca) for (const id of [...avvisi.keys()]) if (!nuove.includes(id) && !inCorso.has(id)) avvisi.delete(id);
     if (tieni && !nuove.includes(tieni)) tieni = null;
     aperta = nuove.length ? { ids: nuove, gruppo: gruppo || null } : null;
   }
@@ -1540,8 +1570,10 @@
     const riprova = $('mgDomandeRiprova');
     const altre = $('mgDomandeAltre');
     if (!el0 || !lista || !MR) return;
+    const fraFeedback = $('mgDomandeFraFeedback');
     if (riprova) riprova.hidden = true;
     if (altre) altre.hidden = true;
+    if (fraFeedback) fraFeedback.hidden = true;
     el0.hidden = false;
     if (!stato.lette || !D) {
       lista.hidden = true;
@@ -1564,7 +1596,11 @@
     scegliSeServe();
     const n = inOrdine(scheda).length;
     const nascoste = !n && soloNonFidate() && tutteDiScheda(scheda).length > 0;
-    const vuoto = n ? '' : (nascoste ? 'Qui sono tutte fidate.' : (VUOTO[scheda] || ''));
+    let vuoto = n ? '' : (nascoste ? 'Qui sono tutte fidate.' : (VUOTO[scheda] || ''));
+    if (!n && scheda === TROVATE) {
+      vuoto = ricerca.chiesto ? 'Cerco…' : `Nessuna domanda con «${ricerca.testo}».`;
+      if (fraFeedback) fraFeedback.hidden = ricerca.chiesto;
+    }
     if (stato.aggiornamento) {
       el0.textContent = `Non riesco ad aggiornare le domande: ${stato.aggiornamento}. Restano quelle dell’ultima lettura.${vuoto ? ` ${vuoto}` : ''}`;
       if (riprova) riprova.hidden = false;
@@ -1572,15 +1608,16 @@
     el0.hidden = !el0.textContent;
     lista.hidden = !n;
     disegnaLista();
-    if (altre && stato.altre && CHIUSE.includes(scheda)) {
+    if (altre && stato.altre && (CHIUSE.includes(scheda) || scheda === TROVATE)) {
       altre.hidden = false;
-      altre.textContent = scheda === 'domande-archivio' ? 'In archivio ci sono altre domande, più vecchie: qui si vedono le più recenti.'
+      altre.textContent = scheda === TROVATE ? 'Fra le chiuse cerco nelle più recenti: una più vecchia si trova col suo numero.' : scheda === 'domande-archivio' ? 'In archivio ci sono altre domande, più vecchie: qui si vedono le più recenti.'
         : 'Ci sono altre risposte automatiche, più vecchie: qui si vedono le più recenti.';
     }
     disegnaTesta();
     disegnaConferma();
     disegnaDettaglio();
   }
+  function segnaParole() { evidenzia([$('mgDomandeLista'), $('mgDomandaDettaglio')], ricerca && stato.lette ? trovate().parole : null); }
 
   // La domanda come la vede l'owner, in testo: è quello che Filo legge di una riga trascinata in chat.
   function riferimentoDi(d) {
@@ -1663,7 +1700,14 @@
       const menu = window.SN_MANAGE_MENU;
       if (!d || !menu) return;
       e.preventDefault();
-      const voci = [{ testo: 'Apri', azione: () => { apri([d.id]); disegna(); } }];
+      const copia = (testo, fatto) => () => {
+        navigator.clipboard.writeText(testo).then(() => menu.toast(fatto), () => menu.toast('Gli appunti non hanno accettato la copia', 'err'));
+      };
+      const voci = [
+        { testo: 'Apri', azione: () => { apri([d.id]); disegna(); } },
+        { testo: 'Copia il numero', azione: copia(idDi(d), `${idDi(d)} copiato`) },
+        { testo: 'Copia domanda e risposta', azione: () => { const r = riferimentoDi(d); copia(`${r.titolo}\n\n${r.testo}`, 'Copiata')(); } },
+      ];
       // Su un «da fare» l'azione principale è il suo pulsante, «Fatto» (#2229.1): le stesse voci del dettaglio.
       if (daRispondere(d) && D.daFare(d) && !inCorso.has(d.id)) {
         (d.opzioni || []).forEach((o, i) => {
@@ -1723,7 +1767,7 @@
   const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
   if (testa) {
     testa.addEventListener('contextmenu', (e) => {
-      if (!stato.lette) return;
+      if (!stato.lette || ricerca) return;
       e.preventDefault();
       menuOrdine(e.clientX, e.clientY);
     });
@@ -1831,6 +1875,21 @@
     });
   }
 
+  // La domanda, chiesta al main se la pagina non l'ha ancora letta; null se non c'è.
+  async function leggiUna(chiave) {
+    if (!trova(chiave) && !finte) {
+      const m = await chiedi({ type: T.mostra, id: chiave });
+      if (m && m.ok && m.domanda) {
+        aggiorna(m.domanda);
+        Object.assign(stato.riferimenti, (m.riferimenti && typeof m.riferimenti === 'object') ? m.riferimenti : {});
+      }
+    }
+    return trova(chiave);
+  }
+
+  const fraFeedback = $('mgDomandeFraFeedback');
+  if (fraFeedback) fraFeedback.addEventListener('click', () => { if (ricerca && dip.cercaFraFeedback) dip.cercaFraFeedback(ricerca.testo); });
+
   /**
    * Una domanda per id, da qualunque sezione (il segno «aspetta una domanda» di un feedback): si accende la sua scheda
    * con lei aperta. Una domanda che la pagina non ha ancora letto si chiede al main. @returns {Promise<boolean>}
@@ -1838,20 +1897,14 @@
   async function apriDomanda(id) {
     const chiave = String(id || '').trim();
     if (D.numeroDi(chiave) === null) return false;
-    let d = trova(chiave);
-    if (!d && !finte) {
-      const m = await chiedi({ type: T.mostra, id: chiave });
-      if (m && m.ok && m.domanda) {
-        aggiorna(m.domanda);
-        Object.assign(stato.riferimenti, (m.riferimenti && typeof m.riferimenti === 'object') ? m.riferimenti : {});
-        d = trova(chiave);
-      }
-    }
+    const d = await leggiUna(chiave);
     if (!d) return false;
     // Aprire una domanda precisa la deve far vedere anche col filtro della fiducia acceso.
     if (soloNonFidate() && MR.isFidato(d) && dip.impostaSoloNonFidate) dip.impostaSoloNonFidate(false);
-    // Prima di cambiare scheda: la scheda nuova apre da sé la prima, se quella aperta non è fra le sue.
-    apri([d.id]);
+    // Prima di cambiare scheda: la scheda nuova apre da sé la prima, se quella aperta non è fra le sue. Da una ricerca
+    // il cambio di scheda la chiude e rimette ciò che c'era prima: lì va la domanda nuova.
+    if (ricerca) ricerca.prima = { scheda: ricerca.prima.scheda, aperta: { ids: [d.id], gruppo: null }, tieni: null };
+    else apri([d.id]);
     const tab = MR.schedaDomanda(d) || 'domande';
     if (dip.apriScheda) dip.apriScheda(tab); else { scheda = tab; disegna(); }
     return true;
@@ -1860,9 +1913,15 @@
   window.SN_MG_DOMANDE = {
     carica,
     apriDomanda,
+    cerca,
+    finisciRicerca,
+    // La domanda a schermo durante una ricerca: tornando indietro si ritrova quella.
+    mostrata: () => (ricerca && aperta ? aperta.ids[0] : ''),
+    fuocoAiRisultati() { const r = lista && !lista.hidden && lista.querySelector('.mg-domanda'); if (r) r.focus(); },
     stato: () => stato,
     mostra(tab) {
       if (VUOTO[tab] === undefined) return;
+      finisciRicerca();
       if (tab !== scheda) { scheda = tab; conferma = null; tieni = null; }
       disegna();
     },

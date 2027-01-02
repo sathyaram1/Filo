@@ -42,7 +42,9 @@
   // di Gestione (il catalogo `gestione` di pannelliApp.js). Un'app scritta a parole non è nell'elenco: conta come «altro».
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'registra', 'screenshotCrop', 'transcribe', 'share',
     'saveForLater', 'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'incognito',
-    'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
+    'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera', 'detta', 'riapri', 'memorie', 'chatPura', 'mazzi', 'scacchissimi',
+    'perDopo', 'scaricamenti', 'ricorrenti', 'bacheca', 'file', 'novita', 'redteam', 'impostazioni', 'profilo', 'ora', 'batteria', 'volume',
+    'bluetooth', 'rete']);
   const SCHEDE_GESTIONE = Object.freeze(['cerca', 'priorita', 'oggi', 'fusioni', 'aggiornato', 'domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
     'domande-archivio', 'inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats', 'automation', 'compiti',
     'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti', 'partenze']);
@@ -63,7 +65,7 @@
     shell: Object.freeze([['.tab .close', 'schede.chiudi'], ['.tab', 'schede.scheda'], ['#tab-new', 'schede.nuova'],
       ['#win-min', 'finestra.riduci'], ['#win-max', 'finestra.ingrandisci'], ['#win-close', 'finestra.chiudi'],
       ['#nav-back', 'nav.indietro'], ['#nav-forward', 'nav.avanti'], ['#nav-reload', 'nav.ricarica'], ['#nav-home', 'nav.home'],
-      ['#nav-settings', 'nav.impostazioni'], ['#nav-apps', 'nav.app'], ['#nav-account', 'nav.account'],
+      ['#nav-settings', 'nav.impostazioni'], ['#nav-account', 'nav.account'],
       ['#barra-maniglia', 'barra.maniglia'], ['#feedback-draw', 'feedback.disegna']]),
     barra: Object.freeze([['[data-id]', 'icone', 'id']]),
     menu: Object.freeze([['[data-sn-icon-id]', 'icone', 'snIconId']]),

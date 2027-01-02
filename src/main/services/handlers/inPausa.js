@@ -9,7 +9,7 @@ const { soloFilo } = require('./origine');
 module.exports = function register(on, ctx) {
   const { MSG } = ctx;
 
-  // Riaperte o rimesse in pausa: la shell (menu App) e le pagine di Filo aperte (la home) lo sanno subito.
+  // Riaperte o rimesse in pausa: le pagine di Filo aperte (la home) lo sanno subito.
   InPausa.suCambio((nome, s) => {
     try { ctx.broadcastToFiloPages({ type: MSG.IN_PAUSA_CAMBIATO, nome, visible: s.visible }); } catch (_) {}
   });

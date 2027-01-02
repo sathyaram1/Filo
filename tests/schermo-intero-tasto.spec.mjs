@@ -3,7 +3,7 @@
 // del tasto si legge dove si legge la voce. Tasti da sendInputEvent: quelli di Playwright non passano da before-input-event.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, premi } from './helpers/barra.mjs';
+import { barraPage, statoBarra, comandaBarra, pannelloFermo, premi, mettiNellaBarra } from './helpers/barra.mjs';
 
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -138,6 +138,7 @@ test('il video si tiene F11 solo premuto su di lui: dalla barra in alto esce, e 
 test('il nome del tasto si legge nel suggerimento della barra laterale e fra le scorciatoie', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, PAGINA);
   const barra = await barraPage(app);
+  await mettiNellaBarra(app, ['fullscreen']);
   const ico = barra.locator('#nav .ico[data-id="fullscreen"]');
   await expect(ico).toHaveAttribute('data-sugg', 'Schermo intero (F11)');
   await expect(ico).toHaveAttribute('aria-label', 'Schermo intero');

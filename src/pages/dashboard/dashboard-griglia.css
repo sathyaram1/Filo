@@ -70,17 +70,10 @@
 .dash-tutte {
   position: fixed; inset: 0 auto 0 0; z-index: 40; box-sizing: border-box; overflow-y: auto; padding: 32px 40px;
   background: var(--dash-paper); display: flex; flex-direction: column; gap: 24px;
+  /* L'aspetto delle voci è di elencoVoci.css, lo stesso della barra laterale e della barra delle foto. */
+  --ev-testo: var(--dash-ink); --ev-tenue: var(--dash-ink-mute); --ev-accento: var(--dash-accent); --ev-accento-rgb: var(--sn-accent-rgb);
+  --dash-app-icona: 24px; --pila-sotto: var(--dash-paper);
 }
-.dash-tutte-nome { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--dash-ink-mute); }
-.dash-tutte-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.dash-altro-app.dash-voce-app {
-  min-width: 0; min-height: 52px; padding: 0 12px; flex-direction: row; gap: 12px; text-align: left; font-size: 14px; line-height: 1.3;
-  background: color-mix(in srgb, var(--dash-ink) 5%, var(--dash-paper)); color: var(--dash-ink);
-}
-.dash-altro-app.dash-voce-app:hover, .dash-altro-app.dash-voce-app:focus-visible { background: color-mix(in srgb, var(--dash-ink) 11%, var(--dash-paper)); }
-.dash-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
-.dash-voce-segno { flex: none; display: inline-flex; color: var(--dash-accent); }
-.dash-voce-segno svg { width: 16px; height: 16px; }
 /* ── la colonna come barra a scomparsa: col lucchetto aperto la chat prende lo spazio, fino a una riga che si legge ── */
 .dash-destra-piede { flex: none; display: flex; justify-content: flex-end; padding-top: 4px; margin-bottom: -14px; }
 .dash-destra-piede > .gp-tasto { color: var(--dash-ink-mute); }
@@ -102,4 +95,4 @@ html.pd-ospite:not(.pd-aperto) .pd-pannello { box-shadow: none; }
 html.pd-ospite .pd-pannello > .pd-testa, html.pd-ospite .pd-pannello > .pd-corpo, html:not(.pd-ospite) .pd-pannello > .dash-destra { display: none; }
 .pd-pannello > .dash-destra { flex: 1 1 auto; }
 @media (prefers-reduced-motion: reduce) { .dash-altro-angolo, .grande > .dash-carta { transition: none; } }
-@media (max-width: 720px) { .dash-tutte { padding: 20px 16px; } .dash-tutte-voci { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }
+@media (max-width: 720px) { .dash-tutte { padding: 20px 16px; } }

@@ -1,5 +1,5 @@
-// Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti per priorità, arrivi per origine, fusioni e
-// fermi sull'owner, una barra al giorno; un giorno degli arrivi si apre nell'elenco della scheda (manageStatistiche.js).
+// Giorno per giorno nelle Statistiche feedback di Gestione (#3115): aperti dentro e fuori dalla fila, priorità, arrivi per
+// origine, fusioni e fermi sull'owner; un giorno di priorità e arrivi si apre nell'elenco della scheda (manageStatistiche.js).
 // Finestra, filtro e lista li passa renderFs; le foto le chiede al main. Prove: tests/manage-statistiche-andamento.spec.mjs.
 
 (function () {
@@ -16,12 +16,16 @@
   const grafici = $('mgAndGrafici');
 
   const PCT_KEY = 'filo_manage_andamento_pct';
-  // I due grafici divisi in quote; la scelta di ognuno si ricorda da sola.
-  let pct = { priorita: false, arrivi: false };
+  const LETTURA_KEY = 'filo_manage_andamento_lettura';
+  // La scelta di ogni grafico si ricorda da sola. Le priorità partono dalle quote, che sono ciò che quel grafico mostra:
+  // in `quote` e non nel vecchio `priorita`, dove un «no» poteva essere solo la partenza di allora.
+  let pct = { quote: true, arrivi: false };
+  let lettura = 'aperti';
   try {
     const s = JSON.parse(localStorage.getItem(PCT_KEY) || 'null');
-    if (s && typeof s === 'object') pct = { priorita: s.priorita === true, arrivi: s.arrivi === true };
-  } catch (_) { /* senza memoria si parte dai numeri */ }
+    if (s && typeof s === 'object') pct = { quote: s.quote !== false, arrivi: s.arrivi === true };
+    if (localStorage.getItem(LETTURA_KEY) === 'arrivati') lettura = 'arrivati';
+  } catch (_) { /* senza memoria si parte da qui sopra */ }
 
   let ultimi = null;
   let foto = new Map();
@@ -29,13 +33,13 @@
   let caricando = false;
   let errore = '';
   const misura = { disegnoMs: null, letturaMs: null, letti: null };
-  let arrivoAttivo = '';   // il giorno che tiene la fermata del Tab negli arrivi
+  const attivi = {};   // grafico → il giorno che tiene la fermata del Tab
 
-  // Il giorno scelto per ultimo, se ha ancora arrivi; se no il più recente che ne ha.
-  function tabDelGrafico(colonne) {
+  // Il giorno scelto per ultimo, se conta ancora qualcosa; se no il più recente che lo fa.
+  function tabDelGrafico(id, colonne) {
     const piene = colonne.filter((c) => !c.vuota && c.totale);
     if (!piene.length) return '';
-    return piene.some((c) => c.giorno === arrivoAttivo) ? arrivoAttivo : piene[piene.length - 1].giorno;
+    return piene.some((c) => c.giorno === attivi[id]) ? attivi[id] : piene[piene.length - 1].giorno;
   }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -80,40 +84,44 @@
   }
 
   function legenda(voci) {
-    return `<ul class="mg-and-legenda">${voci.map((v) => `<li><span class="mg-and-sw${v.linea ? ' mg-and-sw--linea' : ' mg-and-seg'}" data-voce="${esc(v.key)}"></span>${esc(v.label)}</li>`).join('')}</ul>`;
+    return `<ul class="mg-and-legenda">${voci.map((v) => `<li${v.spiega ? ` title="${esc(v.spiega)}"` : ''}><span class="mg-and-sw${v.linea ? ' mg-and-sw--linea' : ' mg-and-seg'}" data-voce="${esc(v.key)}"></span>${esc(v.label)}</li>`).join('')}</ul>`;
   }
 
   /**
-   * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` il tasto delle quote,
-   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile` le colonne
-   * che si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-arrivo`).
+   * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` la scelta di `pct` che il suo
+   * tasto cambia, `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile`
+   * [una, tante]: le colonne si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-apre`).
+   * `comandi`, `nota` e `legendaVoci` cambiano la testa; `prima(giorno, voce)` il giorno prima; `finora` il giorno in corso.
    */
-  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '', apribile = false }) {
+  function grafico({ id, titolo, nota = '', elenco, cols, percentuali = false, chip = '', comandi = '', extra = null, linea = null, vuoto = '', apribile = null, prima = null, finora = '', zero = 'Nessuno', hover = null, legendaVoci = null }) {
     const h = A.altezze(cols, percentuali);
     const pieni = h.colonne.filter((c) => !c.vuota);
     // Una sola fermata del Tab per grafico, le frecce fra i giorni: con mille giorni mille fermate non si attraversano.
-    const fermata = apribile ? tabDelGrafico(h.colonne) : '';
+    const fermata = apribile ? tabDelGrafico(id, h.colonne) : '';
     const barre = h.colonne.map((c, i) => {
-      const giorno = data(c.giorno);
+      const inCorso = c.giorno === finora;
+      const giorno = data(c.giorno) + (inCorso ? ', finora' : '');
       if (c.vuota) return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-vuota="1"></span>`;
       const riga = extra ? extra(c.giorno, cols[i]) : '';
-      const ancora = apribile ? ` data-and-arrivo="${esc(c.giorno)}"` : '';
+      const ancora = (apribile ? ` data-and-apre="${esc(c.giorno)}"` : '') + (inCorso ? ' data-finora="1"' : '');
       if (!c.totale) {
-        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
+        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\n${zero}${riga ? `\n${riga}` : ''}`)}"></span></span>`;
       }
       const seg = c.segmenti.map((s) => {
         const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT', { useGrouping: true })}%)` : '';
-        const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)}${quota}${riga ? `\n${riga}` : ''}`;
+        // Il giorno in corso col giorno prima non si confronta: gli manca un pezzo.
+        const ieri = prima && !inCorso ? `, il giorno prima ${num(prima(c.giorno, s.key))}` : '';
+        const titoloSeg = hover ? `${giorno}\n${hover(c.giorno, c)}` : `${giorno}\n${s.label}: ${num(s.n)}${quota}${ieri}${riga ? `\n${riga}` : ''}`;
         return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
       }).join('');
       const tasto = apribile
-        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${c.totale === 1 ? 'arrivata' : 'arrivate'}`)}"`
+        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${apribile[c.totale === 1 ? 0 : 1]}`)}"`
         : '';
       return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}"${ancora}${tasto}>`
         + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
     }).join('');
     let svg = '';
-    let vociLegenda = elenco;
+    let vociLegenda = legendaVoci || elenco;
     if (linea && linea.punti.length) {
       const max = Math.max(1, ...linea.punti.map((p) => p.v));
       const tratti = [];
@@ -130,7 +138,7 @@
       vociLegenda = elenco.concat([{ key: 'eta', label: `età mediana (punta ${ore(max)})`, linea: true }]);
     }
     const tasto = chip
-      ? `<button type="button" class="mg-chip${percentuali ? ' mg-chip--on' : ''}" data-and-pct="${esc(id)}" aria-pressed="${percentuali}"`
+      ? `<button type="button" class="mg-chip${percentuali ? ' mg-chip--on' : ''}" data-and-pct="${esc(chip)}" aria-pressed="${percentuali}"`
         + ` title="${percentuali ? 'Torna ai numeri' : 'Ogni barra a 100: solo le quote del giorno'}">percentuali</button>`
       : '';
     const primo = cols[0];
@@ -140,11 +148,67 @@
         + `<span>${ultimo.giorno === primo.giorno ? '' : esc(data(ultimo.giorno))}</span>`
       : '';
     return `<div class="mg-and-grafico" data-and="${esc(id)}">`
-      + `<div class="mg-and-testa"><h4>${esc(titolo)}</h4>${legenda(vociLegenda)}${tasto}</div>`
+      + `<div class="mg-and-testa"><h4>${nota ? window.SN_SPIEGAZIONI.testoCon(document, titolo, { parola: titolo, testo: nota }).outerHTML : esc(titolo)}</h4>`
+      + (vociLegenda.length ? legenda(vociLegenda) : '')
+      + `${comandi || tasto ? `<span class="mg-and-comandi">${comandi}${tasto}</span>` : ''}</div>`
       + `<div class="mg-and-barre">${barre}${svg}</div>`
       + `<div class="mg-and-asse">${asse}</div>`
       + (!pieni.length && vuoto ? `<p class="mg-and-vuoto">${esc(vuoto)}</p>` : '')
       + '</div>';
+  }
+
+  const LETTURE = [
+    { key: 'arrivati', label: 'Arrivati', spiega: 'arrivati nel periodo' },
+    { key: 'aperti', label: 'Aperti', spiega: 'aperti a fine periodo' },
+  ];
+  function interruttore() {
+    return `<span class="mg-and-letture" role="group" aria-label="Quali feedback conta il grafico">${LETTURE.map((l) => `<button type="button" class="mg-chip${l.key === lettura ? ' mg-chip--on' : ''}"`
+      + ` data-and-lettura="${l.key}" aria-pressed="${l.key === lettura}" title="${l.spiega}">${l.label}</button>`).join('')}</span>`;
+  }
+
+  // La barra degli aperti: divisa nei giorni a fila accesa (#3115.1). La fotografia ha i conti e non i nomi, quindi le
+  // due parti non si aprono.
+  function graficoAperti(giorni, fotoDi, vuoto) {
+    const cols = A.colonne(giorni, A.APERTI, (g) => A.apertiDi(fotoDi(g)));
+    const ha = (k) => cols.some((c) => c.voci && c.voci.some((v) => v.key === k && v.n));
+    const spiega = {
+      fila: 'La fila è l\'ordine in cui le routine prendono i lavori',
+      fuori: 'Aperti che nell\'ordine delle routine non ci sono',
+    };
+    const divisi = giorni.some((g) => { const x = A.apertiDi(fotoDi(g)); return x && x.fila != null; });
+    const voci = A.APERTI.filter((v) => v.key !== 'interi' || ha('interi'))
+      .map((v) => ({ key: v.key, label: v.key === 'interi' ? 'A fila spenta' : v.label, spiega: spiega[v.key] }));
+    return grafico({
+      id: 'aperti', titolo: 'Aperti', elenco: A.APERTI, cols, vuoto, legendaVoci: divisi ? voci : [],
+      hover: (g, c) => {
+        const x = fotoDi(g);
+        const d = A.apertiDi(x);
+        const righe = [`Aperti: ${num(c.totale)}`];
+        if (d.fila != null) righe.push(`Nella fila: ${num(d.fila)}`, `Fuori dalla fila: ${num(d.fuori)}`);
+        else righe.push(x.fila.accesa ? 'La divisione fra dentro e fuori dalla fila quel giorno non è disponibile' : 'La fila era spenta');
+        if (x.aperti.illeggibili) righe.push(`${num(x.aperti.illeggibili)} non si leggono`);
+        return righe.join('\n');
+      },
+    });
+  }
+
+  function graficoPriorita(feedbacks, giorni, creatori) {
+    const V = A.PRIORITA_VOCI;
+    const per = A.prioritaIds(feedbacks, giorni, lettura, creatori);
+    const p = giorni.length ? giorni[0].split('-').map(Number) : null;
+    const ieri = p ? A.giornoDi(new Date(p[0], p[1] - 1, p[2] - 1)) : '';
+    const primaDi = A.prioritaIds(feedbacks, p ? [ieri] : [], lettura, creatori);
+    const posto = new Map(giorni.map((g, i) => [g, i]));
+    const quanti = (x) => { const o = {}; for (const v of V) o[v.key] = (x && x[v.key] ? x[v.key].length : 0); return o; };
+    const aperti = lettura === 'aperti';
+    return grafico({
+      id: 'priorita', titolo: 'Per priorità', nota: 'Con la priorità che hanno adesso: quella di allora non si conserva.',
+      elenco: V, chip: 'quote', percentuali: pct.quote, comandi: interruttore(), zero: 'Nessun feedback',
+      apribile: aperti ? ['aperta', 'aperte'] : ['arrivata', 'arrivate'], finora: A.giornoDi(Date.now()),
+      cols: A.colonne(giorni, V, (g) => quanti(per[g])),
+      prima: (g, k) => { const i = posto.get(g); return quanti(i ? per[giorni[i - 1]] : primaDi[ieri])[k]; },
+      extra: (g, c) => (c.totale ? `${aperti ? 'Aperti a fine giornata' : 'Arrivati'}: ${num(c.totale)}` : ''),
+    });
   }
 
   function render() {
@@ -164,7 +228,7 @@
     if (daLeggere && !caricando) carica(f.dal, f.al);
     if (caricando && !foto.size) frasi.push('Lettura delle fotografie del giorno…');
     if (errore) frasi.push(`Le fotografie del giorno non si sono lette (${esc(errore)}): aperti e fermi restano senza barre. <button type="button" class="mg-fs-quanti" data-and-riprova>Riprova</button>`);
-    if (creatori.length) frasi.push('Il filtro per origine vale per gli arrivi: aperti, fusioni e fermi li contano tutti.');
+    if (creatori.length) frasi.push('Il filtro per origine vale per priorità e arrivi: aperti, fusioni e fermi li contano tutti.');
     hint.innerHTML = frasi.join(' ');
     hint.hidden = !frasi.length;
 
@@ -183,24 +247,17 @@
       if (x && x.fermi && x.fermi.tutti.medianaOre != null) punti.push({ i, v: x.fermi.tutti.medianaOre });
     });
     const senzaFoto = 'Nessuna fotografia in questa finestra: il server ne scatta una al giorno, e prima della prima non ci sono barre.';
-    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno degli arrivi.
-    const attivo = document.activeElement;
-    const fuoco = attivo && root.contains(attivo) && attivo.dataset ? attivo.dataset.andArrivo || '' : '';
+    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno o da un tasto.
+    const attivo = root.contains(document.activeElement) ? document.activeElement : null;
+    const qui = attivo && attivo.closest('[data-and]');
+    const tasto = attivo && ['and-apre', 'and-pct', 'and-lettura'].map((a) => `data-${a}`).find((a) => attivo.hasAttribute(a));
+    const fuoco = qui && tasto ? `[data-and="${qui.dataset.and}"] [${tasto}="${attivo.getAttribute(tasto)}"]` : '';
     grafici.innerHTML = [
+      graficoAperti(giorni, fotoDi, senzaFoto),
+      graficoPriorita(feedbacks, giorni, creatori),
       grafico({
-        id: 'priorita', titolo: 'Aperti, per priorità', elenco: A.PRIORITA, chip: true, percentuali: pct.priorita, vuoto: senzaFoto,
-        cols: A.colonne(giorni, A.PRIORITA, (g) => { const x = fotoDi(g); return x && x.aperti ? x.aperti.perPriorita : null; }),
-        extra: (g, c) => {
-          const x = fotoDi(g);
-          const parti = [`Aperti: ${num(c.totale + ((x && x.aperti && x.aperti.illeggibili) || 0))}`];
-          if (x && x.aperti && x.aperti.illeggibili) parti.push(`${num(x.aperti.illeggibili)} senza priorità leggibile`);
-          if (x && x.fila.accesa) parti.push(`nella fila del manutentore: ${num(x.fila.inFila)}`);
-          return parti.join(' · ');
-        },
-      }),
-      grafico({
-        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
-        cols: A.colonne(giorni, ORIGINI,(g) => arr[g] || null),
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: ORIGINI, chip: 'arrivi', percentuali: pct.arrivi, apribile: ['arrivata', 'arrivate'],
+        cols: A.colonne(giorni, ORIGINI, (g) => arr[g] || null),
         extra: (g, c) => `Arrivati: ${num(c.totale)}`,
       }),
       grafico({
@@ -216,36 +273,37 @@
       }),
     ].join('');
     if (fuoco) {
-      const n = grafici.querySelector(`[data-and-arrivo="${fuoco}"][tabindex]`);
+      const n = grafici.querySelector(fuoco);
       if (n) n.focus({ preventScroll: true });
     }
     misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
   }
 
-  function scegliArrivo(n) {
+  function scegliGiorno(n) {
     if (!n) return;
-    for (const c of root.querySelectorAll('[data-and-arrivo][tabindex="0"]')) c.tabIndex = -1;
+    const g = n.closest('[data-and]');
+    for (const c of g.querySelectorAll('[data-and-apre][tabindex="0"]')) c.tabIndex = -1;
     n.tabIndex = 0;
-    arrivoAttivo = n.dataset.andArrivo;
+    attivi[g.dataset.and] = n.dataset.andApre;
     n.focus();
   }
 
   root.addEventListener('focusin', (e) => {
-    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
-    if (c && c.tabIndex !== 0) scegliArrivo(c);
-    else if (c) arrivoAttivo = c.dataset.andArrivo;
+    const c = e.target.closest && e.target.closest('[data-and-apre][tabindex]');
+    if (c && c.tabIndex !== 0) scegliGiorno(c);
+    else if (c) attivi[c.closest('[data-and]').dataset.and] = c.dataset.andApre;
   });
 
-  // Frecce, Inizio e Fine fra i giorni con arrivi; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
+  // Frecce, Inizio e Fine fra i giorni pieni; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
   root.addEventListener('keydown', (e) => {
-    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    const c = e.target.closest && e.target.closest('[data-and-apre][tabindex]');
     if (!c) return;
-    const tutte = [...root.querySelectorAll('[data-and-arrivo][tabindex]')];
+    const tutte = [...c.closest('[data-and]').querySelectorAll('[data-and-apre][tabindex]')];
     const i = tutte.indexOf(c);
     const dove = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tutte.length - 1 }[e.key];
     if (dove == null || !tutte[dove]) return;
     e.preventDefault();
-    scegliArrivo(tutte[dove]);
+    scegliGiorno(tutte[dove]);
   });
 
   root.addEventListener('click', (e) => {
@@ -255,8 +313,16 @@
       pct = { ...pct, [k]: !pct[k] };
       try { localStorage.setItem(PCT_KEY, JSON.stringify(pct)); } catch (_) { /* vale per questa volta */ }
       render();
-      const dopo = root.querySelector(`[data-and-pct="${k}"]`);
-      if (dopo) dopo.focus();
+      return;
+    }
+    const scelta = e.target.closest('[data-and-lettura]');
+    if (scelta) {
+      if (scelta.dataset.andLettura === lettura) return;
+      lettura = scelta.dataset.andLettura;
+      try { localStorage.setItem(LETTURA_KEY, lettura); } catch (_) { /* vale per questa volta */ }
+      render();
+      // L'elenco aperto su una fascia dell'altra lettura direbbe un numero che il grafico non mostra più.
+      document.dispatchEvent(new CustomEvent('mg-and-lettura'));
       return;
     }
     if (e.target.closest('[data-and-riprova]')) {
@@ -271,5 +337,5 @@
     if (e.detail && e.detail.tab === 'fbstats') { lette = null; foto = new Map(); }
   });
 
-  window.__mgAndamento = { disegna, misura: () => ({ ...misura }), percentuali: () => ({ ...pct }) };
+  window.__mgAndamento = { disegna, misura: () => ({ ...misura }), percentuali: () => ({ ...pct }), lettura: () => lettura };
 })();

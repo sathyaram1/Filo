@@ -31,7 +31,8 @@
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
   // `chat`: l'app di messaggi della scheda come la vede il main (#2984), o null; c'è, la voce Osserva ha le sue scelte.
-  function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null } = {}) {
+  // `famiglia`: il gruppo di colore di una pagina di Filo o di un file (aspettoSchede.js), che si cambia in Preferenze.
+  function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null, famiglia = '' } = {}) {
     const tab = t || {};
     const gruppi = [];
     const conChat = chat ? { subAction: 'tab-osserva-chat' } : {};
@@ -56,6 +57,7 @@
       ...(tab.osservata
         ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }]
         : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }] : []),
+      ...(famiglia ? [{ label: 'Cambia colore', icon: 'brush', action: `tab-colore:${famiglia}` }] : []),
     ]);
     // Un file del computer, nel lettore o in una scheda sua (#3493); la pagina e il disegno si leggono anche come codice.
     const url = String(tab.url || '');

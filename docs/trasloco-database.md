@@ -1,7 +1,7 @@
 # Portare il database in Europa: l'ordine dei passi
 
-Il database `(default)` passa da nam5 a eur3: si esporta, si cancella, si ricrea con lo stesso nome e si importa. Lo fa
-l'owner con una sessione locale. I comandi di Google e i tempi della prova generale stanno nelle note di #1639; qui c'è
+Fatto il 30 dicembre 2026: il database `(default)` è passato da nam5 a europe-west1. Per rifarlo si esporta, si cancella,
+si ricrea con lo stesso nome e si importa. Lo fa l'owner con una sessione locale. I comandi di Google e i tempi della prova generale stanno nelle note di #1639; qui c'è
 l'ordine in cui girano gli strumenti di Filo, e perché.
 
 `db:conta`, `db:date`, `db:controlla` e `accendi-nuovo` usano l'account attivo di gcloud (`gcloud auth login`). `accendi`
@@ -24,7 +24,7 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
 2. Da quell'ora, `npm run db:conta`: salva il conteggio di ogni raccolta e il numero del prossimo feedback.
 3. L'esportazione.
 4. In una seconda finestra, `npm run db:manutenzione accendi-nuovo`, che resta in attesa. Poi si cancella il database e
-   lo si ricrea in eur3. Senza database server e app si comportano come in manutenzione; quello appena nato invece è
+   lo si ricrea in europe-west1. Senza database server e app si comportano come in manutenzione; quello appena nato invece è
    vuoto e aperto, e `accendi-nuovo` lo chiude prima che un'app ci scriva.
 5. L'importazione. Riporta anche `config/manutenzione` com'era: accesa.
 6. `npm run regole:pubblica`: regole e indici sul database nuovo.
@@ -35,10 +35,10 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
    non è un errore: si rilancia.
 10. Solo quando 8 e 9 tornano, `npm run db:manutenzione spegni`. I feedback, gli «Ancora rotto?» e le
     risposte alle domande rimasti nelle app partono da soli entro mezzo minuto.
-11. Su un ramo, `npm run privacy:europa <aaaa-mm-gg>` mette il testo nuovo nelle pagine sulla privacy: si pubblica
-    fondendolo.
+11. Su un ramo, i due documenti sulla privacy in `transparency/` dicono dove sta adesso il database, e
+    `npm run transparency` rifà le pagine.
 
 ## Dopo sette giorni
 
-Si cancella la copia rimasta negli Stati Uniti (l'esportazione), nel giorno che la pagina sulla privacy promette. Poi
-bozza, `privacy:europa` e la sua prova si tolgono dal repo.
+Si cancella la copia rimasta negli Stati Uniti (l'esportazione), nel giorno che le pagine sulla privacy promettono (circa
+il 6 gennaio 2027), e si tolgono le frasi che la raccontano.

@@ -47,7 +47,6 @@ test('a schermo intero, col puntatore fermo in alto le schede compaiono; portand
   const s = await stato(app);
   // #2097 — le schede scendono in una vista sopra la pagina, che non si sposta.
   expect(s.alto, 'la pagina resta in cima').toBe(0);
-  expect(s.barraY, 'la barra laterale comincia sotto le schede').toBe(s.fila);
   const fila = await vistaDellaFila(app);
   await expect(fila.locator('.tab').first()).toBeVisible();
   // Sulla fila il puntatore la tiene giù.
@@ -357,6 +356,4 @@ test('la barra laterale aperta sotto le schede scoperte resta ferma quando le sc
   const dopo = await stato(app);
   expect(dopo.visibili).toBe(false);
   expect(dopo.barraY, 'la barra aperta non sale sotto il puntatore').toBe(prima.barraY);
-  await comandaBarra(app, 'chiudi');
-  await expect.poll(async () => (await stato(app)).barraY, { message: 'chiusa, torna in cima' }).toBe(0);
 });

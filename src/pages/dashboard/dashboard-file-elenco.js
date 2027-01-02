@@ -12,14 +12,15 @@
     return n;
   };
   const icona = (nome, size) => (global.SN_ICONS[nome] ? global.SN_ICONS[nome](size) : '');
+  // I disegni sono quelli delle schede dei file (aspettoSchede.js): lo stesso file, la stessa icona.
   const ICONE = {
-    cartella: 'folder', foto: 'image', pdf: 'filePdf', doc: 'note', foglio: 'fileFoglio', video: 'lettore', audio: 'fileMusica',
-    archivio: 'archive', pagina: 'globe', testo: 'testoGrezzo', programma: 'terminal', altro: 'fileAltro',
+    cartella: 'folder', foto: 'image', pdf: 'pdf', doc: 'righeTesto', foglio: 'tabella', video: 'filmato', audio: 'musica',
+    archivio: 'archive', pagina: 'globe', testo: 'codice', programma: 'terminal', altro: 'foglioVuoto',
   };
   const SCRITTO = /^(txt|md|markdown|log|rtf)$/;
   function iconaDi(v, size = 20) {
     const t = v.c ? 'cartella' : v.t || A().famiglia(v.n);
-    return icona(t === 'testo' && SCRITTO.test(A().estensione(v.n)) ? 'note' :ICONE[t] || 'fileAltro', size);
+    return icona(t === 'testo' && SCRITTO.test(A().estensione(v.n)) ? 'righeTesto' : ICONE[t] || 'foglioVuoto', size);
   }
 
   const RIGA = 36;

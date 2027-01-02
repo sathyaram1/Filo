@@ -1,0 +1,44 @@
+/* L'elenco del «+», uno solo per la barra laterale, la home e la barra delle foto (#4318): gruppi, icona col nome sotto,
+   arancione ciò che è già dentro. I colori li dà chi lo contiene, con le variabili --ev-*. */
+
+.ev-titolo { margin: 0 0 8px 6px; font-size: 14px; font-weight: 500; color: var(--ev-tenue); }
+.ev-griglia { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 4px; }
+.ev-voce {
+  position: relative;
+  box-sizing: border-box;
+  height: 88px;
+  min-width: 0;
+  padding: 15px 6px 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ev-testo);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 7px;
+  outline: none;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease, transform calc(120ms * var(--sn-motion, 1)) ease, opacity calc(120ms * var(--sn-motion, 1)) ease;
+}
+.ev-voce:hover, .ev-voce:focus-visible { background: rgba(var(--ev-accento-rgb), 0.14); color: var(--ev-testo); transform: none; }
+.ev-voce:active { transform: scale(0.96); }
+.ev-voce.ev-dentro { color: var(--ev-accento); }
+.ev-voce svg { width: 24px; height: 24px; display: block; pointer-events: none; }
+.ev-voce img { width: 24px; height: 24px; }
+.ev-voce svg.pila { width: 35px; height: 20px; margin: 2px 0; }
+.ev-nome {
+  max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  line-height: 16px;
+  text-align: center;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) { .ev-voce { transition: none; } }

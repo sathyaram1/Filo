@@ -45,8 +45,11 @@ require(path.join(SHARED, 'formeAppunti.js')); // #2557 — le forme di una copi
 // Come si CHIAMA una scorciatoia sulla macchina di chi legge (Ctrl o Cmd):
 // serve a chiunque disegni un'etichetta, quindi sta in alto.
 require(path.join(SHARED, 'tasti.js'));
+// Nomi, disegni e indirizzi delle app che stanno sia nella home sia nella barra: prima di chi li legge.
+require(path.join(SHARED, 'appDiFilo.js'));
 // Dove sta ogni icona globale (riga, «Altro…», barra laterale): la legge la barra, la scrive il main.
 require(path.join(SHARED, 'disposizioneIcone.js'));
+require(path.join(SHARED, 'postoInBarra.js'));
 require(path.join(SHARED, 'ordineIcone.js')); // #2556 — l'ordine dall'uso del tasto destro
 require(path.join(SHARED, 'combinazioni.js')); // #2556 — i tasti dati alle icone: DOPO tasti e disposizioneIcone
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
@@ -73,6 +76,7 @@ require(path.join(SHARED, 'modelUsage.js'));
 require(path.join(SHARED, 'profiloLeggero.js')); // #3148 — il profilo della modalità leggera, dopo le azioni
 require(path.join(SHARED, 'immaginiModelli.js')); // #3497 — i modelli di partenza per creare immagini, prima di chi fonde la configurazione
 require(path.join(SHARED, 'sfondoHome.js')); // #3498 — lo sfondo della home chiesto a parole: misure, tetti, carosello (logica pura)
+require(path.join(SHARED, 'contatoriLettura.js')); // #3801 — le forme di usi, errori e spesa, le stesse che legge il server: prima dei contatori
 require(path.join(SHARED, 'contatoriGiornalieri.js')); // #969 — i contatori giornalieri: elenchi chiusi e forma del documento
 require(path.join(SHARED, 'contatoriFinestra.js')); // #1470 — i contatori della finestra, dopo quelli che ne danno gli errori
 require(path.join(SHARED, 'contatoriSicurezza.js')); // #1474 — i contatori della sicurezza, dopo quelli che ne danno le funzioni
@@ -124,9 +128,11 @@ require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'avvisiCentro.js')); // #4306 — gli avvisi al centro: soglie, pesi, coda (logica pura)
 require(path.join(SHARED, 'reteMigliore.js')); // #4309 — quando e verso quale rete Wi-Fi si passa, e lo storico (logica pura)
 require(path.join(SHARED, 'batteria.js')); // #2407 — quanto dura, la curva, chi consuma (logica pura)
+require(path.join(SHARED, 'pila.js')); // #4318 — la pila disegnata, il colore e la frase
 require(path.join(SHARED, 'filoState.js'));
 require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)
+require(path.join(SHARED, 'aspettoSchede.js')); // #4472 — icona, colore e nome di una scheda (logica pura, dopo carteHome: il resto lo carica da sé)
 require(path.join(SHARED, 'doppioTocco.js')); // #2372 — lettere col doppio tocco nella home (logica pura, dopo carteHome)
 require(path.join(SHARED, 'doppioCtrl.js')); // #2377 — il doppio Ctrl e le sue lettere (logica pura, dopo carteHome)
 require(path.join(SHARED, 'paroleBarra.js')); // #3450 — le parole imparate dalla barra della home (logica pura)

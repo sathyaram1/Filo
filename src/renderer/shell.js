@@ -41,7 +41,6 @@
   const reloadBtn = document.getElementById('nav-reload');
   const homeBtn = document.getElementById('nav-home');
   const settingsBtn = document.getElementById('nav-settings');
-  const appsBtn = document.getElementById('nav-apps');
   const accountBtn = document.getElementById('nav-account');
   const winMinBtn = document.getElementById('win-min');
   const winMaxBtn = document.getElementById('win-max');
@@ -59,9 +58,8 @@
   setIcon(reloadBtn, 'reload', 18);
   setIcon(homeBtn, 'home', 18);
   setIcon(settingsBtn, 'options', 16);
-  setIcon(appsBtn, 'apps', 16);
   setIcon(accountBtn, 'user', 16);
-  setIcon(newBtn, 'plus', 16);
+  setIcon(newBtn, 'nuovaScheda', 16);
   window.SN_FILA_SCHEDE.cimaAiPulsanti(document);
 
   // #146.1 — i token estetici dell'utente valgono anche qui, e si riapplicano
@@ -174,60 +172,23 @@
   const SUONERIA = window.SN_SUONERIA_SHELL.crea({ api, setIcon, volumeValido, apriHome });
   const { applyRingTone, refreshRinging } = SUONERIA;
 
-  // Registro app del launcher. Il Feedback vive qui fra le App.
-  //
-  // "Aperti per dopo" sta qui perché è la CONTROPARTE di "Salva per dopo": il
-  // salvataggio chiude la scheda, quindi senza un ingresso sempre visibile la
-  // lista di ciò che hai messo da parte resta irraggiungibile (l'icona dedicata
-  // del menu del tasto destro è stata ritirata e l'icona Home porta alla nuova
-  // scheda, non lì). È l'analogo di "Download": una lista di cose messe da
-  // parte, non un'azione.
-  // "Gestione" è una superficie
-  // dell'owner: da quando i feedback li legge solo chi li gestisce (#583) a un
-  // utente comune aprirebbero una pagina che non ha niente da mostrare, con un
-  // invito ad accedere come amministratore che non porta da nessuna parte
-  // (amministratori non si diventa accedendo). Compaiono solo all'admin.
-  // Gestione è l'ingresso unico delle pagine dell'owner (#1414): Modelli
-  // predefiniti e Inviti e utenti stanno lì, non in altri menu. Chi vuole MANDARE
-  // un feedback non passa di qui: passa dal menu del tasto destro.
-  // Bacheca e Deck builder in pausa (#1592): li vede l'owner, o tutti se l'owner li ha aperti. Con la Bacheca in
-  // pausa le segnalazioni mandate restano raggiungibili: la voce porta alla sola parte che è dell'utente.
-  let inPausaVisibili = { bacheca: false, mazzi: false };
-  function buildApps() {
-    const entries = [
-      { label: 'Editor', icon: 'editor', url: 'filo://editor/editor.html' },
-      { label: 'Chat pura', icon: 'models', url: 'filo://chatpura/chatpura.html' },
-      ...(inPausaVisibili.mazzi ? [{ label: 'Deck builder MTG', icon: 'decks', url: 'filo://decks/decks.html' }] : []),
-      { label: 'Scacchissimi', icon: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html' },
-      { label: 'Aperti per dopo', icon: 'saveForLater', url: 'filo://home/home.html' },
-      { label: 'Download', icon: 'download', url: 'filo://downloads/downloads.html' },
-      { label: 'Memorie', icon: 'memory', url: 'filo://quaderno/quaderno.html' },
-      { label: 'Ricorrenti', icon: 'repeat', url: 'filo://ricorrenti/ricorrenti.html' },
-      { type: 'separator' },
-      inPausaVisibili.bacheca
-        ? { label: 'Bacheca', icon: 'board', url: 'filo://board/board.html' }
-        : { label: 'Le tue segnalazioni', icon: 'feedback', url: 'filo://board/board.html#segnalazioni' },
-    ];
-    if (isAdmin) {
-      entries.push({ label: 'Gestione', icon: 'feedback', url: 'filo://manage/manage.html' });
-    }
-    return entries;
-  }
+  // L'icona di una voce è quella della scheda che apre.
+  const conIcone = (voci) => voci.map((v) => (v.url ? { icon: window.SN_ASPETTO_SCHEDE.iconaPagina(v.url), ...v } : v));
   // Voci del menu Impostazioni (ingranaggio): uguali per tutti. Le impostazioni
   // predefinite dell'owner stanno in Gestione (#1414). `predefinita`: la pagina che il main prepara finché l'utente
   // non ne ha scelta più spesso un'altra (#1129).
   function buildSettings() {
-    return [
-      { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
-      { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
-      { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
-      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
+    return conIcone([
+      { label: 'Modelli', url: 'filo://options/options.html' },
+      { label: 'Altro', url: 'filo://options/altro.html' },
+      { label: 'Sicurezza', url: 'filo://security/security.html' },
+      { label: 'Password', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
-      { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
-      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
+      { label: 'Trasparenza', url: 'filo://transparency/transparency.html' },
+      { label: 'Novità', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
-    ];
+      { label: 'Preferenze', url: 'filo://preferences/preferences.html', predefinita: true },
+    ]);
   }
 
   // Popup menu custom: BrowserWindow frameless che appare sopra le
@@ -265,24 +226,6 @@
       : avvisoErrore('Gli appunti non si sono lasciati scrivere: riprova', 'appunti_non_scritti')));
 
   settingsBtn.addEventListener('click', () => showNativeMenu(settingsBtn, buildSettings(), { prepara: 'impostazioni' }));
-  // Lo stato di adesso; una copia scaduta il main la rilegge in sottofondo e annuncia il cambio.
-  function rifletteInPausa(r) {
-    if (!r || !r.ok) return;
-    inPausaVisibili = { bacheca: !!(r.bacheca && r.bacheca.visible), mazzi: !!(r.mazzi && r.mazzi.visible) };
-  }
-  function refreshInPausa(attendi = false) {
-    if (!MSG_FILO.IN_PAUSA_STATO) return Promise.resolve();
-    return api.message({ type: MSG_FILO.IN_PAUSA_STATO, attendi }).then(rifletteInPausa).catch(() => {});
-  }
-  refreshInPausa(true);
-  if (typeof api.onBroadcast === 'function') {
-    api.onBroadcast((m) => {
-      if (m?.type === MSG_FILO.IN_PAUSA_CAMBIATO && Object.prototype.hasOwnProperty.call(inPausaVisibili, m.nome)) {
-        inPausaVisibili = { ...inPausaVisibili, [m.nome]: m.visible === true };
-      } else if (m?.type === MSG_FILO.AUTH_CHANGED) refreshInPausa(true);
-    });
-  }
-  appsBtn.addEventListener('click', () => { showNativeMenu(appsBtn, buildApps()); refreshInPausa(); });
 
   // Registrata a parte perché deve funzionare anche senza il bottone account.
   if (api.onMenuAction) {
@@ -299,9 +242,6 @@
   let authBusy = false;
   // «Lascia stare» chiude l'attesa qui: l'esito dell'accesso lasciato, se arriva, non parla più (#678.6).
   let accessoN = 0;
-  // Gate UX delle voci dell'owner nel menu App. La garanzia forte resta nel main
-  // e nelle regole Firestore: qui decidiamo solo se mostrare la voce.
-  let isAdmin = false;
   // Falso quando manca il portachiavi di sistema: l'accesso vale fino alla chiusura.
   let authRemembered = true;
   // Un account Google nelle schede (#1123): è un accesso diverso da quello a Filo, e il menu lo dice.
@@ -350,12 +290,10 @@
     try {
       const r = await api.auth.status(opzioni);
       authProfile = (r && r.ok && r.signedIn) ? r.profile : null;
-      isAdmin = !!(r && r.ok && r.signedIn && r.isAdmin);
       authRemembered = !(r && r.remembered === false);
       googleNelleSchede = !!(r && r.googleNelleSchede);
     } catch (_) {
       authProfile = null;
-      isAdmin = false;
     }
     renderAccount();
   }
@@ -375,7 +313,7 @@
     try { r = await api.auth.signIn(); } catch (_) { r = null; }
     if (n !== accessoN) return;
     authBusy = false;
-    if (r && r.ok) { authProfile = r.profile; isAdmin = !!r.isAdmin; authRemembered = r.remembered !== false; }
+    if (r && r.ok) { authProfile = r.profile; authRemembered = r.remembered !== false; }
     else avvisoErrore((r && r.error) || 'Accesso non riuscito: riprova.', 'accesso_non_riuscito');
     renderAccount();
   }
@@ -400,7 +338,7 @@
 
   async function doSignOut() {
     try { await api.auth.signOut(); } catch (_) {}
-    authProfile = null; isAdmin = false; renderAccount();
+    authProfile = null; renderAccount();
   }
 
   if (accountBtn) {
@@ -460,7 +398,7 @@
     }
     if (api.auth && api.auth.onChanged) {
       api.auth.onChanged((m) => {
-        authProfile = m.profile || null; isAdmin = !!(m && m.isAdmin);
+        authProfile = m.profile || null;
         authRemembered = m.remembered !== false;
         if (!authProfile || authRemembered) NOTIFS.dismissKey('accesso-non-ricordato');
         // «Continua nel browser» (#1123) non serve più a chi è entrato.
@@ -528,7 +466,6 @@
     const triggerMap = {
       home: homeBtn,
       settings: settingsBtn,
-      apps: appsBtn,
       account: accountBtn,
       minimize: winMinBtn,
       fullscreen: winMaxBtn,
@@ -587,7 +524,7 @@
       const r = el.getBoundingClientRect();
       aperta = id;
       api.anteprima.mostra({
-        id, titolo: window.SN_FILA_SCHEDE.nome(t), x: Math.round(r.left), y: Math.round(r.bottom + 4),
+        id, titolo: window.SN_ASPETTO_SCHEDE.nome(t, tokenShell), x: Math.round(r.left), y: Math.round(r.bottom + 4),
         misura: anteprimaSchede.size, tema: tema(),
       });
     }
@@ -941,7 +878,8 @@
     const scelte = permessi && Array.isArray(permessi.scelte) ? permessi.scelte : [];
     // A icone come il resto del tasto destro di Filo (#2555): le righe di stato restano testo (`info`).
     // A riposo la riga dice la scheda per nome (#3069.2).
-    api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: String(ora.title || ''), url: String(ora.url || '') },...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat })], ctxMenuPos.x, ctxMenuPos.y);
+    api.popupMenu([{ type: 'griglia', oggetto: 'scheda', di: window.SN_ASPETTO_SCHEDE.nome(ora, tokenShell), url: String(ora.url || '') },
+      ...window.SN_MENU_LINGUETTA.voci(ora, { proxy, permessi: scelte, eccezioni, chat, famiglia: window.SN_ASPETTO_SCHEDE.segno(ora).famiglia })], ctxMenuPos.x, ctxMenuPos.y);
   }
 
   // Il «+» ha il suo tasto destro (#1695): la scheda nuova e quella appena chiusa stanno nello stesso punto.
@@ -1108,6 +1046,7 @@
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action.startsWith('tab-colore:')) api.tabs.open(`filo://preferences/preferences.html#tok-schede.${action.slice('tab-colore:'.length)}`);
       else if (action === 'tab-osserva') osserva(id);
       else if (action === 'tab-osserva-chat') apriMenuChat();
       else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));

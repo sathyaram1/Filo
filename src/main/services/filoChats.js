@@ -270,8 +270,16 @@
     return [];
   }
 
+  // Le Home che portano il titolo di una conversazione lo seguono (titoloHome.js), da qualunque strada cambi.
+  const seguita = (fn) => async (id, ...resto) => {
+    const esito = await fn(id, ...resto);
+    Promise.resolve(global.SN_TITOLO_HOME?.cambiata(id)).catch((e) => console.warn('[Filo] titolo della home:', e?.message || e));
+    return esito;
+  };
+
   global.SN_FILO_CHATS = {
-    list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close, setTriage, setUserTriage,
-    remove, clear, nascondi, dimenticaMemoria, copieDimenticate: () => copieInCorso,
+    list, listIndex, get, needsTriage, listDangling, listUntriaged, uuid, open, append, close,
+    setTriage: seguita(setTriage), setUserTriage: seguita(setUserTriage), remove: seguita(remove), clear: seguita(clear), nascondi: seguita(nascondi),
+    dimenticaMemoria, copieDimenticate: () => copieInCorso,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

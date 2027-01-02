@@ -33,11 +33,11 @@ const allaShell = (app, ev) => app.evaluate(({ BrowserWindow }, e) => {
 // di Playwright arriva senza tasti premuti (sendInputEvent li darebbe per premuti).
 const sullaPagina = (page, x, y) => page.mouse.move(x, y);
 
-async function tastoDestroSuMemorie(app) {
+async function tastoDestroSuImpostazioni(app) {
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="impostazioni"]').click({ button: 'right' });
   const menu = await menuAperto(app);
   expect(menu, 'il menu della voce si apre').not.toBeNull();
   await pausa(300);
@@ -45,12 +45,12 @@ async function tastoDestroSuMemorie(app) {
 
 test('F11 col menu di una voce della barra aperto: entra a schermo intero e il menu si chiude, anche all\'uscita (#858.1)', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO('Pagina'));
-  await tastoDestroSuMemorie(app);
+  await tastoDestroSuImpostazioni(app);
   await f11AlMenu(app);
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(true);
   await expect.poll(() => menuChiuso(app), { timeout: 4000, message: 'il menu non resta appeso sopra la finestra che cambia forma' }).toBe(true);
 
-  await tastoDestroSuMemorie(app);
+  await tastoDestroSuImpostazioni(app);
   await f11AlMenu(app);
   await expect.poll(async () => (await stato(app)).schermoIntero, { timeout: 8000 }).toBe(false);
   await expect.poll(() => menuChiuso(app), { timeout: 4000 }).toBe(true);
@@ -93,7 +93,7 @@ test('F11 col menu aperto dentro un riquadro incorporato: si chiude anche quello
 
 test('lo schermo intero chiesto dalla pagina chiude anche lui il menu aperto (#858.1)', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO('Video'));
-  await tastoDestroSuMemorie(app);
+  await tastoDestroSuImpostazioni(app);
   await app.evaluate(({ BrowserWindow }) => {
     const tm = BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs;
     tm.tabs.find((t) => t.id === tm.activeId).view.webContents.executeJavaScript('document.documentElement.requestFullscreen().catch(() => {}); true', true);

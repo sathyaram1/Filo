@@ -74,7 +74,7 @@ test('ogni gesto entra nella sua misura con le voci dei suoi elenchi; quello fuo
     ['icona_spostata', { icona: 'back', da: 'bar', a: 'secondary', via: 'rimessa_nel_menu' }],
     ['altro_del_menu', { aperto: true }],
     ['altro_del_menu', { icona: 'transcribe' }],
-    ['suggerimento_letto', { icona: 'history', dove: 'barra', esito: 'clic' }],
+    ['suggerimento_letto', { icona: 'memorie', dove: 'barra', esito: 'clic' }],
     ['suggerimento_letto', { icona: 'share', dove: 'menu', esito: 'via' }],
     ['carta_home', { carta: 'editor', mossa: 'togli' }],
     ['carta_home', { carta: 'download:7f3a', colonna: 'sinistra', come: 'invio' }],
@@ -126,14 +126,17 @@ test('ogni gesto entra nella sua misura con le voci dei suoi elenchi; quello fuo
 });
 
 test('la disposizione di serie per zona, e l’annulla di un cambio con la sua via e il tempo, senza il rifai', () => {
-  for (const z of D.ZONE) assert.ok(C.ZONE_ICONE.includes(z), `la zona «${z}» della disposizione la accetta anche il server`);
+  // Il basso della barra si conta con la barra: il server conosce una zona sola.
+  for (const z of D.ZONE.filter((x) => x !== 'basso')) assert.ok(C.ZONE_ICONE.includes(z), `la zona «${z}» della disposizione la accetta anche il server`);
   assert.deepEqual(C.disposizioneDiSerie(D.DEFAULT), { secondary: 'si', bar: 'si' });
   const spostata = D.applicaPosa(D.DEFAULT, { id: 'transcribe', target: 'bar' });
   assert.deepEqual(C.disposizioneDiSerie(spostata), { secondary: 'no', bar: 'no' });
-  const rimessa = D.applicaPosa(spostata, { id: 'transcribe', target: 'secondary', beforeId: 'colorPicker' });
+  const rimessa = D.applicaPosa(spostata, { id: 'transcribe', target: 'secondary', beforeId: 'qrCode' });
   assert.deepEqual(C.disposizioneDiSerie(rimessa), { secondary: 'si', bar: 'si' }, 'rimessa com’era è di nuovo di serie');
-  const riordinata = D.applicaPosa(D.DEFAULT, { id: 'qrCode', target: 'bar', beforeId: 'help' });
-  assert.deepEqual(C.disposizioneDiSerie(riordinata), { secondary: 'si', bar: 'no' }, 'anche un riordino nella barra la toglie dalla serie');
+  for (const id of ['share', 'ora']) {
+    const riordinata = D.applicaPosa(D.DEFAULT, { id, target: 'bar', beforeId: 'help' });
+    assert.deepEqual(C.disposizioneDiSerie(riordinata), { secondary: 'si', bar: 'no' }, 'anche un riordino nella barra la toglie dalla serie');
+  }
   assert.equal(C.disposizioneDiSerie({ bar: [] }), null);
   const o = C.oraVuota();
   assert.equal(C.segnaDisposizione(o, { secondary: 'si', bar: 'no', fila: 'si' }), false, 'una zona sconosciuta non passa');
@@ -211,8 +214,8 @@ test('i gesti partono nel terzo documento della stessa ora, con la disposizione;
   assert.equal(b.per.ore.length, 1);
   assert.equal(b.per.gesti.length, 0, 'un’ora senza gesti né disposizione nota non ha il documento dei gesti');
 
-  assert.equal(b.s.disposizioneIcone(D.applicaPosa(D.DEFAULT, { id: 'qrCode', target: 'secondary' })), true);
-  b.s.gesto('icona_spostata', { icona: 'qrCode', da: 'bar', a: 'secondary', via: 'trascina' });
+  assert.equal(b.s.disposizioneIcone(D.applicaPosa(D.DEFAULT, { id: 'share', target: 'secondary' })), true);
+  b.s.gesto('icona_spostata', { icona: 'share', da: 'bar', a: 'secondary', via: 'trascina' });
   b.s.gesto('trascinamento', { da: 'icona_barra', a: 'altro_menu', esito: 'posato' });
   b.s.gesto('barra_aperta', { motivo: 'clic', esito: 'azione', apertaMs: 99 * 60 * 60 * 1000 });
   assert.equal(b.s.gesto('disposizione_di_serie', { bar: 'si' }), false, 'la disposizione la legge il main, non la manda nessuno');
@@ -225,7 +228,7 @@ test('i gesti partono nel terzo documento della stessa ora, con la disposizione;
   assert.equal(C.idDocumento(doc), C.idDocumento(b.per.ore[1].doc), 'lo stesso id della sua ora');
   assert.match(url, new RegExp(`/${C.COLLEZIONE_GESTI}\\?documentId=`));
   assert.deepEqual(doc.disposizione_di_serie, { secondary: 'no', bar: 'no' });
-  assert.equal(doc.icona_spostata.qrCode, 'bar|secondary|trascina|1');
+  assert.equal(doc.icona_spostata.share, 'bar|secondary|trascina|1');
   assert.equal(doc.trascinamento.icona_barra, 'altro_menu|posato|1');
   assert.equal(doc.barra_aperta.clic, 'azione|1|0,0,0,0,0,0,1', 'un’ora e più aperta sta nell’ultima fascia');
   assert.equal(doc.annulla_cambio.theme, 'chat|m1|1');
@@ -330,26 +333,24 @@ test('i tipi dei moduli dell’Editor sono quelli che i contatori conoscono', ()
   assert.doesNotMatch(leggi('src/pages/editor/editor.js'), /contaGesto\(\{[^}]*(colonne|impostazioni):/, 'la griglia non si misura più');
   // Le voci del computer contate sono quelle dell'elenco unico (#2781.1).
   require(join(ROOT, 'src', 'shared', 'sistema.js'));
-  assert.deepEqual([...C.VOCI_SISTEMA].sort(), [...globalThis.SN_SISTEMA.VOCI].sort());
-  assert.deepEqual([...C.VOCI_BARRA].sort(), ['account', 'apps', 'history', 'redteam', 'settings']);
-});
+  assert.deepEqual([...C.VOCI_SISTEMA].sort(), [...globalThis.SN_SISTEMA.VOCI].sort());});
 
 test('ogni posa delle icone passa da una porta sola, e ognuna dice la sua via', () => {
   // La posa dell'utente nella barra passa da `_posa` (registro dei cambi), quella nella fila del tasto destro dal gestore
   // della barra con la stessa porta (#1434), quella chiesta da `posa` del gestore della chat.
   const pose = [...sorgenti()].flatMap(([f, s]) => [...s.matchAll(/(?:Layout|require\('\.\.?\/layoutIcone'\))\.posa\(/g)].map(() => f));
-  assert.deepEqual([...new Set(pose)].sort(), ['src/main/barraLaterale.js', 'src/main/services/azioni/impostazioni.js', 'src/main/services/handlers/barra.js'],
+  assert.deepEqual([...new Set(pose)].sort(), ['src/main/barra/trascina.js', 'src/main/services/azioni/impostazioni.js', 'src/main/services/handlers/barra.js'],
     'nessun’altra porta scrive la disposizione');
   // Dal menu del tasto destro: un cambio «dal menu del tasto destro», e da dove viene l'icona per i contatori.
   const dalMenu = leggi('src/main/services/handlers/barra.js');
   assert.match(dalMenu, /Registro\.con\(\{ via: 'interfaccia', dove: 'tasto-destro' \},\s*\(\) => Layout\.posa\([^;]*origine \}\)\)/);
   assert.match(dalMenu, /'icona_barra' : 'icona_menu'/);
-  const barra = leggi('src/main/barraLaterale.js');
+  const barra = leggi('src/main/barraLaterale.js') + leggi('src/main/barra/menu.js');
   const viaBarra = [...barra.matchAll(/this\._posa\(([^;]*)\);/g)].map((m) => m[1]).join('\n');
   assert.match(viaBarra, /via: 'rimessa_nel_menu'/);
   assert.match(viaBarra, /origine: 'icona_barra'/);
   assert.match(sorgenteHandlers(), /layoutIcone'\)\.posa\([\s\S]{0,200}via: 'chat'/);
-  // «Altro…» della barra: le aperture e l'icona scelta lì.
+  // Il «+» della barra: le aperture e l'icona scelta lì.
   assert.match(barra, /'altro_del_menu', \{ aperto: true \}/);
   assert.match(barra, /'altro_del_menu', \{ icona: id \}/);
 });

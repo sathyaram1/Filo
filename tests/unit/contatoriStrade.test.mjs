@@ -16,7 +16,7 @@ import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'messages', 'tasti', 'zoomPagina', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding',
-  'cambi', 'disposizioneIcone', 'contatoriGiornalieri', 'contatoriStrade']) {
+  'cambi', 'disposizioneIcone', 'contatoriGiornalieri', 'contatoriStrade', 'aspettoSchede']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const Servizio = require(join(ROOT, 'src', 'main', 'services', 'contatori.js'));
@@ -104,13 +104,13 @@ test('le azioni sono le icone della barra (tranne l’incognito), le quattro di 
   assert.equal(S.chiaveAzione('newTab', 'tasto_magico'), '', 'una strada fuori elenco non esce');
 });
 
-test('le pagine sono quelle di FILO_TAB_LABELS più quelle del feedback, e le fasce sono quelle di oggi', () => {
-  const etichette = /const FILO_TAB_LABELS = \{([\s\S]*?)\n {2}\};/.exec(leggi('src/renderer/fila-schede.js'))[1];
-  assert.deepEqual([...etichette.matchAll(/^ {4}'([^']+)':/gm)].map((m) => m[1]),
-    S.ETICHETTE.filter((k) => k !== 'feedback/feedback.html'), 'la pagina tolta (#1051) resta solo per le regole');
+test('le pagine sono pagine vere di Filo più quelle del feedback, e le fasce sono quelle di oggi', () => {
+  const { PAGINE } = globalThis.SN_ASPETTO_SCHEDE;
+  // La pagina tolta (#1051) resta solo per le regole.
+  for (const k of S.ETICHETTE.filter((x) => x !== 'feedback/feedback.html')) assert.ok(PAGINE[k] || PAGINE[k.split('/')[0]], `${k} non è una pagina`);
   for (const p of S.IN_PIU) assert.ok(existsSync(join(ROOT, 'src', 'pages', p)), `manca la pagina ${p}`);
   assert.deepEqual(S.FASCE_VISTA.map(([k, v]) => [k, v]), C.FASCE.map(([k, v]) => [k, v]));
-  assert.equal(S.FASCE_LISTA.at(-1)[1], Number(/const PAGINE_NEL_MENU = (\d+);/.exec(leggi('src/main/barraLaterale.js'))[1]),
+  assert.equal(S.FASCE_LISTA.at(-1)[1], Number(/const PAGINE_NEL_MENU = (\d+);/.exec(leggi('src/main/barra/menu.js'))[1]),
     'l’ultima fascia dell’elenco è quanto ne mostra la barra');
   assert.equal(S.paginaDi('filo://options/altro.html'), 'options_altro');
   assert.equal(S.paginaDi('filo://preferences/preferences.html#sec-barra'), 'preferences');
@@ -133,7 +133,8 @@ test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azi
   const corpo = /const PAGINA_DELL_ICONA = \{([\s\S]*?)\};/.exec(leggi('src/main/barraLaterale.js'))?.[1] || '';
   const icone = [...corpo.matchAll(/(\w+): '(filo:\/\/[^']+)'/g)].map((m) => [m[1], m[2]]);
   assert.ok(icone.some(([i]) => i === 'feedbackApp'), 'non trovo le pagine delle icone della barra');
-  for (const [icona, url] of icone) {
+  // La pagina del Red Team esce come «altro»: le regole del server non hanno il suo nome.
+  for (const [icona, url] of icone.filter(([i]) => i !== 'redteam')) {
     const stesse = icone.filter(([, u]) => u === url).map(([i]) => i);
     assert.ok(stesse.includes(S.AZIONE_DELLA_PAGINA[S.paginaDi(url)]), `${url} non vale l'icona ${icona}`);
     assert.notEqual(S.paginaDi(url), S.ALTRO, `${url} conta come «altro»`);
@@ -150,7 +151,7 @@ test('la pagina che un\'icona apre, aperta da un\'altra strada, è la stessa azi
 
 test('ogni strada ha chi la conta, e le chiusure delle schede hanno la loro', () => {
   const sorgenti = ['src/main/shortcuts.js', ...percorsiDelleSchede(), 'src/main/tabs/tabZoom.js', 'src/main/window.js', 'src/main/menu.js',
-    'src/main/barraLaterale.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
+    'src/main/barraLaterale.js', 'src/main/barra/menu.js', 'src/main/ipc.js', ...percorsiDiHandlers(), 'src/main/services/handlers/nav.js',
     'src/main/services/handlers/contatori.js', 'src/renderer/shell.js', 'src/renderer/fila-schede.js', 'src/content/content.js', 'src/content/actions.js',
     'src/preload/page-preload.js', 'src/pages/dashboard/dashboard-comandi.js', 'src/pages/dashboard/dashboard-carte.js',
     ...fileDelleAttivita().map((n) => `src/pages/dashboard/${n}`), ...fileDellaHome()].map(leggi).join('\n');

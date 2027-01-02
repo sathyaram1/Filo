@@ -4,14 +4,17 @@
 (function (global) {
   'use strict';
 
+  // Nome, disegno e indirizzo delle app che la barra laterale mostra anche lei: nelle pagine si carica prima.
+  if (!global.SN_APP_DI_FILO && typeof require === 'function') require('./appDiFilo.js');
+  const A = global.SN_APP_DI_FILO;
   // L'ordine qui è la disposizione di chi non ha ancora spostato niente.
   const CARTE = [
     {
-      id: 'editor', titolo: 'Editor', icona: 'editor', url: 'filo://editor/editor.html',
+      id: 'editor', ...A.editor,
       nomi: ['editor', 'documenti', 'documento', 'file', 'appunti'],
     },
     {
-      id: 'mazzi', titolo: 'Mazzi', icona: 'decks', url: 'filo://decks/decks.html',
+      id: 'mazzi', ...A.mazzi,
       nomi: ['mazzi', 'mazzo', 'deck', 'decks', 'magic', 'mtg', 'deck builder'],
     },
     {
@@ -23,38 +26,38 @@
       nomi: ['impostazioni rapide', 'rapide', 'preferenze rapide'],
     },
     {
-      id: 'chatPura', titolo: 'Chat pura', icona: 'models', url: 'filo://chatpura/chatpura.html',
+      id: 'chatPura', ...A.chatPura,
       nomi: ['chat pura', 'chat coi modelli', 'confronta modelli', 'modelli a confronto', 'parla coi modelli'],
     },
     // Il gioco preinstallato (#1378), come il solitario: si gioca anche senza rete.
     {
-      id: 'scacchissimi', titolo: 'Scacchissimi', icona: 'scacchissimi', url: 'filo://scacchissimi/scacchissimi.html',
+      id: 'scacchissimi', ...A.scacchissimi,
       nomi: ['scacchissimi', 'scacchi', 'arthropod chess', 'gioco degli scacchi', 'giochi', 'gioco'],
     },
   ];
 
   // Le app che una carta non ce l'hanno: in «altro» restano un tasto.
   const APP = [
-    { id: 'perDopo', titolo: 'Aperti per dopo', icona: 'saveForLater', url: 'filo://home/home.html', nomi: ['aperti per dopo', 'per dopo', 'perdopo', 'salvati per dopo'] },
+    { id: 'perDopo', ...A.perDopo, nomi: ['aperti per dopo', 'per dopo', 'perdopo', 'salvati per dopo'] },
     // Niente «download» fra i nomi: a parole quello è lo scaricamento a sinistra.
-    { id: 'scaricamenti', titolo: 'Download', icona: 'download', url: 'filo://downloads/downloads.html', nomi: ['tasto dei download', 'tasto download', 'pagina dei download', 'app dei download'] },
+    { id: 'scaricamenti', ...A.scaricamenti, nomi: ['tasto dei download', 'tasto download', 'pagina dei download', 'app dei download'] },
     // L'id resta quello della Cronologia, che il quaderno sostituisce (#872): le disposizioni salvate lo citano.
-    { id: 'cronologia', titolo: 'Memorie', icona: 'memory', url: 'filo://quaderno/quaderno.html', nomi: ['memorie', 'quaderno', 'quaderno delle memorie', 'cronologia'] },
-    { id: 'bacheca', titolo: 'Bacheca', icona: 'checklist', url: 'filo://board/board.html', nomi: ['bacheca', 'segnalazioni'] },
-    { id: 'ricorrenti', titolo: 'Ricorrenti', icona: 'repeat', url: 'filo://ricorrenti/ricorrenti.html', nomi: ['ricorrenti', 'compiti ricorrenti', 'cerca bonus'] },
+    { id: 'cronologia', ...A.memorie, nomi: ['memorie', 'quaderno', 'quaderno delle memorie', 'cronologia'] },
+    { id: 'bacheca', ...A.bacheca, nomi: ['bacheca', 'segnalazioni'] },
+    { id: 'ricorrenti', ...A.ricorrenti, nomi: ['ricorrenti', 'compiti ricorrenti', 'cerca bonus'] },
   ];
   // Con la Bacheca in pausa (#1592) il suo tasto porta alle sole segnalazioni dell'utente: così lo vedono la home e
   // l'agente.
-  const SEGNALAZIONI = { id: 'bacheca', titolo: 'Segnalazioni', icona: 'feedback', url: 'filo://board/board.html#segnalazioni' };
+  const SEGNALAZIONI = { id: 'bacheca', ...A.segnalazioni };
   // I tasti della griglia (#2372): le app, la ricerca nel filo e i comandi che stavano in alto a destra. Il «+» non è un
   // tasto: è fisso nell'ultimo posto e tiene quelli fuori vista.
   const TASTI = [
     { id: 'cerca', titolo: 'Cerca nel filo', icona: 'search', nomi: ['cerca', 'cerca nel filo', 'ricerca', 'ricerca nel filo', 'lente'] },
     ...APP,
-    { id: 'impostazioni', titolo: 'Impostazioni', icona: 'options', comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
-    { id: 'profilo', titolo: 'Profilo', icona: 'user', comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
+    { id: 'impostazioni', ...A.impostazioni, comando: 'settings', nomi: ['impostazioni', 'opzioni', 'ingranaggio', 'menu delle impostazioni'] },
+    { id: 'profilo', ...A.profilo, comando: 'account', nomi: ['profilo', 'account', 'accedi', 'avatar'] },
     // #4486: le cartelle del computer, nella colonna o a tutta scheda.
-    { id: 'file', titolo: 'File', icona: 'folder', nomi: ['app file', 'app dei file', 'cartelle', 'file del computer', 'esplora file'] },
+    { id: 'file', ...A.file, nomi: ['app file', 'app dei file', 'cartelle', 'file del computer', 'esplora file'] },
   ];
   // Le pastiglie della carta Impostazioni rapide: le disegna la home e le nomina la mappa dell'assistente (#2363).
   const PASTIGLIE = [

@@ -47,7 +47,7 @@
     download_avviato: 'scaricati', download_finito: 'scaricati', download_failed: 'scaricati', download_nome_dato: 'scaricati',
     download_senza_nome: 'scaricati', nome_rimesso: 'scaricati', nome_non_rimesso: 'scaricati', file_ritrovato: 'scaricati', download_tolto: 'scaricati',
     documento_firmato: 'scaricati', file_non_aperto: 'scaricati', cartella_non_aperta: 'scaricati', allegati_non_caricati: 'scaricati',
-    bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth',
+    bluetooth_acceso: 'bluetooth', doppio_ctrl: 'bluetooth', voce_della_barra_ferma: 'bluetooth',
     scheda_ponte_chiusa: 'pagine', pagine_salvate_tetto: 'pagine', indirizzo_fermato: 'pagine', osserva: 'pagine',
     timer_scaduto: 'timer',
     // La domanda di salvare ripete i campi del modulo, che può aver compilato il sito (#1762).
@@ -127,7 +127,7 @@
   }
 
   // ── Il sistema: solo i cambi che contano, non ogni punto di batteria ──
-  // 15 è la batteria «bassa» della barra (src/shared/sistema.js), 5 quella che sta per spegnersi.
+  // 15 è la batteria che sta finendo, 5 quella che sta per spegnersi.
   const SOGLIE_BATTERIA = Object.freeze([15, 5]);
 
   function cambiSistema(prima, dopo) {

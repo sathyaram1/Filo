@@ -2,7 +2,7 @@
 // tasto destro) e la riga di /feedback in /help. La regola sul codice: tests/unit/superficiSoloOwner.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { premiNellaBarra, barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { elencoDellaBarra, premiNellaBarra } from './helpers/barra.mjs';
 import { GESTIONE } from './helpers/gestione.mjs';
 
 async function daOwner(app) {
@@ -18,13 +18,8 @@ async function daOwner(app) {
 
 test('l\'icona della barra si chiama come la scheda che apre: Gestione', async ({ app, shell }) => {
   await daOwner(app);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const ico = barra.locator('#nav .ico[data-id="feedbackApp"]');
-  if (!(await ico.count())) await barra.locator('#nav [data-altro]').click();
-  await expect(ico).toHaveAttribute('aria-label', 'Gestione');
-  await comandaBarra(app, 'chiudi');
+  const barra = await elencoDellaBarra(app);
+  await expect(barra.locator('#elenco .cosa[data-id="feedbackApp"]')).toHaveAttribute('aria-label', 'Gestione');
   await premiNellaBarra(app, 'feedbackApp');
   await expect.poll(() => app.windows().some((w) => w.url().startsWith(GESTIONE)), { timeout: 15_000 }).toBe(true);
   await expect.poll(() => shell.evaluate(() => [...document.querySelectorAll('.tab')].map((t) => t.textContent.trim()).join('|')),

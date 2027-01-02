@@ -264,7 +264,7 @@
   /**
    * L'ambito del verificatore: con la parte «verifica» il primo giro ha il mandato corto; la catena, e una correzione che
    * torna in verifica, verificano sempre tutto (#1203). `ultima`: il tipo dell'ultima consegna `fixed` ('correzione',
-   * 'riallineamento', …). Il riallineamento lo decide prima chi chiama. PURA.
+   * 'riallineamento', …). Il riallineamento e la correzione di una bocciatura di sicurezza li decide prima chi chiama. PURA.
    */
   function ambitoDellaVerifica(parte, ultima) {
     return parte === 'verifica' && ultima !== 'correzione' ? 'corto' : 'pieno';

@@ -652,7 +652,8 @@ describe('il worker che ha chiuso senza rilasciare', () => {
     do {
       giri += 1;
       e = await veglia({
-        adesso: () => t, dorme: async (ms) => { t += ms; },
+        // La fetta predefinita dipende dal timeout di Bash della sessione che lancia la prova (#4636).
+        fetta: 90_000, adesso: () => t, dorme: async (ms) => { t += ms; },
         leggi: () => ({ mio: true, finito: false, tempi: [ORA], processi: 0, chiusoMs: ORA, tracce: { viste: true, attesa: null, elenco: [] } }),
         rilascia: (g, mio) => { visti.push({ g, mio, a: t }); return { ok: true }; },
       });

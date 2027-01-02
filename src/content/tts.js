@@ -648,5 +648,6 @@
     buildDictateItem,
     startDictation,
     stopDictation,
+    dettando: () => !!_dictateState,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

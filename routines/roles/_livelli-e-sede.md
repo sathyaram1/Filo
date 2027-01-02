@@ -12,7 +12,8 @@ Il livello:
 - **3**: non risolve nella maggior parte dei casi, o introduce un problema più grave. Sempre 3 un
   buco di sicurezza, una perdita di dati o Filo inutilizzabile con un'azione normale. Una **libreria di altri** che il
   ramo aggiunge senza il sì dell'owner (D-468) vale 3, senza `?`: si corregge togliendola, e se serve la chiede chi
-  corregge.
+  corregge. Conta anche se è copiata fra i sorgenti o caricata dalla rete, non se è una versione alzata di una che c'è
+  già; il sì sta in `payload.decisioni`.
 - **2**: in una parte non rara dei casi non risolve, o introduce un problema nuovo meno grave.
 - **1**: fallisce in un caso molto raro, introduce un problema raro o molto più lieve, o resta un miglioramento incerto.
 

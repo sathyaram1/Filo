@@ -86,7 +86,7 @@ export function nomiAttesi({ chiavi, verbi = {}, iconeBarra = {}, etichetta = (k
   const out = new Map(chiavi.map((k) => [k, { nomi: [], concetto: concetti.get(k) || '' }]));
   const aggiungi = (k, n) => { const v = out.get(k); if (v && n && !v.nomi.includes(n)) v.nomi.push(n); };
   for (const d of Object.values(verbi)) aggiungi(d.icona, `${d.nome} (${d.verbo})`);
-  for (const d of Object.values(iconeBarra)) aggiungi(d.icona, etichetta(d.etichetta));
+  for (const d of Object.values(iconeBarra)) aggiungi(d.icona, d.nome || etichetta(d.etichetta));
   return out;
 }
 
@@ -97,7 +97,7 @@ export function attesa({ nomi = [], concetto = '' }, chiave) {
   return parti.length ? parti.join('; ') : chiave;
 }
 
-/** I menu del secondo giro: la fila e il «+» di ogni contesto del tasto destro, la barra e il suo «Altro…». PURA. */
+/** I menu del secondo giro: la fila e il «+» di ogni contesto del tasto destro, e quelli della barra. PURA. */
 export function menuDaProvare({ contesti = {}, verbi = {}, iconeBarra = {}, predefinita = {} }) {
   const menu = [];
   const daVerbi = (ids) => [...new Set(ids.map((a) => verbi[a] && verbi[a].icona).filter(Boolean))];
@@ -106,8 +106,8 @@ export function menuDaProvare({ contesti = {}, verbi = {}, iconeBarra = {}, pred
     if (c.altro && c.altro.length) menu.push({ id: `${ctx}+`, titolo: `il «+» del tasto destro ${c.su}`, icone: daVerbi(c.altro) });
   }
   const daBarra = (ids) => [...new Set((ids || []).map((id) => iconeBarra[id] && iconeBarra[id].icona).filter(Boolean))];
-  if (predefinita.bar) menu.push({ id: 'barra', titolo: 'la barra laterale', icone: daBarra(predefinita.bar) });
-  if (predefinita.secondary) menu.push({ id: 'barra+', titolo: 'l\'«Altro…» della barra laterale', icone: daBarra(predefinita.secondary) });
+  if (predefinita.bar) menu.push({ id: 'barra', titolo: 'la barra laterale', icone: daBarra([...predefinita.bar, ...(predefinita.basso || [])]) });
+  if (predefinita.secondary) menu.push({ id: 'barra+', titolo: 'il «+» della barra laterale', icone: daBarra(predefinita.secondary) });
   return menu.filter((m) => m.icone.length >= 2);
 }
 

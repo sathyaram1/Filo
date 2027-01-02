@@ -95,6 +95,9 @@
         altreAppEnabled: 'altreApp.enabled',
         barraSpinta: 'barraLaterale.spinta',
         barraStriscia: 'barraLaterale.striscia',
+        barraCartellino: 'barraLaterale.cartellino',
+        barraSporge: 'barraLaterale.sporge',
+        barraDa: 'barraLaterale.da',
         barraSchede: 'barraLaterale.schede',
         barraAttesa: 'barraLaterale.attesaMs',
         barraUscita: 'barraLaterale.uscitaMs',
@@ -252,7 +255,7 @@
         scriviOvunquePausa: 'scriviOvunque.pausaMs',
       },
       gruppi: {
-        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
+        tokenCode: 'themeTokens.*', iconeMovimento: 'themeTokens.*', schedeAspetto: 'themeTokens.*', tabColorCode: 'tabColor.*', documentiCartelle: 'documenti.cartelle', menuDelSitoSiti: 'menuDelSito.siti',
         scriviOvunqueSiti: 'scriviOvunque.siti',
         bluetoothPreferiti: 'bluetoothPreferiti', avvisiCentroZittiti: 'avvisiCentroZittiti',
         scorciatoieFilo: 'scorciatoie.*',

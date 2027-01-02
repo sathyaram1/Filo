@@ -47,7 +47,15 @@ class VuotoDellaVista {
     // Rientrando nel vuoto la pagina non ridice un puntatore che per lei non è cambiato: lo si ridà da qui.
     if (this.inoltroSu && prima !== wc) this._puntatore(this.forme.get(wc) || '');
     if (tipo === 'mouseDown') { try { this.primaDelClic(ev.button); } catch (_) {} }
+    this.mossa = tipo === 'mouseMove' ? ev : null;
     try { wc.sendInputEvent(ev); } catch (_) {}
+  }
+
+  // Un movimento rigirato torna in `input-event` col tasto sinistro anche se nessuno preme: qui torna com'era.
+  comEra(wc, input) {
+    const m = this.mossa;
+    if (!m || this.inoltroSu !== wc || input?.type !== 'mouseMove' || input.x !== m.x || input.y !== m.y) return input;
+    return { ...input, button: 'none', modifiers: m.modifiers };
   }
 
   // Sopra il vuoto il puntatore è quello che mostrerebbe la pagina (mano su un link, barra sul testo).

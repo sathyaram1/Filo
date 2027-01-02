@@ -25,36 +25,15 @@ Nota, domanda, consegna e motivi sono file FUORI dal repo (`../domanda-<numero>.
 
 ## Una domanda per l'owner
 
-Si chiede solo ciò che tocca l'**elenco chiuso** di `SPEC-DOMANDE.md` § 3.1 (aprilo prima di scriverne una) e che un
-principio già scritto non copre (`node scripts/domanda.mjs registro <parole>`, se il tuo biglietto lo può leggere). Fuori
-dall'elenco non si chiede e non ci si ferma: prendi l'opzione che consiglieresti e scrivila in una riga nel report. Vale
-per un trade-off di costo o di **sola ottimizzazione** (coi numeri misurati), un modello dentro la politica sui modelli,
-l'interfaccia, le scelte tecniche, se e quando fare un lavoro. Un gusto con due forme che costano poco si
-mette in prova (CLAUDE.md § Iniziativa).
+Si chiede solo ciò che tocca l'**elenco chiuso** di `SPEC-DOMANDE.md` § 3.1 e che un principio già scritto non
+copre (`node scripts/domanda.mjs registro <parole>`, se il tuo biglietto lo può leggere). Fuori dall'elenco non si chiede
+e non ci si ferma: prendi l'opzione che consiglieresti e scrivila in una riga nel report. Vale per un trade-off di costo o
+di **sola ottimizzazione** (coi numeri misurati), un modello dentro la politica sui modelli, l'interfaccia, le scelte
+tecniche, se e quando fare un lavoro. Un gusto con due forme che costano poco si mette in prova (CLAUDE.md § Iniziativa).
 
-Il file è un JSON coi campi di SPEC-DOMANDE § 3.1:
-
-```json
-{ "titolo": "al più 10 parole", "priorita": "bloccante | importante | quando_puoi", "contesto": "", "problema": "finisce con cosa deve fare lui",
-  "opzioni": [{ "testo": "", "pro": "", "contro": "", "azione": { "tipo": "riprendi", "feedbackId": "<payload.id>" } }],
-  "consiglio": { "opzione": 0, "perche": "" }, "blocca": true, "notePerAgenti": "ciò che hai già esplorato" }
-```
-
-- Almeno due opzioni vere, ognuna con pro e contro. Niente lineette e, fuori dai `passi`, niente nomi di file, funzioni
-  o comandi: i dettagli tecnici vanno in `notePerAgenti`.
-- `blocca: true` ferma il lavoro finché risponde: quando andare avanti con la consigliata farebbe un danno che un altro
-  giro non rimedia, o serve un fatto che sa solo lui. Con `false` si va avanti con la consigliata.
-- **Una scelta visiva si fa guardando**: ogni opzione porta anche `"bozza": "<percorso .png>"`, la schermata di come
-  verrebbe (di com'è adesso, per «lasciare com'è»), tranne quella che non ha un aspetto. Stessa finestra e stesso stato in
-  tutte: `npm run test:shoot -- --out <cartella fuori dal repo> "<scenario>"`. Nel ramo resta al più la bozza consigliata;
-  come rifare le altre va in `notePerAgenti`.
-- **Un passo che può fare solo lui** (quali, lo dice la fine dell'elenco chiuso) è un «da fare»: `"tipo": "da_fare"`, la
-  guida in `passi`, il perché in `contesto`, un'opzione «Fatto» che riprende il lavoro, niente consiglio. Uno che può
-  fare un agente, come impostare un modello predefinito, è un feedback.
-- **`passi` serve ogni volta che un'opzione chiede qualcosa alla macchina o alle credenziali dell'owner** (GitHub, un
-  segreto, Firebase), anche in una domanda: `"passi": [{ "testo": "", "link": "", "opzione": 0 }]`, uno per riga e in
-  ordine. `testo` è cosa apre, clicca o scrive, coi nomi di file e pulsanti come li vede; `link` l'indirizzo intero della
-  pagina, mai inventato (se non lo sai, dillo nel testo); `opzione` quella che lo chiede.
+Un passo che può fare solo lui (un segreto, GitHub, Firebase, il suo PC) è un «da fare», e si chiede allo stesso modo.
+Prima di scriverne o riscriverne una leggi la § 3.1, solo quella: dice la forma del file, quando blocca, le schermate di
+una scelta visiva, i passi. Il server rifiuta una domanda senza quella forma.
 
 ## Un guasto si dichiara nel rilascio
 
@@ -93,6 +72,9 @@ controlli già verdi che elenca dispatch non si rifanno finché il ramo non camb
   controlli ripetuti di un sotto-agente.
 - I sotto-agenti si lanciano in primo piano (`run_in_background: false`), più d'uno nello stesso messaggio se sono
   indipendenti.
+- Gli unit interi non li lanci tu: nel contenitore durano 11 minuti, `finish:check` li corre in GitHub in circa 5. Alla
+  prima consegna è `npm run finish:check`; dopo aver corretto un rilievo o riallineato il ramo è
+  `npm run finish:check -- --solo tests/a.spec.mjs tests/b.spec.mjs`, gli unit e i soli spec che scrivi (anche nessuno).
 - `finish:check` o `prova-test-nuovi` che esce 40 è «a metà»: rilancialo, riprende da dove era.
 - Il battito lo tiene dispatch. Venti minuti senza un passo tuo o di un tuo processo, e il lavoro ti viene tolto.
 

@@ -27,9 +27,12 @@ export function statoBarra(app) {
       motivo: b.motivo,
       bounds: v ? v.getBounds() : null,
       bar: b.layout ? [...b.layout.bar] : null,
+      basso: b.layout ? [...b.layout.basso] : null,
       secondary: b.layout ? [...b.layout.secondary] : null,
+      elenco: b.elenco === true,
+      carta: b.cartaFuori === true,
+      visibile: !!v && v.getVisible(),
       schermoIntero: !!w._filoTabs.contentFullscreen,
-      chiusa: b._larghezzaChiusa(),
       alto: w._filoTabs._altezzaCornice(),
     };
   });
@@ -42,7 +45,8 @@ export function puntatoreCheSegue(app) {
     if (screen.__veroPuntatore) return;
     screen.__veroPuntatore = screen.getCursorScreenPoint;
     screen.getCursorScreenPoint = () => globalThis.__puntoFinto || screen.__veroPuntatore();
-    const segui = (wc) => wc.on('input-event', (_e, i) => {
+    // Prima di chi ascolta: il puntatore vero è già arrivato quando il movimento si racconta.
+    const segui = (wc) => wc.prependListener('input-event', (_e, i) => {
       if (/^mouse(Move|Down|Up)$/.test(i && i.type) && Number.isFinite(i.globalX)) globalThis.__puntoFinto = { x: i.globalX, y: i.globalY };
     });
     for (const wc of webContents.getAllWebContents()) segui(wc);
@@ -79,7 +83,7 @@ export function premi(app, dove, keyCode, modifiers = []) {
   }, { dove, keyCode, modifiers });
 }
 
-// Mette le icone nella barra (`bar`) o nel suo «Altro…» (`secondary`) dalla porta unica della disposizione,
+// Mette le icone nella barra (`bar`, `basso`) o nell'elenco del «+» (`secondary`) dalla porta unica della disposizione,
 // quella che usano il trascinamento e la chat (#1246).
 export async function mettiNellaBarra(app, ids, zona = 'bar') {
   for (const id of ids) {
@@ -88,14 +92,36 @@ export async function mettiNellaBarra(app, ids, zona = 'bar') {
   }
 }
 
-// Un'icona della barra premuta come la preme l'utente: barra aperta, e «Altro…» aperto se l'icona sta lì.
+// La voce dov'è adesso: nella barra, o nell'elenco del «+», che si apre se serve.
+export async function voceDellaBarra(barra, id) {
+  const ico = barra.locator(`#nav .ico[data-id="${id}"]:not(.nascosta)`);
+  if (await ico.count()) return ico;
+  const cosa = barra.locator(`#elenco .cosa[data-id="${id}"]`);
+  if (!(await cosa.count())) await barra.locator('.piu').click();
+  await cosa.waitFor({ timeout: 5000 });
+  return cosa;
+}
+
+// L'elenco del «+» aperto, e i nomi che ci legge l'utente.
+export async function elencoDellaBarra(app) {
+  const barra = await barraPage(app);
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  if (!(await barra.locator('#elenco .cosa').count())) await barra.locator('.piu').click();
+  await barra.locator('#elenco .cosa').first().waitFor({ timeout: 5000 });
+  return barra;
+}
+export async function vociDellElenco(app) {
+  const barra = await elencoDellaBarra(app);
+  return barra.locator('#elenco .cosa').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
+}
+
+// Una voce della barra premuta come la preme l'utente.
 export async function premiNellaBarra(app, id) {
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  const ico = barra.locator(`#nav .ico[data-id="${id}"]`);
-  if (!(await ico.count())) await barra.locator('#nav [data-altro]').click();
-  await ico.click();
+  await (await voceDellaBarra(barra, id)).click();
   return barra;
 }
 

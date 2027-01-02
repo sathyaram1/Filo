@@ -1,10 +1,10 @@
 // I contatori dei gesti della personalizzazione (#1471) nell'app vera: la barra laterale (perché si apre, cosa ci si
-// fa, il nome letto su un'icona, l'icona spostata dal suo tasto destro, il suo «Altro…»), le carte e il riquadro della
+// fa, il nome letto su un'icona, l'icona spostata dal suo tasto destro, il suo «+»), le carte e il riquadro della
 // home, gli strumenti dell'Editor, i ripristini delle Preferenze, l'«annulla» su un cambio e i trascinamenti; l'incognito
 // no. Forma e spedizione: tests/unit/contatoriGesti.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, elencoDellaBarra, statoBarra, comandaBarra, pannelloFermo, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
@@ -108,36 +108,32 @@ test('la barra laterale conta perché si apre e cosa ci si fa, e il nome letto s
   expect(await conto(app, 'barra_aperta', 'tasto', 'a_vuoto')).toBe(0);
 });
 
-test('un’icona spostata in «Altro…» dal tasto destro della barra: la posa con la sua via, e la barra non è più di serie', async ({ app, openTab, testServer }) => {
+test('un’icona tolta col tasto destro della barra: la posa con la sua via, e la barra non è più di serie', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await paginaDiProva(openTab, testServer);
   const barra = await barraPage(app);
   await expect.poll(async () => (await gesti(app)).disposizione_di_serie, { timeout: 8_000 }).toEqual({ secondary: 'si', bar: 'si' });
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#nav .ico[data-id="fullscreen"]').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="share"]').click({ button: 'right' });
   const menu = await menuAperto(app);
   expect(menu, 'il menu dell’icona deve aprirsi').toBeTruthy();
-  await scegliNelMenu(menu, 'Sposta in «Altro…»');
-  await expect.poll(async () => (await statoBarra(app)).secondary.includes('fullscreen'), { timeout: 8_000 }).toBe(true);
-  await expect.poll(() => conto(app, 'icona_spostata', 'fullscreen', 'bar|secondary|rimessa_nel_menu'), { timeout: 8_000 }).toBe(1);
+  await scegliNelMenu(menu, 'Togli dalla barra');
+  await expect.poll(async () => (await statoBarra(app)).secondary.includes('share'), { timeout: 8_000 }).toBe(true);
+  await expect.poll(() => conto(app, 'icona_spostata', 'share', 'bar|secondary|rimessa_nel_menu'), { timeout: 8_000 }).toBe(1);
   expect((await gesti(app)).disposizione_di_serie).toEqual({ secondary: 'no', bar: 'no' });
   await comandaBarra(app, 'chiudi');
   await expect.poll(() => conto(app, 'barra_aperta', 'clic', 'tasto_destro'), { timeout: 8_000 }).toBe(1);
 });
 
-test('«Altro…» della barra laterale conta le aperture e l’icona scelta lì', async ({ app, openTab, testServer }) => {
+test('il «+» della barra laterale conta le aperture e la voce scelta lì', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await paginaDiProva(openTab, testServer);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#nav .ico.altro').click();
-  await expect(barra.locator('#nav .ico.riserva[data-id="openOptions"]')).toBeVisible({ timeout: 8_000 });
+  const barra = await elencoDellaBarra(app);
   await expect.poll(() => conto(app, 'altro_del_menu', 'aperture'), { timeout: 8_000 }).toBe(1);
-  await barra.locator('#nav .ico.riserva[data-id="openOptions"]').click();
+  await barra.locator('#elenco .cosa[data-id="openOptions"]').click();
   await expect.poll(() => conto(app, 'altro_del_menu', 'openOptions'), { timeout: 8_000 }).toBe(1);
-  // Un'icona in vista non è una scelta fatta in «Altro…».
+  // Un'icona in vista non è una scelta fatta nell'elenco.
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="reload"]').click();

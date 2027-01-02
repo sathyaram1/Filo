@@ -238,7 +238,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   const d = C.descrivi(tolta);
   assert.deepEqual(d.destra, ['Editor', 'Filo ti suggerisce', 'Impostazioni rapide', 'Chat pura', 'Scacchissimi']);
   assert.deepEqual(d.griglia.filter(Boolean), ['Cerca nel filo', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca', 'Ricorrenti', 'Impostazioni',
-    'Profilo', 'File', 'Ora', 'Rete', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
+    'Profilo', 'File', 'Ora', 'Wi-Fi', 'Bluetooth', 'Volume', 'Batteria', 'Mazzi']);
   assert.equal(d.griglia.length, C.CELLE);
   assert.deepEqual(d.altro, []);
   // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
@@ -717,7 +717,7 @@ test('una voce che ha un posto salvato e che il computer non dice non lascia un 
   assert.deepEqual(fisso.layout.griglia, IERI.griglia, 'i posti salvati restano');
   // Per Filo la griglia è quella dello schermo.
   const d = C.descrivi(fisso.layout);
-  assert.deepEqual(d.griglia.slice(8, 12), ['Ora', 'Rete', 'Volume', null]);
+  assert.deepEqual(d.griglia.slice(8, 12), ['Ora', 'Wi-Fi', 'Volume', null]);
   assert.ok(!d.griglia.includes('Bluetooth') && !d.griglia.includes('Batteria'));
   // Lo stesso per una voce che il computer diceva e poi smette di dire: l'adattatore staccato e poi riattaccato.
   const pieno = conTutte();
@@ -918,7 +918,7 @@ test('quali voci nascoste stanno nel «+» lo decide una regola sola, anche prim
   const fisso = C.applica(IERI, FISSO).layout;
   const nascoste = { batteria: false, rete: false };
   assert.deepEqual(C.vociNelPiu(fisso, nascoste), ['rete']);
-  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).altro.filter((n) => n !== 'File'), ['Rete']);
+  assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).altro.filter((n) => n !== 'File'), ['Wi-Fi']);
   // Una voce nascosta che il computer non dice non lascia nemmeno il suo buco.
   assert.deepEqual(C.descrivi(fisso, { visibili: nascoste }).griglia.slice(8, 11), ['Ora', null, 'Volume']);
   // La home e Filo la chiedono qui.

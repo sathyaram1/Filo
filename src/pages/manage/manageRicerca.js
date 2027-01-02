@@ -47,13 +47,30 @@
       pagina.disegnaNatiFidati();
     }
 
+    // Aperta dalle Domande la lente cerca fra quelle (#2976.1): i risultati li disegna manageDomande.js nel suo pannello.
+    const DOMANDE = window.SN_MG_DOMANDE;
+    const TESTI = { feedback: [mgSearchInput?.placeholder, mgSearchInput?.getAttribute('aria-label')], domande: ['Cerca fra le domande', 'Cerca una domanda'] };
+    let fraDomande = false;
+    function cercaFraDomande(id) {
+      const scritto = mgSearchInput.value;
+      const cercato = DOMANDE.cerca(scritto, { id });
+      setSearchMsg(!cercato && scritto.trim() ? 'Scrivi un numero o almeno due lettere' : '', null);
+      return cercato;
+    }
+
     // La aprono e la chiudono solo i cambi di vista (selectTab): chi la chiude con un gesto torna a quella di prima.
-    function openSearch({ fuoco = true } = {}) {
+    function openSearch({ fuoco = true, fraDomande: dalleDomande = false } = {}) {
       pagina.searchMode = true;
+      fraDomande = dalleDomande;
       if (mgSearchBar) mgSearchBar.hidden = false;
+      if (mgSearchInput) {
+        const [invito, nome] = TESTI[fraDomande ? 'domande' : 'feedback'];
+        mgSearchInput.placeholder = invito;
+        mgSearchInput.setAttribute('aria-label', nome);
+      }
       RIGHE.ferma();
       annullaRidisegno();
-      invita();
+      if (fraDomande) setSearchMsg('', null); else invita();
       if (fuoco && mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
     }
     // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
@@ -77,6 +94,8 @@
       searchSeq++;               // invalida ricerche eventualmente in volo
       stopClassify();
       pagina.searchMode = false;
+      if (fraDomande) DOMANDE.finisciRicerca();
+      fraDomande = false;
       mostrati = null;
       resultCards = new Map();
       if (mgSearchBar) mgSearchBar.hidden = true;
@@ -86,9 +105,13 @@
     }
     const lascia = () => { if (!indietro()) selectTab('waiting'); };
 
-    const fotoRicerca = () => ({ scritto: mgSearchInput ? mgSearchInput.value : '', mostrati });
-    function rimettiRicerca({ scritto, mostrati: m }) {
+    const fotoRicerca = () => ({
+      scritto: mgSearchInput ? mgSearchInput.value : '', mostrati,
+      fra: fraDomande ? 'domande' : 'feedback', domanda: fraDomande ? DOMANDE.mostrata() : '',
+    });
+    function rimettiRicerca({ scritto, mostrati: m, domanda }) {
       if (mgSearchInput) mgSearchInput.value = scritto;
+      if (fraDomande) { cercaFraDomande(domanda); return; }
       if (m) renderSearchResults(m.results, m.opts); else cercaNumero();
     }
 
@@ -380,10 +403,17 @@
       }
     }
 
+    /** Un testo già scritto altrove, cercato come se si fosse premuto Invio. */
+    function scriviECerca(testo) {
+      if (mgSearchInput) mgSearchInput.value = testo;
+      if (!cercaNumero()) runSearch(testo);
+    }
+
     if (mgSearchClose) mgSearchClose.addEventListener('click', lascia);
     if (mgSearchInput) {
       let eraNumero = false;
       mgSearchInput.addEventListener('input', () => {
+        if (fraDomande) { cercaFraDomande(); return; }
         const numero = cercaNumero();
         // Un numero diventato parola, o il campo svuotato: la risposta di prima non vale più.
         if (!numero && (eraNumero || !mgSearchInput.value.trim())) invita();
@@ -392,6 +422,8 @@
       mgSearchInput.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter') return;
         e.preventDefault();
+        // I risultati ci sono già mentre si scrive: Invio ci porta la tastiera.
+        if (fraDomande) { DOMANDE.fuocoAiRisultati(); return; }
         const n = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
         if (!n) { runSearch(mgSearchInput.value); return; }
         cercaNumero();
@@ -407,7 +439,7 @@
       if (mgSearchIco) mgSearchIco.innerHTML = ICONS.search(16);
     }
 
-    return { openSearch, closeSearch, runSearch, fotoRicerca, rimettiRicerca, injectSearchIcons };
+    return { openSearch, closeSearch, runSearch, scriviECerca,fotoRicerca, rimettiRicerca, injectSearchIcons };
   }
 
   window.SN_MANAGE_RICERCA = { init };

@@ -87,6 +87,17 @@
   // --- Salva per dopo (bookmark)
   const saveForLater =
     `<path d="M7 4h10a1 1 0 0 1 1 1v15.2l-6-3.8-6 3.8V5a1 1 0 0 1 1-1z"/>`;
+  // Aperti per dopo: il segnalibro già dentro un libro aperto. Uguale a «Salva per dopo» non si distinguerebbe (#4318).
+  const apertiPerDopo =
+    `<path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2z"/>` +
+    `<path d="M15.500 5v7l2-1.500 2 1.500V4.600"/>`;
+  // Nuova scheda: una scheda col più, perché il «+» da solo apre l'elenco delle voci.
+  const nuovaScheda =
+    `<path d="M2.5 19.500h19"/>` +
+    `<path d="M5 19.500V7a2.500 2.500 0 0 1 2.500-2.500h9A2.500 2.500 0 0 1 19 7v12.500"/>` +
+    `<path d="M12 8.500v7"/><path d="M8.500 12h7"/>`;
+  const orologio =
+    `<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>`;
 
   // --- Download: freccia verso il basso che entra in un vassoio.
   const download =
@@ -1041,6 +1052,24 @@
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
     `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
+  // Le pagine e i file che si vedono solo sulla loro scheda (#4472, chi le sceglie: aspettoSchede.js).
+  const diScheda = {
+    chip: `<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>` +
+      `<path d="M9.75 3v3.5"/><path d="M14.25 3v3.5"/><path d="M9.75 17.5V21"/><path d="M14.25 17.5V21"/>` +
+      `<path d="M3 9.75h3.5"/><path d="M3 14.25h3.5"/><path d="M17.5 9.75H21"/><path d="M17.5 14.25H21"/>`,
+    colonne: `<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="8" rx="1.5"/>` +
+      `<rect x="16" y="4" width="5" height="12" rx="1.5"/>`,
+    correttore: `<path d="M3.5 13.5L7.75 4 12 13.5"/><path d="M5 10.25h5.5"/><path d="M11 17l3.5 3.5L21 12.5"/>`,
+    righeTesto: `<path d="M4 5.5h16"/><path d="M4 10h16"/><path d="M4 14.5h16"/><path d="M4 19h9"/>`,
+    tabella: `<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18"/><path d="M3 14.5h18"/><path d="M9.5 4.5v15"/>`,
+    musica: `<circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/><path d="M9.5 17.5V6l11-2v11.5"/>`,
+    codice: `<path d="M7.5 7L2.5 12l5 5"/><path d="M16.5 7l5 5-5 5"/><path d="M13.75 5l-3.5 14"/>`,
+    pdf: `<path d="M12 3.5c-2 0-2 3-1 6 1.5 4.5 5 8 8 8 2 0 2-2.5-.5-3-4-.7-9.5.5-13 3-2 1.5-1.5 3.5.5 2.5C9.5 18.5 13.5 10.5 13.5 6c0-1.5-.5-2.5-1.5-2.5z"/>`,
+    filmato: `<rect x="3" y="10" width="18" height="10.5" rx="2"/><path d="M3.5 9.75L2.75 6.5 19.75 3l.75 3.25z"/>` +
+      `<path d="M8 5.5l2.25 2.75"/><path d="M13.5 4.25l2.25 2.75"/>`,
+    foglioVuoto: `<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>`,
+  };
+
   // ── Il movimento, dichiarato accanto al disegno (regole: ICONS.md § Movimento; lo esegue iconeMoto.js) ──
   // `parti`: una parola per ogni elemento del disegno, nell'ordine, che dice quale parte del gesto fa («.» sta fermo,
   // «a+b» ne fa due, «*» = tutti la parte p). Un'icona senza movimento sta in `ferme`: nessuna nasce senza dichiararsi.
@@ -1074,7 +1103,7 @@
 
   const TUTTE = {
     ...ferme({
-      filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
+      apertiPerDopo, nuovaScheda, orologio, filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,
@@ -1085,11 +1114,7 @@
       // Un'app della griglia un passo più grande o più piccola.
       piuGrande: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
       piuPiccola: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
-      // Le famiglie dei file nell'app File (#4486), una sagoma per ognuna.
-      filePdf: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/><rect x="9" y="12.500" width="6" height="4.500" rx=".600" fill="currentColor"/>',
-      fileFoglio: '<rect x="4" y="4.5" width="16" height="15" rx="1.5"/><path d="M4 9.5h16M4 14.5h16M10 9.5v10"/>',
-      fileMusica: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
-      fileAltro: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
+      // L'app File (#4486); i tipi di file hanno i disegni delle loro schede.
       disco: '<rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M16.5 12h.01"/>',
       miniature: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
       cartellaNuova: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 10.800v5.400M9.300 13.500h5.400"/>',
@@ -1097,6 +1122,7 @@
       daFuori: '<rect x="3.5" y="4.5" width="17" height="15" rx="1.500"/><path d="M3.500 9h17M9 16l5-4M10.500 12H14v3.500"/>',
       soloNelCloud: '<path d="M7 18h10a3.700 3.700 0 0 0 .6-7.350A5.500 5.500 0 0 0 7.100 9.700 4.200 4.200 0 0 0 7 18z"/>',
       freccetta: '<path d="M12 5v14M6.500 10.500L12 5l5.500 5.500"/>',
+      ...diScheda,
     }),
 
     // In corso: finché la cosa dura, anche ore.

@@ -175,6 +175,94 @@
     return scored.map((s) => ({ id: s.id, reason: s.reason }));
   }
 
+  // ── Fra le domande (#2976.1) ───────────────────────────────────────────────
+  // Solo confronti di testo: sono poche centinaia, e la risposta deve arrivare mentre si scrive.
+
+  /** Il testo senza maiuscole né accenti. PURA. */
+  function piana(s) { return String(s == null ? '' : s).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase(); }
+
+  /** «D-83», «d83», «D 83», «83», «domanda 83» → 83; null se non è il numero di una domanda. PURA. */
+  function numeroDomanda(query) {
+    const m = /^\s*(?:domanda\s+)?(?:d\s*[-–—]?\s*)?0*([1-9]\d{0,8})\s*$/i.exec(String(query || ''));
+    return m ? Number(m[1]) : null;
+  }
+
+  // Al più un errore di battitura: una lettera in più, in meno, diversa, o due vicine scambiate.
+  function quasi(a, b) {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0;
+    while (i < a.length && a[i] === b[i]) i++;
+    let x = a.length;
+    let y = b.length;
+    while (x > i && y > i && a[x - 1] === b[y - 1]) { x--; y--; }
+    return (x - i <= 1 && y - i <= 1) || (x - i === 2 && y - i === 2 && a[i] === b[i + 1] && a[i + 1] === b[i]);
+  }
+  const TYPO_MIN = 5;   // sotto, una lettera di differenza è quasi sempre un'altra parola
+
+  const schede = new WeakMap();
+  function schedaDi(d) {
+    let s = schede.get(d);
+    if (s) return s;
+    const ops = Array.isArray(d.opzioni) ? d.opzioni : [];
+    const titolo = piana(`${d.id || ''} ${d.titolo || ''}`);
+    const testo = piana([d.proposta, d.contesto, d.problema, d.principio, d.gruppo, d.consiglio && d.consiglio.perche,
+      ...ops.flatMap((o) => (o ? [o.testo, o.pro, o.contro] : [])),
+      ...(Array.isArray(d.passi) ? d.passi : []).map((p) => p && p.testo),
+      ...(Array.isArray(d.conversazione) ? d.conversazione : []).map((t) => t && t.testo)].filter(Boolean).join('\n'));
+    // Le note stanno chiuse nella domanda: valgono meno di ciò che si legge subito.
+    const note = piana(d.notePerAgenti);
+    s = { titolo, testo, note, parole: null };
+    schede.set(d, s);
+    return s;
+  }
+  const paroleDi = (s) => s.parole || (s.parole = [...new Set(`${s.titolo} ${s.testo} ${s.note}`.split(/[^\p{L}\p{N}]+/u))].filter((w) => w.length >= TYPO_MIN - 1));
+  const pesoDi = (s, p) => (s.titolo.includes(p) ? 3 : s.testo.includes(p) ? 1 : s.note.includes(p) ? 0.25 : 0);
+  // Anche l'inizio di una parola più lunga, perché si cerca mentre la si scrive.
+  const quasiInizio = (p, w) => [-1, 0, 1].some((k) => p.length + k <= w.length && quasi(p, w.slice(0, p.length + k)));
+
+  /**
+   * Le domande che rispondono a `query`, aperte e chiuse insieme: → { ids, parole, numero } con le parole da evidenziare,
+   * o null se non c'è ancora niente da cercare. Un numero porta in cima la sua domanda; le parole valgono in qualunque
+   * ordine e senza accenti, e un errore di battitura si perdona solo a quella che altrimenti non c'è da nessuna parte. PURA.
+   */
+  function cercaDomande(domande, query) {
+    const lista = (Array.isArray(domande) ? domande : []).filter((d) => d && d.id);
+    const recente = (a, b) => (Number(b.modificataIl || b.creataIl) || 0) - (Number(a.modificataIl || a.creataIl) || 0);
+    const numero = numeroDomanda(query);
+    if (numero != null) {
+      const intero = new RegExp(`(?<!\\d)${numero}(?!\\d)`);
+      const posto = (d) => {
+        if (d.id === `D-${numero}`) return 0;
+        const s = schedaDi(d);
+        return String(d.id).startsWith(`D-${numero}`) ? 1 : intero.test(s.titolo) || intero.test(s.testo) ? 2 : 3;
+      };
+      const ids = lista.map((d) => ({ d, p: posto(d) })).filter((x) => x.p < 3)
+        .sort((a, b) => a.p - b.p || recente(a.d, b.d)).map((x) => x.d.id);
+      return { ids, parole: [String(numero)], numero };
+    }
+    const cercate = [...new Set(tokensOf(piana(query)))];
+    if (!cercate.length) return null;
+    const voti = new Map(lista.map((d) => [d, { n: 0, peso: 0 }]));
+    const parole = [];
+    for (const p of cercate) {
+      let trovate = lista.map((d) => [d, pesoDi(schedaDi(d), p)]).filter((x) => x[1]);
+      if (trovate.length) parole.push(p);
+      else if (p.length >= TYPO_MIN) {
+        trovate = lista.map((d) => {
+          const vicine = paroleDi(schedaDi(d)).filter((w) => quasiInizio(p, w));
+          for (const w of vicine) if (!parole.includes(w)) parole.push(w);
+          return [d, Math.max(0, ...vicine.map((w) => pesoDi(schedaDi(d), w)))];
+        }).filter((x) => x[1]);
+      }
+      for (const [d, peso] of trovate) { const v = voti.get(d); v.n += 1; v.peso += peso; }
+    }
+    // Chi ha più parole fra quelle cercate: con «canone annuale» non arrivano anche tutte le domande che dicono «annuale».
+    const max = Math.max(0, ...[...voti.values()].map((v) => v.n));
+    const ids = max ? lista.filter((d) => voti.get(d).n === max)
+      .sort((a, b) => voti.get(b).peso - voti.get(a).peso || recente(a, b)).map((d) => d.id) : [];
+    return { ids, parole, numero: null };
+  }
+
   // ── Classificatore (#1118) ─────────────────────────────────────────────────
   // Un classificatore (Jev) non ordina un elenco: risponde a domande chiuse con una probabilità. A ogni feedback si
   // fa la stessa domanda, «è quello che cerca?», e le richieste partono in parallelo. Ogni domanda porta il SUO
@@ -280,6 +368,9 @@
     buildMessages,
     parseRanking,
     keywordSearch,
+    piana,
+    numeroDomanda,
+    cercaDomande,
     nelTesto,
     nelTestoAFette,
     classifierOrder,

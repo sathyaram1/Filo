@@ -57,6 +57,12 @@ worker. Si lancia `npm run finish:check`, più lo spec mirato della feature
 toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 § Verifica.
 
+Nelle routine `finish:check` manda unit e spec scelti in GitHub, divisi fra più macchine
+(`.github/workflows/prove-ramo.yml`, `scripts/lib/prove-in-github.mjs`), e aspetta l'esito di quel commit: circa 5
+minuti invece di mezz'ora. Ciò che GitHub non prova lo corre nel contenitore, e `FILO_PROVE_QUI=1` lo tiene tutto lì.
+Con `-- --solo <spec…>` corre gli unit e quei soli spec: è il controllo di chi corregge o riallinea un lavoro già provato.
+In fondo stampa la durata di ogni fase.
+
 ## Regole per prove e strumenti
 
 Una per riga. Le altre stanno già in `CLAUDE.md`: fine
@@ -70,4 +76,4 @@ riga, quale prova resta, prove di un giro, prove che chiedono al sistema, lettur
 - [Il banco misura un passo senza compromessi](../patterns/il-banco-misura-un-passo-senza-compromessi.md): velocità e memoria si misurano con `npm run banco`; nessun numero peggiora oltre il rumore e almeno uno migliora.
 - [Il motore si tiene fra le ultime tre major di Electron](../patterns/il-motore-si-tiene-fra-le-ultime-tre-major-di-electron.md): controllo `tests/unit/electronSupportato.test.mjs`.
 - [Android esce in una release sua](../patterns/android-esce-in-una-release-sua.md): il numero non si alza a mano; cosa cambia si scrive in `android/novita.txt`.
-- Prima di potare i testi della prima richiesta si pesa ogni pezzo: `scripts/prima-richiesta.mjs`.
+- Prima di potare i testi della prima richiesta si pesa ogni pezzo: `scripts/prima-richiesta.mjs`. Uno strumento che nessun ruolo usa si spegne nelle routine con `STRUMENTI_SPENTI` (`scripts/lib/orchestratore-cieco.mjs`): Skill è spento, quindi una skill del repo si legge come file.

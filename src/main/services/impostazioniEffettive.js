@@ -600,6 +600,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   if (partial?.pannelloDestro?.cartellino === true) {
     try { await require('./pannelliApp').dimenticaConosciute(); } catch (e) { console.warn('[Filo] cartellino della barra destra:', e?.message || e); }
   }
+  if (partial?.barraLaterale?.cartellino === true) require('../barra/cartellino').rivedi();
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../schedaPortaPassword').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
@@ -621,7 +622,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
       if (w._filoTabs && typeof w._filoTabs.setSecurity === 'function') {
         w._filoTabs.setSecurity(merged.security || {});
       }
-      try { w._filoTabs?.barra?.impostazioni(merged.barraLaterale); } catch (_) {}
+      try { w._filoTabs?.barra?.impostazioni(merged.barraLaterale, merged.appFile); } catch (_) {}
       try { w._filoTabs?.barra?.destro?.impostazioni(merged.pannelloDestro); } catch (_) {}
       try { w._filoTabs?.anteprime?.impostazioni(merged.tabPreview); } catch (_) {}
       try { w._filoTabs?.impostaCtrlTab?.(merged.ctrlTab); } catch (_) {}

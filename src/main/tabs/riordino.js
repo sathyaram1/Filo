@@ -14,6 +14,7 @@ const TestoPagina = require('./testoPagina');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
 require('../../shared/tabColor');
+require('../../shared/aspettoSchede');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const { suRichiesta } = require('../services/suRichiesta');
@@ -577,8 +578,10 @@ class RiordinoSchede {
     }
     const colore = (t) => t.identityColor || (!t._identitaNota && noti.get(chiaveColore(t.url))) || null;
     // Le bloccate restano al loro posto (#2086): si riordinano le altre, negli spazi che lasciano.
-    const withIdx = before.map((t, i) => ({ t, i, c: colore(t) })).filter((x) => !x.t.bloccata);
-    withIdx.sort((a, b) => compareRainbow(a.c, b.c) || a.i - b.i);
+    // Le pagine di Filo e i file stanno insieme in coda, per famiglia (#4472): col loro colore finirebbero fra i siti.
+    const posto = globalThis.SN_ASPETTO_SCHEDE.posto;
+    const withIdx = before.map((t, i) => ({ t, i, c: colore(t), p: posto(t) })).filter((x) => !x.t.bloccata);
+    withIdx.sort((a, b) => a.p - b.p || (a.p < 0 ? compareRainbow(a.c, b.c) : 0) || a.i - b.i);
     const sciolte = withIdx.map((x) => x.t);
     const next = before.map((t) => (t.bloccata ? t : sciolte.shift()));
     const changed = next.some((t, i) => t !== before[i]);
@@ -624,12 +627,18 @@ class RiordinoSchede {
     // Se l'icona non arriva, una voce nata dalla scheda chiusa o salvata la chiede a questi indirizzi (iconeVecchie.js).
     tab._iconeDichiarate = { pagina, lista };
     const interna = /^filo:/i.test(pagina);
-    IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato }) => {
+    // La pagina «senza rete» sta al posto del sito: resta l'ultima icona conosciuta.
+    if (interna && /^https?:/i.test(this._urlUtente(pagina, wc) || '')) return;
+    IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato, passeggero }) => {
       if (!vivo()) return;
       try { tab._origineIcona = origineDi(wc.getURL()); } catch (_) {}
-      if (tab.favicon === dato) return;
+      // Un guasto passeggero non dice che l'icona non c'è: né si toglie quella di prima né si mette l'iniziale (#4472).
+      if (!dato && passeggero) return;
+      const senza = !dato;
+      if (tab.favicon === dato && !!tab.senzaIcona === senza) return;
       const prima = tab.favicon;
       tab.favicon = dato;
+      tab.senzaIcona = senza;
       this._broadcast();
       // La aspetta una riga della chat disegnata mentre la scheda si apriva (#848); un'icona che poi cambia (un contatore) no.
       if (dato && !prima) this._annunciaIcona(wc, dato);

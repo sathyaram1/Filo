@@ -627,8 +627,10 @@ test('#1803.1 la Cronologia trascinata sulla griglia entra; di nuovo, l\'app si 
   const voce = page.locator(`${GRIGLIA} .dash-altro-app[data-collegamento="sito"]`);
   await expect(voce).toHaveCount(1, { timeout: 5000 });
   await expect(voce).toHaveAttribute('aria-label', /Cronologia/);
-  // Le pagine di Filo hanno tutte la stessa icona: l'app mostra la lettera del suo nome.
-  await expect(voce.locator('.dash-collegamento-lettera')).toHaveText('C');
+  // La stessa icona della sua scheda (#4472).
+  const inBarra = await shell.evaluate((id) => getComputedStyle(document.querySelector(`.tab[data-id="${id}"] .favicon`)).backgroundImage, cron.id);
+  const disegno = (s) => Buffer.from(String(s).split('base64,')[1].replace(/"\)$/, ''), 'base64').toString().replace(/color="[^"]*"/, '');
+  expect(disegno(await voce.locator('img').getAttribute('src'))).toBe(disegno(inBarra));
   expect((await salvate(app)).map((v) => v.url)).toEqual(['filo://history/history.html']);
 
   // Di nuovo la stessa: nessuna app in più, quella che c'è si fa vedere e l'avviso lo dice.

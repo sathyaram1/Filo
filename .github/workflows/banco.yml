@@ -7,8 +7,17 @@ name: Banco delle prestazioni
 on:
   push:
     branches: [main]
-  # Per provare un ramo: gh workflow run banco.yml --ref <ramo>.
+  # Per provare un ramo: gh workflow run banco.yml --ref <ramo> [-f scenari="scrivi-chat scrivi-sito"] [-f contro=origin/main].
   workflow_dispatch:
+    inputs:
+      scenari:
+        description: "I nomi degli scenari, separati da spazi (vuoto: tutti)"
+        type: string
+        default: ""
+      contro:
+        description: "Il commit con cui alternare la corsa, per esempio origin/main (vuoto: il ramo da solo)"
+        type: string
+        default: ""
 
 # Una corsa partita finisce; le fusioni arrivate intanto si raccolgono nell'ultima in attesa.
 concurrency:
@@ -28,6 +37,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          # La storia intera solo per aprire l'altro commit.
+          fetch-depth: ${{ inputs.contro && '0' || '1' }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -45,5 +56,17 @@ jobs:
       # Le righe [registro-banco] di questo passo sono lo storico: un rosso (scenario rotto o non deterministico) resta
       # rosso nella corsa, ma i numeri degli altri scenari sono già scritti.
       - name: Banco
+        if: ${{ !inputs.contro }}
         shell: bash
-        run: node scripts/banco.mjs --registro --tetto-minuti 60
+        env:
+          SCENARI: ${{ inputs.scenari }}
+        # Senza virgolette: ogni nome è un argomento suo.
+        run: node scripts/banco.mjs --registro --tetto-minuti 60 $SCENARI
+
+      - name: Banco contro un altro commit
+        if: ${{ inputs.contro }}
+        shell: bash
+        env:
+          SCENARI: ${{ inputs.scenari }}
+          CONTRO: ${{ inputs.contro }}
+        run: node scripts/banco.mjs --contro "$CONTRO" --tetto-minuti 60 $SCENARI

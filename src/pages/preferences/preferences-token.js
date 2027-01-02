@@ -27,9 +27,18 @@
     return !!t && t.type === 'color';
   }
 
-  // I token del movimento delle icone hanno una sezione loro, coi nomi a parole.
-  function diIcona(name) {
-    return name.startsWith('icone.');
+  // I token con una sezione loro, coi nomi a parole: il movimento delle icone e l'aspetto delle schede.
+  const SEZIONI = [
+    { inizio: 'icone.', box: 'iconeMovimento', hint: 'iconeSavedHint' },
+    { inizio: 'schede.', box: 'schedeAspetto', hint: 'schedeAspettoHint' },
+  ];
+  const sezioneDi = (name) => SEZIONI.find((s) => name.startsWith(s.inizio)) || null;
+
+  // L'hover di una riga a parole; del colore di una famiglia dice le sue pagine.
+  function aiutoDi(t) {
+    if (!t.famiglia) return t.aiuto || t.label;
+    const pagine = window.SN_ASPETTO_SCHEDE.pagineDi(t.famiglia);
+    return `Vale per ${pagine.slice(0, -1).join(', ')} e ${pagine[pagine.length - 1]}. Con un colore tuo, Filo lo schiarisce o scurisce sull'icona quanto serve per vederla.`;
   }
 
   function tokenErrorMsg(name) {
@@ -58,11 +67,12 @@
     const box = $('tokenCode');
     if (!box || !Tokens) return;
     box.textContent = '';
-    const icone = $('iconeMovimento');
-    if (icone) icone.textContent = '';
+    for (const s of SEZIONI) if ($(s.box)) $(s.box).textContent = '';
     for (const name of Tokens.names()) {
       const t = Tokens.get(name);
-      const inVoci = !!icone && diIcona(name);
+      const sezione = sezioneDi(name);
+      const voci = sezione && $(sezione.box);
+      const inVoci = !!voci;
       const row = document.createElement('div');
       row.className = 'sn-token-row';
       row.dataset.token = name;
@@ -71,12 +81,12 @@
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
       if (t.type !== 'color') swatch.style.visibility = 'hidden';
-      if (!inVoci) row.appendChild(swatch);
+      if (!inVoci || voci.classList.contains('con-tinte')) row.appendChild(swatch);
 
       const label = document.createElement('label');
       label.className = 'sn-token-name';
       label.setAttribute('for', `tok-${name}`);
-      label.title = inVoci ? t.aiuto || t.label : t.label || name;
+      label.title = inVoci ? aiutoDi(t) : t.label || name;
       label.textContent = !inVoci ? `${name}:` : t.type === 'factor' ? `${t.voce} (da 0 a ${Tokens.FACTOR_MAX})` : t.voce;
       row.appendChild(label);
 
@@ -123,7 +133,7 @@
       err.setAttribute('role', 'alert');
       row.appendChild(err);
 
-      (inVoci ? icone : box).appendChild(row);
+      (inVoci ? voci : box).appendChild(row);
       renderTokenRow(name);
     }
   }
@@ -146,7 +156,8 @@
     const biglietto = caselle.spedita('token');
     const tutti = tokenAzzeraTutti;
     const nomi = tutti && Tokens ? Tokens.names() : [...tokenDaSalvare];
-    const soloIcone = !tutti && nomi.every(diIcona);
+    const sezione = !tutti && nomi.length ? sezioneDi(nomi[0]) : null;
+    const suaSola = !!sezione && nomi.every((n) => sezioneDi(n) === sezione);
     tokenDaSalvare.clear();
     tokenAzzeraTutti = false;
     if (!nomi.length) return;
@@ -167,7 +178,7 @@
     try { r = await chrome.runtime.sendMessage(msg); } catch (_) {}
     for (const name of nomi) if (tokenInViaggio.get(name) === giro) tokenInViaggio.delete(name);
     if (r && r.ok && r.settings) riallineaToken(r.settings.themeTokens);
-    if (caselle.aggiornata('token', biglietto)) flashSaved(soloIcone ? 'iconeSavedHint' : 'tokenSavedHint');
+    if (caselle.aggiornata('token', biglietto)) flashSaved(suaSola ? sezione.hint : 'tokenSavedHint');
   }
 
   // Un aggiornamento arrivato da altrove: si ridisegnano i token che l'utente

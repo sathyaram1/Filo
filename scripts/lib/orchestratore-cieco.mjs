@@ -116,23 +116,16 @@ export function regoleGit(clone = '') {
   return [...REGOLE_GIT, ...conClone];
 }
 // Strumenti della piattaforma che nessun ruolo usa: una regola di deny senza argomento li toglie dalla prima richiesta
-// di ogni sotto-agente lanciato dopo, anche a sessione avviata. Artifact da solo pesa 13 mila token (#3246).
-// Il server di controllo delle sessioni cloud si presenta con due grafie, e una regola di deny vuole il nome esatto: con
-// una sola, dall'altra passavano 27 mila token a turno (#3441.1). Si spegne per nome e non intero, perché un deny vince su
-// ogni allow: restano add_repo e register_repo_root, che agganciano un repository.
-export const NOMI_SERVER_SESSIONI = Object.freeze(['claude-code-remote', 'Claude_Code_Remote']);
-export const SESSIONI_SPENTI = Object.freeze([
-  'subscribe_pr_activity', 'unsubscribe_pr_activity', 'watch_url', 'unwatch_url',
-  'create_session', 'get_session', 'list_sessions', 'list_events', 'send_message', 'interrupt_session', 'archive_session',
-  'unarchive_session', 'set_session_tags', 'set_session_title',
-  'create_trigger', 'get_trigger', 'list_triggers', 'update_trigger', 'delete_trigger', 'fire_trigger', 'send_later',
-  'create_environment', 'get_environment', 'list_environments', 'update_environment', 'switch_environment',
-  'request_credential', 'confirm_repository_trust', 'audience_information', 'read_documentation', 'list_repos',
-  'list_computer_folders', 'request_computer_folder',
-]);
+// di ogni sotto-agente lanciato dopo, anche a sessione avviata. Skill porta con sé l'elenco delle skill, e senza di lui
+// Workflow si allunga di 17 mila caratteri: si spengono insieme (#4535).
+// Un server MCP si presenta con più grafie (claude-code-remote, Claude_Code_Remote): l'asterisco le copre tutte (#3441.1).
+// Claude Code ripete ogni voce di deny nella prima richiesta: poche voci larghe costano meno di tante esatte (#4535).
+// Del server delle sessioni cloud restano add_repo e register_repo_root: un deny vince su ogni allow, quindi non intero.
 export const STRUMENTI_SPENTI = Object.freeze([
   'Artifact', 'ArtifactComments', 'ArtifactData', 'ReportFindings', 'ShowOnboardingRolePicker', 'PushNotification',
-  'SendUserFile', ...NOMI_SERVER_SESSIONI.flatMap((s) => SESSIONI_SPENTI.map((n) => `mcp__${s}__${n}`)),
+  'SendUserFile', 'Skill', 'Workflow', 'ListAgents', 'mcp__*rtifacts__*',
+  ...['*session*', '*trigger*', '*environment*', '*_url', '*_pr_activity', '*computer_folder*', 'send_*', 'list_*',
+    'request_*', 'confirm_*', 'audience_*', 'read_*'].map((n) => `mcp__*emote__${n}`),
 ]);
 
 // La voce viva del registro per un biglietto, dal gancio e dal rapporto di fine sessione. Finisce nel corpo del gancio come

@@ -412,6 +412,22 @@ export function specDellaScelta({ changed, base, root = ROOT, mappa = null }) {
   return { ...scelta, soloCommenti, specs: nomi(scelta.prove), daMappa: { specs: nomi(legate), legati: legate.length, ignoti: scelta.ignoti, nota: scelta.nota } };
 }
 
+/**
+ * `finish:check -- --solo [spec…]`: gli unit e quei soli spec, per chi corregge o riallinea un lavoro già provato (#4475).
+ * → { solo: null senza l'opzione, ignoti, errore }. Uno spec che non c'è ferma: saltarlo sembrerebbe un verde. PURA.
+ */
+export function specChiesti(args, { checkOnly, esiste }) {
+  if (!args.includes('--solo')) return { solo: null, ignoti: args, errore: '' };
+  const altri = args.filter((a) => a !== '--solo');
+  const ignoti = altri.filter((a) => a.startsWith('-'));
+  const solo = [...new Set(altri.filter((a) => !a.startsWith('-')).map(senzaEstensione))];
+  const mancano = solo.filter((s) => !s.startsWith('tests/') || !esiste(`${s}.spec.mjs`));
+  let errore = '';
+  if (!checkOnly) errore = '--solo vale solo con --check: la fusione vuole i controlli interi';
+  else if (mancano.length) errore = `Spec che non ci sono: ${mancano.join(', ')} (si scrivono come tests/nome.spec.mjs)`;
+  return { solo, ignoti, errore };
+}
+
 function elencoCorto(file, mostrati = 8) {
   return file.slice(0, mostrati).join(', ') + (file.length > mostrati ? ` e altri ${file.length - mostrati}` : '');
 }

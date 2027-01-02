@@ -54,8 +54,6 @@ test('caricatore attaccato, staccato, batteria piena alla corrente: tre icone e 
   assert.equal(con({ livello: 80, inCarica: false, collegata: true }).icona, 'batteryPlugged');
   assert.equal(con({ livello: 50 }).hover, 'A batteria');
   assert.equal(con({ livello: 50 }).icona, 'battery');
-  assert.equal(con({ livello: 12 }).bassa, true);
-  assert.equal(con({ livello: 12, collegata: true }).bassa, false, 'una batteria scarica ma in carica non chiede attenzione');
 });
 
 test('offline si vede a parole, e il Bluetooth spento ha la sua icona', () => {

@@ -1040,7 +1040,7 @@ function registerIpcHandlers() {
       if (typeof value === 'string' && value.startsWith('@action:')) {
         try { event.sender.send('shell:menu-action', value.slice('@action:'.length)); } catch (_) {}
       } else if (value) {
-        // I menu App e Impostazioni stanno nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
+        // Il menu Impostazioni sta nella barra laterale: una pagina di Filo scelta lì parte dalla barra (#1468).
         if (/^filo:/i.test(value) && finestraDellaBarra(event.sender)) contaPaginaDallaBarra(value, win);
         // La voce di un menu si sceglie solo col clic o col tasto dell'utente.
         win._filoTabs.openTab(value, finestraDellaBarra(event.sender) ? { origine: { tipo: 'filo', gesto: true } } : {});

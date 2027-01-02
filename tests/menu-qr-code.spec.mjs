@@ -1,10 +1,9 @@
-// Feedback alpha: un'azione rapida per il QR code della pagina, fra le icone in vista della barra laterale (non in
-// «Altro…»). Il clic mostra un QR generato in locale con l'indirizzo della pagina; la codifica (src/shared/qr.js) dà una
+// Feedback alpha: il QR code della pagina, dal «+» della barra laterale. Il clic mostra un QR generato in locale con l'indirizzo della pagina; la codifica (src/shared/qr.js) dà una
 // matrice valida che si rilegge negli stessi byte.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { roundTrip, SN_QR } from './helpers/qr-decode.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Filo QR test</h1>
@@ -14,15 +13,7 @@ const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-seri
 test('l\'azione "QR code" mostra un overlay con il QR e l\'URL della pagina', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, HTML);
   const pageUrl = page.url();
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-
-  // Fra le azioni rapide, non sepolto in «Altro…»: a cassetto chiuso l'icona c'è e si vede.
-  await expect(barra.locator('#nav [data-altro]')).toHaveAttribute('aria-expanded', 'false');
-  const qrBtn = barra.locator('#nav .ico[data-id="qrCode"]:not(.riserva)');
-  await expect(qrBtn, 'qrCode deve essere fra le azioni rapide, non in "Altro…"').toBeVisible();
-  await qrBtn.click();
+  await premiNellaBarra(app, 'qrCode');
 
   // L'overlay del QR deve comparire con un'immagine e l'URL corrente.
   const overlay = page.locator('.sn-qr-overlay');

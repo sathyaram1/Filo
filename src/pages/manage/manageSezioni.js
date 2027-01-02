@@ -19,7 +19,7 @@
   function init(pagina) {
     const {
       MR, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
-      mgNoSections, closeSearch, openSearch, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
+      mgNoSections, closeSearch, openSearch, scriviECerca, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
       closeSidebar, renderList, openDetail, updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza,
       impostaSoloNonFidate, sezioniAttendibili, aggiornaDomandeNominate,
     } = pagina;
@@ -33,11 +33,14 @@
     // Filo `panel-app`; ogni altra ha `panel-<nome>`.
     // `opts.apertura`: la vista con cui la pagina si apre, che non si ricorda e da cui non si torna indietro.
     // `opts.elenco`: { titolo, ids() }, i feedback dietro un numero dell'app `tab`, nella lista di Filo.
+    // `opts.fra`: 'domande' o 'feedback', dove cerca la lente; senza, nelle domande se si parte da lì (#2976.1).
     function selectTab(app, opts = {}) {
       const tab = vistaDi(app);
       if (!MR.sezioneDiScheda(tab) && !NUOVE.includes(tab) && !scritta(tab)) return false;
       const { apertura = false, indietro = false, elenco = null } = opts;
-      const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco;
+      const daDomande = !apertura && !!pannelloAperto() && pannelloAperto().id === 'panel-domande';
+      const fraDomande = !!DOMANDE && tab === 'cerca' && !elenco && (opts.fra ? opts.fra === 'domande' : daDomande);
+      const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco || (pagina.searchMode && fraDomande !== daDomande);
       if (!apertura && !indietro && cambia && S.attiva()) {
         pila.push(foto());
         if (pila.length > INDIETRO) pila.shift();
@@ -48,9 +51,9 @@
       S.imposta(tab);
       if (!apertura) S.ricorda(tab);
 
-      const lista = !!elenco || tab === 'cerca' || LIST_TABS.includes(tab);
+      const lista = !!elenco || (tab === 'cerca' && !fraDomande) || LIST_TABS.includes(tab);
       const panelId = lista ? 'panel-list'
-        : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : (NUOVE.includes(tab) || scritta(tab) ?'panel-app' : `panel-${tab}`));
+        : (fraDomande || DOMANDE_TABS.includes(tab) ?'panel-domande' : (NUOVE.includes(tab) || scritta(tab) ?'panel-app' : `panel-${tab}`));
       document.querySelectorAll('.mg-panel').forEach((p) => p.classList.toggle('mg-panel--active', p.id === panelId));
       if (lista) {
         pagina.currentTab = elenco ? 'elenco' : tab;
@@ -70,6 +73,7 @@
         if (pagina.currentTab === 'cerca') openSearch({ fuoco: !indietro });
         else renderList();
       }
+      if (fraDomande) openSearch({ fuoco: !indietro, fraDomande: true });
       aggiornaAvvisoSezioni();
       updateSezioniCounts();
       if (DOMANDE && !elenco && DOMANDE_TABS.includes(tab)) DOMANDE.mostra(tab);
@@ -93,7 +97,7 @@
     function indietro() {
       const v = pila.pop();
       if (!v) return false;
-      selectTab(v.tab, { indietro: true, elenco: v.elenco });
+      selectTab(v.tab, { indietro: true, elenco: v.elenco, fra: v.ricerca ? v.ricerca.fra : '' });
       if (v.ricerca) rimettiRicerca(v.ricerca);
       if (v.selectedId && pagina.allFeedbacks.some((f) => f._id === v.selectedId)) openDetail(v.selectedId);
       const rimetti = () => { for (const [el, y] of v.scorsi) if (el.isConnected) el.scrollTop = y; };
@@ -139,6 +143,7 @@
         apriBozza: (img) => apriBozza(img),
         soloNonFidate: () => pagina.soloNonFidate,
         impostaSoloNonFidate: (v) => impostaSoloNonFidate(v),
+        cercaFraFeedback: (testo) => { selectTab('cerca', { fra: 'feedback' }); scriviECerca(testo); },
       });
     }
 

@@ -67,23 +67,16 @@ html.gp-trascina, html.gp-trascina * { cursor: grabbing !important; }
 .gp-elenco {
   position: fixed; inset: 0 calc(var(--pd-destra, 0px) + var(--pd-larghezza, 276px)) 0 0; z-index: 2147481900; box-sizing: border-box; overflow-y: auto; padding: 32px 40px;
   background: var(--sn-bg); color: var(--sn-fg); font-family: var(--sn-font); font-size: 14px; display: flex; flex-direction: column; gap: 24px;
+  --ev-testo: var(--sn-fg); --ev-tenue: var(--sn-muted); --ev-accento: var(--sn-accent); --ev-accento-rgb: var(--sn-accent-rgb);
 }
 html.gp-con-elenco.pd-griglia .pd-pannello { box-shadow: none; }
-.gp-gruppo-nome { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--sn-muted); }
-.gp-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
-.gp-voce {
-  min-width: 0; min-height: 52px; padding: 0 12px; display: flex; align-items: center; gap: 12px; border: none; border-radius: 12px; text-align: left; touch-action: none; user-select: none;
-  background: color-mix(in srgb, var(--sn-fg) 6%, var(--sn-bg)); color: var(--sn-fg); font: inherit; line-height: 1.3; cursor: pointer;
-  transition: background calc(150ms * var(--sn-motion, 1)), opacity calc(150ms * var(--sn-motion, 1));
-}
-.gp-voce:hover, .gp-voce:focus-visible { background: color-mix(in srgb, var(--sn-fg) 12%, var(--sn-bg)); }
+/* L'aspetto delle voci è di elencoVoci.css, lo stesso della barra laterale e della home. */
+.gp-voce { touch-action: none; user-select: none; }
 .gp-voce.gp-spenta { cursor: default; color: var(--sn-muted); }
-.gp-voce-icona, .gp-voce-segno { flex: 0 0 auto; display: inline-flex; }
-.gp-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
-.gp-voce-segno { color: var(--sn-accent); visibility: hidden; }
-.gp-dentro .gp-voce-segno { visibility: visible; }
-.gp-voce-conto { flex: 0 0 auto; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+/* Il numero di un'app sta sotto il nome: con un nome su due righe la voce cresce invece di uscire dal bordo. */
+.gp-voce.ev-voce { height: auto; min-height: 88px; padding-bottom: 6px; }
+.gp-voce-conto { flex: 0 0 auto; margin-top: -5px; line-height: 16px; color: var(--ev-tenue); font-variant-numeric: tabular-nums; pointer-events: none; }
 .gp-voce-conto:empty { display: none; }
 div.gp-apre { cursor: pointer; }
 
-@media (prefers-reduced-motion: reduce) { .gp-app, .gp-tasto, .gp-voce, .gp-torna, .gp-angolo, html.pd-griglia .pd-pannello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gp-app, .gp-tasto, .gp-torna, .gp-angolo, html.pd-griglia .pd-pannello { transition: none; } }

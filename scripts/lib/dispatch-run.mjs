@@ -25,7 +25,7 @@ import { preparaLettura, testoLetturaPronta } from '../lettura-diff.mjs';
 import { passoDaPreparare, preparaDisegno, testoDisegnoPronto } from './dispatch-disegno.mjs';
 import { fetchRoutineConfig, MAIN_BRANCH, resolveRoutinesEnabled, ROOT } from './dispatch-config.mjs';
 import { clearState, defaultState, mainAllaPresa, puntaDellaCartella, readState, segnaRamoVuoto, writeState } from './dispatch-stato.mjs';
-import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
+import { buildPayload, conBusta, conCommitProvato, conFusoRiaperto, confrontoDellaChiusura, conRossoDaCorsa, esaminaShaVerificato, HALT_RAMO_PERSO, perimetroNote, puntaSuBaseVecchia, readRoleInstructions, riallineamentoMancante, serialAwarenessNote, suMainDi, testoDelCompito, testoLavoroServer } from './dispatch-payload.mjs';
 import { diffForBranch, tryGit } from './dispatch-git.mjs';
 import { deliverToChannel, esitoDellaPresa, fermataRamoSparito, haltDelRamoSparito } from './dispatch-record.mjs';
 
@@ -872,6 +872,15 @@ export function emit(bucket, ctx) {
   // Un guasto (`halt`) non è un ruolo: si cancella il marcatore, altrimenti
   // quello del giro precedente sopravviverebbe a un giro che non ha lavorato e
   // finirebbe nella provenienza di un feedback altrui.
+  // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
+  const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
+    ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
+  const chiusura = bucket.role === 'verifier' && ctx?.scope === 'chiusura';
+  const confronto = chiusura ? confrontoDellaChiusura(ctx.perimetro, parteServer) : null;
+  if (chiusura && !confronto) {
+    process.stderr.write('[dispatch] il commit approvato prima della bocciatura non fa da confronto: consegno la verifica piena\n');
+    ctx = { ...ctx, scope: 'pieno', perimetro: null };
+  }
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
@@ -910,11 +919,8 @@ export function emit(bucket, ctx) {
   if (ambito.sconosciuto) process.stderr.write(`[dispatch] ambito di verifica sconosciuto («${unaRiga(ctx.scope).slice(0, 40)}»): consegno la verifica piena\n`);
   // Fuori dalla verifica piena la serie non si consegna: inviterebbe alla ricerca
   // larga che il testo del ruolo dice di non rifare.
-  // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
-  const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
-    ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
   const serial = ambito.scope && ambito.scope !== 'pieno'
-    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer })
+    ? perimetroNote(ambito.scope, ctx && ctx.perimetro, { scartato, mancante, baseVecchia, invariato, server: parteServer, confronto })
     : serialAwarenessNote(bucket.role, ctx && ctx.history, ctx && ctx.historyDropped);
   const base = readRoleInstructions(bucket.role, { scope: ambito.scope, caso: bucket.role === 'halt' ? bucket.kind : pieno && pieno.case, ripresa: !!(pieno && pieno.ripresa) });
   const server = ctx && ctx.lavoroServer

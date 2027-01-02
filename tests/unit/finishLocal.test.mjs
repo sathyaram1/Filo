@@ -666,7 +666,7 @@ test('--check: un unit rosso del ramo non salta gli spec delle aree, e l\'esito 
 
   const codice = SORGENTE.split('\n').filter((r) => !/^\s*\/\//.test(r)).join('\n');
   const unit = codice.indexOf("'run-unit-tests.mjs')");
-  const spec = codice.indexOf('runSpecsALotti(blocking');
+  const spec = codice.indexOf('runSpecsALotti(fermano');
   assert.ok(unit > 0 && spec > unit, 'gli spec delle aree vengono dopo gli unit');
   const fraIDue = codice.slice(unit, spec);
   assert.match(fraIDue, /esitoUnitDelRamo\(\{ checkOnly, prova \}\)/);

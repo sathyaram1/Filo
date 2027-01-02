@@ -12,12 +12,14 @@
 
   // ── Gli elenchi chiusi: copie di quelli del codice, tests/unit/contatoriStrade.test.mjs li confronta ──────────
   // Le icone di SN_DISPOSIZIONE_ICONE.ICONE, tranne la finestra in incognito (da quale strada parte non esce) e Registra
-  // schermo (#2373) e la Tastiera su schermo (#1982): le regole pubblicate non le ammettono, e contarle vuole prima le
-  // regole nuove.
+  // schermo (#2373), la Tastiera su schermo (#1982) e le voci arrivate col «+» (#4318): le regole pubblicate non le
+  // ammettono, e contarle vuole prima le regole nuove.
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'screenshotCrop', 'transcribe', 'share', 'saveForLater',
     'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'openOptions', 'home',
     'editorApp', 'feedbackApp']);
-  const NON_CONTATE = Object.freeze(['incognito', 'registra', 'tastiera']);
+  const NON_CONTATE = Object.freeze(['incognito', 'registra', 'tastiera', 'detta', 'riapri', 'memorie', 'chatPura', 'mazzi',
+    'scacchissimi', 'perDopo', 'scaricamenti', 'ricorrenti', 'bacheca', 'novita', 'redteam', 'impostazioni', 'profilo', 'ora', 'batteria',
+    'volume', 'bluetooth', 'rete', 'file']);
   // Le quattro di SN_TASTI.AZIONI_FILO: Salva per dopo e Aiuto hanno anche un'icona, e una cosa sola ha un nome solo.
   const AZIONI_FILO = Object.freeze(['explain-selection', 'translate-selection', 'save-for-later', 'open-help-sidebar']);
   const STESSA_DI = Object.freeze({ 'save-for-later': 'saveForLater', 'open-help-sidebar': 'help' });
@@ -63,7 +65,7 @@
     alt_freccia: 'scorciatoia', tasto_mouse: 'tasto_mouse', swipe: 'swipe', barra: 'barra', tasto_destro_riga: 'tasto_destro_riga', menu_app: 'menu_app',
   });
 
-  // Le chiavi di FILO_TAB_LABELS (src/renderer/fila-schede.js) e le pagine in più del feedback; ogni altra pagina è «altro».
+  // Pagine di SN_ASPETTO_SCHEDE.PAGINE e le pagine in più del feedback; ogni altra pagina è «altro».
   // La vecchia posta dei feedback, tolta (#1051), resta: le regole pubblicate la ammettono, e toglierla vuole regole nuove.
   const ETICHETTE = Object.freeze(['newtab', 'options/options.html', 'options/altro.html', 'security/security.html',
     'preferences/preferences.html', 'editor/editor.html', 'feedback/feedback.html', 'history/history.html',

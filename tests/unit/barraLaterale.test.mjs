@@ -22,30 +22,28 @@ const VECCHIO_DEFAULT = {
 };
 const tutteDi = (l) => [...(l.primary || []), ...l.secondary, ...(l.bar || [])];
 
-test('di serie: le globali in cima alla barra, sotto le azioni sulla pagina, il resto in «Altro…»; niente riga', () => {
-  for (const id of D.GLOBALI) {
-    assert.ok(D.DEFAULT.bar.includes(id), `${id} manca dalla barra`);
-    assert.ok(!D.DEFAULT.secondary.includes(id), `${id} è ancora in «Altro…»`);
-  }
-  // In cima l'Aiuto (#1432), poi le globali, poi quelle che stavano nella riga del tasto destro (#1246).
-  assert.deepEqual(D.DEFAULT.bar.slice(0, 5), ['help', 'back', 'forward', 'reload', 'home']);
-  assert.deepEqual(D.DEFAULT.bar.slice(-7), ['translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
-  assert.equal(D.DEFAULT.primary, undefined, 'la riga del tasto destro non c\'è più');
-  assert.deepEqual(D.ZONE, ['bar', 'secondary']);
+// #4318: la disposizione chiesta dall'owner, con ogni voce in un posto solo.
+test('di serie: nove voci in alto, ora, batteria e Impostazioni in basso, tutto il resto nel «+»', () => {
+  assert.deepEqual(D.DEFAULT.bar, ['help', 'back', 'forward', 'reload', 'home', 'translate', 'screenshot', 'share', 'saveForLater']);
+  assert.deepEqual(D.DEFAULT.basso, ['ora', 'batteria', 'impostazioni']);
+  assert.deepEqual([...D.DEFAULT.bar, ...D.DEFAULT.basso, ...D.DEFAULT.secondary].sort(), Object.keys(D.ICONE).sort());
+  assert.deepEqual(D.ZONE, ['bar', 'basso', 'secondary']);
 });
 
-test('chi aveva la riga del tasto destro la ritrova in fondo alla barra, nel suo ordine (#1246)', () => {
+test('chi non aveva mai toccato le icone prende la disposizione nuova; chi le aveva spostate tiene la sua, con le voci in basso (#4318)', () => {
   const r = D.migra(VECCHIO_DEFAULT);
   assert.equal(r.scrivi, true);
-  assert.equal(r.layout.primary, undefined);
-  // La Tastiera su schermo (#1982) arriva in fondo a «Altro…», senza spostare le altre.
-  assert.deepEqual(r.layout.secondary, ['openOptions', 'editorApp', 'feedbackApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
-  assert.deepEqual(r.layout.bar, ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-    'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab']);
-  // Già con la barra: la riga le va sotto.
+  for (const z of D.ZONE) assert.deepEqual(r.layout[z], [...D.DEFAULT[z]], z);
   const conBarra = D.migra({ primary: ['qrCode', 'translate'], secondary: ['share'], bar: ['help', 'back', 'screenshot'] });
   assert.deepEqual(conBarra.layout.bar.slice(0, 6), ['help', 'back', 'screenshot', 'registra', 'qrCode', 'translate']);
   assert.ok(conBarra.layout.secondary.includes('share'));
+  assert.deepEqual(conBarra.layout.basso, ['ora', 'batteria', 'impostazioni']);
+  for (const id of ['memorie', 'profilo', 'volume', 'riapri']) assert.ok(conBarra.layout.secondary.includes(id), `${id} sta nel «+»`);
+  // Una volta sola: la batteria tolta dopo non torna.
+  const senza = D.applicaPosa(conBarra.layout, { id: 'batteria', target: 'secondary', beforeId: null });
+  const dopo = D.migra(senza);
+  assert.equal(dopo.scrivi, false);
+  assert.deepEqual(dopo.layout.basso, ['ora', 'impostazioni']);
 });
 
 test('chi aveva portato una globale nella riga la ritrova nella barra, e non perde niente', () => {
@@ -91,7 +89,7 @@ test('id sconosciuti, ritirati o doppi escono dal salvato', () => {
   for (const id of ['nonEsiste', 'openForLater', '__proto__']) assert.ok(!tutte.includes(id), id);
 });
 
-test('trascinare un\'icona la sposta nella barra o in «Altro…», mai in due posti; la riga non è più una zona', () => {
+test('trascinare un\'icona la sposta nella barra o nel «+», mai in due posti; la riga non è più una zona', () => {
   const su = D.applicaPosa(D.DEFAULT, { id: 'screenshot', target: 'bar', beforeId: 'home' });
   assert.equal(su.bar.indexOf('screenshot'), su.bar.indexOf('home') - 1);
   assert.equal(su.bar.filter((x) => x === 'screenshot').length, 1);
@@ -100,7 +98,7 @@ test('trascinare un\'icona la sposta nella barra o in «Altro…», mai in due p
   assert.equal(via.secondary[via.secondary.length - 1], 'screenshot');
   assert.equal(D.applicaPosa(D.DEFAULT, { id: 'screenshot', target: 'primary' }), null);
   // Davanti a sé stessa: resta dov'era.
-  assert.deepEqual(D.applicaPosa(D.DEFAULT, { id: 'qrCode', target: 'bar', beforeId: 'qrCode' }).bar, [...D.DEFAULT.bar]);
+  assert.deepEqual(D.applicaPosa(D.DEFAULT, { id: 'share', target: 'bar', beforeId: 'share' }).bar, [...D.DEFAULT.bar]);
 });
 
 test('una posa con un id o una zona che non esistono non scrive niente', () => {
@@ -111,24 +109,24 @@ test('una posa con un id o una zona che non esistono non scrive niente', () => {
 
 test('chi si è spostato: l\'icona mossa anche fra due vicine scambiate, e la posa che la rimette (#867.1)', () => {
   const prima = D.migra(undefined).layout;
-  // QR un posto più giù: fra «QR» e «Nuova scheda» il confronto da solo non sa chi è partito; chi scrive lo dice.
-  const giu = D.applicaPosa(prima, { id: 'qrCode', target: 'bar', beforeId: null });
-  assert.deepEqual(D.spostate(prima, giu, { mossa: 'qrCode' }), ['qrCode']);
+  // «Condividi» un posto più giù: fra due vicine scambiate il confronto da solo non sa chi è partito; chi scrive lo dice.
+  const giu = D.applicaPosa(prima, { id: 'share', target: 'bar', beforeId: null });
+  assert.deepEqual(D.spostate(prima, giu, { mossa: 'share' }), ['share']);
   assert.equal(D.spostate(prima, giu).length, 1);
   // In «Altro…» e di nuovo su: una sola icona, con la zona.
   const via = D.applicaPosa(prima, { id: 'translate', target: 'secondary', beforeId: 'openOptions' });
   assert.deepEqual(D.spostate(prima, via), ['translate']);
-  assert.deepEqual(D.posizione(prima, 'translate'), { zona: 'bar', davanti: 'screenshot', posto: 9 });
-  assert.deepEqual(D.posizione(via, 'translate'), { zona: 'secondary', davanti: 'openOptions', posto: 1 });
+  assert.deepEqual(D.posizione(prima, 'translate'), { zona: 'bar', davanti: 'screenshot', posto: 6 });
+  assert.deepEqual(D.posizione(via, 'translate'), { zona: 'secondary', davanti: 'openOptions', posto: prima.secondary.indexOf('openOptions') + 1 });
   // Niente di mosso: niente.
   assert.deepEqual(D.spostate(prima, D.migra(prima).layout), []);
-  assert.deepEqual(D.spostate(prima, prima, { mossa: 'qrCode' }), []);
+  assert.deepEqual(D.spostate(prima, prima, { mossa: 'share' }), []);
   // Rimetterla: davanti alla stessa icona se c'è ancora, sennò allo stesso posto.
   const p = D.posizione(prima, 'translate');
   assert.deepEqual(D.applicaPosa(via, D.posaPer(via, 'translate', p)), prima);
   const senzaVicina = D.applicaPosa(via, { id: 'screenshot', target: 'secondary', beforeId: null });
   const rimessa = D.applicaPosa(senzaVicina, D.posaPer(senzaVicina, 'translate', p));
-  assert.equal(rimessa.bar.indexOf('translate'), 8);
+  assert.equal(rimessa.bar.indexOf('translate'), 5);
   assert.equal(D.posaPer(via, 'nonEsiste', p), null);
 });
 
@@ -177,10 +175,12 @@ const C = globalThis.SN_CONST;
 const P = globalThis.SN_PREF;
 
 test('le regolazioni della barra: un valore fuori dai limiti torna dentro, uno mancante prende il predefinito', () => {
-  assert.deepEqual(C.opzioniBarraLaterale(undefined), { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false });
-  assert.deepEqual(C.DEFAULT_SETTINGS.barraLaterale, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false });
-  const o = C.opzioniBarraLaterale({ spinta: false, attesaMs: 5, uscitaMs: '99999', striscia: false, schede: false, bloccata: true });
-  assert.deepEqual(o, { spinta: false, attesaMs: 100, uscitaMs: 5000, striscia: false, schede: false, bloccata: true });
+  const DI_SERIE = { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 12, schede: true, bloccata: false };
+  assert.deepEqual(C.opzioniBarraLaterale(undefined), DI_SERIE);
+  assert.deepEqual(C.DEFAULT_SETTINGS.barraLaterale, DI_SERIE);
+  const o = C.opzioniBarraLaterale({ spinta: false, attesaMs: 5, uscitaMs: '99999', striscia: false, sporge: 400, da: 1, schede: false, bloccata: true });
+  // Chi spegne la carta non vuole segni sul bordo: se ne va anche il cartellino.
+  assert.deepEqual(o, { spinta: false, attesaMs: 100, uscitaMs: 5000, striscia: false, cartellino: false, sporge: 36, da: 4, schede: false, bloccata: true });
   // Il lucchetto (#1431) vale solo se scritto vero: un valore strano non spinge la pagina.
   assert.equal(C.opzioniBarraLaterale({ bloccata: 'sì' }).bloccata, false);
   assert.equal(C.opzioniBarraLaterale({ attesaMs: 'boh' }).attesaMs, 250);
@@ -317,9 +317,9 @@ test('staccata dal bordo dello schermo: a sinistra della finestra, all\'altezza 
   assert.ok(ATTESA_STACCATA_MS >= 300 && ATTESA_STACCATA_MS <= 1000);
 });
 
-test('ogni chat comanda la barra con gli stessi quattro comandi: la home, l\'Aiuto e il suo canale li conoscono tutti', () => {
+test('ogni chat comanda la barra con gli stessi comandi: la home, l\'Aiuto e il suo canale li conoscono tutti', () => {
   const { COMANDI_CHAT } = require(join(ROOT, 'src', 'main', 'barraLaterale.js'));
-  assert.deepEqual(Object.keys(COMANDI_CHAT).sort(), ['sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock']);
+  assert.deepEqual(Object.keys(COMANDI_CHAT).sort(), ['sidebar', 'sidebar_all', 'sidebar_close', 'sidebar_lock', 'sidebar_tag', 'sidebar_unlock']);
   require(join(ROOT, 'src', 'shared', 'actionTools.js'));
   const enumHome = globalThis.SN_ACTION_TOOLS.TOOLS.COMANDO_FINESTRA.properties.comando.enum;
   const aiuto = readFileSync(join(ROOT, 'src', 'content', 'sidebar.js'), 'utf8');

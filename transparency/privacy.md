@@ -2,7 +2,7 @@
 id: privacy
 title: Privacy
 subtitle: Cosa esce dal tuo computer e chi lo vede.
-updated: 2026-12-31
+updated: 2027-01-02
 order: 2
 ---
 
@@ -18,7 +18,9 @@ Password, numeri di carta e codici segreti. Filo li riconosce e li toglie dal te
 
 ## Al server di Filo
 
-Il server sta su Google: il codice gira in Belgio, i dati per ora negli Stati Uniti. Ci arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema. Accanto a ognuno il server tiene delle impronte del tuo computer e della tua connessione, non l'indirizzo IP. Se voti un miglioramento nella bacheca, il voto invece è pubblico: porta il codice della tua installazione, non il nome né l'email.
+Il server sta su Google: il codice e il database stanno in Belgio, nell'Unione europea. Negli Stati Uniti restano gli allegati dei feedback, che partono già cifrati, e le identità: quella anonima della tua installazione e, se fai il login con Google, la tua email e il tuo nome. Fino a circa il 6 gennaio 2027 resta lì anche una copia di sicurezza del database, che poi viene cancellata.
+
+Al server arrivano i feedback che mandi tu, e qualche segnalazione che Filo manda da solo quando qualcosa non funziona, con scritto solo cosa. Li leggiamo io e i modelli che correggono il problema. Accanto a ognuno il server tiene delle impronte del tuo computer e della tua connessione, non l'indirizzo IP. Se voti un miglioramento nella bacheca, il voto invece è pubblico: porta il codice della tua installazione, non il nome né l'email.
 
 Oltre ai feedback condividi dei conteggi: quanto aspetti, cosa si rompe, quali impostazioni cambi. Sono solo numeri, mai quello che scrivi né le pagine che apri. Filo te li chiede la prima volta che lo apri, e puoi spegnerli quando vuoi.
 

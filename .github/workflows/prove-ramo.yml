@@ -1,0 +1,81 @@
+# Le prove di un ramo per finish:check (#4475): gli spec scelti e gli unit, divisi fra più macchine mentre chi lavora
+# aspetta. Lo lancia scripts/lib/prove-in-github.mjs, che legge gli esiti e non si fida di un commit diverso dal suo; da
+# qui non si fonde e non si pubblica niente. Garanzie: tests/unit/proveInGithub.test.mjs.
+
+name: Prove di un ramo
+run-name: "Prove di un ramo ${{ inputs.richiesta }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      richiesta:
+        description: "Il segno con cui chi lancia ritrova la sua corsa"
+        required: true
+      parti:
+        description: 'Una voce per macchina: [{"nome":"spec 1","lanci":["tests/a.spec.mjs"]},{"nome":"unit 1","unit":"1/3"}]'
+        required: true
+
+# Un lancio nuovo sullo stesso ramo vuol dire che quello di prima non lo aspetta più nessuno.
+concurrency:
+  group: prove-ramo-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  prove:
+    name: ${{ matrix.parte.nome }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(inputs.parti) }}
+    steps:
+      - name: Checkout del commit (con la storia, come la suite)
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+
+      - name: Install dipendenze
+        run: node scripts/npm-ci-ritenta.mjs
+
+      - name: Binario di Electron
+        run: node scripts/ensure-electron.mjs
+
+      - name: Schermo virtuale (xvfb)
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y xvfb
+          fi
+
+      # Il nome di questo passo lo legge scripts/lib/prove-in-github.mjs: un rosso qui è una prova rossa, altrove un guasto.
+      - name: Prove
+        shell: bash
+        env:
+          LANCI: ${{ toJSON(matrix.parte.lanci) }}
+          UNIT: ${{ matrix.parte.unit }}
+        run: |
+          esito=0
+          if [ -n "$UNIT" ]; then
+            # Il registro esce nel registro del lavoro: dalla cloud gli allegati non si scaricano, e serve a giudicare i rossi.
+            node scripts/run-unit-tests.mjs --test-shard="$UNIT" --test-reporter=tap --test-reporter-destination=stdout \
+              --test-reporter=./scripts/lib/riepilogo-unit.mjs --test-reporter-destination=unit.jsonl || esito=1
+            sed 's/^/[registro-unit] /' unit.jsonl || esito=1
+          fi
+          mapfile -t lanci < <(jq -r '.[]?' <<< "${LANCI:-[]}")
+          for lancio in "${lanci[@]}"; do
+            read -ra argomenti <<< "$lancio"
+            ELECTRON_DISABLE_SANDBOX=1 xvfb-run -a npx playwright test --reporter=list "${argomenti[@]}" || esito=1
+          done
+          exit "$esito"

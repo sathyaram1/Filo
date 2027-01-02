@@ -1,5 +1,5 @@
-/* Barra laterale (#871): a vista chiusa solo la striscia d'indizio, a vista aperta il pannello che
-   scivola dal bordo. Colori e font arrivano dalla shell già calcolati (tema, token, incognito);
+/* Barra laterale (#871, #4318): una colonna che scivola dal bordo, l'elenco di tutte le voci nella pagina, e a barra
+   chiusa la carta che esce dal bordo. Colori e font arrivano dalla shell già calcolati (tema, token, incognito);
    quelli qui sotto valgono finché non arrivano. */
 
 :root {
@@ -12,7 +12,17 @@
   --border: #e2d3b5;
   /* Il rosso del canale sicurezza, lo stesso dell'icona che stava nella home. */
   --redteam: #d6243a;
-  --dur: 200ms;
+  --piano: var(--tab-active);
+  --acceso: var(--accent);
+  --ambra: #8f5a00;
+  --rosso: #c23a1a;
+  --dur: 240ms;
+  /* Il main ritaglia la stessa misura (PANNELLO in src/main/barra/carta.js). */
+  --larga: 56px;
+  /* I nomi che il foglio della linguetta di destra si aspetta. */
+  --sn-bg: var(--bg);
+  --sn-accent: var(--accent);
+  --sn-accent-rgb: var(--accent-rgb);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -23,6 +33,12 @@
     --tab-active: #1d1a16;
     --border: #3b332a;
     --redteam: #ef5466;
+    /* Al buio il pannello sale di un tono sulla pagina, come una carta sopra il tavolo. */
+    --piano: var(--tab-bg, var(--tab-active));
+    /* L'accento schiarito: sullo scuro pieno resta sotto il contrasto che serve a un'icona sottile. */
+    --acceso: color-mix(in srgb, var(--accent) 68%, #ffe3d6);
+    --ambra: #f3bd5f;
+    --rosso: #ff8f6c;
   }
 }
 
@@ -37,198 +53,219 @@ html, body {
   font-size: 13px;
   user-select: none;
 }
+[hidden] { display: none !important; }
+button { font: inherit; }
 
-/* L'indizio per chi non sa che la barra c'è: sottile, caldo, mai invadente. La zona viva (larga quanto la
-   vista chiusa) può essere più larga della linea: la fascia del bordo, a finestra non massimizzata, è del sistema. */
-.striscia {
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 4px;
-  cursor: pointer;
-}
-.striscia::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(rgba(var(--accent-rgb), 0.5), var(--accent));
-  opacity: 0.45;
-  transition: opacity calc(var(--dur) * var(--sn-motion, 1)), width calc(var(--dur) * var(--sn-motion, 1));
-}
-.striscia:hover::before, .striscia.spinge::before, .striscia.bordo::before { opacity: 1; width: 4px; }
-/* Filo ha risposto a pannello chiuso o ridotto (#1432): accesa e ferma, piena d'accento, finché la risposta non si apre. */
-.striscia.risposta::before { opacity: 1; width: 4px; background: var(--accent); }
-/* Nascosta da Preferenze o a tutto schermo (#871.6): il bordo resta vivo, e si accende solo spinta o con una risposta. */
-html.senza-striscia .striscia:not(.spinge):not(.bordo):not(.risposta)::before { opacity: 0; }
-html.aperta .striscia { pointer-events: none; }
-html.aperta .striscia::before { opacity: 0; }
+/* ── la carta e il cartellino: quelli di destra (pannelloDestro.css) allo specchio ── */
+.cs-linguetta { top: 12px; left: 0; right: auto; clip-path: inset(-40px -60px -40px 0); }
+.cs-linguetta .pd-cartellino, .cs-linguetta .pd-carta { left: 0; right: auto; }
+.cs-linguetta .pd-cartellino { transform: translateX(-78px); }
+.cs-linguetta .pd-carta { transform: translateX(-40px); }
+.cs-specchio { display: block; transform: scaleX(-1); }
+.cs-legato, .cs-effe { transition: opacity calc(200ms * var(--sn-motion, 1)); }
+.cs-effe { opacity: 0; stroke: var(--accent); stroke-width: 2.2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.cs-risposta .cs-effe { opacity: 1; }
+.cs-risposta .cs-legato { opacity: 0; }
+html.aperta .cs-linguetta { display: none; }
 
+/* ── la colonna ── */
 .pannello {
   position: absolute;
   left: 0;
   top: 8px;
   bottom: 8px;
-  width: 56px;
+  width: var(--larga);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  padding: 4px 0;
-  background: var(--tab-active);
+  padding: 8px 0;
+  background: var(--piano);
   border: 1px solid var(--border);
-  border-left: none;
+  border-left: 0;
   border-radius: 0 14px 14px 0;
-  box-shadow: 4px 2px 14px rgba(0, 0, 0, calc(0.16 * var(--sn-ombra, 1)));
+  box-shadow: 6px 0 24px rgba(0, 0, 0, calc(0.22 * var(--sn-ombra, 1)));
   transform: translateX(-110%);
   visibility: hidden;
+  --pila-sotto: var(--piano);
   transition: transform calc(var(--dur) * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear calc(var(--dur) * var(--sn-motion, 1));
-}
-/* Al buio il pannello sale di un tono sulla pagina, come una carta sopra il tavolo. */
-@media (prefers-color-scheme: dark) {
-  .pannello { background: var(--tab-bg, var(--tab-active)); }
 }
 html.aperta .pannello {
   transform: none;
   visibility: visible;
   transition: transform calc(var(--dur) * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1), visibility 0s;
 }
-
 /* Bloccata accanto alla pagina (#1431): una colonna della finestra a tutta altezza, senza ombra né angoli. */
 html.accanto .pannello {
   top: 0;
   bottom: 0;
   border-radius: 0;
-  border-top: none;
-  border-bottom: none;
+  border-top: 0;
+  border-bottom: 0;
   box-shadow: none;
 }
-/* Il lucchetto in cima, piccolo: chi non lo cerca legge prima le icone. */
-.testa { flex: none; display: flex; justify-content: center; padding: 0 0 2px; }
-.lucchetto { height: 24px; }
 
-.gruppo {
+.voci {
+  position: relative;
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  padding: 4px 0;
+  overflow: hidden;
 }
-/* Il primo gruppo ha l'altezza delle sue icone; se la finestra non basta scorre lui, non il sistema. */
-.nav {
-  flex: 0 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: none;
-  border-radius: 12px;
-  margin: 0 4px;
-  transition: background calc(var(--dur) * var(--sn-motion, 1)), box-shadow calc(var(--dur) * var(--sn-motion, 1));
-}
-.nav::-webkit-scrollbar { display: none; }
-/* Senza barra di scorrimento, le icone che non stanno si annunciano sfumando dal loro lato. */
-.nav.altre-sotto { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 26px), transparent); }
-.nav.altre-sopra { -webkit-mask-image: linear-gradient(to top, #000 calc(100% - 26px), transparent); mask-image: linear-gradient(to top, #000 calc(100% - 26px), transparent); }
-.nav.altre-sopra.altre-sotto {
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 26px, #000 calc(100% - 26px), transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 26px, #000 calc(100% - 26px), transparent);
-}
-/* Le carte di sinistra della home, compatte: vuoto finché le carte non esistono. */
-.carte { flex: 1 1 0; min-height: 0; padding: 0; }
-.sistema { flex: 0 0 auto; border-top: 1px solid var(--border); padding-top: 6px; }
-.fisse { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+/* Il vuoto fra alto e basso: fa parte della disposizione. */
+.spazio { flex: 1; }
+.fondo { flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 2px; }
 
 .ico {
   position: relative;
-  width: 40px;
-  height: 36px;
+  width: 42px;
+  height: 38px;
   flex: none;
   padding: 0;
-  border: none;
+  border: 0;
   border-radius: 11px;
   background: transparent;
   color: var(--fg-soft);
   cursor: pointer;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  outline: none;
   transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease, transform calc(120ms * var(--sn-motion, 1)) ease, opacity calc(120ms * var(--sn-motion, 1)) ease;
 }
-.ico:hover { background: rgba(var(--accent-rgb), 0.10); color: var(--fg); }
-.ico:active { transform: scale(0.93); }
-.ico:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.ico[aria-disabled="true"] { opacity: 0.35; cursor: default; }
+.ico:hover { background: rgba(var(--accent-rgb), 0.16); color: var(--fg); }
+.ico:active { transform: scale(0.92); }
+.ico:focus-visible, .cosa:focus-visible, .riquadro :focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.ico[aria-disabled="true"], .cosa[aria-disabled="true"] { opacity: 0.35; cursor: default; }
 .ico[aria-disabled="true"]:hover { background: transparent; color: var(--fg-soft); }
-.ico[aria-disabled="true"]:active { transform: none; }
-.ico.accesa { color: var(--accent); }
+.ico[aria-disabled="true"]:active, .cosa[aria-disabled="true"]:active { transform: none; }
+.ico.accesa { color: var(--acceso); }
 /* L'Aiuto in ascolto: il microfono acceso, su un fondo d'accento che si distingue dal passaggio del puntatore. */
-.ico.ascolta, .ico.ascolta:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.16); box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.55); }
-/* Una risposta da leggere dietro questa icona: lo stesso accento della striscia, che a barra aperta non si vede. */
-.ico.risposta::after {
+.ico.ascolta, .ico.ascolta:hover { color: var(--acceso); background: rgba(var(--accent-rgb), 0.16); box-shadow: inset 0 0 0 1.5px rgba(var(--accent-rgb), 0.55); }
+.ico svg { width: 20px; height: 20px; display: block; pointer-events: none; }
+.ico img { width: 20px; height: 20px; }
+.ico img, .cosa img { border-radius: 5px; object-fit: cover; pointer-events: none; }
+.ico img.avatar, .cosa img.avatar { border-radius: 50%; }
+.ico[data-id="redteam"], .cosa[data-id="redteam"]:not(.ev-dentro) { color: var(--redteam); }
+.ico.nascosta { display: none; }
+.ico.trascinata, .cosa.trascinata { opacity: 0.3; }
+.ico.nuova { animation: posa calc(320ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1); }
+@keyframes posa { from { opacity: 0; transform: scale(0.6); } }
+
+.ico.ora { height: 26px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.ico.batteria { height: 42px; gap: 3px; font-size: 11.5px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ico svg.pila { width: 28px; height: 16px; }
+.batteria .ambra { color: var(--ambra); }
+.batteria .rosso { color: var(--rosso); }
+
+/* Una risposta da leggere dietro questa voce. */
+.punto::after {
   content: "";
   position: absolute;
   top: 6px;
-  right: 8px;
-  width: 7px;
-  height: 7px;
+  right: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 0 2px var(--tab-active);
+  box-shadow: 0 0 0 2px var(--piano);
 }
-@media (prefers-color-scheme: dark) {
-  .ico.risposta::after { box-shadow: 0 0 0 2px var(--tab-bg, var(--tab-active)); }
-}
-/* Il cassetto di «Altro…»: una linea sopra lo separa dalle icone in vista. */
-.ico.altro { height: 26px; margin-top: 2px; }
-.ico.altro::before {
-  content: "";
-  position: absolute;
-  top: -2px;
-  left: 10px;
-  right: 10px;
-  height: 1px;
-  background: var(--border);
-}
-.ico.altro svg { width: 16px; height: 16px; }
-.ico.altro.mira, .ico.altro.mira:hover { color: var(--accent); background: rgba(var(--accent-rgb), 0.12); box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.55); }
-.ico.nuova { animation: posa calc(320ms * var(--sn-motion, 1)) cubic-bezier(0.4, 0, 0.2, 1); }
-.ico.trascinata { opacity: 0.3; }
-.ico svg { width: 18px; height: 18px; display: block; pointer-events: none; }
-@keyframes posa { from { opacity: 0; transform: scale(0.6); } }
+.ico.lucchetto { height: 32px; }
+.ico.lucchetto svg { width: 18px; height: 18px; }
+.ico[aria-pressed="true"], .ico[aria-expanded="true"] { color: var(--acceso); }
+.ico.mira { color: var(--acceso); background: rgba(var(--accent-rgb), 0.16); }
 
-.piccola { width: 34px; height: 28px; border-radius: 8px; }
-.piccola svg { width: 16px; height: 16px; }
-.piccola[data-comando="redteam"] { color: var(--redteam); }
-.avatar { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; pointer-events: none; }
-
-.ora {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--fg-soft);
-  padding: 0 0 4px;
-  cursor: default;
-}
-
-/* Dove cadrà l'icona trascinata. */
+/* Dove cadrà la voce trascinata. */
 .segno {
-  flex: none;
-  width: 30px;
+  position: absolute;
+  left: 11px;
+  width: 34px;
   height: 2px;
-  margin: -1px 0;
   border-radius: 1px;
   background: var(--accent);
+  pointer-events: none;
 }
 .fantasma {
   position: fixed;
   z-index: 5;
+  margin: 0;
   pointer-events: none;
-  opacity: 0.9;
-  transition: opacity calc(120ms * var(--sn-motion, 1)) ease;
-  background: var(--tab-active);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, calc(0.18 * var(--sn-ombra, 1)));
+  opacity: 0.95;
+  background: var(--piano);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, calc(0.22 * var(--sn-ombra, 1)));
 }
-/* Fuori dal pannello non c'è dove posarla: sbiadisce, e rilasciata lì resta dov'era. */
+/* Fuori dal pannello e senza elenco non c'è dove posarla: sbiadisce, e rilasciata lì resta dov'era. */
 .fantasma.fuori { opacity: 0.35; }
-[hidden] { display: none !important; }
+
+/* ── l'elenco di tutte le voci, nella pagina ── */
+.elenco {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  padding: 32px 40px 32px calc(var(--larga) + 40px);
+  background: var(--bg);
+  --pila-sotto: var(--bg);
+  --ev-testo: var(--fg);
+  --ev-tenue: var(--fg-soft);
+  --ev-accento: var(--acceso);
+  --ev-accento-rgb: var(--accent-rgb);
+  animation: compare calc(160ms * var(--sn-motion, 1)) ease-out;
+}
+html.accanto .elenco { left: var(--larga); padding-left: 40px; }
+@keyframes compare { from { opacity: 0; } }
+/* L'aspetto delle voci è di filo://style/elencoVoci.css, lo stesso della home e della barra delle foto. */
+.elenco .griglia { margin-bottom: 24px; }
+/* In mano una voce dell'elenco è già l'icona che sarà nella barra. */
+.cosa.fantasma { height: 38px; padding: 0; justify-content: center; border-radius: 11px; }
+.cosa.fantasma .nome { display: none; }
+.cosa.punto::after { top: 12px; right: calc(50% - 20px); box-shadow: 0 0 0 2px var(--bg); }
+
+/* ── il riquadro rapido di volume e Bluetooth ── */
+.riquadro {
+  position: absolute;
+  left: calc(var(--larga) + 8px);
+  width: 244px;
+  box-sizing: border-box;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: var(--piano);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, calc(0.22 * var(--sn-ombra, 1)));
+  animation: compare calc(120ms * var(--sn-motion, 1)) ease-out;
+}
+.riga { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.riga .numero { width: 30px; text-align: right; font-variant-numeric: tabular-nums; }
+.riga input[type="range"] { flex: 1; min-width: 0; accent-color: var(--accent); cursor: pointer; }
+.tasto {
+  flex: 1;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--fg-soft);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+  transition: background calc(120ms * var(--sn-motion, 1)) ease, color calc(120ms * var(--sn-motion, 1)) ease;
+}
+.tasto:hover { background: rgba(var(--accent-rgb), 0.16); color: var(--fg); }
+.tasto[aria-pressed="true"] { color: var(--acceso); }
+.tasto svg { width: 18px; height: 18px; display: block; pointer-events: none; }
+.tasto.quadro { flex: none; width: 34px; padding: 0; justify-content: center; }
+.pronti { gap: 2px; }
+.pronti .tasto { justify-content: center; padding: 0; }
+.collegati { margin: 0; padding: 0 8px; list-style: none; line-height: 1.6; }
+.collegati li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

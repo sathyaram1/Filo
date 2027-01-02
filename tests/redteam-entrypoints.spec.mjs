@@ -12,7 +12,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi } from './helpers/riquadri.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { elencoDellaBarra } from './helpers/barra.mjs';
 import { apriRedteamATutti, fingiRedteamerVerificato } from './helpers/redteam.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
@@ -21,14 +21,10 @@ const RT_URL = 'filo://redteam/redteam.html';
 test('la barra laterale ha un controllo Red-team che apre la pagina red-team', async ({ app, shell }) => {
   await apriRedteamATutti(app);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-
-  // Il controllo sta in fondo alla barra (da #871 non più in alto nella home).
-  const rtBtn = barra.locator('#fisse [data-comando="redteam"]');
+  const barra = await elencoDellaBarra(app);
+  const rtBtn = barra.locator('#elenco .cosa[data-id="redteam"]');
   await expect(rtBtn).toBeVisible();
-  await expect(rtBtn).toHaveAttribute('aria-label', /red-team/i);
+  await expect(rtBtn).toHaveAttribute('aria-label', 'Red team');
 
   await rtBtn.click();
   const deadline = Date.now() + 10_000;

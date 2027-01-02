@@ -15,6 +15,9 @@
   const SPIEGATI = ['NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST'];
 
   let attiva = null;
+  // Chi vuole sapere quando il microfono si apre e si chiude (l'icona «Detta» della barra laterale).
+  const interessati = new Set();
+  const cambiato = () => { for (const f of interessati) { try { f(); } catch (_) {} } };
 
   function t(k, ...a) {
     const I = global.SN_I18N;
@@ -235,6 +238,7 @@
       if (motivo === 'annulla') s.annullata = true;
       if (motivo === 'tempo') { avvisa(t('voce_silenzio')); suonaChiusura(); }
       try { mic.chiudi(); } catch (_) {}
+      cambiato();
       // L'ultima frase è definitiva anche senza pausa.
       if (!s.annullata && motivo !== 'errore') { try { segmenter.flush(); } catch (_) {} }
       chiama(op.suLivello, 0);
@@ -250,7 +254,9 @@
       });
       return s.fine;
     };
+    sessione.ascolta = () => !s.fermata;
     attiva = sessione;
+    cambiato();
     inCorso();
     return sessione;
   }
@@ -290,5 +296,8 @@
   global.SN_ASCOLTO = {
     avvia, supportato, fraseMicrofono, fraseTrascrizione, contaSessione, segnaSessione,
     attiva: () => attiva,
+    // Il microfono è aperto adesso: a dettatura fermata non lo è più, anche se l'ultima frase si sta ancora trascrivendo.
+    ascolta: () => !!attiva && attiva.ascolta(),
+    suCambio(f) { interessati.add(f); },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

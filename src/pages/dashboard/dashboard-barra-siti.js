@@ -64,12 +64,18 @@
     d.send({ type: MSG.OPEN_URL, url: v.url, via: 'barra_siti' }).then((r) => { if (r && r.aperto === false && r.frase) avviso(r.frase); });
   }
 
-  // L'icona salvata, o quella del sito appena trovata (che resta col collegamento), o la lettera del nome.
+  // L'icona salvata, o quella del sito appena trovata (che resta col collegamento), o l'iniziale. Una pagina di Filo e un
+  // sito senza icona si presentano come nella barra delle schede (#4472); la lettera del nome resta ai programmi.
+  const Aspetto = () => global.SN_ASPETTO_SCHEDE;
+  const diFilo = (v) => v.tipo === 'sito' && /^filo:/i.test(v.url);
+  const inizialeDi = (url) => Aspetto().icona({ url, senzaIcona: true }, Aspetto().daPagina());
   function iconaIn(v, posto) {
     posto.textContent = '';
     posto.dataset.per = v.id;
     const lettera = () => {
       posto.textContent = '';
+      const riquadro = v.tipo === 'sito' ? inizialeDi(v.url) : '';
+      if (riquadro) { metti(riquadro); return; }
       posto.appendChild(el('span', 'dash-collegamento-lettera', (v.nome.trim().charAt(0) || '·').toUpperCase()));
     };
     const metti = (src) => {
@@ -81,6 +87,7 @@
       posto.textContent = '';
       posto.appendChild(img);
     };
+    if (diFilo(v)) { metti(Aspetto().icona({ url: v.url, title: v.nome }, Aspetto().daPagina())); return; }
     if (v.icona) { metti(v.icona); return; }
     lettera();
     if (v.tipo !== 'sito' || !/^https?:/i.test(v.url) || !d.iconaDelSito) return;
@@ -89,6 +96,15 @@
       metti(dato);
       d.send({ type: MSG.BARRA_SITI_MODIFICA, mossa: { tipo: 'icona', id: v.id, icona: dato } }).catch(() => {});
     }).catch(() => {});
+  }
+  // Tema o colori nuovi: le icone delle pagine di Filo si ridisegnano al loro posto.
+  function seguiIlTema() {
+    new MutationObserver(() => {
+      for (const posto of document.querySelectorAll('[data-per]')) {
+        const v = voci.find((x) => x.id === posto.dataset.per);
+        if (v && diFilo(v)) iconaIn(v, posto);
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme', 'style'] });
   }
 
   // ===== Un campo piccolo accanto a chi l'ha chiesto: l'indirizzo da aggiungere, il nome nuovo =====
@@ -186,15 +202,16 @@
 
   function init(deps) {
     d = deps;
+    seguiIlTema();
     // Una scheda portata giù dalla fila (#2084) e lasciata sulla griglia diventa un collegamento. Anche una pagina di
-    // Filo: quello che non entra lo dice il main, con l'avviso. Le pagine di Filo hanno tutte l'icona di Filo: la lettera
-    // del nome le distingue.
+    // Filo: quello che non entra lo dice il main, con l'avviso. L'icona di una pagina di Filo e un'iniziale non si
+    // salvano: si ridisegnano, o un sito che poi prende la sua icona resterebbe con la lettera.
     if (global.SN_SCHEDA_TRASCINATA && d.griglia) {
       global.SN_SCHEDA_TRASCINATA.registraChat(d.griglia, (s, punto) => {
         if (!s || !s.url) return false;
         // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) || s.icona === inizialeDi(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
       }, { ogniScheda: true, sopra: (x) => global.SN_DASH_BARRA_APP.avvicina(x) });
     }

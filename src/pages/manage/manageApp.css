@@ -152,7 +152,7 @@ button.ga-gigante:focus-visible { outline: 2px solid var(--sn-accent); outline-o
 .ga-invia:hover, .ga-invia:focus-visible { background: var(--sn-hover); color: var(--sn-accent); }
 .ga-esito { min-height: 20px; margin: 8px 0 0; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
 p.ga-esito { color: var(--sn-error); }
-.ga-eliminate .gp-voce { color: var(--sn-muted); }
+.ga-eliminate .gp-voce { min-height: 0; padding-bottom: 12px; color: var(--sn-muted); }
 
 /* La barra di Cerca è già un campo: dentro non ce ne vuole un altro col suo bordo. */
 .sn-page .mg-searchbar .mg-search-input { padding: 6px 0; border: none; background: transparent; }

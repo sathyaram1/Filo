@@ -210,6 +210,7 @@
   }
 
   function svgDi(d, px = ICONA_PX) {
+    if (d.pila && global.SN_PILA) return global.SN_PILA.svg(d.pila);
     const f = ICONS[d.icona];
     if (typeof f !== 'function') return '';
     return d.icona === 'battery' ? f(px, d.livello) : f(px);
@@ -236,7 +237,9 @@
       if (voce.testo.textContent !== nome) voce.testo.textContent = nome;
       voce.el.title = x.hover;
       voce.el.setAttribute('aria-label', x.dettaglio.join(', '));
-      voce.el.dataset.stato = x.offline ? 'offline' : x.bassa ? 'bassa' : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
+      // La batteria cambia colore alle soglie della pila, come nella barra laterale.
+      const tono = x.pila ? global.SN_PILA.tono(x.pila.livello) : '';
+      voce.el.dataset.stato = x.offline ? 'offline' : tono === 'ambra' || tono === 'rosso' ? tono : x.spento ? 'spento' : x.leggendo ? 'leggendo' : '';
       global.SN_MOTO?.inCorso(voce.el, voce.el.dataset.stato === 'leggendo');
     }
     // Anche una voce nascosta che il computer smette di dire cambia la griglia: il «+» non la tiene più.
@@ -887,6 +890,8 @@
     // finiva su «Nascondi»).
     questo.misura = new ResizeObserver(() => { if (box === questo) posiziona(el, ancora, punto); });
     questo.misura.observe(el);
+    // Aperto dalla barra laterale mentre la home nasce: la voce prende il suo posto un attimo dopo.
+    questo.misura.observe(ancora);
     // Esc e il clic fuori valgono dal primo istante: rimandati, un Esc subito dopo l'apertura andava perso (#1223).
     document.addEventListener('mousedown', fuori, true);
     document.addEventListener('keydown', tasto, true);

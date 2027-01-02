@@ -53,7 +53,8 @@
     // filo://, mai ai content script dei siti.
     // Elenco senza i messaggi (titolo, date, tipo, estratto). Risposta: { ok, chats }
     FILO_CHATS_LIST: 'filo_chats_list',
-    // Una chat INTERA, per riaprirla e continuare a scrivere. { id } → { ok, chat }
+    // Una chat INTERA, per riaprirla e continuare a scrivere. { id, riaperta? } → { ok, chat }. `riaperta`: la si continua
+    // da questa home, e la sua scheda ne prende il titolo.
     FILO_CHAT_GET: 'filo_chat_get',
     // Chiusura di una chat (ritorno alla home, chat nuova, chiusura dell'app):
     // fissa la data di chiusura e fa partire la classificazione (titolo +

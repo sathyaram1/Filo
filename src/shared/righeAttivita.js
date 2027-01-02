@@ -660,7 +660,8 @@
         fullscreen: 'Schermo intero', minimize: 'Finestra ridotta a icona', home: 'Home aperta',
         settings: 'Impostazioni aperte', apps: 'Menu App aperto', account: 'Menu Account aperto',
         sidebar: 'Barra laterale aperta', sidebar_close: 'Barra laterale chiusa',
-        sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata', aiuto: 'Aiuto aperto',
+        sidebar_lock: 'Barra laterale bloccata aperta', sidebar_unlock: 'Barra laterale sbloccata',
+        sidebar_all: 'Tutte le voci della barra laterale in vista', sidebar_tag: 'Il cartellino della barra torna sul prossimo sito', aiuto: 'Aiuto aperto',
         tastiera: 'Tastiera su schermo aperta', tastiera_chiudi: 'Tastiera su schermo chiusa',
         maximize: 'Finestra ingrandita', restore: 'Finestra alla misura di prima', normal_window: 'Finestra normale aperta',
         close: 'Finestra chiusa', quit: 'Uscita da Filo',
@@ -733,6 +734,7 @@
     maximize: 'La finestra era già ingrandita', restore: 'La finestra era già alla misura normale',
     sidebar: 'La barra laterale era già aperta', sidebar_close: 'La barra laterale era già chiusa',
     sidebar_lock: 'La barra laterale era già bloccata', sidebar_unlock: 'La barra laterale non era bloccata',
+    sidebar_all: 'Le voci della barra laterale erano già in vista',
     tastiera: 'La tastiera su schermo era già aperta', tastiera_chiudi: 'La tastiera su schermo era già chiusa',
   };
   // Un esito per ogni riga di una mossa senza effetto: le chat salvate prima che la voce la marcasse ne tengono la

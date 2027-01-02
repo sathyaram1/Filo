@@ -4,7 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { elencoDellaBarra } from './helpers/barra.mjs';
 import { mkdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, resolve } from 'node:path';
@@ -72,13 +72,10 @@ test('il tasto destro di testo, immagine e filmato mostra i disegni nuovi', asyn
 });
 
 test('nella barra il contagocce si chiama Contagocce e ha il disegno nuovo, come l\'incognito', async ({ app }) => {
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const incognito = barra.locator('#nav .ico[data-id="incognito"]');
+  const barra = await elencoDellaBarra(app);
+  const incognito = barra.locator('#elenco .cosa[data-id="incognito"]');
   expect(await disegno(incognito)).toContain(SEGNO.incognito);
-  await barra.locator('#nav [data-altro]').click();
-  const contagocce = barra.locator('#nav .ico[data-id="colorPicker"]');
+  const contagocce = barra.locator('#elenco .cosa[data-id="colorPicker"]');
   await expect(contagocce).toBeVisible();
   expect(await disegno(contagocce)).toContain(SEGNO.colorPicker);
   const nome = await contagocce.evaluate((b) => `${b.getAttribute('aria-label') || ''} ${b.getAttribute('title') || ''} ${b.dataset.nome || ''} ${b.textContent}`);

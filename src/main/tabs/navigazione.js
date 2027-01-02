@@ -19,6 +19,7 @@ const Storia = require('./storia');
 const Arrivo = require('./arrivoPagina');
 const SchedeRecenti = require('./schedeRecenti');
 const ElencoRecenti = require('../elencoRecenti');
+const { vestita } = require('../movimento');
 
 // La regola sta in src/main/tabs/arrivoPagina.js: qui si applica alla scheda.
 function segnaPagina(tab, url, modo = {}) {
@@ -310,11 +311,12 @@ class NavigazioneSchede {
     clearTimeout(this._timerElenco);
     const g = this._giroRecenti;
     if (!g.aperto) return;
+    const schede = this.snapshot().tabs;
     const voci = g.lista.map((id) => {
-      const t = this.tabs.find((x) => x.id === id) || {};
+      const t = schede.find((x) => x.id === id) || {};
       let indirizzo = '';
       try { if (/^https?:/i.test(t.url || '')) indirizzo = new URL(t.url).hostname.replace(/^www\./i, ''); } catch (_) {}
-      return { titolo: t.title || t.url || '', indirizzo, icona: t.favicon || '' };
+      return { ...vestita(t), indirizzo };
     });
     ElencoRecenti.mostra(this.win, voci, g.indice, { scegli: (i) => { g.punta(i); this._fineGiro(); } });
   }

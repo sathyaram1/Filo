@@ -31,9 +31,9 @@ test('il lucchetto tiene aperta la barra e spinge la pagina; il mouse, i clic e 
   expect((await pagina(app)).x).toBe(0);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  const lucchetto = barra.locator('#testa .lucchetto');
+  const lucchetto = barra.locator('#fondo .lucchetto');
   await expect(lucchetto).toHaveAttribute('aria-pressed', 'false');
-  await expect(lucchetto).toHaveAttribute('aria-label', 'Tieni aperta accanto alla pagina');
+  await expect(lucchetto).toHaveAttribute('aria-label', 'Tieni aperta');
   await lucchetto.click();
 
   await expect.poll(() => bloccata(app)).toBe(true);
@@ -86,12 +86,12 @@ test('il lucchetto tiene aperta la barra e spinge la pagina; il mouse, i clic e 
   expect((await pagina(app)).x).toBe(0);
 });
 
-test('dal tasto destro, dalla scorciatoia e dalle Preferenze: la stessa impostazione', async ({ app, openTab, testServer }) => {
+test('dal tasto destro, dalla scorciatoia e dalle Preferenze: la stessa impostazione', async ({ app, shell, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
 
-  // Tasto destro sulla striscia.
-  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } });
+  // Tasto destro sulla linguetta nella fila delle schede.
+  await shell.locator('#barra-maniglia').click({ button: 'right' });
   let menu = await menuAperto(app);
   expect(await vociDelMenu(menu)).toContain('Tieni aperta la barra laterale');
   await scegliNelMenu(menu, 'Tieni aperta la barra laterale');
@@ -101,7 +101,7 @@ test('dal tasto destro, dalla scorciatoia e dalle Preferenze: la stessa impostaz
 
   // Tasto destro sul lucchetto: le stesse voci, a barra aperta «Chiudi».
   await pannelloFermo(barra);
-  await barra.locator('#testa .lucchetto').click({ button: 'right' });
+  await barra.locator('#fondo .lucchetto').click({ button: 'right' });
   menu = await menuAperto(app);
   const voci = await vociDelMenu(menu);
   expect(voci).toContain('Sblocca la barra laterale');
@@ -235,7 +235,7 @@ test('bloccata resta bloccata dopo il riavvio: si apre da sola accanto alla pagi
     await expect.poll(async () => (await statoBarra(app)).aperta, { timeout: 10_000 }).toBe(true);
     await expect.poll(async () => (await pagina(app)).x, { timeout: 10_000 }).toBe(56);
     await expect(barra.locator('html.accanto')).toHaveCount(1);
-    await expect(barra.locator('#testa .lucchetto')).toHaveAttribute('aria-pressed', 'true');
+    await expect(barra.locator('#fondo .lucchetto')).toHaveAttribute('aria-pressed', 'true');
     await chiudiApp(app);
   } finally {
     try { server.close(); } catch (_) {}

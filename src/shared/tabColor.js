@@ -266,6 +266,74 @@
   }
 
   // ------------------------------------------------------------
+  // L'icona che si vede sulla sua scheda (#4472)
+  // ------------------------------------------------------------
+  // La luminosità più vicina a quella di `c` per cui `va(colore)` è vero, tinta e saturazione ferme; se nessuna va, quella
+  // col `voto` più alto. `neutro`: il colore non diventa più acceso di com'era; un crema quasi bianco ha in HSL una
+  // saturazione alta che non si vede, e scurito diventa ocra.
+  function spostaLuce(c, va, voto, { neutro = false } = {}) {
+    if (va(c)) return c;
+    const [h, piena, l] = rgbToHsl(c[0], c[1], c[2]);
+    const accesa = (Math.max(...c) - Math.min(...c)) / 255;
+    const satA = (x) => (neutro ? Math.min(piena, accesa / Math.max(1 - Math.abs(2 * x - 1), 0.001)) : piena);
+    let migliore = c;
+    let punti = voto(c);
+    for (let d = 0.01; d <= 1; d += 0.01) {
+      for (const x of [l + d, l - d]) {
+        if (x < 0 || x > 1) continue;
+        const prova = hslToRgb(h, satA(x), x);
+        if (va(prova)) return prova;
+        const v = voto(prova);
+        if (v > punti) { migliore = prova; punti = v; }
+      }
+    }
+    return migliore;
+  }
+
+  // Un colore che si legge (`min`, 3:1 per un'icona) su tutti i fondi dati.
+  function coloreLeggibile(color, fondi, min = 3) {
+    const c = toRgb(color);
+    const bgs = (fondi || []).map(toRgb).filter(Boolean);
+    if (!c || !bgs.length) return c;
+    const peggio = (x) => Math.min(...bgs.map((bg) => contrastRatio(x, bg)));
+    return spostaLuce(c, (x) => peggio(x) >= min, peggio);
+  }
+
+  // I colori che fanno un'icona, dai suoi pixel RGBA: [{ c: [r,g,b], peso }], il peso sulla parte opaca. Una sfumatura o un
+  // bordo ammorbidito stanno in un pugno di gradini: oltre i primi otto il resto è rumore.
+  const TAVOLOZZA_MAX = 8;
+  function tavolozza(pixels) {
+    const gradini = new Map();
+    let tot = 0;
+    for (let i = 0; i + 3 < (pixels || []).length; i += 4) {
+      if (pixels[i + 3] < 128) continue;
+      const k = (pixels[i] >> 5) * 64 + (pixels[i + 1] >> 5) * 8 + (pixels[i + 2] >> 5);
+      const g = gradini.get(k) || [0, 0, 0, 0];
+      g[0] += pixels[i]; g[1] += pixels[i + 1]; g[2] += pixels[i + 2]; g[3] += 1;
+      gradini.set(k, g);
+      tot += 1;
+    }
+    return [...gradini.values()].sort((a, b) => b[3] - a[3]).slice(0, TAVOLOZZA_MAX)
+      .map((g) => ({ c: [0, 1, 2].map((j) => Math.round(g[j] / g[3])), peso: g[3] / tot }));
+  }
+
+  // Un'icona si stacca dal fondo se la gran parte di lei è più chiara o più scura: il bianco del telefono di WhatsApp si
+  // vede sempre, è il fumetto verde che spariva. Conta solo la luce: una tinta diversa non la vede chi è daltonico.
+  const STACCO_LUCE = 2;
+  const STACCO_PARTE = 0.6;
+  const parteStaccata = (bg, colori) => colori.reduce((n, { c, peso }) => n + (contrastRatio(bg, c) >= STACCO_LUCE ? peso : 0), 0);
+
+  // Il fondo della scheda su cui l'icona si vede: lo stesso, o più chiaro o più scuro di quanto basta. `tavolozze`: una per
+  // ogni aspetto che l'icona ha avuto, così un contatore che va e viene non fa cambiare il fondo ogni volta.
+  function fondoCheStacca(bg, tavolozze) {
+    const b = toRgb(bg);
+    const tutte = (tavolozze || []).filter((p) => p && p.length);
+    if (!b || !tutte.length) return b;
+    const parte = (x) => Math.min(...tutte.map((p) => parteStaccata(x, p)));
+    return spostaLuce(b, (x) => parte(x) >= STACCO_PARTE, parte, { neutro: true });
+  }
+
+  // ------------------------------------------------------------
   // Ordine arcobaleno della barra: /riordina e la riapertura (§1.3)
   // ------------------------------------------------------------
   // La chiave è il colore salvato, cioè quello estratto: l'adattamento a schermo non sposta nessuno.
@@ -325,7 +393,8 @@
     IDENTITY_PARAMS, IDENTITY_PARAM_META, defaultParams, clampParams,
     rgbToHsl, hslToRgb, extractIdentityFromPixels,
     adaptIdentity, blendRgb, inactiveTabBackground,
-    relativeLuminance, contrastRatio, readableInk, inkAndHover, rainbowKey, compareRainbow,
+    relativeLuminance, contrastRatio, readableInk, inkAndHover,
+    coloreLeggibile, tavolozza, fondoCheStacca, rainbowKey, compareRainbow,
     rgbCss, resolveCssColor,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

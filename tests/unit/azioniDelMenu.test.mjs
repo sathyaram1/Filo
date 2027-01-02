@@ -231,7 +231,7 @@ test('un\'icona della barra nel tasto destro tiene il suo nome intero e prende i
   assert.equal(di('closeTab').tasto, D.VERBI.close.tasto);
   for (const [id, d] of Object.entries(D.ICONE)) if (d.verbo) assert.ok(D.VERBI[d.verbo], `${id}: il verbo «${d.verbo}» non è nell'elenco`);
   // La barra laterale e il menu delle pagine la chiedono qui, senza farla indovinare all'etichetta.
-  assert.match(readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8'), /barra:esegui', \.\.\.globalThis\.SN_DISPOSIZIONE_ICONE\.voceDellIcona\(id,/);
+  assert.match(readFileSync(join(ROOT, 'src', 'main', 'barra', 'menu.js'), 'utf8'), /barra:esegui', \.\.\.D\(\)\.voceDellIcona\(id,/);
   assert.match(readFileSync(join(ROOT, 'src', 'content', 'menuIcons.js'), 'utf8'), /Disp\.voceDellIcona\(id, r\.label\)/);
 });
 

@@ -1,7 +1,7 @@
 // Bacheca e Deck builder dei Mazzi in pausa per chi non è owner, finché l'owner non li apre a tutti (#1592).
 //
 // Cosa deve essere vero
-//   1. Chi non è l'owner, con gli interruttori spenti: niente voce Bacheca né Deck builder nel menu App, niente carta
+//   1. Chi non è l'owner, con gli interruttori spenti: niente Bacheca né Mazzi nel «+» della barra, niente carta
 //      Mazzi nella home, niente «Ancora rotto?» né voti. Le segnalazioni che ha mandato restano raggiungibili.
 //   2. L'owner, con gli interruttori spenti, vede tutto come prima.
 //   3. Accesa da Gestione, chi non è owner la rivede senza riavviare Filo; rimessa in pausa, la pagina aperta si chiude
@@ -17,6 +17,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { home as homeChat, modelloFinto, chiamateAlModello, ripristina, chiedi } from './helpers/chatFinta.mjs';
 import { conLeCarteSotto } from './helpers/tastiHome.mjs';
+import { premiNellaBarra, vociDellElenco } from './helpers/barra.mjs';
 
 test.use({ inPausaAperte: false });
 
@@ -140,22 +141,6 @@ async function entra(app, chi) {
   return { admin, ...(await rileggi(app)) };
 }
 
-const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
-
-async function vociDelMenuApp(app, shell) {
-  await app.evaluate(({ BrowserWindow }) => {
-    for (const w of BrowserWindow.getAllWindows()) {
-      try { if (w.webContents.getURL().startsWith('data:text/html')) w.destroy(); } catch (_) {}
-    }
-  });
-  await expect.poll(() => popupAperti(app).length).toBe(0);
-  await shell.evaluate(() => document.getElementById('nav-apps').click());
-  await expect.poll(() => popupAperti(app).length, { message: 'il menu App non si è aperto' }).toBe(1);
-  const popup = popupAperti(app)[0];
-  await popup.waitForSelector('.item .lbl');
-  return popup.locator('.item .lbl').allInnerTexts();
-}
-
 async function home(app) {
   let win = null;
   await expect.poll(() => Boolean(win = app.windows().find((w) => { try { return w.url().startsWith('filo://newtab'); } catch (_) { return false; } })),
@@ -167,17 +152,17 @@ async function home(app) {
   return win;
 }
 
-test('#1592 — chi non è owner, in pausa: niente Bacheca né Deck builder, le sue segnalazioni restano', async ({ app, shell, openTab }) => {
+test('#1592 — chi non è owner, in pausa: niente Bacheca né Deck builder, le sue segnalazioni restano', async ({ app, openTab }) => {
   await preparaMain(app);
   expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: false, mazzi: false });
 
   // Le altre voci vanno e vengono con le app di Filo (i giochi): qui contano le due in pausa e le segnalazioni.
-  const vociUtente = await vociDelMenuApp(app, shell);
-  expect(vociUtente).toEqual(expect.arrayContaining(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Le tue segnalazioni']));
-  expect(vociUtente).not.toContain('Deck builder MTG');
+  const vociUtente = await vociDellElenco(app);
+  expect(vociUtente).toEqual(expect.arrayContaining(['Editor', 'Aperti per dopo', 'Download', 'Memorie', 'Segnalazioni']));
+  expect(vociUtente).not.toContain('Mazzi');
   expect(vociUtente).not.toContain('Bacheca');
   // La voce porta alle segnalazioni, come la cella della home e il comando /feedback.
-  await popupAperti(app)[0].locator('.item', { hasText: 'Le tue segnalazioni' }).click();
+  await premiNellaBarra(app, 'bacheca');
   await expect.poll(() => app.windows().some((w) => { try { return w.url() === 'filo://board/board.html#segnalazioni'; } catch (_) { return false; } }),
     { message: 'la voce non ha aperto le segnalazioni' }).toBe(true);
 
@@ -221,13 +206,13 @@ test('#1592 — chi non è owner, in pausa: niente Bacheca né Deck builder, le 
   expect(patch).toEqual([]);
 });
 
-test('#1592 — l’owner, in pausa, vede tutto come prima', async ({ app, shell, openTab }) => {
+test('#1592 — l’owner, in pausa, vede tutto come prima', async ({ app, openTab }) => {
   await preparaMain(app);
   expect(await entra(app, 'owner')).toEqual({ admin: true, bacheca: true, mazzi: true });
 
-  const voci = await vociDelMenuApp(app, shell);
-  expect(voci).toEqual(expect.arrayContaining(['Editor', 'Deck builder MTG', 'Aperti per dopo', 'Download', 'Memorie', 'Bacheca']));
-  expect(voci).not.toContain('Le tue segnalazioni');
+  const voci = await vociDellElenco(app);
+  expect(voci).toEqual(expect.arrayContaining(['Editor', 'Mazzi','Aperti per dopo', 'Download', 'Memorie', 'Bacheca']));
+  expect(voci).not.toContain('Segnalazioni');
 
   const h = await home(app);
   await expect(h.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toBeVisible();
@@ -243,7 +228,7 @@ test('#1592 — l’owner, in pausa, vede tutto come prima', async ({ app, shell
   await expect(b).toHaveTitle('Filo — Bacheca');
 });
 
-test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; rimessa in pausa, la pagina aperta si chiude', async ({ app, shell, openTab }) => {
+test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; rimessa in pausa, la pagina aperta si chiude', async ({ app, openTab }) => {
   await preparaMain(app);
   await entra(app, 'owner');
 
@@ -274,10 +259,10 @@ test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; ri
 
   // Stessa installazione, chi la usa adesso non è owner: la Bacheca sì, il Deck builder no, senza riavvio.
   expect(await entra(app, 'utente')).toEqual({ admin: false, bacheca: true, mazzi: false });
-  const voci = await vociDelMenuApp(app, shell);
-  expect(voci).toContain('Bacheca');
-  expect(voci).not.toContain('Le tue segnalazioni');
-  expect(voci).not.toContain('Deck builder MTG');
+  await expect.poll(() => vociDellElenco(app)).toContain('Bacheca');
+  const voci = await vociDellElenco(app);
+  expect(voci).not.toContain('Segnalazioni');
+  expect(voci).not.toContain('Mazzi');
   const b = await openTab('filo://board/board.html');
   await expect(b.locator('.bd-head h1')).toHaveText('Bacheca');
 
@@ -287,7 +272,7 @@ test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; ri
   await expect(b.locator('body')).toHaveAttribute('data-bacheca-pausa', '1', { timeout: 10_000 });
   await expect(b.locator('#bdMie')).toBeVisible();
   await expect(b.locator('.bd-head')).toBeHidden();
-  expect(await vociDelMenuApp(app, shell)).toContain('Le tue segnalazioni');
+  await expect.poll(() => vociDellElenco(app)).toContain('Segnalazioni');
 
   // Lo stesso per il Deck builder: aperto lo usa, rimesso in pausa la pagina aperta lascia la sola frase.
   docs['config/mazzi'] = { openToAll: true };

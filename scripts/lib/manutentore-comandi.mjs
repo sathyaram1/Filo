@@ -22,6 +22,7 @@ import { tutteLePagine } from './rapporti-pagine.mjs';
 import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, opzione, opzioniIgnote, paroleDelTesto, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, SENZA_VALORE, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
+import { contoSpesaAgenti, righeSpesaAgenti } from './manutentore-spesa.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
 import '../../src/shared/feedbackAttese.js';
 import '../../src/shared/prioritaTre.js';
@@ -94,6 +95,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   rapporti --cache [--giorni G | --da D [--a D]] [--json]   (per ruolo: cache scritta, rewarm e loro cause, rewarm dopo attese oltre 270 s per comando, attese, saldo dell'ora, token dei risultati per strumento)
   rapporti --rifiuti [--giorni G | --da D [--a D]] [--json] (per ruolo: Edit e Write rifiutati, con la causa)
   rapporti --sessioni [--giorni G | --da D [--a D]] [--json] (spesa per modello e worker su un Opus vecchio, chiamate fallite per causa e per strumento, le 10 più lente, contenitori ripartiti da soli, contesto iniziale per ruolo)
+  rapporti --spesa [--giorni G | --da D [--a D]] [--json]   (dove va la spesa, dalla voce più cara e con la quota: per ruolo, per numero di verifiche dello stesso lavoro, per comando ripetuto)
   rami | incroci [N]                       [--cartella <dir delle schede>] [--giorni 30] [--senza-fetch] [--clone-server <dir>]
                                            (app e filo-security; incroci senza N: i file in comune fra i rami in corso)
   ordine | accendi <N,C-12,M,…>|--niente | parallelo <N>
@@ -304,6 +306,12 @@ export const COMANDI = Object.freeze({
         const conto = contoSessioni(r.rapporti);
         if (q.json) stampaJson({ finestra: r.finestra || null, ...conto });
         else console.log(righeSessioni(conto, r.finestra).join('\n'));
+        return 0;
+      }
+      if (q.spesa) {
+        const conto = contoSpesaAgenti(r.rapporti);
+        if (q.json) stampaJson({ finestra: r.finestra || null, ...conto });
+        else console.log(righeSpesaAgenti(conto, r.finestra).join('\n'));
         return 0;
       }
       if (q.dati.somma && !q.json) { console.log(righeCosto(r, leggiSchede(cartella)).join('\n')); return 0; }
