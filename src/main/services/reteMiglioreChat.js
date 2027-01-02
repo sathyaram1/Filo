@@ -2,7 +2,6 @@
 // (letturaComputer.js), e da sola quando Internet manca e il modello non può rispondere.
 'use strict';
 
-const R = () => globalThis.SN_RETE_MIGLIORE;
 const Comandi = () => require('./comandiSistema');
 const ATTESA_ELENCO_MS = 8000;
 
