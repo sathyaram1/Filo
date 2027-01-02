@@ -312,7 +312,7 @@
 
   global.SN_FEEDBACK_ANDAMENTO = {
     COLLEZIONE: COLLEZIONE, GIORNO_RE: GIORNO_RE, GIORNI_MAX: GIORNI_MAX,
-    PRIORITA: PRIORITA, FERMI: FERMI,
+    PRIORITA: PRIORITA, PRIORITA_VOCI: PRIORITA_VOCI, APERTI: APERTI, FERMI: FERMI, prioritaIds: prioritaIds, apertiDi: apertiDi,
     giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, primoGiorno: primoGiorno,
     arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, elencoFusioni: elencoFusioni, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
   };
