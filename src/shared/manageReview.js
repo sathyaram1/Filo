@@ -2472,7 +2472,7 @@
   /** Quante pratiche dei Ricevuti sono ferme a ogni livello, coi livelli spenti e gli altri filtri di `opts`; `senza` = nessun livello. PURA. */
   function contaLivelliRicevuti(feedbacks, opts) {
     const n = { l1: 0, l2: 0, l3: 0, l4: 0, l5: 0, senza: 0 };
-    for (const fb of filtraFiducia(feedbacks, opts && opts.soloNonFidate)) {
+    for (const fb of filtraVista(feedbacks, opts)) {
       if (manageTabFor(fb, opts) !== 'inbox') continue;
       const l = livelloRicevuti(fb, opts);
       n[l || 'senza']++;
