@@ -45,6 +45,12 @@
     for (const el of document.querySelectorAll('[data-frase-terminale]')) el.textContent = frasiTerminale[el.dataset.fraseTerminale] || '';
   }
 
+  function vociLivello(target) {
+    const label = target && target.closest && target.closest('#autonomiaLivelli .sn-cookie-mode');
+    const l = label && Autonomia.LIVELLI.find((x) => x.id === label.querySelector('input').value);
+    return l ? [{ type: 'item', icon: window.SN_ICONS.question(16), label: 'Cosa parte e cosa chiede', elemento: label, onClick: () => window.SN_CONFIRM_UI.notify({ title: l.nome, text: l.esempi, okLabel: 'Ho capito' }) }] : [];
+  }
+
   // La riga compare solo senza un modello per il guardiano: tolto dai Modelli, o con i soli modelli aperti.
   async function mostraSpento() {
     const p = $('autonomiaSpento');
