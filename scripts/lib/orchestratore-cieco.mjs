@@ -125,7 +125,7 @@ export const STRUMENTI_SPENTI = Object.freeze([
   'Artifact', 'ArtifactComments', 'ArtifactData', 'ReportFindings', 'ShowOnboardingRolePicker', 'PushNotification',
   'SendUserFile', 'Skill', 'Workflow', 'ListAgents', 'mcp__*rtifacts__*',
   ...['*session*', '*trigger*', '*environment*', '*_url', '*_pr_activity', '*computer_folder*', 'send_*', 'list_*',
-    'request_*', 'confirm_*', 'audience_*', 'read_*'].map((n) => `mcp__*ode?*emote__${n}`),
+    'request_*', 'confirm_*', 'audience_*', 'read_*'].map((n) => `mcp__*emote__${n}`),
 ]);
 
 // La voce viva del registro per un biglietto, dal gancio e dal rapporto di fine sessione. Finisce nel corpo del gancio come
