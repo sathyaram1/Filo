@@ -134,7 +134,7 @@
     }
     if (r.state !== 'interrupted') return '';
     switch (r.causa) {
-      case 'spazio': return `Non c’è spazio${r.manca > 0 ? `: mancano ${peso(r.manca)}` : ''}. ${r.aMano ? 'Liberane un po’, poi premi Riprova.' : 'Liberane un po’ e riprendo da solo.'}`;
+      case 'spazio': return `Non c’è spazio${r.manca > 0 ? `: mancano ${tondo(r.manca)}` : ''}. ${r.aMano ? 'Liberane un po’, poi premi Riprova.' : 'Liberane un po’ e riprendo da solo.'}`;
       case 'accesso': return `Il sito vuole che rientri nel tuo account. ${r.aMano ? 'Poi premi Riprova.' : 'Poi finisco io.'}`;
       case 'sparito': return 'Il file non è più sul sito.';
       case 'modulo': return 'Per riaverlo va richiesto dalla pagina del sito.';
