@@ -967,7 +967,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   let parte = '';
   if (!trattenuto) try {
     savePath = uniquePath(attesa ? quarantineDir() : downloadsDir(), filename);
-    if (!attesa) parte = uniquePath(path.dirname(savePath), `${scope ? id : path.basename(savePath)}${Riprese.PARTE}`);
+    if (!attesa) parte = uniquePath(path.dirname(savePath), Riprese.nomePezzo({ id, _scope: scope }, path.basename(savePath)));
     item.setSavePath(parte || savePath);
   } catch (_) { /* se fallisce, Electron mostrerà comunque il suo dialogo */ }
 
