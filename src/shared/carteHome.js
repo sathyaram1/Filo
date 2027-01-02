@@ -263,8 +263,7 @@
   const nonConcluso = (r) => !global.SN_AZIONI_SCARICAMENTO.svuotabile(r);
   function downloadVisibile(r, ora = Date.now()) {
     if (!r || !r.id) return false;
-    // Uno fermo per lo spazio o per un accesso aspetta ancora qualcosa dall'utente (#4307): resta finché non arriva.
-    if (nonFinito(r) || !global.SN_AZIONI_SCARICAMENTO.svuotabile(r)) return true;
+    if (nonConcluso(r)) return true;
     if (r.state !== 'completed' && r.state !== 'interrupted') return false;
     const fine = Date.parse(r.endedAt || r.startedAt || '');
     return Number.isFinite(fine) && ora - fine < DOWNLOAD_RECENTE_MS;
