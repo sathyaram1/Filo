@@ -918,11 +918,12 @@
     const r = await comanda(richiesta);
     inVolo.delete(cosa);
     disegna();
-    // Un rifiuto non è muto: la frase del main, e dove si rimedia.
-    if (!r.ok) {
-      try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
-    }
+    if (!r.ok) diRifiuto(r);
     return r;
+  }
+  // Un rifiuto non è muto: la frase del main, e dove si rimedia.
+  function diRifiuto(r) {
+    try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
   }
 
   // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
