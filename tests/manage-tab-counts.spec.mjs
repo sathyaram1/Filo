@@ -64,10 +64,10 @@ test('#495 — una lista vuota lo dice: zero, non il silenzio', async ({ openTab
   const page = await apriPagina(openTab);
   await page.evaluate((items) => window.__mgTest.setData(items), [fb('i1', 'unlabeled')]);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (1)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (0)');
-  await expect(tab(page, 'resolved')).toHaveText('Risolti (0)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
+  await conto(page, 'inbox').toBe('1');
+  await conto(page, 'queue').toBe('0');
+  await conto(page, 'resolved').toBe('0');
+  await conto(page, 'archived').toBe('0');
 });
 
 test('#495 — approvare un feedback sposta SUBITO i due numeri, senza ricaricare', async ({ openTab }) => {
