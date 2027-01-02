@@ -41,7 +41,6 @@ function corsaFinta({ corsa = {}, jobs, registri = {}, sha = SHA }) {
   try { return { esiti: c.attendi(), chiamate, ms }; } finally { togliCartella(casa); }
 }
 
-test('ROSSO DI PROVA, da togliere', () => assert.equal(1, 2));
 test('tutte verdi sul commit provato: nessuno spec da rifare qui', () => {
   const { esiti } = corsaFinta({ jobs: PARTI.map((p) => job(p.nome)) });
   assert.deepEqual(esiti.verdi.sort(), ['tests/a', 'tests/lungo', 'tests/noto']);
