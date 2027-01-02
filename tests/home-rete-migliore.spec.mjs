@@ -76,6 +76,8 @@ async function apri(app) {
   await voce.click();
   await expect(riga(page, 'TIM-1234').locator('.dash-sis-disp-nome')).toHaveText('Casa', { timeout: 8_000 });
   await expect(riga(page, 'Ripetitore-G').locator('.dash-sis-disp-nome')).toHaveText('Garage', { timeout: 8_000 });
+  // Una frase nuova aspetta che il puntatore lasci la riga che sposterebbe.
+  await page.mouse.move(5, 5);
   return page;
 }
 
