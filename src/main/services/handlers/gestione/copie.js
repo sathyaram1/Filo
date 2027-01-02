@@ -138,10 +138,12 @@ module.exports = function creaCopie() {
     return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso, ricorda });
   }
   // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
+  // Righe diverse (la copia e la lettura vera, all'apertura) sono quasi le stesse buste: la seconda aspetta la prima e ne
+  // trova il chiaro già in mano.
   let chiaroInVolo = null;
   function listaInChiaro(rows, { campi, complete, progresso }) {
     if (chiaroInVolo && chiaroInVolo.rows === rows) return chiaroInVolo.promessa;
-    const promessa = inChiaro(rows, { campi, progresso }).then((out) => {
+    const promessa = aspettaChiaroInVolo().then(() => inChiaro(rows, { campi, progresso })).then((out) => {
       if (complete) chiaroInMano.pota(rows.map((r) => r && r._id).filter(Boolean));
       return out;
     });
