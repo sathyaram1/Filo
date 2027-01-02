@@ -14,12 +14,13 @@ const SERVIZI = join(import.meta.dirname, '..', '..', 'src', 'main', 'services')
 require(join(import.meta.dirname, '..', '..', 'src', 'shared', 'cmdClassify.js'));
 
 // Ogni avvio di programma dei moduli del terminale, con la sua cartella di lavoro, mentre il sistema si dice Windows.
-async function avviiSuWindows(fn) {
+async function avviiSuWindows(fn, nomi = ['terminal.js', 'shell.js']) {
   const chiamate = [];
-  const vero = { execFileSync: cp.execFileSync, spawn: cp.spawn, platform: Object.getOwnPropertyDescriptor(process, 'platform') };
+  const vero = { execFileSync: cp.execFileSync, execFile: cp.execFile, spawn: cp.spawn, platform: Object.getOwnPropertyDescriptor(process, 'platform') };
   cp.execFileSync = (file, args, opts) => { chiamate.push({ file, cwd: opts && opts.cwd }); return ''; };
+  cp.execFile = (file, args, opts, fine) => { chiamate.push({ file, cwd: opts && opts.cwd }); fine(null, '', ''); };
   cp.spawn = (file, args, opts) => { chiamate.push({ file, cwd: opts && opts.cwd }); throw new Error('finto'); };
-  const moduli = ['terminal.js', 'shell.js', 'programmaIntero.js'].map((f) => require.resolve(join(SERVIZI, f)));
+  const moduli = [...nomi, 'programmaIntero.js'].map((f) => require.resolve(join(SERVIZI, f)));
   for (const m of moduli) delete require.cache[m];
   Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
   try {
