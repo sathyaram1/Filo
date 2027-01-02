@@ -205,7 +205,7 @@ test('una pagina aperta fra due messaggi arriva al modello col suo sito e il suo
 
   const [uno, due, tre] = await app.evaluate(() => globalThis.__chiamate);
   const domanda = testo(due.messages[due.messages.length - 1]);
-  expect(domanda).toMatch(/═══ DA FILO, PRIMA DI QUESTO MESSAGGIO ═══[\s\S]*Pagine aperte dal messaggio prima, per sito[\s\S]*<<<DATI_PAGINA>>>\n- \d\d:\d\d sito-pubblico\.test: 1 pagina; «Orche che cacciano le foche»\n<<<FINE_DATI_PAGINA>>>[\s\S]*═══ IL MESSAGGIO DELL'UTENTE ═══\nquanto vivono\?$/);
+  expect(domanda).toMatch(/═══ DA FILO, PRIMA DI QUESTO MESSAGGIO ═══[\s\S]*Pagine aperte dal messaggio prima, per sito[\s\S]*<<<VOCI_PAGINE>>>\n- \d\d:\d\d sito-pubblico\.test: 1 pagina; «Orche che cacciano le foche»\n<<<FINE_VOCI_PAGINE>>>[\s\S]*═══ IL MESSAGGIO DELL'UTENTE ═══\nquanto vivono\?$/);
   expect(testo(uno.messages[uno.messages.length - 1])).not.toContain('Orche che cacciano');
   expect(testo(tre.messages[tre.messages.length - 1])).not.toMatch(/sito-pubblico\.test: 1 pagina/);
   expect(due.messages.slice(0, uno.messages.length)).toEqual(uno.messages);
