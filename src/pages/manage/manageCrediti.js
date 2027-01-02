@@ -91,6 +91,8 @@
       if (!owner) el.textContent = a === 'A' ? 'Solo l’owner vede e cambia i crediti delle routine.' : '';
       else el.textContent = accounts && accounts[a] ? RC.rigaAccount(a, accounts[a], { usdPer100: numeri && numeri.usdPer100 }) : '–';
     }
+    const breve = owner && RC.inBreve(accounts);
+    if (breve) window.SN_MANAGE_SCHEDA.scriviConto('crediti', breve);
     const adesso = Date.now();
     let prossimo = 0;
     for (const [a, r] of Object.entries(resets)) {
