@@ -136,9 +136,11 @@ async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sol
   const wasm = await compilato();
   const righe = [];
   const errori = [];
+  const fuori = aRighe(righe);
+  const male = aRighe(errori);
   const M = await Crea({
-    print: (r) => righe.push(r),
-    printErr: (r) => errori.push(r),
+    stdout: fuori.scrivi,
+    stderr: male.scrivi,
     stdin: () => null,
     instantiateWasm: (importi, fatto) => { WebAssembly.instantiate(wasm, importi).then((i) => fatto(i, wasm)); return {}; },
   });
