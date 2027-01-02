@@ -587,7 +587,6 @@
     a.className = 'mg-ct-asse';
     asse(a, [nomi[0], nomi[nomi.length - 1]]);
     td.append(box, a);
-    tr.appendChild(td);
     return tr;
   }
 
