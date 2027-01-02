@@ -184,8 +184,8 @@ export function processiInOrdine(processi) {
   return lista.map((p, i) => ({ p, i, r: rango(p) })).sort((a, b) => a.r - b.r || a.i - b.i).map((x) => x.p);
 }
 
-/** Il rifiuto, con chi lavora ancora e cosa fare: `azione` è ciò che non si è fatto. PURA. */
-export function testoLavoroVivo(esito, azione) {
+/** Chi lavora ancora, su una riga: gli altri segni tutti, dei processi i primi `mostrati` e il numero del resto. PURA. */
+export function chiLavoraAncora(esito, mostrati = MOSTRATI) {
   const segni = (esito && esito.segni) || [];
   const processi = processiInOrdine(segni.filter((s) => s.tipo === 'processo'));
   // Una suite di test sono decine di processi: i primi bastano a dire chi è, il numero dice il resto.
