@@ -129,7 +129,7 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     // Il PC si spegne: il processo muore senza le sue uscite.
     process.kill(app.process().pid, 'SIGKILL');
     await chiudiApp(app, { tetto: 1000 });
-    app = await lancia(['-r', fileURLToPath(new URL('helpers/dopoIlRiavvio.cjs', import.meta.url))]);
+    app = await lancia({ NODE_OPTIONS: `--require ${JSON.stringify(fileURLToPath(new URL('helpers/dopoIlRiavvio.cjs', import.meta.url)))}` });
     casa = await home(app);
     await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 20_000 }).toBe(true);
     await expect(sito.locator('#messaggio')).toHaveValue('cara zia, ti scrivo', { timeout: 15_000 });
