@@ -74,7 +74,7 @@ test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso alt
     assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 3], s || 'senza scritta');
   }
   for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],
-    ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'],
+    ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'], ['Chiudi account', 'Disattivare'],
     ['Löschen', 'Eliminare'], ['Supprimer', 'Eliminare'], ['Excluir', 'Eliminare'], ['Elimina', 'Eliminare'], ['Senden', undefined], ['Envoyer', undefined], ['Enviar', undefined]]) {
     const g = A.classifica(bottone(s));
     assert.deepEqual([g.genere, g.costo, g.verbo], ['invio', 3, verbo], s);
