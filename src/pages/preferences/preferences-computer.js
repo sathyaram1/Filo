@@ -38,7 +38,14 @@
 
   const canaleSalvato = (s) => (s.aggiornamenti && s.aggiornamenti.canale === 'stabile' ? 'stabile' : 'veloce');
 
+  // #4486 — gli interruttori dell'app File, tutti accesi di serie.
+  const APP_FILE = {
+    'appFile.attiva': 'appFileAttiva', 'appFile.cercaScrivendo': 'appFileCerca', 'appFile.miniature': 'appFileMiniature',
+    'appFile.nomi': 'appFileNomi', 'appFile.clicAllarga': 'appFileClic',
+  };
+
   function valoreDelCampo(k) {
+    if (APP_FILE[k]) return $(APP_FILE[k]).checked;
     switch (k) {
       case 'schermo.guarda': return $('schermoGuarda').checked;
       case 'schermo.fotoAllAssistente': return $('schermoFotoAssistente').checked;
