@@ -1273,7 +1273,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     _nome: nome,
     _primo: indirizzo,
     // I giri già fatti e il posto già scelto restano alla voce che riparte.
-    ...(vecchia && id === vecchia.id && vecchia._motore ? { _r: vecchia._r, startedAt: vecchia.startedAt } : {}),
+    ...(ripresa && id === vecchia.id ? { _r: vecchia._r, startedAt: vecchia.startedAt } : {}),
     via: via === 'streaming' || via === 'clip' ? via : '',
     ...(via === 'clip' && clip ? {
       clip: { da: Number(clip.da) || 0, a: Number(clip.a) || 0, formato: String(clip.formato || ''), titolo: String(clip.titolo || '').slice(0, 120),
