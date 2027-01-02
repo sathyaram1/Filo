@@ -50,7 +50,7 @@
 
       const lista = !!elenco || tab === 'cerca' || LIST_TABS.includes(tab);
       const panelId = lista ? 'panel-list'
-        : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : (NUOVE.includes(tab) || GENERATA.test(tab) ? 'panel-app' : `panel-${tab}`));
+        : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : (NUOVE.includes(tab) || scritta(tab) ?'panel-app' : `panel-${tab}`));
       document.querySelectorAll('.mg-panel').forEach((p) => p.classList.toggle('mg-panel--active', p.id === panelId));
       if (lista) {
         pagina.currentTab = elenco ? 'elenco' : tab;
