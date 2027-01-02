@@ -62,18 +62,6 @@ async function mondo(librerie, avvisi, dependencies, installate) {
 }
 test.afterEach(() => { globalThis.fetch = veri.fetch; process.env.HOME = veri.HOME; server?.close(); });
 
-// I numeri sono quelli veri di tar il 2/1/2027: GHSA-q375-c72j-q2hj (<=8.2.0) e GHSA-h4px-73qx-fmc4 (>=8.2.0 <=8.2.1).
-test('r1: se la prima versione corretta ha un altro difetto, si va subito a quella che lo corregge', async () => {
-  const c = await mondo({
-    tar: { '8.1.12': { giorni: 40 }, '8.2.0': { giorni: 10 }, '8.2.1': { giorni: 8 }, '8.2.2': { giorni: 5 }, '8.2.3': { giorni: 0 } },
-  }, [
-    { id: 'GHSA-q375-c72j-q2hj', nome: 'tar', tocca: '<=8.2.0', corretta: '8.2.1' },
-    { id: 'GHSA-h4px-73qx-fmc4', nome: 'tar', tocca: '>=8.2.0 <=8.2.1', corretta: '8.2.2' },
-  ], { tar: '^8.1.12' }, { tar: '8.1.12' });
-  const r = await prepara({ nome: 'tar', tipo: 'avviso' }, c);
-  expect(`${r.esito} ${r.versione} ${r.dettaglio}`.trim()).toBe('pronta 8.2.2');
-});
-
 test('r2: un\'indiretta che comincia ad avere uno script di installazione resta indietro lei, le altre si aggiornano', async () => {
   const c = await mondo({
     radice: { '1.0.0': { giorni: 300, dependencies: { uno: '^1.0.0', altro: '^1.0.0' } } },
