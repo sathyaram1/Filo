@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri', 'disposizioneIcone', 'contatoriTempi']) {
+for (const f of ['constants', 'tasti', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding', 'cambi', 'contatoriGiornalieri', 'disposizioneIcone', 'pannelliApp', 'contatoriTempi']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const T = globalThis.SN_CONTATORI_TEMPI;
