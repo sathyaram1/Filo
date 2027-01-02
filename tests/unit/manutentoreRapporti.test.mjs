@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
 
 const M = await import('../../scripts/manutentore.mjs');
+const { comandoComune } = await import('../../scripts/lib/manutentore-spesa.mjs');
 const RADICE = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CHIAVE = { env: { FILO_MANUTENTORE_KEY: 'chiave-di-prova' }, root: RADICE };
 const NOW = Date.parse('2026-11-04T12:00:00Z');
