@@ -186,12 +186,11 @@ function creaRegia(pc) {
     return r.ok || c.routerVisto ? r : null;
   }
 
-  // false se i nomi dei siti non si trovano, null se non si sa.
-  async function nomi() {
-    if (!pc.nomi) return null;
-    const si = (await pc.nomi()) || (await pc.nomi());
-    if (si) nomiTrovati = true;
-    return !si && nomiTrovati ? false : null;
+  // false se Internet risponde ma i nomi dei siti non si trovano, null se non si sa. Una domanda persa capita: si rifà.
+  async function senzaNomi(primo, risposte) {
+    if (primo) nomiTrovati = true;
+    if (primo !== false || !nomiTrovati || !risposte.some((x) => x.ok)) return null;
+    return (await pc.nomi()) ? null : false;
   }
 
   async function misura(c, t, fitto) {
