@@ -61,7 +61,8 @@
       z = zoom();
       const el = p.scorre && p.scorre();
       let barra = 0;
-      if (el) {
+      // Solo se c'è da scorrere: accanto a un posto vuoto la carta uscirebbe dal nulla, staccata dal bordo.
+      if (el && el.scrollHeight > el.clientHeight + 1) {
         const r = el.getBoundingClientRect();
         barra = window.innerWidth - (r.left + (el.clientLeft + el.clientWidth) * (el.offsetWidth ? r.width / el.offsetWidth : 1));
       }
