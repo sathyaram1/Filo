@@ -199,11 +199,8 @@
   // Quello che Filo ha scritto nella pagina e non è ancora partito col sì; le ricerche no.
   const inSospeso = (x) => (Array.isArray(x.scritti) ? x.scritti : []).filter((c) => c && c.ricerca !== true);
 
-  const conPagamento = (t) => {
-    const campi = [].concat(t.modulo && t.modulo.campi ? t.modulo.campi : [], Array.isArray(t.campiPagina) ? t.campiPagina : []);
-    if (campi.some(campoCarta)) return true;
-    return (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
-  };
+  const campiCarta = (t) => [].concat(t.modulo && t.modulo.campi ? t.modulo.campi : [], Array.isArray(t.campiPagina) ? t.campiPagina : []).some(campoCarta);
+  const conPagamento = (t) => campiCarta(t) || (Array.isArray(t.riquadri) ? t.riquadri : []).some((s) => RIQUADRI_PAGAMENTO.test(String(s || '')));
   // Fatti che la scritta di un pulsante non dice, letti nel testo della pagina: una carta già salvata («Visa •••• 4242»), e
   // la frase di chi chiede di entrare in un account o nei suoi dati («Posta Facile vuole accedere alla tua posta»). La frase
   // arriva intera al guardiano: «questo articolo richiede l'accesso al tuo account» non è un'altra app.
