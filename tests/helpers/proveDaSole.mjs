@@ -2,7 +2,6 @@
 // vera, routine o locale: il lanciatore degli unit toglie l'identità (#949.1), chi corre un file a mano no (#1109.1).
 // Rifarli tutti dura minuti: ogni proveDaSoleInSessione<N>.test.mjs ne corre una fetta, così si dividono fra macchine (#4475).
 
-import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
