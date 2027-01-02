@@ -1497,21 +1497,6 @@ async function rifacimento(rec, riusa) {
   return { ses, indirizzo };
 }
 
-// Il nuovo tentativo di Chromium è finito senza un byte, o con una pagina al posto del file: il sito l'ha rifiutato, e
-// la stessa riga si rifà presentando la pagina da cui partiva il clic. Una volta: se fallisce anche così, la riga dice
-// «non riuscito» con «Riprova».
-function ripiegaSullaPagina(rec) {
-  // Se il primo clic non diceva da dove arrivava, presentare la pagina direbbe al sito ciò che lei ha chiesto di tacere.
-  if (!rec._rifatto || !PrimoClic.qualcosaDaPresentare(rec._presentata) || rec.receivedBytes > 0 || rec._cancelled) return false;
-  const indirizzo = indirizzoDaRifare(rec);
-  if (!indirizzo || !rec._sessione) return false;
-  require('./riprovaConPagina').riprova({
-    id: rec.id, scope: scopeOf(rec), ses: rec._sessione, indirizzo, pagina: rec._pagina, nome: nomeChiesto(rec), paese: rec.paese || null, eraPagina: rec._eraPagina,
-    presentata: rec._presentata,
-  });
-  return true;
-}
-
 // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
 // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
 // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
