@@ -497,9 +497,7 @@
       spingi();
       pannello.setAttribute('aria-hidden', aperto ? 'false' : 'true');
       pannello.inert = !aperto;
-      striscia.classList.toggle('pd-bordo', bordo && !aperto);
-      striscia.classList.toggle('pd-risposta', risposta);
-      striscia.title = `${ospite() ? etichetta() : 'Strumenti'} (${tasto()})`;
+      linguetta.nome(`Apri la barra (${tasto()})`);
       lucchetto.innerHTML = icona(bloccato() ? 'lock' : 'lockOpen', 16);
       lucchetto.title = bloccato() ? 'Sblocca: si apre sopra la pagina' : 'Tieni aperto';
       lucchetto.setAttribute('aria-pressed', bloccato() ? 'true' : 'false');
