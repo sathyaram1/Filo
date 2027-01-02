@@ -2,9 +2,8 @@
 // cicli scritti nella shell chiedono un permesso che nessuno approva, uno script del canale no. Regole: _contratto-worker.md.
 // Unit test: tests/unit/aspettaCartella.test.mjs.
 
-import { USCITA_LAVORO_VIVO } from './branch-integrity.mjs';
-import { chiLavoraAncora } from './lavoro-vivo.mjs';
 import { fettaAttesa } from './attesa-in-primo-piano.mjs';
+import { USCITA_LAVORO_VIVO, chiLavoraAncora } from './branch-integrity.mjs';
 
 export const PASSO_MS = 5 * 1000;
 export const USCITA_LIBERA = 0;
