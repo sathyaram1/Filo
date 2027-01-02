@@ -557,7 +557,9 @@
       if (S.dati && S.dati.su) { giu(); const da = S.qui; vai(S.dati.su, { scelti: [da] }); }
       return;
     }
-    if (suoi && Azioni().tasti(e, { libera })) {
+    // Cestinato un file dalla colonna non resta scelto niente: a barra vuota l'annulla è ancora suo.
+    const annulla = /^z$/i.test(e.key) && (e.ctrlKey || e.metaKey) && !d.campo.value && !d.aspetta();
+    if ((suoi || annulla) && Azioni().tasti(e, { libera: libera || annulla })) {
       giu();
       if (String(e.key).toLowerCase() === 'z') document.documentElement.dataset.filoCtrlZ = 'pagina';
       return;
