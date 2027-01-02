@@ -19,6 +19,9 @@
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale({ uscitaMs: $('barraUscita').value }).uscitaMs;
       case 'pannelloDestro.spinta': return $('pannelloSpinta').checked;
       case 'pannelloDestro.striscia': return $('pannelloStriscia').checked;
+      case 'pannelloDestro.cartellino': return $('pannelloCartellino').checked;
+      case 'pannelloDestro.sporge': return opzioniPannelloDestro({ sporge: $('pannelloSporge').value }).sporge;
+      case 'pannelloDestro.da': return opzioniPannelloDestro({ da: $('pannelloDa').value }).da;
       case 'pannelloDestro.bloccato': return $('pannelloBloccato').checked;
       case 'pannelloDestro.attesaMs': return opzioniPannelloDestro({ attesaMs: $('pannelloAttesa').value }).attesaMs;
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro({ uscitaMs: $('pannelloUscita').value }).uscitaMs;
