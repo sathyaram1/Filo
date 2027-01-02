@@ -113,10 +113,29 @@ function righeRebaseMancante(mancante, scartato, baseVecchia, server) {
  * pieno. `scartato`: perché il commit verificato non fa da confronto ('punta', 'assente'); `mancante`: i commit di
  * main che il report dichiara e la punta non contiene; `baseVecchia`: la punta è nata su un main già superato;
  * `invariato`: il riallineamento ha lasciato la punta sul commit verificato; `server`: `{ clone }` se il lavoro ha, o può
- * avere, una parte in filo-security. PURA.
+ * avere, una parte in filo-security; `confronto`: come si legge la differenza di una chiusura (confrontoDellaChiusura). PURA.
  */
-export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null } = {}) {
+export function perimetroNote(scope, perimetro, { scartato = '', mancante = [], baseVecchia = false, invariato = false, server = null, confronto = null } = {}) {
   const p = perimetro && typeof perimetro === 'object' ? perimetro : {};
+  if (scope === 'chiusura') {
+    const citato = (t) => String(t ?? '').trim().split('\n').map((l) => `> ${l}`).join('\n');
+    // Con main fuso dentro dopo l'approvazione un diff secco mostrerebbe anche i lavori degli altri.
+    const comando = (sha, come, git) => (come === 'con-main'
+      ? `\`${git} log -p --remerge-diff ${sha}..HEAD --not origin/main\` (dopo l'approvazione nel ramo è entrato \`main\`: così resta solo ciò che ha scritto chi ha corretto)`
+      : `\`${git} diff ${sha}..HEAD\``);
+    const sha = soloSha(p.shaPrima);
+    const shaServer = soloSha(p.server && p.server.shaPrima);
+    return [
+      '## Perimetro di questo giro',
+      '',
+      `Commit che aveva passato la verifica: \`${sha}\`. La correzione: ${comando(sha, confronto && confronto.app, 'git')}.`,
+      ...(server && shaServer ? [`Nel server il commit era \`${shaServer}\`. La correzione: ${comando(shaServer, confronto && confronto.server, `git -C "${server.clone}"`)}.`] : []),
+      '',
+      'I rilievi del controllo di sicurezza:',
+      citato(p.rilievi),
+      ...(String(p.risposta ?? '').trim() ? ['', 'La risposta con cui il lavoro è tornato in correzione:', citato(p.risposta)] : []),
+    ].join('\n');
+  }
   if (scope === 'riallineamento') {
     const sha = soloSha(p.shaVerificato);
     const report = String(p.reportRebase ?? '').trim();
