@@ -925,6 +925,8 @@
     'fusoIl', 'fusioneSha',
     // Le scrive solo il server (#1918): lo scudo di un non fidato dice da dove viene (#4388).
     'radici',
+    // Li scrive solo il server dal biglietto: su quale lavoro stava chi l'ha aperto (#4395), mai per decidere.
+    'apertoDurante', 'origineId',
     // Li scrive solo il server (SPEC-FILA § 2.1, § 2.7): Gestione ne legge il posto e il fermo di ogni riga.
     ...campiFila(),
   ];
