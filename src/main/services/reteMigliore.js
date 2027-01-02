@@ -43,7 +43,7 @@ function creaRegia(pc) {
   let persa = null;
   let svegliato = 0;
   let prossimo = 0;
-  let lettaInternet = 0;
+  let lettoRouter = 0;
   let giro = 0;
   let mic = { ora: -Infinity, si: false };
   let elenco = { ora: -Infinity, reti: null, volo: null };
