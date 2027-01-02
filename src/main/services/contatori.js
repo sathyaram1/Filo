@@ -27,6 +27,8 @@ const ATTESA_RETE_MS = 20000;
 const ATTESA_AZIONE_MS = 60 * 1000;
 // Una conferma senza risposta dopo dieci minuti è una conferma lasciata lì.
 const CONFERMA_SCADE_MS = 10 * 60 * 1000;
+// Una proposta di un'automazione aspetta che l'utente torni: dopo dieci minuti nessuno l'ha ancora vista.
+const PROPOSTA_SCADE_MS = 24 * 60 * 60 * 1000;
 // Un'intervista di benvenuto ferma da un giorno senza essere chiusa è abbandonata al passo dove si è fermata.
 const INTERVISTA_FERMA_MS = 24 * 60 * 60 * 1000;
 // La lettura dell'owner: mille pseudonimi a pagina, e duecento pagine prima di dire «almeno».
