@@ -117,7 +117,9 @@ test('un avviso su una libreria di Android si attribuisce a lei sola, e uno acce
 
 test('si ferma ciò che nessun aggiornamento onesto porta', () => {
   const buono = () => progetto('^1.1.0', { uno: voce('uno', '1.1.0'), due: voce('due', '2.0.0') });
-  const motivo = (cambia) => { const d = structuredClone(buono()); cambia(d); return giudica(progetto(), d, {}).motivo; };
+  const giudizio = (cambia) => { const d = structuredClone(buono()); cambia(d); return giudica(progetto(), d, {}); };
+  const motivo = (cambia) => giudizio(cambia).motivo;
+  assert.equal(giudizio((d) => { d.lock.packages['node_modules/due'] = voce('due', '2.1.0', { hasInstallScript: true }); }).nome, 'due', 'chi si ferma si nomina, e le altre vanno avanti');
   assert.equal(motivo((d) => { d.lock.packages['node_modules/tre'] = voce('tre', '1.0.0'); }), 'libreria_nuova');
   assert.equal(motivo((d) => { d.lock.packages['node_modules/uno/node_modules/due'] = voce('due', '2.0.0', { integrity: impronta('altro') }); }), 'fuori_regola');
   assert.equal(motivo((d) => { d.lock.packages['node_modules/uno'].integrity = impronta('altro'); }), 'fuori_regola');
