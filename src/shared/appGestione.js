@@ -45,12 +45,10 @@
       id: String(fb._id || ''), numero: num, titolo: titoloDi(fb), testo: String(fb.text || ''),
       arrivato: ms(fb.createdAt), aggiornato: ms(fb.updatedAt), risolto: ms(fb.resolvedAt),
       fuso: fusoIl, fusione: fusoIl ? String(fb.fusioneSha || fb._id || '') : '',
-      stato, gruppo: gruppi[scheda] || '',
+      stato, gruppo,
       priorita: MR && MR.priorityOf ? MR.priorityOf(fb) : (Number(fb.priority) || 0),
       origine: M && M.origineDi ? M.origineDi(fb) : '',
     };
-    if (categoria !== undefined) out.categoria = categoria || NON_CLASSIFICATO;
-    return out;
   }
 
   const TAGLIO = '…';
