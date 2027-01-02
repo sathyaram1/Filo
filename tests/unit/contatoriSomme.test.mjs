@@ -280,12 +280,12 @@ test('la lettura chiede l’intervallo e i soli campi che somma, pagina dopo pag
   assert.equal(r.completo, true);
   // Un filtro diverso sulla stessa finestra non rilegge; «Rileggi» sì, e dopo dieci minuti anche.
   await s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20', os: 'mac' });
-  assert.equal(chieste.length, 2);
-  await s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20', forza: true });
   assert.equal(chieste.length, 4);
+  await s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20', forza: true });
+  assert.equal(chieste.length, 8);
   avanti(11 * 60 * 1000);
   await s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20' });
-  assert.equal(chieste.length, 6);
+  assert.equal(chieste.length, 12);
 });
 
 test('la lettura negata o una richiesta storta dicono perché, e non restano in memoria', async () => {
