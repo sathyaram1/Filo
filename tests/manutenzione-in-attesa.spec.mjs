@@ -22,6 +22,7 @@ async function serverFinto(app, { acceso }) {
       }
       if (/\/accounts:signUp\b/.test(u)) return j(200, { idToken: 'tok-installazione', refreshToken: 'r', expiresIn: '3600', localId: 'uid-installazione' });
       if (/\/feedbackSubmit$/.test(u)) {
+        if (s.acceso) s.respinti += 1;
         if (s.acceso) return j(503, { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } });
         const { data } = JSON.parse(init.body);
         s.feedback.push({ id: data.id, name: data.name });
