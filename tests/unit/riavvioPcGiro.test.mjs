@@ -349,6 +349,16 @@ test('uno script aperto per leggerlo non parte alla riapertura, e l’elenco dic
   assert.deepEqual(R.conSalvati([g], [finestra('notepad', { titolo: 'Salva', chiede: true })], [script], [script])[0].documenti, []);
 });
 
+test('aggiornamento non riuscito e una cartella che manca: la riga dice tutte e due le cose', async () => {
+  c.rit = { cartelle: ['E:\\Foto'], recenti: [], vicino: [] };
+  await Riavvio.chiedi();
+  await finoA(() => c.riavvii);
+  c.rit = { ...c.rit, cartelle: [] };
+  Object.assign(c, { male: 1, cartellaViva: false });
+  await dopoIlRiavvio();
+  assert.match((await rigaDopo()).frase, /L’aggiornamento però non è riuscito\. Non ho potuto riaprire la cartella Foto\.$/);
+});
+
 test('dopo «Riavvia adesso» tornano i programmi coi documenti e le cartelle, e la riga lo dice', async () => {
   c.finestre = [finestra('Excel', { titolo: 'Conti.xlsx - Excel' }), finestra('notepad')];
   c.rit = { cartelle: ['C:\\Foto'], recenti: ['C:\\Lavoro\\Conti.xlsx'], vicino: [] };
