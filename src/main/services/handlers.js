@@ -137,9 +137,19 @@ async function eseguiAzioneFilo(action, {
   const Guardate = require('./azioniGuardate');
   const daUnaPagina = daPaginaNonDiFilo(sender) && !assistente;
   const azioniViste = azioniDelTurno || contesto;
-  const guardato = confirmed || daUnaPagina || ingressiOra()?.segreto ? null
-    : await require('./indirizziGuardati').giudica(action, { type, chatId, parole, azioni: azioniViste, provenienza, segnale });
-  if (guardato && guardato.fermo) return guardato.fermo;
+  const prima = ingressiOra();
+  // La richiesta in corso, per i conti del guardiano (#4508): nell'Aiuto un'azione richiesta con un altro messaggio è la stessa.
+  const posto = azioniDelTurno || (sender && sender.wc);
+  const richiestaInCorso = { posto, domanda: assistente ? type : domanda || parole };
+  const contatiPrima = prima ? ingressiContati(prima, { ...decisioneAutonomia(prima, { origine, impostazioni }), risposta: 'no' }, { origine }) : {};
+  const guardato = confirmed || daUnaPagina || prima?.segreto ? null
+    : await require('./indirizziGuardati').giudica(action, {
+      type, chatId, parole, azioni: azioniViste, provenienza, segnale, conto: { ...contatiPrima, ...richiestaInCorso },
+    });
+  if (guardato && guardato.fermo) {
+    if (guardato.fermo.output) contaSe('confermaDecisa', type, contatiPrima, 'negata');
+    return guardato.fermo;
+  }
   // Un ricordo non chiede a nessun livello: lo giudica il guardiano mentre Filo risponde, e la riga sotto la risposta
   // dice com'è finita.
   const Ricordi = require('./ricordiGuardati');
