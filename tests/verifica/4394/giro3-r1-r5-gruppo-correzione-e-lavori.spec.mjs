@@ -97,16 +97,48 @@ test('r1: lo stesso se porta una copia più vecchia di una libreria che c\'è gi
   expect(`${r.esito} ${r.versione} ${r.dettaglio}`).toMatch(/^pronta .*altro 1\.1\.0/);
 });
 
-test('r2: una correzione che comincia ad avere uno script di installazione si ferma', async () => {
+test('r1: lo stesso se chi porta una libreria nuova è chiesto da un\'altra che si aggiorna', async () => {
+  const c = await mondo({
+    radice: { '1.0.0': { giorni: 300, dependencies: { nonno: '^1.0.0', padre: '*', altro: '^1.0.0' } } },
+    nonno: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30, dependencies: { padre: '^1.1.0' } } },
+    padre: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30, dependencies: { nuova: '^1.0.0' } } },
+    nuova: { '1.0.0': { giorni: 300 } },
+    altro: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30 } },
+  }, [], { radice: '^1.0.0' }, { radice: '1.0.0', nonno: '1.0.0', padre: '1.0.0', altro: '1.0.0' });
+  const r = await prepara({ nome: 'indirette', tipo: 'indirette' }, c);
+  expect(`${r.esito} ${r.versione} ${r.dettaglio}`).toMatch(/^pronta .*altro 1\.1\.0/);
+});
+
+test('r2: due difetti, uno solo con la correzione: quella entra', async () => {
+  const c = await mondo({ uno: { '1.0.0': { giorni: 90 }, '1.0.1': { giorni: 1 } } },
+    [{ id: A, nome: 'uno', tocca: '=1.0.0', corretta: '1.0.1' }, { id: B, nome: 'uno', tocca: '*', corretta: null }], { uno: '^1.0.0' }, { uno: '1.0.0' });
+  const r = await prepara({ nome: 'uno', tipo: 'avviso' }, c);
+  expect(`${r.esito} ${r.versione}`).toBe('pronta 1.0.1');
+});
+
+test('r3: un\'indiretta che porta tre librerie nuove le nomina tutte', async () => {
+  const c = await mondo({
+    radice: { '1.0.0': { giorni: 300, dependencies: { padre: '^1.0.0' } } },
+    padre: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30, dependencies: { nuova1: '^1.0.0', nuova2: '^1.0.0', nuova3: '^1.0.0' } } },
+    nuova1: { '1.0.0': { giorni: 300 } }, nuova2: { '1.0.0': { giorni: 300 } }, nuova3: { '1.0.0': { giorni: 300 } },
+  }, [], { radice: '^1.0.0' }, { radice: '1.0.0', padre: '1.0.0' });
+  const r = await prepara({ nome: 'indirette', tipo: 'indirette' }, c);
+  const detto = r.fuori.filter((x) => x.nome === 'padre').map((x) => x.dettaglio).join(', ');
+  for (const n of ['nuova1', 'nuova2', 'nuova3']) expect(detto).toContain(n);
+});
+
+test('r4: una correzione che comincia ad avere uno script di installazione si ferma', async () => {
   const c = await mondo({ uno: { '1.0.0': { giorni: 90 }, '1.0.1': { giorni: 1, script: true } } },
     [{ id: A, nome: 'uno', tocca: '=1.0.0', corretta: '1.0.1' }], { uno: '^1.0.0' }, { uno: '1.0.0' });
   const r = await prepara({ nome: 'uno', tipo: 'avviso' }, c);
   expect(`${r.esito}: ${r.dettaglio}`).toMatch(/non_riuscita: .*script di installazione/);
 });
 
-test('r3: due difetti, uno solo con la correzione: quella entra', async () => {
-  const c = await mondo({ uno: { '1.0.0': { giorni: 90 }, '1.0.1': { giorni: 1 } } },
-    [{ id: A, nome: 'uno', tocca: '=1.0.0', corretta: '1.0.1' }, { id: B, nome: 'uno', tocca: '*', corretta: null }], { uno: '^1.0.0' }, { uno: '1.0.0' });
-  const r = await prepara({ nome: 'uno', tipo: 'avviso' }, c);
-  expect(`${r.esito} ${r.versione}`).toBe('pronta 1.0.1');
+test('r5: gli unit su Windows oltre il tetto di tempo contano come un rosso', () => {
+  // GitHub chiude «cancelled» il lavoro che supera il suo tetto. Basta una delle due: il tetto sul passo, che dà un rosso
+  // vero come negli altri due gruppi, o il giudizio che conta anche questo.
+  const corsa = readFileSync(new URL('../../../.github/workflows/importanti.yml', import.meta.url), 'utf8');
+  const passo = /id: unit\n[\s\S]*?\n\n/.exec(corsa)[0];
+  const giudizio = giudizioCorsa('cancelled', [{ name: 'importanti', conclusion: 'success' }, { name: 'aggiornamenti', conclusion: 'success' }, { name: 'unit-windows', conclusion: 'cancelled' }], ['success']);
+  expect(/timeout-minutes/.test(passo) || giudizio.esito === 'rossa').toBe(true);
 });
