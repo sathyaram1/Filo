@@ -141,11 +141,11 @@ function inAscolto(testo) {
   }
   return out;
 }
+// Di un'app dello Store non si sa il programma, e senza l'elenco dei processi non si sa niente: nel dubbio è una chiamata.
+const ascolta = (chi, processi) => chi.some((n) => !n.includes('#') || !processi || processi.toLowerCase().includes(`"${n.split('#').pop().toLowerCase()}"`));
 async function micWindows() {
   const chi = inAscolto(await esegui('reg.exe', ['query', MIC_WINDOWS, '/s']));
-  if (!chi.length || chi.some((n) => !n.includes('#'))) return chi.length > 0;
-  const vivi = (await esegui('tasklist.exe', ['/fo', 'csv', '/nh'])).toLowerCase();
-  return chi.some((n) => vivi.includes(`"${n.split('#').pop().toLowerCase()}"`));
+  return chi.length > 0 && ascolta(chi, await esegui('tasklist.exe', ['/fo', 'csv', '/nh']));
 }
 function micLinux() {
   try {
