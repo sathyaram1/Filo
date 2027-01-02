@@ -147,6 +147,128 @@ test('sito che non regge le riprese, e file che cambia a metà: arrivano interi 
   } finally { await srv.close(); }
 });
 
+test('la connessione cade un attimo: una pagina di accesso non diventa il file, e due versioni non si attaccano', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const nuovo = corpoACaso();
+  const file = Object.fromEntries(['certificato.pdf', 'girato.bin'].map((n) => [n, { corpo: corpoACaso(), riprese: true, etag: '"a"', pezzo: 32 * 1024, distratto: true }]));
+  const srv = await serverCheCade(file);
+  try {
+    for (const n of Object.keys(file)) await filo.clicca(srv, n);
+    for (const n of Object.keys(file)) await filo.oltre(n, 2 * MB);
+    file['certificato.pdf'].rispondi = (_q, res) => {
+      res.writeHead(200, { 'Content-Type': 'text/html' });
+      res.end('<!doctype html><html><body><form><input type="password"></form></body></html>');
+      return true;
+    };
+    Object.assign(file['girato.bin'], { corpo: nuovo, etag: '"b"' });
+    srv.singhiozza();
+    await filo.diventa('certificato.pdf', 'interrupted');
+    expect(await filo.voce('certificato.pdf')).toMatchObject({ causa: 'accesso' });
+    await filo.diventa('girato.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'girato.bin')).toBe(impronta(nuovo));
+    expect(existsSync(join(filo.dir, 'certificato.pdf'))).toBe(false);
+  } finally { await srv.close(); }
+});
+
+test('rete giù con sei download insieme: nessuna riga resta «In corso»', async ({ filo }) => {
+  test.setTimeout(200_000);
+  // Chromium a volte non dice la caduta di uno dei sei: un giro solo può andare bene per caso.
+  for (let giro = 0; giro < 3; giro++) {
+    const nomi = [1, 2, 3, 4, 5, 6].map((n) => `g${giro}-${n}.bin`);
+    const srv = await serverCheCade(Object.fromEntries(nomi.map((n) => [n, { corpo: corpoACaso(20), riprese: true, etag: `"${n}"`, pezzo: 8 * 1024 }])));
+    try {
+      for (const n of nomi) await filo.clicca(srv, n);
+      for (const n of nomi) await filo.oltre(n, MB / 4);
+      srv.cadi();
+      await expect.poll(async () => (await filo.elenco()).filter((r) => r.state !== 'waiting').length, { timeout: 15_000 }).toBe(0);
+    } finally {
+      for (const r of await filo.elenco()) await filo.shell.evaluate((i) => window.filoShell.downloads.remove(i), r.id);
+      await srv.close();
+    }
+  }
+});
+
+test('collegamento scaduto: Filo prende quello nuovo dalla pagina del clic e continua dal punto in cui era', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  let firma = 'k1';
+  const scaduto = (req, res) => {
+    if (new URL(req.url, 'http://x').searchParams.get('firma') === firma) return false;
+    res.writeHead(403);
+    res.end();
+    return true;
+  };
+  const srv = await serverCheCade({ 'film.bin': { corpo, riprese: true, etag: '"f"', pezzo: 32 * 1024, rispondi: scaduto } },
+    { pagina: () => `<a id="firmato" href="/film.bin?firma=${firma}">film</a>` });
+  const riga = async () => (await filo.elenco())[0] || {};
+  try {
+    await filo.shell.evaluate((u) => window.filoShell.tabs.open(u), `${srv.base}/`);
+    let page = null;
+    await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === `${srv.base}/`))).toBe(true);
+    await page.locator('#firmato').click();
+    await expect.poll(async () => (await riga()).receivedBytes || 0, { timeout: 30_000 }).toBeGreaterThan(2 * MB);
+    firma = 'k2';
+    srv.singhiozza();
+    await expect.poll(async () => (await riga()).state, { timeout: 60_000 }).toBe('completed');
+    expect(arrivato(filo, 'film.bin')).toBe(impronta(corpo));
+    expect(Number(/bytes=(\d+)-/.exec(srv.richieste.at(-1).range)[1])).toBeGreaterThan(MB);
+  } finally { await srv.close(); }
+});
+
+test('«riprendi il download» detto a Filo vale per uno che aspetta e per uno fermo', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  const srv = await serverCheCade({ 'girato.mov': { corpo, riprese: true, etag: '"a"', pezzo: 32 * 1024 } });
+  const riprendi = () => filo.app.evaluate(({ BrowserWindow }) => {
+    const richiedi = process.getBuiltinModule('node:module').createRequire(`${process.cwd()}/x.js`);
+    return richiedi(`${process.cwd()}/src/main/services/scaricamentiAParole.js`).esegui(BrowserWindow.getAllWindows().find((w) => w._filoTabs), 'download_resume', 'girato');
+  });
+  try {
+    await filo.clicca(srv, 'girato.mov');
+    await filo.oltre('girato.mov', MB);
+    srv.cadi();
+    await filo.diventa('girato.mov', 'waiting');
+    expect(await riprendi()).toMatchObject({ ok: true });
+    await ripresaSpenta(filo.app);
+    await filo.diventa('girato.mov', 'interrupted');
+    srv.torna();
+    expect(await riprendi()).toMatchObject({ ok: true });
+    await filo.diventa('girato.mov', 'completed', 60_000);
+    expect(arrivato(filo, 'girato.mov')).toBe(impronta(corpo));
+  } finally { await srv.close(); }
+});
+
+test('un file che il sito dà solo compresso, caduta la rete, arriva lo stesso', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const testo = Buffer.from(Array.from({ length: 300_000 }, (_, i) => `${i};${Math.random().toString(36)}\n`).join(''));
+  const srv = await serverCheCade({ 'dati.csv': { corpo: gzipSync(testo), etag: '"g"', pezzo: 32 * 1024, altre: { 'Content-Type': 'text/csv', 'Content-Encoding': 'gzip' } } });
+  try {
+    await filo.clicca(srv, 'dati.csv');
+    await filo.oltre('dati.csv', MB);
+    srv.singhiozza();
+    await filo.diventa('dati.csv', 'completed', 60_000);
+    expect(arrivato(filo, 'dati.csv')).toBe(impronta(testo));
+  } finally { await srv.close(); }
+});
+
+test('il file di un modulo, caduta la rete, si ferma e non lascia un pezzo inutile nella cartella', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const srv = await serverCheCade({ 'ordine.pdf': { corpo: corpoACaso(), riprese: true, etag: '"o"', pezzo: 32 * 1024 } },
+    { pagina: '<form method="post" action="/ordine.pdf"><button id="ordina">ordina</button></form>' });
+  try {
+    await filo.shell.evaluate((u) => window.filoShell.tabs.open(u), `${srv.base}/`);
+    let page = null;
+    await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === `${srv.base}/`))).toBe(true);
+    await page.locator('#ordina').click();
+    await filo.oltre('ordine.pdf', MB);
+    srv.singhiozza();
+    await filo.diventa('ordine.pdf', 'interrupted');
+    expect(await filo.voce('ordine.pdf')).toMatchObject({ causa: 'modulo' });
+    await expect.poll(() => filo.pezzi(), { timeout: 10_000 }).toEqual([]);
+    expect(srv.richieste).toHaveLength(1);
+  } finally { await srv.close(); }
+});
+
 test('disco pieno: un avviso solo che dice cosa fare, e liberato lo spazio i file ripartono da soli', async ({ filo }) => {
   test.setTimeout(150_000);
   const corpi = { 'uno.bin': corpoACaso(), 'due.bin': corpoACaso() };
