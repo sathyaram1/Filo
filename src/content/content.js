@@ -2332,7 +2332,7 @@
     let nota = '';
     const riga = (corr, alts) => ({
       hidden: !corr && !nota, label: corr || '', loading: false,
-      ...(nota ? { perche: notaDelControllo(nota) } : {}),
+      ...(nota ? { perche: notaDelControllo(nota, wordCtx.word) } : {}),
       onClick: corr ? () => applyAt(corr) : null,
       subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || [], true, esito),
     });
