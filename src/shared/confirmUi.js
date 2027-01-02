@@ -748,6 +748,7 @@
       box.appendChild(input);
 
       const row = buttonRow(box, opts && opts.guardiano);
+      if (opts && opts.noInEvidenza) row.classList.add('sn-confirm-no');
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       const ok = makeBtn(row, okLabel, 'sn-confirm-btn-danger');
       ok.disabled = true;
