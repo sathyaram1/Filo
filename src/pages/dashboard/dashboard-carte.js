@@ -275,7 +275,7 @@
       let corsa = '';
       try { corsa = global.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
       if (corsa) quanto = `${quanto} · ${corsa}`;
-      const pausa = r.canPause === false ? null : (fermo
+      const pausa = r.canPause === false && !fermo ? null : (fermo
         ? { etichetta: 'Riprendi', fai: cmdDownload(MSG.DOWNLOAD_RESUME, r) }
         : { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) });
       const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
