@@ -80,7 +80,7 @@ export async function opzioniDaNpm(cmd, env = {}) {
 export function opzioniIgnote(cmd, argv) {
   const ammesse = OPZIONI_DI[cmd] || [];
   return (argv || []).map(String).filter((a) => /^--[^-]/.test(a)
-    && (!ammesse.includes(a.split('=')[0]) || (a.includes('=') && OPZIONI_SERVER.includes(a.split('=')[0]))));
+    && (!ammesse.includes(a.split('=')[0]) || (a.includes('=') && SENZA_VALORE.includes(a.split('=')[0]))));
 }
 
 /** `--priorita 2` e `--turno 1/3` del contesto → { ok, filtro } o { ok: false, motivo }. PURA. */
