@@ -56,7 +56,7 @@ async function apri(page, lista, tab = 'inbox', fiduciaErr = '') {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 const scrittura = (u) => ({ status: u.status, reviewDecision: u.reviewDecision, localOnly: u.localOnly, localApproval: u.localApproval });
 
 test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il sì dell’owner, in una scrittura', async ({ openTab }) => {
