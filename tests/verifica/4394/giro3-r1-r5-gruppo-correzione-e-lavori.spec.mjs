@@ -3,10 +3,11 @@
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { prepara, semverDiNpm } from '../../../scripts/lib/librerie.mjs';
+import { giudizioCorsa } from '../../../scripts/lib/librerieAllarmi.mjs';
 
 const semver = semverDiNpm();
 const giorniFa = (n) => new Date(Date.now() - n * 86400000).toISOString();
