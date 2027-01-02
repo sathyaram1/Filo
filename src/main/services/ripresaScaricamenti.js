@@ -51,7 +51,8 @@ module.exports = function creaRiprese(D) {
   // ─── dati su disco ────────────────────────────────────────────────────────
   const INTERE = new Set(['waiting', 'progressing', 'paused']);
   function daTenere(rec) {
-    if (scopeOf(rec) || !(delWeb(rec._primo || rec.url) || rec.via)) return false;
+    // Un `data:` o un `blob:` non si richiede più, ma se è già arrivato tutto può aspettare la risposta.
+    if (scopeOf(rec) || !(delWeb(rec._primo || rec.url) || rec.via || rec._arrivato)) return false;
     if (rec.state === 'pending') return !rec._piuFile && conPezzo(rec);
     return INTERE.has(rec.state) || (rec.state === 'interrupted' && (conPezzo(rec) || !!rec.causa));
   }
