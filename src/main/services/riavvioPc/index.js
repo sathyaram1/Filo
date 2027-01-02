@@ -555,7 +555,8 @@ async function leggiAvvio() {
     riavviato = true;
     st.ricordo = { quando: st.acceso, da: 'fuori', aggiornamento: true, schede: 0, cartelle: [], vicino: [], programmi: [] };
   } else st.ricordo = null;
-  if (riavviato) { st.unaVolta = false; st.saltato = null; } // la chiave Windows l'ha consumata
+  if (riavviato) st.unaVolta = false; // la chiave Windows l'ha consumata
+  if (st.saltato && avviato > st.saltato.quando) st.saltato = null;
   await salva();
 }
 const appenaRiavviato = () => avvio.then(() => riavviato);
