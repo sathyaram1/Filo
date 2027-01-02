@@ -115,6 +115,15 @@
     if (vuole('riavvioPc.minuti')) $('riavvioMinuti').value = String(riavvio.minuti);
     if (vuole('riavvioPc.soloAvviso')) $('riavvioSoloAvviso').checked = riavvio.soloAvviso;
     spegniRiavvio();
+    mostraRiavvioFermo();
+  }
+
+  // «Stanotte non riavviare» e il gesto nell'ultimo minuto (#4308): la riga c'è solo finché il riavvio è fermo.
+  const riavvioPc = (cosa) => window.chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.RIAVVIO_PC, cosa }).catch(() => null);
+  async function mostraRiavvioFermo() {
+    const r = await riavvioPc('fermo');
+    $('riavvioFermo').hidden = !(r && r.fino);
+    $('riavvioFermoTesto').textContent = (r && r.detto) || '';
   }
 
   // A funzione spenta i minuti e «Avvisami soltanto» non cambiano niente.
