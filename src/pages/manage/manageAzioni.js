@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       TAB_LABELS, MR, FUSIONI, FILA, mgActions, mgActionsRow, mgSideBody, mgReopenConfirm, mgReopenCancel, FB,
-      FIDUCIA_SEGNA, mgDetail, mgDetailEmpty, mgManage, mgOwnerBar, chiudiRiapertura, chiudiConfermaSegno, setActionMsg,
+      FIDUCIA_SEGNA, mgDetail, mgDetailEmpty, mgManage, mgOwnerBar, chiudiRiapertura, riprendiRiapertura, scartaRiapertura, chiudiConfermaSegno, setActionMsg,
       opzSezioni, apriDomandaDelFeedback, apriRiapertura, aggiornaBottoneSegno, fraseAlSicuro, mostraFrase, sendToMain,
       updateTabCounts, fiduciaScritta, toast, renderList, collassaFrase, closeSidebar, setManageMsg, reflectManage,
       openDetail,
