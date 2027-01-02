@@ -53,12 +53,12 @@ function sitoCheCambia(d) {
   return [...schede.values()].some((s) => recente(s) && sitoDellaScheda(s) === arrivo) ? arrivo : '';
 }
 
-const inCorso = (url) => { const sito = sitoDi(url); return !!sito && [...inViaggio.values()].some((x) => x.sito === sito); };
+const inCorso = (sito) => [...inViaggio.values()].some((x) => x.sito === sito);
 
-function scade(sito, url) {
+function scade(sito) {
   suScaduto(sito);
   const { MSG } = globalThis.SN_MSG;
-  const aperto = inCorso(url);
+  const aperto = inCorso(sito);
   for (const s of schede.values()) {
     if (sitoDellaScheda(s) !== sito) continue;
     try { s.wc.send('filo:broadcast', { type: MSG.PRECARICO_SCADUTO, inCorso: aperto }); } catch (_) {}
