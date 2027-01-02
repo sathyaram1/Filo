@@ -1895,13 +1895,7 @@
     return f && fb ? MEMO().richiesteCon(f[elenco], chiaviDi(fb)) : [];
   }
 
-  // La classe del mittente detta accanto a un numero: al singolare, corta.
-  const CLASSE_BREVE = {
-    owner: 'owner', utente: 'utente', filo_per_utente: 'Filo per un utente', sessione_locale: 'sessione locale',
-    routine: 'routine', server: 'allarme del server', test: 'collaudo',
-  };
-
-  // Accanto al numero di una pratica nominata da una fusione o da una domanda (#1517): stato e mittente del documento
+  // Accanto al numero di una pratica nominata da una fusione o da una domanda (#1517): stato e origine del documento
   // `fb` (o della `riserva` del server se non è in pagina) e `doppi`, quanti documenti hanno quel numero. PURA.
   function descriviRiferimento(fb, riserva, doppi) {
     const n = Number(doppi) || 0;
