@@ -261,7 +261,7 @@ test('#509 — coda mista: della cifrata si dice solo ciò che si sa', async ({ 
   await mg.evaluate((v) => window.__mgTest.setReleasedVersion(v), VERSIONE);
 
   // Un solo documento storto non toglie le sezioni a tutti.
-  await expect(mg.locator('.mg-tab[data-tab="queue"]')).toBeVisible();
+  await expect.poll(() => contoScheda(mg, 'queue')).not.toBe('');
 
   await mg.evaluate(() => window.__mgTest.setTab('inbox'));
 
