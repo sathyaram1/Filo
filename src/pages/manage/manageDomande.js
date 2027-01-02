@@ -1752,7 +1752,7 @@
   const testa = document.querySelector('#mgDomandeCol .mg-dom-head');
   if (testa) {
     testa.addEventListener('contextmenu', (e) => {
-      if (!stato.lette) return;
+      if (!stato.lette || ricerca) return;
       e.preventDefault();
       menuOrdine(e.clientX, e.clientY);
     });
