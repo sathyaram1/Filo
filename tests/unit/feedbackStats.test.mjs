@@ -842,7 +842,7 @@ test('le segnalazioni senza data leggibile si contano solo se passano il filtro'
     workerLog: [],
   };
   assert.equal(S.compute(dati).ricevuti.senzaData, 1, 'senza filtro si contano tutte');
-  const solePersone = S.compute({ ...dati, creatori: ['owner', 'user', 'filo'] });
+  const solePersone = S.compute({ ...dati, creatori: ['utenti', 'tu'] });
   assert.equal(solePersone.ricevuti.senzaData, 0, 'quella segnalazione l\'ha mandata una routine');
 });
 
