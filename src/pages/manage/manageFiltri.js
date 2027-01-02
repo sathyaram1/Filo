@@ -37,6 +37,31 @@
       if (!MR.filtraLivelli([fb], pagina.livelliScelti, opzSezioni()).length) pagina.livelliScelti = [];
     }
 
+    // ── Filtro per origine (#4389) ────────────────────────────────────────────
+    if (mgOriginiFiltro) {
+      mgOriginiFiltro.innerHTML = M.ORIGINI.map((o) => `<button type="button" class="mg-livello-btn" data-origine="${o.key}"`
+        + ` aria-pressed="false" title="${esc(M.autoriDi(o.key).join(', '))}">${esc(o.label)}<span class="mg-livello-count"></span></button>`).join('');
+      mgOriginiFiltro.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-origine]');
+        if (!btn) return;
+        const o = btn.dataset.origine;
+        pagina.originiScelte = pagina.originiScelte.includes(o) ? pagina.originiScelte.filter((x) => x !== o) : pagina.originiScelte.concat(o);
+        renderList();
+      });
+    }
+    // `base` è la lista che la scheda mostrerebbe senza questo filtro: ogni numero dice cosa resta scegliendo quella voce.
+    function aggiornaFiltroOrigini(base) {
+      if (!mgOriginiFiltro) return;
+      const show = !pagina.searchMode && sezioniAttendibili() && LIST_TABS.includes(pagina.currentTab);
+      mgOriginiFiltro.hidden = !show;
+      if (!show) return;
+      mgOriginiFiltro.querySelectorAll('[data-origine]').forEach((b) => {
+        b.setAttribute('aria-pressed', pagina.originiScelte.includes(b.dataset.origine) ? 'true' : 'false');
+        b.querySelector('.mg-livello-count').textContent = pagina.dataLoaded && Array.isArray(base)
+          ? ` ${countText(M.filtraOrigini(base, [b.dataset.origine]).length)}` : '';
+      });
+    }
+
     // ── «Solo non fidate» (#1575): un tasto nella testa della lista e uno in quella delle Domande, uno stato ─────
     function impostaSoloNonFidate(valore) {
       const v = !!valore;
