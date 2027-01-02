@@ -32,7 +32,7 @@ async function prepara(app) {
       scrive: { stima: async () => 0.001, chiama: async ({ messages }) => {
         globalThis.__chiamate.scritte += 1;
         const t = JSON.stringify(messages);
-        const r = t.includes('parla') ? { nome: 'Di cosa parlano', capito: 'Quanti feedback per argomento.', codice: parti, giudizio: { domanda: 'Di cosa parla?', categorie: [{ nome: 'interfaccia', definizione: 'Ciò che si vede.' }, { nome: 'altro', definizione: 'Il resto.' }] } }
+        const r = t.includes('di cosa parlano i feedback') ? { nome: 'Di cosa parlano', capito: 'Quanti feedback per argomento.', codice: parti, giudizio: { domanda: 'Di cosa parla?', categorie: [{ nome: 'interfaccia', definizione: 'Ciò che si vede.' }, { nome: 'altro', definizione: 'Il resto.' }] } }
           : globalThis.__chiamate.scritte === 1 ? { gia: 'fusioni' } : { nome: 'Fusioni per giorno', capito: 'Le fusioni di ogni giorno, negli ultimi sette.', codice };
         return { text: JSON.stringify(r), usd: 0 };
       } },
