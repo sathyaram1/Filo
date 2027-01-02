@@ -220,7 +220,7 @@ async function scegli(id, acceso = true, { win = null, avvisa = true } = {}) {
     : esito.solo ? `${maiuscola(r.plurale)}: su questo computer non c'è un altro programma che ${r.genere === 'f' ? 'le' : 'li'} apra.`
       : `${maiuscola(r.plurale)} tornano al programma di prima.`;
   // Di un codice non riuscito avvisa già chi cambia il sistema.
-  if (avvisa && (esito.ok || id !== 'testi')) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
+  if (avvisa && (esito.ok || id !== 'testi')) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', verbo: 'undo', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
   return { ok: !!esito.ok, frase };
 }
 
