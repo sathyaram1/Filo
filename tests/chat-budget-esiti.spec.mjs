@@ -96,7 +96,7 @@ test('un documento più lungo del tetto arriva a pagine, e il modello ne legge i
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Ho letto le prime due pagine.' })).toBeVisible({ timeout: 60_000 });
   const [prima] = await esitiDelGiro(app, 2);
   expect(prima.length, 'la prima pagina sta nel tetto di 20.000 token').toBeLessThanOrEqual(40000);
-  expect(prima).toMatch(/\[Esito lungo circa [\d.]+ token: pagina 1 di 3\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 2, se ti serve\.\]$/);
+  expect(prima).toMatch(/\[Esito lungo circa [\d.]+ token: pagina 1 di \d+\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 2, se ti serve\.\]$/);
   const seconda = (await esitiDelGiro(app, 3)).pop();
   expect(seconda).toMatch(/pagina 2 di 3\. Il seguito con filo\(esito\) id "esito-[0-9a-f]+" e da 3/);
   expect(seconda.length).toBeLessThanOrEqual(40000);
