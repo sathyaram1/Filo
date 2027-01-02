@@ -28,7 +28,9 @@ import { fileDelleAttivita, sorgenteDelleAttivita } from '../helpers/sorgenteAtt
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DIR = join(ROOT, 'src', 'pages', 'dashboard');
 
-const parti = readdirSync(DIR).filter((f) => /^dashboard-.+\.js$/.test(f)).sort();
+// Girano in un Worker, e li chiama dashboard-file-anteprima.js: nella pagina non si caricano.
+const LAVORATORI = ['dashboard-file-foglio.js', 'dashboard-file-pdf.js'];
+const parti = readdirSync(DIR).filter((f) => /^dashboard-.+\.js$/.test(f) && !LAVORATORI.includes(f)).sort();
 const html = readFileSync(join(DIR, 'dashboard.html'), 'utf8');
 const dashJs = readFileSync(join(DIR, 'dashboard.js'), 'utf8');
 // Le attività (#3521): i pezzi si servono l'uno dell'altro nell'ordine degli <script>, e li inizializza
