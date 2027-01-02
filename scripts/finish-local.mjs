@@ -622,13 +622,13 @@ async function main() {
     const rif = parseRiferimento(opzFeedback.valore);
     if (!rif.ok) { console.error(`${rif.motivo} — non ho toccato niente.`); process.exit(1); }
   }
-  const ignoti = opzFeedback.resto.filter((a) => !['--check', '--help', '-h'].includes(a));
-  if (ignoti.length) {
-    console.error(`Argomento sconosciuto: ${ignoti.join(' ')} — non ho toccato niente.\n`);
+  const checkOnly = argv.includes('--check');
+  const { solo, ignoti, errore: erroreSolo } = specChiesti(opzFeedback.resto.filter((a) => a !== '--check'), { checkOnly, esiste: (f) => existsSync(join(ROOT, f)) });
+  if (erroreSolo || ignoti.length) {
+    console.error(`${erroreSolo || `Argomento sconosciuto: ${ignoti.join(' ')}`} — non ho toccato niente.\n`);
     console.error(AIUTO);
     process.exit(1);
   }
-  const checkOnly = argv.includes('--check');
   const inizio = Date.now();
   const tettoLetto = minutiDelTetto(process.env, { restantiSessioneMin: limiteQui().restantiMin });
   if (tettoLetto.perSessione) console.log(`▸ La sessione cloud si spegne fra poco: questo lancio si ferma dopo ${tettoLetto.minuti} minuti, in tempo per consegnare.`);
