@@ -977,7 +977,7 @@ function crea(dip = {}) {
   function scaduteLeConferme() {
     const ora = adesso();
     for (const [k, c] of confermeAperte) {
-      if (ora - c.t < (c.info.risposta === 'propone' ? PROPOSTA_SCADE_MS : CONFERMA_SCADE_MS)) continue;
+      if (ora - c.t < CONFERMA_SCADE_MS) continue;
       confermeAperte.delete(k);
       confermeScadute.set(k, c);
       if (confermeScadute.size > 200) confermeScadute.delete(confermeScadute.keys().next().value);
