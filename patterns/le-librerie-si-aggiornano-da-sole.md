@@ -17,7 +17,10 @@ costruzione e 7-Zip, senza modelli:
 
 Il giudizio sta in un posto solo, `src/shared/librerie.js`: lo usano lo script e il server.
 
-- Una libreria da tenere indietro, o un avviso che non tocca Filo, si scrive col motivo in `scripts/librerie-ferme.json`.
+- Una libreria da tenere indietro (`ferme`), o un avviso che non tocca Filo (`avvisiAccettati`, anche i CVE di 7-Zip), si
+  scrive col motivo in `scripts/librerie-ferme.json`. Davanti a un avviso `ferme` da solo non conta.
+- «Non è fra le versioni colpite» non basta a saltare l'attesa: un avviso senza correzione dice «fino alla 2.0.1», e la
+  2.0.2 può averla pubblicata chi si è impossessato della libreria.
 - Le indirette vanno in un gruppo: i loro padri ne fissano gli intervalli, e una corsa di prove per ognuna durerebbe giorni.
 - La major di una diretta si prova a parte: se è rossa, le correzioni della major di adesso continuano ad arrivare.
 - Dove c'è un segreto non si installa niente: npm rifà solo il lock, e le prove girano in un'altra corsa, su un ramo.
