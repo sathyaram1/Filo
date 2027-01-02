@@ -220,6 +220,8 @@
       copiaPercorso: () => copyPath(r),
       copiaLink: () => copiaLink(r),
       riprova: () => riprova(r),
+      riprovaAdesso: () => riprova(r),
+      rimedia: () => rimedia(r),
       riscarica: () => redownload(r),
       rimuovi: () => removeItem(r),
     };
