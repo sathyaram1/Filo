@@ -393,7 +393,7 @@ async function predefinitoDi(percorso) {
   if (inProva() || piattaforma() !== 'win32') return ((await programmi([e])) || {})[e] || null;
   const scelto = (await Windows.scelte())[e];
   if (scelto) return { chi: scelto };
-  const r = await Codice.esegui('reg', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
+  const r = await Codice.esegui('reg.exe', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
   const m = r.ok && /REG_SZ\s+(.*)$/m.exec(r.stdout);
   return m ? { chi: m[1].trim() } : null;
 }
