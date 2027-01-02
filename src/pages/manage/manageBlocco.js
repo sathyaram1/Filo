@@ -28,7 +28,7 @@
     // Le due barre agiscono solo su quello che si vede: col filtro della fiducia acceso, sulle non fidate. Un allineato di
     // prima di #3794 con un'immagine mai vista dai giudici si ri-valuta anche lui: quel sì non la copre.
     function unfilteredFeedbacks() {
-      return MR.filtraFiducia(pagina.allFeedbacks, pagina.soloNonFidate)
+      return MR.filtraVista(pagina.allFeedbacks, pagina.filtriVista)
         .filter((f) => isUnfiltered(f) || (statoLeggibile(f) && MR.isAligned(f) && MR.immaginiNonViste(f).length > 0));
     }
     function setReevalMsg(text, kind) {
