@@ -367,7 +367,7 @@
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       actions.appendChild(b);
     };
-    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn);
+    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn, v.indirizzo);
     row.appendChild(actions);
 
     // #588.8 — il file si trascina dalla sua riga dove serve: un campo per caricare file, la chat, il desktop.
