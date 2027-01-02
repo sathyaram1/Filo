@@ -327,7 +327,7 @@
 
   // La forma su cui girano tutti i controlli: whitelist, flag pericolosi, bersagli.
   function dequote(cmd) {
-    return unquote(tokens(cmd).join(' '));
+    return tokens(cmd).map(unquote).join(' ');
   }
 
   // Le stringhe chiuse e semplici che ogni lettura possibile della shell vede uguali (#2986, parte minima di #2401): un
