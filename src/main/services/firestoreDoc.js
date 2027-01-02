@@ -76,7 +76,4 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null, 
 
 module.exports = {
   FIRESTORE_BASE, API_KEY, TIMEOUT_LETTURA_MS, toFsValue, fromFsValue, fsDocToObject, leggiDoc,
-  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
-  // Solo i test: la rete del sistema finta, o null per farne senza.
-  _setRipiego: (fn) => { ripiego = fn === undefined ? netDiSistema : (typeof fn === 'function' ? () => fn : null); },
-};
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },};
