@@ -32,6 +32,7 @@
   const Lettore = window.SN_PREF_LETTORE;
   const LettoreAudio = window.SN_PREF_LETTORE_AUDIO;
   const Posta = window.SN_PREF_POSTA;
+  const Rete = window.SN_PREF_RETE;
   const Riflessione = window.SN_PREF_RIFLESSIONE;
   const Salute = window.SN_PREF_SALUTE;
   const Schede = window.SN_PREF_SCHEDE;
