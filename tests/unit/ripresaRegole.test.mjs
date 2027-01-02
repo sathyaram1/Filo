@@ -51,7 +51,7 @@ test('le pause crescono fino a un tetto, e il sito può chiederne una sua', () =
 test('si ferma e chiede solo per ciò che può fare l\'utente', () => {
   assert.deepEqual(R.verdettoStato(404), { causa: 'sparito' });
   assert.deepEqual(R.verdettoStato(401), { causa: 'accesso' });
-  for (const s of [403, 408, 429, 500, 503]) assert.ok(R.verdettoStato(s).motivo, `${s} si riprova`);
+  for (const [s, motivo] of [[403, 'rifiuto'], [408, 'sito'], [425, 'sito'], [500, 'sito'], [429, 'occupato'], [503, 'occupato'], [511, 'rete']]) assert.deepEqual(R.verdettoStato(s), { motivo }, `${s}`);
   const stessoSito = (a, b) => new URL(a).hostname === new URL(b).hostname;
   const pagina = (o) => R.verdettoPagina({ stessoSito, ...o });
   assert.deepEqual(pagina({ chiesto: 'https://a.it/f', arrivato: 'https://a.it/login' }), { causa: 'accesso' });
