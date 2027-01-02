@@ -9,6 +9,7 @@ import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { neiRiquadri, nelMondoDiFilo, paginaDellAiuto } from './helpers/riquadri.mjs';
 import { chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { conLeCarteSotto } from './helpers/tastiHome.mjs';
+import { chiudiLaRete } from './helpers/reteChiusa.mjs';
 
 const SHOTS = 'tests/.shots';
 
