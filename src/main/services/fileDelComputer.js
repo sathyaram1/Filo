@@ -403,8 +403,10 @@ async function apriOAvvisa(win, g, opzioni = {}) {
 // Un file chiesto da un clic dell'utente su una pagina di Filo (il collegamento in chat, il filo della home): si apre,
 // o un avviso dice perché no. Chi chiama ha già controllato pagina e gesto. `inFilo`: l'utente l'ha dato a Filo, e un
 // documento resta qui anche con «Aprili in Filo» spento. `ancora`: il punto del file («#t=90»). { ok, motivo? }.
-async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = '' } = {}) {
+async function apriDaUnClic(win, url, { inFilo = false, attiva = true, ancora = '', nuova = false } = {}) {
   const g = await giudica(url);
+  // `nuova`: la cartella in una scheda sua anche con la home davanti.
+  if (g.motivo === 'cartella') return { ok: await require('./cartelle/apri').cartella(g.percorso, win, { nuova }) };
   const lettore = !g.ok && g.motivo === 'tipo' ? await lettoreDi(g.percorso, { inFilo }) : null;
   if (lettore) return lettore(g.percorso, win, { avvisa: true });
   if (diDocumento(g)) return require('./documentiAperti').apriDaCollegamento(g.percorso, win);
