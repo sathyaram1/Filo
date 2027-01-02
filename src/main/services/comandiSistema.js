@@ -1257,7 +1257,9 @@ function passaARete(rete, vale = () => true) {
 const retiAConsumo = async () => (ferma() ? null : Wifi.interpretaConsumo(await eseguiScript('wifi-consumo', {}), process.platform));
 
 const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
-const wifi = (q) => (q.comeVa || q.cancellaStorico || q.rimettiStorico != null ? storicoRete(q) : Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete });
+const wifi = (q) => (q.comeVa || q.cancellaStorico || q.rimettiStorico != null
+  ? require('./reteMiglioreHome').storico(q, { fallito, scegliDispositivo })
+  : Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete }));
 
 // La porta unica dei due cammini (chat e tasti): stessa richiesta, stesso risultato.
 // Ogni comando (non le letture degli elenchi) entra nel filo da qui, da qualunque strada arrivi (#1561).
