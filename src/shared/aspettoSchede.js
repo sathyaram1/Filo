@@ -204,6 +204,7 @@
     for (let k = 0; k < 20; k++) { const m = (lo + hi) / 2; if (TC.relativeLuminance(TC.hslToRgb(tinta, sat, m)) > LUCE_INIZIALE) hi = m; else lo = m; }
     return { lettera, colore: TC.hslToRgb(tinta, sat, lo) };
   }
+  // Il contorno chiaro stacca il riquadro anche da una scheda del suo stesso colore.
   function riquadro({ lettera, colore }) {
     const scrive = lettera.replace(/[&<>"']/g, '');
     return comeDato(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5.5" fill="${esa(colore)}" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>`
