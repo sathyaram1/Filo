@@ -523,25 +523,18 @@ class RiordinoSchede {
     const p = this._ultimaPulizia;
     if (!p || p.id !== id) return { ok: false, error: 'scaduta' };
     this._ultimaPulizia = null;
-    const T = globalThis.SN_TAB_TRIAGE;
-    const chiave = (u) => (T ? T.normalizeForDedup(u) : String(u || ''));
-    const aperte = new Set(this.tabs.map((t) => chiave(t.url)));
+    const aperte = new Set(this.tabs.map((t) => chiavePagina(t.url)));
     let riaperte = 0;
-    const pila = this._pilaChiuse();
-    const dellaPulizia = new Set(p.schede.map((x) => x.voce));
     for (const { voce, riserva } of p.schede) {
-      if (aperte.has(chiave(riserva.url))) continue;
-      // Già riaperta da un'altra porta (Ctrl/Cmd+Shift+T, il filo della home, il suo indirizzo) e poi richiusa: l'ha
-      // chiusa l'utente, e la ridà solo la scorciatoia, una volta.
-      const richiusa = !!voce && pila.richiusaDopo(voce, (v) => !dellaPulizia.has(v) && chiave(v.url) === chiave(riserva.url));
-      const presa = voce ? pila.riprendi(voce) : null;
-      if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
-      if (voce && (!presa || richiusa)) continue;
+      // Anche quella già aperta esce dalla pila: dopo «Riapri» la scorciatoia ne farebbe una seconda copia.
+      const presa = this._tornataDallaPila(voce);
+      // Già tornata da un'altra porta e poi richiusa: l'ha chiusa l'utente, e la ridà solo la scorciatoia, una volta.
+      if (aperte.has(chiavePagina(riserva.url)) || (voce && !presa)) continue;
       // Riaperte insieme, dietro: ognuna si carica quando la si guarda (#2376).
       const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
       riaperte += 1;
-      aperte.add(chiave(riserva.url));
+      aperte.add(chiavePagina(riserva.url));
     }
     // Come il giro che le ha chiuse: un ordine scelto a mano non si rimescola.
     const riordina = p.riordina !== false && !(this._spostataAManoAlle >= p.alle);
