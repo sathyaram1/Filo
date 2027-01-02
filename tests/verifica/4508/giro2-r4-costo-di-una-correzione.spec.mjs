@@ -4,7 +4,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { home, chiedi } from '../../helpers/chatFinta.mjs';
 import { prepara, contiDelGuardiano, usa } from './_guardianoFinto.mjs';
 
-test('r3 una correzione della memoria si conta al suo costo, 2', async ({ app }) => {
+test('r4 una correzione della memoria si conta al suo costo, 2', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   await expect.poll(() => app.evaluate(() => Boolean(globalThis.SN_FILO_MEMORY)), { timeout: 15_000 }).toBe(true);
