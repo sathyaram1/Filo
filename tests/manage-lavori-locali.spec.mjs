@@ -68,9 +68,8 @@ test('il lavoro col segno sta «In coda» con l’etichetta «server», e la sch
   const inCoda = fb({ _id: 'q-1', seq: 700, name: 'Una cosa per le routine', clientId: 'utente-x', senderProof: undefined, fiducia: undefined });
   await apri(page, [locale, inCoda]);
 
-  await expect(tabBtn(page, 'local')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
+  await conto(page, 'queue').toBe('2');
   await expect(page.locator('.mg-item')).toHaveCount(2);
   const conSegno = page.locator('.mg-item[data-id="loc-1"]');
   await expect(conSegno).toContainText('#908');
