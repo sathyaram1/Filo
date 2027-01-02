@@ -124,9 +124,10 @@ test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a 
   P.oscura(pagine[1][0](1));
   for (const [codificato, chiaro] of pagine) {
     const pagina = (f) => Array.from({ length: 1000 }, (_, i) => f(i)).join('\n');
-    const inChiaro = costoInUnita(() => P.oscura(pagina(chiaro)));
-    const codificati = costoInUnita(() => P.oscura(pagina(codificato)), { tetto: inChiaro.unita * 2.5 + 2 });
-    assert.ok(codificati.entro, `${codificato(1)}: ${codificati.come}; in chiaro ${inChiaro.come}`);
+    // Le due pagine a turno: misurate una dopo l'altra, il carico cadeva su una sola (#4242). Il rapporto è fra 1,1 e
+    // 1,4, anche sotto carico; riletto ogni pezzo decodificato, da 5,5 in su.
+    const r = await rapportoFraCosti(() => P.oscura(pagina(chiaro)), () => P.oscura(pagina(codificato)), { tetto: 3, campioni: 5 });
+    assert.ok(r.entro, `${codificato(1)}: in codice costa ${r.come}`);
   }
   const chiave = 'https://x.example/?q=password%20%C3%A8%20Mela!Verde77&r=Citt%C3%A0&utm_campaign=autunno%202026';
   assert.ok(!P.oscura(chiave).includes('Verde77'));
