@@ -13,13 +13,9 @@ const require = createRequire(import.meta.url);
 for (const m of ['feedbackTransitions.js', 'feedbackStatus.js', 'feedbackAttese.js', 'manageReview.js']) require(join(ROOT, 'src', 'shared', m));
 const MR = globalThis.SN_MANAGE_REVIEW;
 
-test('il tasto di ogni scheda dei feedback porta il nome di NOMI_SCHEDE', () => {
-  const html = readFileSync(join(ROOT, 'src', 'pages', 'manage', 'manage.html'), 'utf8');
-  for (const [tab, nome] of Object.entries(MR.NOMI_SCHEDE)) {
-    const m = new RegExp(`<button[^>]*class="mg-tab[^"]*"[^>]*data-tab="${tab}"[^>]*>([^<]*)</button>`).exec(html);
-    assert.ok(m, `manage.html: il tasto della scheda ${tab} non c'è`);
-    assert.equal(m[1].trim(), nome, `manage.html: la scheda ${tab} si chiama «${m[1].trim()}», NOMI_SCHEDE dice «${nome}»`);
-  }
+test('l’app di ogni scheda dei feedback porta il nome di NOMI_SCHEDE', () => {
+  const app = new Map(globalThis.SN_PANNELLI_APP.catalogo('gestione').elementi.map((e) => [e.id, e.nome]));
+  for (const [tab, nome] of Object.entries(MR.NOMI_SCHEDE)) assert.equal(app.get(tab), nome, tab);
 });
 
 test('l’approvazione porta il nome della scheda in cui va la pratica', () => {
