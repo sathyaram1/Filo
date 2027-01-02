@@ -87,12 +87,13 @@ test('la versione corretta la dicono gli avvisi sulla versione di prima, anche p
 
 test('un avviso su una libreria di Android si attribuisce a lei sola, e uno accettato tace', async () => {
   const componente = (g, n, v, est) => `<component group="${g}" name="${n}" version="${v}">\n<artifact name="${n}-${v}.${est}">\n</artifact>\n</component>`;
-  const impronte = [componente('com.rete', 'rete', '5.5.1', 'jar'), componente('com.rete', 'rete-bom', '5.5.1', 'pom'), componente('com.dati', 'dati', '2.8.5', 'aar'),
+  // `rete` non ha codice suo: lo porta `rete-android`, e l'avviso nomina `rete`. Di `rete` 4.0.0 si legge solo la scheda.
+  const impronte = [componente('com.rete', 'rete', '4.0.0', 'pom'), componente('com.rete', 'rete', '5.5.1', 'module'), componente('com.rete', 'rete-android', '5.5.1', 'aar'),
     ...Array.from({ length: 120 }, (_, i) => componente('com.altre', `a${i}`, '1.0', 'jar'))].join('\n');
-  const leggi = async (url) => (new URL(url).searchParams.get('affects').split(',').includes('com.dati:dati@2.8.5') ? [{ ghsa_id: 'GHSA-69rp-mmxg-f33g' }] : []);
+  const leggi = async (url) => (/com\.rete:rete@/.test(decodeURIComponent(url)) ? [{ ghsa_id: 'GHSA-69rp-mmxg-f33g' }] : []);
   const [v, ...altre] = await avvisiAndroid(impronte, leggi);
-  assert.deepEqual([v.nome, v.prima, v.avvisi, altre.length], ['com.dati', ['com.dati:dati@2.8.5'], ['GHSA-69rp-mmxg-f33g'], 0]);
-  assert.equal(allarmi(v).chiave, 'librerie:android:com.dati');
+  assert.deepEqual([v.nome, v.prima, v.avvisi, altre.length], ['com.rete', ['com.rete:rete@5.5.1'], ['GHSA-69rp-mmxg-f33g'], 0]);
+  assert.equal(allarmi(v).chiave, 'librerie:android:com.rete');
   assert.deepEqual(await avvisiAndroid(impronte, leggi, ['GHSA-69rp-mmxg-f33g']), []);
 });
 
