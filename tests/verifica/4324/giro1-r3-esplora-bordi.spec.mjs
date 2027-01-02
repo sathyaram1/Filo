@@ -44,12 +44,20 @@ test('bordi', async ({ app, openTab }) => {
   await page.waitForTimeout(300);
   console.log('conferma in ricerca', await page.locator('#mgDomandeConferma').isVisible());
   await page.screenshot({ path: 'tests/.shots/v4324-b-conferma.png' });
+  const st = async (n) => console.log(n, await page.evaluate(() => [window.__mgTest.scheda(), document.querySelector('.mg-panel--active').id, document.getElementById('mgSearchInput').placeholder, document.getElementById('mgSearchInput').value, document.getElementById('mgSearchBar').hidden]));
+  await st('prima di esc');
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(300);
+  await st('dopo esc');
   // Rispondere dalla ricerca.
   await ap('domande');
+  await st('domande');
   await ap('cerca');
+  await st('cerca');
   await inp.fill('pulsanti');
-  await page.locator('#mgDomandaDettaglio textarea.mg-dq-testo').first().fill('Blu, grazie');
+  await st('pulsanti');
+  await page.screenshot({ path: 'tests/.shots/v4324-b-pulsanti.png' });
+  await page.locator('#mgDomandaDettaglio textarea.mg-dq-testo').first().fill('Blu, grazie', { timeout: 3000 });
   await page.locator('#mgDomandaDettaglio button', { hasText: /^Rispondi$/ }).click();
   await page.waitForTimeout(600);
   console.log('risposta', await righe(page), (await page.locator('#mgDomandaDettaglio').innerText()).slice(0, 400));
