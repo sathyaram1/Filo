@@ -245,8 +245,8 @@ for (const sosta of [false, true]) {
     c.finestre = [finestra('Excel')];
     let giro = 0;
     c.allaChiusura = () => { if (sosta && !giro) c.finestre = [finestra('Excel', { chiede: true })]; else c.finestre = []; return {}; };
-    c.passa = () => { giro += 1; if (sosta && giro === 3) c.finestre = [finestra('Excel')]; };
     await Riavvio.chiedi();
+    c.passa = () => { giro += 1; if (sosta && giro === 3) c.finestre = [finestra('Excel')]; };
     if (sosta) { await Riavvio.conferma(); await finoA(() => Riavvio.vista().fase === 'ferma'); }
     c.chiusi = [];
     c.finestre = [...c.finestre, finestra('Word')];
