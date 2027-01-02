@@ -40,6 +40,9 @@ const DECORATIVE = [
   { file: 'src/styles/highlight.css', nome: 'sn-highlight-shimmer', perche: 'il riflesso della stessa cornice' },
   { file: 'src/pages/manage/manage.html', nome: 'mg-eval-pulse', perche: 'il bordo della carta: il lavoro lo dicono i pallini accanto' },
   { file: 'src/pages/dashboard/dashboard.css', nome: 'sn-refine-va', perche: 'il pallino che mostra la velocità scelta: a 0 deve stare fermo' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-oscilla', perche: 'il cartellino che invita ad aprire la barra: fermo si vede lo stesso' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-penzola', perche: 'la carta dello stesso cartellino' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-onda', perche: 'il filo dello stesso cartellino' },
 ];
 
 const senzaCommentiCss = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
