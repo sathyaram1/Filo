@@ -1462,6 +1462,7 @@
     // Prima di chiudere: dopo, la griglia che dice il tipo di menu non c'è più.
     usata(b.closest('.sn-menu-griglia')?.__snContesto, it.id);
     if (it.tieneAperto) {
+      tieniFerme(b.closest('.sn-menu-griglia'));
       try { it.onClick && it.onClick(b); } catch (er) { console.error(er); }
       return;
     }
