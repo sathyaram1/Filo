@@ -23,6 +23,7 @@
   };
   const MR = window.SN_MANAGE_REVIEW;
   const D = window.SN_DOMANDE;
+  const { rimetti, evidenzia } = window.SN_MG_DOMANDE_RIGHE;
   const $ = (id) => document.getElementById(id);
 
   const NOMI_SCHEDA = {
