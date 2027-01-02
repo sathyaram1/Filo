@@ -99,7 +99,9 @@ test('r0 un feedback in attesa ritirato in manutenzione non parte, e il ritiro a
   const page = await openTab('filo://board/board.html');
   await manda(page, 'Ci ripenso');
   const riga = page.locator('#bdMie .bd-mia').first();
+  test.setTimeout(120_000);
   await expect(riga.locator('.bd-mia-stato')).toHaveText('in partenza');
+  await expect.poll(async () => (await server(app)).respinti || 0, { timeout: 20_000 }).toBeGreaterThan(0);
   await ritira(riga);
   await expect(riga.locator('.bd-mia-stato')).toHaveText('ritirata');
   await imposta(app, { acceso: false });
