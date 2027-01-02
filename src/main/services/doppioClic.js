@@ -73,6 +73,21 @@ async function predefinitiLinux(mime) {
   }
   return null;
 }
+// Gli altri programmi che il sistema offre per un tipo, nel suo ordine: { mime: [voci] }. `gio` scrive il predefinito, poi
+// due elenchi rientrati: i registrati, e i consigliati, che vengono prima.
+async function altriLinux(mime) {
+  const out = {};
+  await aGruppi(mime, async (m) => {
+    const r = await Codice.esegui('gio', ['mime', m]);
+    const elenchi = [];
+    for (const riga of r.ok ? r.stdout.split('\n') : []) {
+      if (/^\S/.test(riga)) elenchi.push([]);
+      else if (elenchi.length && riga.trim()) elenchi[elenchi.length - 1].push(riga.trim());
+    }
+    out[m] = [...new Set(elenchi.reverse().flat())].filter((x) => x.endsWith('.desktop') && !eFilo(x, 'linux'));
+  });
+  return out;
+}
 async function programmiLinux(ext) {
   const di = await predefinitiLinux([...new Set(ext.map((e) => T().mimeDi(e)))]);
   return di && Object.fromEntries(ext.map((e) => {
