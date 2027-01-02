@@ -676,7 +676,7 @@
   }
   const testoRiga = (def, r) => def.colonne.map((col) => testoCella(col, r)).join('\t');
   function testoTabella(def) {
-    const righe = (def.righe(somme) || []).filter((r) => def.fisso || !sotto(r.principale) || espansi.has(def.id));
+    const righe = righeDi(def).filter((r) => def.fisso || !sotto(r.principale) || espansi.has(def.id));
     return [def.colonne.map((c) => c.titolo).join('\t'), ...righe.map((r) => testoRiga(def, r))].join('\n');
   }
   function copia(testo) { try { navigator.clipboard.writeText(testo); } catch (_) {} }
