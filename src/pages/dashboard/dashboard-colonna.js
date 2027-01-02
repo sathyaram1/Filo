@@ -47,6 +47,7 @@
     global.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !attuale || document.querySelector(CON_ESC)) return;
       e.preventDefault();
+      if (attuale.prima && attuale.prima('esc')) return;
       attuale.chiudi();
     });
   }
