@@ -26,6 +26,7 @@ import { atteseDaCampo, rigaAttesa, statiInRete } from './lib/stati-attese.mjs';
 const FS = globalThis.SN_FB_STATUS;
 const MR = globalThis.SN_MANAGE_REVIEW;
 const TH = globalThis.SN_FEEDBACK_THREAD;
+const MT = globalThis.SN_MITTENTI;
 const FB = globalThis.SN_FEEDBACK;
 const IMG = globalThis.SN_FEEDBACK_IMAGE;
 // La diagnosi (#2117) qui non si chiede: la scrive anche chi crea un feedback anonimo, e questa lettura la usa il
