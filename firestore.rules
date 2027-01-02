@@ -309,7 +309,7 @@ service cloud.firestore {
     // Una riga si aggiunge e basta: riscriverla o toglierla nasconderebbe chi ha cambiato cosa, con un account rubato.
     match /partenzeRegistro/{id} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if isAdmin() && aperto()
         && request.resource.data.keys().hasOnly(['voce', 'da', 'a', 'annulla', 'quando'])
         && request.resource.data.keys().hasAll(['voce', 'da', 'a', 'quando'])
         && request.resource.data.voce is string && request.resource.data.voce.size() <= 120
