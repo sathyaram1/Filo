@@ -230,10 +230,7 @@ async function azioneClicca(action, ctx) {
   // Al sì vale quello che la domanda ha mostrato: un clic che adesso costa di più, o un importo cambiato, non parte.
   if (ctx.confirmed) {
     costoMax = visto ? visto.costo : 0;
-    if (visto && (visto.genere === 'acquisto' || visto.paga) && action._scontrino && action._scontrino.importo !== visto.importo) {
-      return errore('l\'importo è cambiato dopo la tua conferma: non ho cliccato. Rileggi la pagina e richiedi',
-        { cambiata: true, perche: `importo cambiato: era ${cifra(visto.importo)}, adesso è ${cifra(action._scontrino.importo)}` });
-    }
+    if (importoCambiato(action, visto)) return importoCambiato(action, visto);
     if (visto && !globalThis.SN_DESTINATARI.uguali(visto.destinatari, b && b.destinatari)) {
       return errore('i destinatari sono cambiati dopo la tua conferma: non ho inviato. Rileggi la pagina e richiedi',
         { cambiata: true, perche: 'i destinatari sono cambiati dopo il tuo sì' });
