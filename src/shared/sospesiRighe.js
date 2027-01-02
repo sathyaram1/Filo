@@ -164,7 +164,7 @@
       corpo.addEventListener('click', () => { if (!String(global.getSelection?.() || '') && !n._scrive) gira(); });
       corpo.addEventListener('keydown', (ev) => { if (ev.target === corpo && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); gira(); } });
       const cosa = el('div', 'sosp-cosa');
-      cosa.append(el('span', 'sosp-segno', ferma(r) ? 'Fermata' : 'Aspetta te'), el('span', 'sosp-testo', aperta ? r.testo : r.testo.replace(/\s*\n\s*/g, ' ')));
+      cosa.append(el('span', 'sosp-segno', ferma(r) ? 'Fermata' : 'Aspetta te'), el('span', 'sosp-testo', maiuscola(aperta ? r.testo : r.testo.replace(/\s*\n\s*/g, ' '))));
       corpo.append(cosa);
       const perche = e && e.errore ? e.errore : r.cambiata || r.perche;
       if (perche) corpo.append(el('div', 'sosp-perche', maiuscola(perche)));
