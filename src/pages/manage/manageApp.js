@@ -266,12 +266,25 @@
         acceso: () => aperta(id),
         conto: () => { const r = a().risultato; return r && r.numero ? D.conUnita(r.numero.valore, r.numero.unita) : ''; },
         voci: () => vociScritta(id),
-        disegna: (host, misura) => cellaViva(host, () => [a().nome, a().risultato, !!a().scrive, a().avanza && Math.floor(a().avanza.fatti / Math.max(1, a().avanza.di) * 100)], () => {
+        disegna: (host, misura) => cellaViva(host, () => [a().nome, a().risultato, percento(a()), vecchio(a()), !!a().errore], () => {
           const v = a();
-          if (v.avanza && !(v.risultato && v.avanza.nuova)) return D.cella({ numero: `${Math.floor(v.avanza.fatti / Math.max(1, v.avanza.di) * 100)}%`, nome: v.nome, grande: misura !== '1x1' });
-          return D.inPiccolo(v.risultato, { nome: v.nome, misura, icona: BOX.icona('sparkles', 26) });
+          const p = percento(v);
+          if (p) return D.cella({ numero: p, nome: v.nome, grande: misura !== '1x1' });
+          return D.inPiccolo(v.risultato, { nome: v.nome, misura, icona: v.errore ? '' : BOX.icona('sparkles', 26), vecchio: vecchio(v) });
         }),
       };
+    }
+    // Mentre Filo legge lo storico per la prima volta il risultato non c'è ancora, e si vede a che punto è. Dopo no: un
+    // feedback nuovo da classificare non toglie la risposta che c'è.
+    function percento(a) {
+      const v = a.avanza;
+      return v && !a.intero && !v.nuova && !v.ferma && !v.errore && !a.errore ? `${Math.floor(v.fatti / Math.max(1, v.di) * 100)}%` : '';
+    }
+    // Perché il numero non è quello di adesso, in due parole: di quando è, o su quanti feedback è fatto. '' se è buono.
+    function vecchio(a) {
+      if (a.errore) return a.risultato && a.al ? D.quandoBreve(a.al) : 'non riesce';
+      const v = a.avanza;
+      return v && !a.intero && !v.nuova && (v.ferma || v.errore) ? `${D.cifra(v.fatti)} di ${D.cifra(v.di)}` : '';
     }
     function scritteCambiate() {
       const ids = pagina.scritte.map((a) => a.id);
