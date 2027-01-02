@@ -415,7 +415,7 @@ function creaRegia(pc) {
     passo, perLaHome, comeVa, perLaChat, sceltaAMano, cancella, rimetti, dimenticata, salvaAdesso, carica,
     prossimo: () => prossimo,
     svegliato: () => { svegliato = ora(); persa = null; if (con) con.st = R().nuovo(); },
-    ferma: () => { prova = null; },
+    daSalvare: () => (sporco ? dati : null),
     inCambio: () => inCambio,
     taciSimbolo: () => inCambio || ora() - tornata < RITORNO_TACE_MS,
     // Perché Filo ha appena cambiato, per chi chiede di un simbolo uscito adesso.
