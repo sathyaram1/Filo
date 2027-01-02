@@ -132,7 +132,7 @@ test('con l\'Aiuto ridotto alla casella, linguetta e pannello stanno contro il b
   await expect.poll(async () => (await misure()).foglio).toBe(libero - 272);
   await ed.screenshot({ path: `${SHOTS}/editor-pannello-aiuto-ridotto-lucchetto.png` });
 
-  // Riaperto l'Aiuto intero, striscia e pannello tornano alla sua sinistra.
+  // Riaperto l'Aiuto intero, linguetta e pannello tornano alla sua sinistra.
   await aiutoDallaBarra(app);
   await expect(ed.locator('.sn-sidebar')).not.toHaveClass(/sn-sidebar-collapsed/);
   await expect.poll(async () => {
