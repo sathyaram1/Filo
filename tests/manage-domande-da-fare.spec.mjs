@@ -170,7 +170,7 @@ test('il tasto destro su un «da fare» offre «Fatto» e «Non lo faccio», e m
   expect(t).not.toContain('Fatto');
 });
 
-test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da fare» che restano; la sezione conta tutto', async ({ openTab }) => {
+test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da fare» che restano', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const nonFidata = (d, numero, titolo) => ({ ...d, id: `D-${numero}`, numero, titolo, fiducia: 'non_fidato' });
   await apriDomande(page, [DA_DECIDERE, DA_FARE, DA_FARE_SOLO, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi'), nonFidata(DA_FARE_SOLO, 31, 'Rinnova la chiave')]);
