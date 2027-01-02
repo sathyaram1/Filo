@@ -627,12 +627,18 @@ class RiordinoSchede {
     // Se l'icona non arriva, una voce nata dalla scheda chiusa o salvata la chiede a questi indirizzi (iconeVecchie.js).
     tab._iconeDichiarate = { pagina, lista };
     const interna = /^filo:/i.test(pagina);
-    IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato }) => {
+    // La pagina «senza rete» sta al posto del sito: resta l'ultima icona conosciuta.
+    if (interna && /^https?:/i.test(this._urlUtente(pagina, wc) || '')) return;
+    IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato, passeggero }) => {
       if (!vivo()) return;
+      // Un guasto passeggero non dice che l'icona non c'è: né si toglie quella di prima né si mette l'iniziale (#4472).
+      if (!dato && passeggero) return;
       try { tab._origineIcona = origineDi(wc.getURL()); } catch (_) {}
-      if (tab.favicon === dato) return;
+      const senza = !dato;
+      if (tab.favicon === dato && !!tab.senzaIcona === senza) return;
       const prima = tab.favicon;
       tab.favicon = dato;
+      tab.senzaIcona = senza;
       this._broadcast();
       // La aspetta una riga della chat disegnata mentre la scheda si apriva (#848); un'icona che poi cambia (un contatore) no.
       if (dato && !prima) this._annunciaIcona(wc, dato);
