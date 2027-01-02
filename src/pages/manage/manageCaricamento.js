@@ -78,7 +78,9 @@
         // parte all'apertura (init) e qui la si aspetta soltanto.
         const pending = pagina.firstListPromise;
         pagina.firstListPromise = null;
-        const letti = await (pending || leggiTutti());
+        const vera = Promise.resolve(pending || leggiTutti());
+        if (!ricarica && await mostraCopia(vera)) ricarica = true;
+        const letti = await vera;
         const fresh = letti.rows;
         if (!pagina.testDataInjected) caricoIncompleto = !letti.complete;
         // Nel frattempo uno spec ha iniettato dati finti? Quelli vincono: la
