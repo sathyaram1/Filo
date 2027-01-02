@@ -14,6 +14,7 @@ const davanti = (win) => { const t = win && !win.isDestroyed() && win._filoTabs;
 function finestra(win) {
   if (win && !win.isDestroyed() && win._filoTabs) return win;
   const { BrowserWindow } = require('electron');
+  if (!BrowserWindow) return null;
   const tutte = BrowserWindow.getAllWindows().filter((w) => w._filoTabs && !w.isDestroyed());
   const f = BrowserWindow.getFocusedWindow();
   return tutte.find((w) => w === f || (f && f.getParentWindow && f.getParentWindow() === w)) || tutte[0] || null;
