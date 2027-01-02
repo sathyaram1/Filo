@@ -1,6 +1,5 @@
-// I file di prova che leggono la sessione restano verdi anche lanciati da soli con `node --test` dentro una sessione
-// vera, routine o locale: il lanciatore degli unit toglie l'identità (#949.1), chi corre un file a mano no (#1109.1).
-// La regola sta in tests/helpers/senzaSessione.mjs.
+// Le regole di tests/helpers/proveDaSole.mjs, e il clone del server di una sessione al lavoro. I file veri li rifanno le
+// fette (proveDaSoleInSessione1 e seguenti). La regola che provano sta in tests/helpers/senzaSessione.mjs.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
