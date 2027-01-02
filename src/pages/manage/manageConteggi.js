@@ -72,6 +72,7 @@
           ...(conArrivi.has(tab) ? { arrivi: true } : {}),
         } : null);
       }
+      contiCambiati();
     }
 
     // Le cose da fare si contano a parte da quelle da decidere (#2229): «2 · 1 da fare», «1 da fare», «2».
