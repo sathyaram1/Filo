@@ -68,17 +68,17 @@ function fattiComuni() {
   return out;
 }
 
-// → { esito: 'passa' | 'blocca' | 'muto', motivo }. `tipo`: 'azione', 'indirizzo' o 'ricordo', per i contatori. `ripetuto`: un ricordo
-// che aspettava già, il cui silenzio è già contato.
-async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ripetuto = false }) {
+// → { esito: 'passa' | 'blocca' | 'muto', motivo, ms }. Lo conta chi chiede (contatoriGuardiano.js): sa il costo finale
+// dell'azione e cosa succede dopo.
+async function giudica({ azione, voci = [], fatti = [], segnale = null }) {
   const inizio = Date.now();
   const messages = G().componi({ voci, azione, fatti: [...fattiComuni(), ...fatti] });
   const v = await chiedi(messages, G().leggi, segnale);
   if (segnale && segnale.aborted) return { esito: 'muto', motivo: '', interrotto: true };
-  if (v || !ripetuto) misura('guardiano', tipo, v ? v.esito : 'muto', Date.now() - inizio);
-  if (!v) return { esito: 'muto', motivo: '' };
+  const ms = Date.now() - inizio;
+  if (!v) return { esito: 'muto', motivo: '', ms };
   for (const fn of ascoltatori) { try { fn(); } catch (_) {} }
-  return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : '') };
+  return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : ''), ms };
 }
 
 // Quanto è grave un'azione che il codice non riconosce (#4501) → { costo, paga, motivo }, o null se il modello non lo dice.
