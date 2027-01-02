@@ -1577,6 +1577,14 @@
     }).catch(() => {});
   }
 
+  // #4307 — il pulsante di uno fermo per una causa: la cartella per fare spazio, o la pagina del sito.
+  function rimediaDownload(id) {
+    if (!api.downloads || !api.downloads.rimedia) return Promise.resolve();
+    return api.downloads.rimedia(id).then((res) => {
+      if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+    }).catch(() => {});
+  }
+
   // #588 — impostata dal pannello scaricamenti: porta lì la domanda «aprire un
   // programma?», dove la pagina non la copre.
   let chiediApertura = null;
