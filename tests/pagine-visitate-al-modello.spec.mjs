@@ -58,7 +58,7 @@ test('due pagine del mini server arrivano al modello nella loro riga; spente dal
   const [, due] = await app.evaluate(() => globalThis.__chiamate);
   // L'attesa si misura: le righe delle pagine non devono rallentare la partenza della richiesta.
   console.log(`[#1299] dal clic alla richiesta al modello: ${due.t - t0} ms`);
-  expect(testo(due.messages.at(-1))).toMatch(/<<<DATI_PAGINA>>>\n- \d\d:\d\d(–\d\d:\d\d)? sito-pubblico\.test: 2 pagine; «Orche che cacciano le foche», «Le orche di Gibilterra»\n<<<FINE_DATI_PAGINA>>>[\s\S]*quanto vivono\?$/);
+  expect(testo(due.messages.at(-1))).toMatch(/<<<VOCI_PAGINE>>>\n- \d\d:\d\d(–\d\d:\d\d)? sito-pubblico\.test: 2 pagine; «Orche che cacciano le foche», «Le orche di Gibilterra»\n<<<FINE_VOCI_PAGINE>>>[\s\S]*quanto vivono\?$/);
 
   // L'utente spegne la casella in Preferenze.
   const pref = await openTab('filo://preferences/preferences.html');
