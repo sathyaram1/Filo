@@ -517,9 +517,7 @@ test('aperto dalla linguetta, si scrive in Cerca col mouse sul foglio: il pannel
   const ed = await apriEditor(openTab);
   await ed.click('#doc');
   await ed.keyboard.type('il gatto e il cane e il topo');
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await apriDallaLinguetta(ed);
   const campo = ed.locator('.pd-elemento[data-elemento="search-replace"] [data-sr="find"]');
   await campo.click();
   await ed.keyboard.type('il');
