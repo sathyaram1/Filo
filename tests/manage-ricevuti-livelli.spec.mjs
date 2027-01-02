@@ -2,6 +2,9 @@
 // l'unione; tutti spenti, tutto. Ognuno porta il suo numero, e la scheda e l'intestazione seguono il filtro. L4 e L5
 // fermano lavori già iniziati: stanno in Aspettano (#3114), e nei Ricevuti il loro pulsante non c'è.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page, t) => expect.poll(() => contoScheda(page, t));
 
 const MANAGE = 'filo://manage/manage.html';
 const giudici = (cls) => ({
