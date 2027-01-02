@@ -38,6 +38,7 @@ const CASI = [
   { operazione: 'elenco' },
   { operazione: 'quando' },
   { operazione: 'perche' },
+  { operazione: 'stato' },
   { _daSola: true },
   { cosa: 'fotogramma' },
 ];
