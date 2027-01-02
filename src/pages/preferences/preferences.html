@@ -212,6 +212,11 @@
           <span>Passa da solo alla rete migliore</span>
         </label>
       </div>
+      <!-- Su Windows, finché Filo non può vedere le reti vicine: acceso senza questa riga prometterebbe il falso. -->
+      <div id="retePermesso" class="sn-row" style="align-items:center;gap:10px;margin-top:8px;" hidden>
+        <span id="retePermessoFrase" class="sn-muted" aria-live="polite">Non può ancora farlo: Windows dà le reti vicine solo a chi può usare la posizione.</span>
+        <button type="button" class="sn-btn sn-btn-secondary" id="retePermetti" title="Filo legge le reti vicine, e Windows può chiederti il permesso.">Permetti</button>
+      </div>
       <div id="retiEscluse" hidden>
         <p class="sn-muted" style="margin-top:12px;">Reti a cui Filo non passa da solo</p>
         <div id="wifiEscluse" class="mem-box" data-impostazione="wifiEscluse" role="group" aria-label="Reti a cui Filo non passa da solo"></div>
