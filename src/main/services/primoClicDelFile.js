@@ -26,7 +26,7 @@ function partita(ses, details, intestazioni) {
   const k = chiave(details.url);
   m.delete(k);
   // Chromium tiene il Referer fuori dalle intestazioni che mostra: sta in `referrer`, già ridotto dalla politica.
-  m.set(k, { referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0 });
+  m.set(k, { referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0, metodo: String(details.method || 'GET').toUpperCase() });
   while (m.size > MAX) m.delete(m.keys().next().value);
 }
 
