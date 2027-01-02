@@ -141,6 +141,9 @@ button.ga-gigante:focus-visible { outline: 2px solid var(--sn-accent); outline-o
 p.ga-esito { color: var(--sn-error); }
 .ga-eliminate .gp-voce { color: var(--sn-muted); }
 
+/* La barra di Cerca è già un campo: dentro non ce ne vuole un altro col suo bordo. */
+.sn-page .mg-searchbar .mg-search-input { padding: 6px 0; border: none; background: transparent; }
+
 /* ── nella lista ── */
 .mg-item-motivo { flex: 0 1 auto; min-width: 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; color: var(--sn-muted); }
 .mg-item-sotto { margin-top: 2px; font-size: 11.5px; line-height: 1.4; color: var(--sn-muted); }
