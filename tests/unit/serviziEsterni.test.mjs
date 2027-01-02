@@ -113,7 +113,7 @@ const CHIAMATE_LOCALI = {
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
   'src/pages/audio/attrezzi.js': 'fetch su filo://audio-file/, i byte dell’audio aperto che serve il main (un audio del web lo chiede lui: voce «audio-del-web»)',
   'src/pages/dashboard/dashboard-file-anteprima.js': 'fetch su filo://file-anteprima/, i byte del file scelto nell’app File che serve il main',
-  'src/pages/dashboard/dashboard-file-miniature.js': 'fetch su filo://cartella/, i byte delle foto della cartella aperta che serve il main',
+  'src/pages/dashboard/dashboard-file-miniature.js': 'fetch su filo://file-miniatura/ e filo://file-anteprima/, i byte delle foto della cartella aperta che serve il main',
   'src/pages/dashboard/dashboard-file-pdf.js': 'fetch su filo://cartella/, i byte del PDF scelto che serve il main',
   'src/pages/audio/esce.js': 'fetch su filo://audio-file/, per salvare la copia dell’audio aperto',
 };
