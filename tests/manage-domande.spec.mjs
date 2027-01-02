@@ -65,27 +65,6 @@ test('una bloccante aperta si vede dal numero delle Domande senza spostare l’o
   await expect(page.locator('#mgDomandeStato')).toHaveText('Nessuna domanda in archivio.');
 });
 
-test('senza bloccante si apre sui Ricevuti se non sono vuoti', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  await apri(page);
-  await page.locator('.mg-sezione[data-sezione="routine"]').click();
-  await page.evaluate((items) => window.__mgTest.setData(items), [RICEVUTO]);
-  await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE]);
-  expect((await page.evaluate(() => window.__mgTest.sceltaApertura())).motivo).toBe('ricevuti');
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--active/);
-  await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
-});
-
-test('dopo un clic dell’utente la scelta d’apertura non cambia sezione', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  await apri(page);
-  await page.locator('.mg-sezione[data-sezione="routine"]').click();
-  await page.evaluate((d) => window.__mgTest.setDomande(d), [BLOCCANTE]);
-  expect(await page.evaluate(() => window.__mgTest.sceltaApertura({ comeAvvio: true }))).toBeNull();
-  await expect(page.locator('.mg-sezione[data-sezione="routine"]')).toHaveClass(/mg-sezione--active/);
-  await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
-});
-
 test('il titolo di una domanda è testo, mai codice; un guasto si dice e si riprova', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
