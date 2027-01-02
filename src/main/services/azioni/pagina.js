@@ -101,7 +101,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     const impronta = A.impronta(r.tratti, b);
     if (visto && (b.costo > visto.costo || !A.stessaImpronta(visto.impronta, impronta))) perEsecuzione.siConfronta = true;
     if (confirmed) return;
-    action._visto = { genere: b.genere, costo: b.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: b.destinatari || null, etichetta, impronta };
+    action._visto = { genere: b.genere, costo: b.costo, importo: action._scontrino ? action._scontrino.importo : null, destinatari: b.destinatari || null, etichetta: inBreve(etichetta), impronta };
     perEsecuzione.visto = action._visto;
   };
   if (type === 'SCRIVI_NELLA_PAGINA') {
