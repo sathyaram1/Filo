@@ -39,10 +39,11 @@ function regWindows(acceso, { eseguibile, argomenti = [], ext, precedenti = {} }
       righe.push(`[${CLASSI}\\.${e}]`, prima ? `@=${regStringa(prima)}` : '@=-', '');
     }
   }
-  // «Apri con» lo scrive aperturaDalSistema.js, una classe per tipo: su un CSV, che è un foglio, questa sarebbe la seconda.
+  // In «Apri con» una classe per tipo: un CSV ci sta già come foglio (aperturaDalSistema.js), e Filo comparirebbe due volte.
   for (const e of ext) {
     const f = globalThis.SN_TIPI_DI_FILE.famigliaDi(`.${e}`);
-    if (f && f.progid !== PROGID) righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=-`, '');
+    const altrove = !!f && f.progid !== PROGID;
+    if (acceso || altrove) righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=${altrove ? '-' : 'hex(0):'}`, '');
   }
   return righe.join('\r\n');
 }
