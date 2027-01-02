@@ -46,6 +46,7 @@ const SCRIPT = {
   'lettore di sistema': Lettore.scriptWindows(1234),
   'schermo intero': Schermo.PS_STATO,
   'programmi lasciati accesi': Rimasti.psFigli([1234, 5678]),
+  'chi apre i file': Programmi.PS_TIPI,
   ...Object.fromEntries(Object.entries(Guardiano.SCRIPT).map(([n, s]) => [`aggiornamento ${n}`, s])),
 };
 
