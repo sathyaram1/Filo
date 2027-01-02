@@ -291,12 +291,6 @@ async function daParole(ids, operazione = 'scegli') {
   if (diWindows.length) esiti.push(await sullaPaginaDiWindows(diWindows, acceso, { avvisa: false }));
   return { ok: esiti.every((e) => e.ok), dalSistema: !!diWindows.length, frase: esiti.map((e) => e.frase).join(' ') };
 }
-/** «Filo», o «Filo per .jpg, Foto per .png e .gif». '' se non si sa. */
-function inParole(chi) {
-  if (!chi) return '';
-  if (!chi.length) return 'nessun programma';
-  return chi.length === 1 ? chi[0].nome : chi.map((c) => `${c.nome} per ${T().elenca(c.ext, 3)}`).join(', ');
-}
 
 // ── La proposta, una volta sola in tutto ─────────────────────────────────────────────────────────────────────────────
 
