@@ -114,7 +114,7 @@ export function registroUnit(testo) {
   });
 }
 
-const ghVero =(args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
+const ghVero = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
 const primaRiga = (e) => String((e && (e.stderr || e.message)) || e).trim().split('\n')[0].slice(0, 200);
 const dormi = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 
