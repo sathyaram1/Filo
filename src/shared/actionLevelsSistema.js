@@ -232,6 +232,8 @@
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return letturaDetta('wifi');
         if (r.nome && r.dimentica) return `Dimenticata la rete Wi-Fi «${nome}»`;
+        if (r.cancellaStorico) return r.nome ? `Cancellato lo storico di «${nome}»` : 'Cancellato lo storico delle reti Wi-Fi';
+        if (r.nome && r.evita != null) return r.evita ? `Filo non passa più da solo a «${nome}»` : `Filo può di nuovo passare da solo a «${nome}»`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return `Collegato il computer alla rete Wi-Fi «${nome}»`;
         return r.acceso === false ? 'Wi-Fi spento' : r.acceso === true ? 'Wi-Fi acceso' : 'Wi-Fi cambiato';
