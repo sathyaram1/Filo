@@ -66,6 +66,7 @@
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
       case 'fogli.inFilo': return !(s.fogli && s.fogli.inFilo === false);
       case 'nomiSensati.scaricamenti': return !!(s.nomiSensati && s.nomiSensati.scaricamenti === true);
+      case 'scaricamenti.riprendiDaSoli': return !(s.scaricamenti && s.scaricamenti.riprendiDaSoli === false);
       case 'archivi.inFilo': return !(s.archivi && s.archivi.inFilo === false);
       case 'archivi.leggiDentro': return !(s.archivi && s.archivi.leggiDentro === false);
       case 'altreApp.enabled': return !!(s.altreApp && s.altreApp.enabled === true);
