@@ -151,7 +151,7 @@
   const I = (nome) => (global.SN_ICONS[nome] ? global.SN_ICONS[nome](16) : '');
   const voce = (verbo, icona, label, onClick, piu = {}) => ({ type: 'item', verbo, icon: I(icona), label, onClick, ...piu });
   const copiaPercorso = (p) => voce('copy', 'copy', 'Copia il percorso', async () => {
-    try { await navigator.clipboard.writeText(p); Avvisi().mostra({ frase: 'Percorso copiato' }); } catch (_) { Avvisi().mostra({ frase: 'Il percorso non si è copiato: riprova' }); }
+    try { await navigator.clipboard.writeText(p); Avvisi().mostra({ frase: 'Percorso copiato' }); } catch (_) { Avvisi().mostra({ frase: 'Non sono riuscito a copiare il percorso: riprova' }); }
   }, { oggetto: 'il percorso' });
   const GESTORE = { win32: 'Apri in Esplora file', darwin: 'Apri nel Finder' };
 
