@@ -83,6 +83,7 @@ test('nessun programma aperto e PC fermo: riavvia una volta sola, dopo aver salv
   assert.match((await carta()).perche, /già riavviato/);
 });
 
+const SCARICA = { passa: true, frase: 'c’è uno scaricamento non finito', riga: 'C’è uno scaricamento non finito: si interrompe' };
 const FERMANO = {
   'un programma aperto': () => { c.finestre = [finestra('notepad')]; },
   'una copia in Esplora file': () => { c.stato = { copia: true }; },
