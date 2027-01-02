@@ -143,9 +143,8 @@
       dopo(IGNORATO_MS, nascondi);
     }
     function contenutoNuovo() {
-      fatto = false;
-      if (!inInvito) rivedi();
-      else if (!puo()) nascondi();
+      fatti.delete(p.app());
+      rivedi();
     }
 
     // ── la carta ──────────────────────────────────────────────────────────────
