@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { costoInUnita } from '../helpers/tempoRelativo.mjs';
+import { rapportoFraCosti } from '../helpers/tempoRelativo.mjs';
 
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis;
@@ -112,7 +112,7 @@ test('il filtro legge l\'indirizzo come il controllo in uscita: il «+» è uno 
 });
 
 // #1403.114 — una pagina piena di collegamenti codificati costa quanto la stessa coi collegamenti in chiaro.
-test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a loro una password codificata si toglie', () => {
+test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a loro una password codificata si toglie', async () => {
   const pagine = [
     [(i) => `<a href="https://it.wikipedia.org/wiki/Citt%C3%A0_${i}">voce ${i}</a>`, (i) => `<a href="https://it.wikipedia.org/wiki/Città_${i}">voce ${i}</a>`],
     [(i) => `<a href="https://news.example/a-${i}?utm_campaign=autunno%202026&ref=https%3A%2F%2Fsocial.example%2Fpost%2F${i}">Titolo ${i}</a>`,
@@ -124,9 +124,10 @@ test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a 
   P.oscura(pagine[1][0](1));
   for (const [codificato, chiaro] of pagine) {
     const pagina = (f) => Array.from({ length: 1000 }, (_, i) => f(i)).join('\n');
-    const inChiaro = costoInUnita(() => P.oscura(pagina(chiaro)));
-    const codificati = costoInUnita(() => P.oscura(pagina(codificato)), { tetto: inChiaro.unita * 2.5 + 2 });
-    assert.ok(codificati.entro, `${codificato(1)}: ${codificati.come}; in chiaro ${inChiaro.come}`);
+    // Le due pagine a turno: misurate una dopo l'altra, il carico cadeva su una sola (#4242). Il rapporto è fra 1,1 e
+    // 1,4, anche sotto carico; riletto ogni pezzo decodificato, da 5,5 in su.
+    const r = await rapportoFraCosti(() => P.oscura(pagina(chiaro)), () => P.oscura(pagina(codificato)), { tetto: 3, campioni: 5 });
+    assert.ok(r.entro, `${codificato(1)}: in codice costa ${r.come}`);
   }
   const chiave = 'https://x.example/?q=password%20%C3%A8%20Mela!Verde77&r=Citt%C3%A0&utm_campaign=autunno%202026';
   assert.ok(!P.oscura(chiave).includes('Verde77'));

@@ -1659,7 +1659,8 @@ test('i segreti scritti dall’utente restano suoi dopo un riavvio, e sul disco 
   SL.immessoDallUtente('1:1-1:1:3', 'Ciao Marco, la carta è 4111 1111 1111 1111.\u0001Ciao Marco', Date.now());
   SL.immessoDallUtente('1:1-1:1:4', 'il codice monouso è 482913', Date.now());
   SL.svuota();
-  assert.ok(d.testo && !/4111/.test(d.testo), 'il numero della carta scritto dall’utente è sul disco');
+  // Non quattro cifre sole: il sale e le impronte accanto sono esadecimali a caso, e ogni tanto le contengono (#3533).
+  assert.ok(d.testo && !/4111[\s-]*1111/.test(d.testo), 'il numero della carta scritto dall’utente è sul disco');
   const valori = () => SL.tutti().map((x) => x.valore);
   const posta = X.fonteDallaPagina('posta.example');
   const riavvio = (cambia = (l) => l) => { d.testo = JSON.stringify(cambia(JSON.parse(d.testo))); SL.usaDeposito(d); };
