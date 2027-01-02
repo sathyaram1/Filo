@@ -81,9 +81,9 @@ test('i pulsanti dell\'Editor nominano i tasti di CHI legge', async ({ app, open
   expect(await page.evaluate(() => window.SN_TASTI.etichetta('Ctrl+B', 'darwin'))).toBe('Cmd+B');
   expect(await page.evaluate(() => window.SN_TASTI.etichetta('Ctrl+\\', 'darwin'))).toBe('Cmd+\\');
 
-  // La striscia sul bordo destro, che apre il pannello degli strumenti (#1433): il suggerimento nomina il tasto giusto.
+  // La carta sul bordo destro, che apre il pannello degli strumenti (#4300): per i lettori di schermo nomina il tasto giusto.
   const attesaPannello = await page.evaluate(() => window.SN_TASTI.etichetta('Ctrl+\\'));
-  await expect(page.locator('.pd-striscia')).toHaveAttribute('title', `Strumenti (${attesaPannello})`);
+  await expect(page.locator('.pd-carta')).toHaveAttribute('aria-label', `Apri la barra (${attesaPannello})`);
 
   // Il Grassetto, messo nel pannello, dice il suo tasto nello stesso modo.
   await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'PANNELLO_APP', operazione: 'aggiungi', elemento: 'bold' }));
