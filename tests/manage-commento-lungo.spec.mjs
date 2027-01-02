@@ -89,7 +89,7 @@ test('«Rimanda in correzione» con 3.500 caratteri: sotto i tasti quanti sono e
 
   await casella.fill(lungo.slice(0, 2900));
   await tasto.click();
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('0');
   const scritte = await app.evaluate(() => globalThis.__patch);
   expect(scritte).toHaveLength(1);
   expect(scritte[0].fields.reviewComment.stringValue).toMatch(/^FENC1:/);
