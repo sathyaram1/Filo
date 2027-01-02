@@ -101,6 +101,12 @@
     }
     return false;
   }
+  // Un pulsante che dice un'azione: un testo più lungo di così non è il nome di un pulsante.
+  function diceAzione(testo) {
+    const t = String(testo || '').trim();
+    const azioni = paroleAzione();
+    return !!t && !!azioni && t.length <= LIMITI.TESTO_LINK && faAzione(t, azioni);
+  }
   // Un file non è una pagina: precaricarlo scaricherebbe megabyte che nessuno ha chiesto.
   const FILE = /\.(?:pdf|zip|rar|7z|gz|tgz|bz2|xz|tar|exe|msi|dmg|pkg|deb|rpm|apk|appimage|iso|img|bin|jar|torrent|mp3|m4a|wav|flac|ogg|mp4|m4v|mkv|mov|avi|webm|docx?|xlsx?|pptx?|odt|ods|odp|csv|jpe?g|png|gif|webp|avif|svg)$/i;
 
