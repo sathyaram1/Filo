@@ -341,11 +341,11 @@ test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata co
   const nata = domanda(20, { stato: 'in_smistamento', priorita: 'bloccante', titolo: 'Bordo caldo o freddo?' });
   const guasto = domanda(21, { stato: 'chiusa', titolo: 'Il clone del server è respinto', esito: { ok: true, smistata: 'guasto' } });
   await apriDomande(page, [nata, guasto, IMPORTANTE]);
-  expect(await page.evaluate(() => window.__mgTest.sceltaApertura())).not.toMatchObject({ motivo: 'bloccante' });
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-smistamento"]')).toHaveText('In smistamento (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (0)');
-  await page.locator('.mg-tab[data-tab="domande-smistamento"]').click();
+  await conto(page, 'domande').toBe('1');
+  await urgente(page).toBe(false);
+  await conto(page, 'domande-smistamento').toBe('1');
+  await conto(page, 'domande-lavoro').toBe('0');
+  await apriScheda(page, 'domande-smistamento');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-20"]');
   await expect(dq.locator('.mg-dq-esito')).toHaveText('La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta, se una decisione già presa la copre o se non è una scelta che spetta a te. Se rispondi adesso, vale la tua risposta.');
