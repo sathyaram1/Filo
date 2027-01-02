@@ -39,6 +39,12 @@
       if (!MR.filtraLivelli([fb], pagina.livelliScelti, opzSezioni()).length) pagina.livelliScelti = [];
     }
 
+    // L'esito di «Segna fidati» parla della lista di prima: cambiata la lista, se ne va.
+    function togliEsitoFidati() {
+      const esito = document.getElementById('mgFidatiMsg');
+      if (esito) esito.textContent = '';
+    }
+
     // ── Filtro per origine (#4389) ────────────────────────────────────────────
     if (mgOriginiFiltro) {
       mgOriginiFiltro.innerHTML = M.ORIGINI.map((o) => `<button type="button" class="mg-livello-btn" data-origine="${o.key}"`
