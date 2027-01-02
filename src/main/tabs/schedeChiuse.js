@@ -133,6 +133,15 @@ function crea({ tetto = TETTO } = {}) {
     return guardaGruppo().map(() => prendi());
   }
 
+  // Dalla pila lo dice la voce; dall'archivio (il filo della home, un collegamento in chat) il suo id fra le riaperte.
+  const eTornata = (voce) => voce.riaperta || (!!voce.archivio && riaperte.has(voce.archivio));
+
+  // La pagina di `voce` è tornata da una strada che non passa da qui (l'indirizzo scritto nella barra) ed è stata
+  // richiusa: in pila c'è una chiusura più recente che `stessa(url)` riconosce.
+  function richiusaDopo(voce, stessa) {
+    return pila.some((v) => v.n > voce.n && stessa(v));
+  }
+
   // Come `prendi`, ma per una voce precisa (il «Riapri» dell'avviso della pulizia): esce dalla pila e conta fra le
   // riaperte. Null se un'altra porta l'ha già riaperta.
   function riprendi(voce) {
