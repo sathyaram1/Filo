@@ -28,15 +28,19 @@ module.exports = function creaDeposito(cartella) {
     try { await fh.writeFile(testo); await fh.sync(); } finally { await fh.close(); }
     if (!chiuso) await fs.promises.rename(tmp, file());
   }
+  // Una riga può aspettare per giorni: se non è cambiato niente il disco non lavora.
   function scrivi(dati) {
     if (chiuso) return;
-    prossimo = JSON.stringify(dati);
+    const nuovo = JSON.stringify(dati);
+    if (nuovo === (prossimo ?? ultimo)) return;
+    prossimo = nuovo;
     if (inCorso) return;
     inCorso = (async () => {
       while (prossimo && !chiuso) {
         const testo = prossimo;
         prossimo = null;
-        try { await suDisco(testo); } catch (e) { console.warn('[Filo download] dati di ripresa non scritti:', e?.message || e); }
+        ultimo = testo;
+        try { await suDisco(testo); } catch (e) { ultimo = null; console.warn('[Filo download] dati di ripresa non scritti:', e?.message || e); }
       }
       inCorso = null;
     })();
