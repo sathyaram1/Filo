@@ -494,7 +494,6 @@
       const spinge = aperto && tiene();
       html.classList.toggle('pd-aperto', aperto);
       html.classList.toggle('pd-bloccato', spinge);
-      html.classList.toggle('pd-senza-striscia', !opzioni.striscia);
       spingi();
       pannello.setAttribute('aria-hidden', aperto ? 'false' : 'true');
       pannello.inert = !aperto;
