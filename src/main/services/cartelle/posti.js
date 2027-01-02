@@ -207,4 +207,4 @@ function ascolta(f) {
   return () => { ascolti.delete(f); if (!ascolti.size && giro) { clearInterval(giro); giro = null; } };
 }
 
-module.exports = { POSTI, posti, personali, dischi, chiusa, intoccabile, idDelPosto, postoAVoce, percorsoDelPosto, espelli, ascolta, dischiDaMounts, nelleProve, fs };
+module.exports = { POSTI, posti, personali, dischi, chiusa, intoccabile, idDelPosto, postoAVoce, percorsoDelPosto, espelli, ascolta, dischiDaMounts, nelleProve, diProva, powershell };
