@@ -10,6 +10,7 @@
     pagina: 'a ogni pagina',
     sito: 'a ogni sito nuovo',
     funzione: 'quando usi una certa funzione',
+    periodico: 'ogni pochi secondi, mentre usi il computer',
   };
 
   const FIRESTORE = 'https://firestore.googleapis.com';
