@@ -159,6 +159,8 @@
     $('riavvioAcceso').addEventListener('change', () => { spegniRiavvio(); persist(); });
     $('riavvioSoloAvviso').addEventListener('change', persist);
     salvaERiscrivi(['riavvioMinuti']);
+    $('riavvioRiprendi').addEventListener('click', async () => { await riavvioPc('riprendi'); mostraRiavvioFermo(); });
+    window.chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.FILO_LIVE_UPDATED) mostraRiavvioFermo(); });
   }
 
   window.SN_PREF_COMPUTER = {
