@@ -154,6 +154,15 @@
     bigger: v('Più grande', 'piuGrande', 'g', 'ingrandire', ['più grande']),
     smaller: v('Più piccola', 'piuPiccola', 'n', 'rimpicciolire', ['più piccola']),
     quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
+    // L'app File (#4486).
+    openOutside: v('Apri fuori', 'daFuori', 'e', 'aprire fuori da Filo', ['apri col suo programma', 'apri in esplora file', 'apri nel finder',
+      'apri nel gestore']),
+    newFolder: v('Nuova cartella', 'cartellaNuova', 'n', 'creare una cartella', ['nuova cartella']),
+    details: v('Dettagli', 'info', 'i', 'vedere i dettagli', ['dettagli']),
+    rotate: v('Ruota', 'ruota', 'r', 'ruotare', ['ruota']),
+    wallpaper: v('Sfondo', 'image', 'w', 'mettere come sfondo', ['sfondo']),
+    eject: v('Togli chiavetta', 'disco', 't', 'togliere la chiavetta', ['togli in sicurezza']),
+    search2: v('Cerca qui', 'searchWeb', 'f', 'cercare nel testo', ['cerca anche nel testo']),
   });
 
   // Le etichette che da sole nominano due azioni: chi le scrive dice quale con `verbo` (la sentinella lo pretende).
