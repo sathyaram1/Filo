@@ -715,7 +715,6 @@
       // Aperta perché l'altra app la teneva ferma: qui vale il lucchetto di questa.
       else if (aperto && motivo === 'bloccato' && !tiene()) chiudi();
       else { disegnaStato(); posa(); riferisci(); avvisaApp(); }
-      linguetta.contenutoNuovo();
       const chiesta = app;
       manda({ type: MSG().PANNELLO_APP_LEGGI, app }).then((r) => (app === chiesta && !spento ? applica(r) : null));
       return true;
