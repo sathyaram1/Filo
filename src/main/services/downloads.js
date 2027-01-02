@@ -48,8 +48,10 @@ const HISTORY_LIMIT = 200;
 // Stati non terminali: se li ritroviamo all'avvio (record salvato mentre un
 // download era in corso, poi l'app si è chiusa) il DownloadItem non esiste più,
 // quindi la voce va normalizzata a 'interrupted'.
-const { nonFinito } = require('../../shared/azioniScaricamento');
+const { nonFinito, svuotabile } = require('../../shared/azioniScaricamento');
 const PrimoClic = require('./primoClicDelFile');
+const creaApri = require('./apriScaricati');
+const { MISSING_TEXT } = creaApri;
 
 // #588 — un file che il sistema ESEGUE non entra nella cartella Download senza
 // una risposta: scende in una cartella riservata (`quarantena` dentro i dati
