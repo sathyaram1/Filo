@@ -57,7 +57,7 @@ test('una rete lenta per 20 secondi non fa cambiare, per 40 con una migliore fa 
   await c.passa(60);
   assert.deepEqual(c.cambi, []);
   c.reti.Casa = LENTA;
-  await c.passa(45);
+  await c.passa(41);
   assert.deepEqual(c.cambi, ['Ufficio']);
   await c.passa(600);
   assert.deepEqual(c.cambi, ['Ufficio'], 'la nuova va bene: ci resta');
