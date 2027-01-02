@@ -193,8 +193,6 @@
       tappe.forEach((t, i) => {
         const p = P.prima(t);
         if (!P.leggeLoStdin(p)) return;
-        const ingresso = /(?<![<&\d])<\s*["']?([^\s"'<>|;&()]+)/.exec(t);
-        if (ingresso) out.file.push(ingresso[1]);
         if (!i) return;
         if (tappe.slice(0, i).some((x) => DECODIFICA.test(x))) out.nascosto = true;
         for (const x of tappe.slice(0, i).map(P.prima)) if (LEGGONO.test(x.prog)) out.file.push(...P.operandiLetti(x).filter((a) => !/^['"]?s[/|#]/.test(a)).slice(x.prog === 'sed' ? -1 : 0));
