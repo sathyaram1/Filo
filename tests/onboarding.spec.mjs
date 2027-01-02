@@ -459,7 +459,7 @@ test('nel benvenuto il livello di autonomia si sceglie con un clic, e il clic è
   expect((await onbState(app)).ticked).not.toContain('autonomia');
 
   await livelli.filter({ hasText: 'Prudente' }).hover();
-  await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/Fa da solo ciò che si annulla con un gesto/);
+  await expect(scelta.locator('.dash-autonomia-frase')).toHaveText(/Fa da solo quello che si annulla con un gesto/);
   await page.screenshot({ path: 'tests/.shots/1188-scelta-autonomia-chiaro.png' }).catch(() => {});
 
   // Abbassare non chiede niente: il livello si salva e la scelta parte come risposta.
