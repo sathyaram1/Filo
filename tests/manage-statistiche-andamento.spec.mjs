@@ -120,7 +120,7 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nPriorità 3: 4 \(50%\)\nAperti: 8$/);
   expect((await col(page, 'priorita', 0)).segmenti[0].title).toContain('nella fila del manutentore: 2');
 
-  // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'audit; gli altri giorni a zero hanno la tacca.
+  // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'esploratore; gli altri giorni a zero hanno la tacca.
   const ieri = await col(page, 'arrivi', 1);
   expect([ieri.totale, ieri.altezza]).toEqual([4, 100]);
   expect(ieri.segmenti.map((s) => [s.voce, s.n])).toEqual([['utenti', 2], ['tu', 1], ['routine', 1]]);
