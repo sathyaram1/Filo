@@ -240,6 +240,7 @@ async function elencoLetto({ reti = [], scansione = null, acceso = null, ora = D
   await carica();
   const scan = pulisciScansione(scansione);
   ultimo = { reti: (Array.isArray(reti) ? reti : []).map((r) => ({ ...r })), scansione: scan, acceso };
+  if (scan && !archivio.viste) { archivio.viste = true; salva(); }
   for (const s of scan || []) if (archivio.reti[s.ssid] && !archivio.reti[s.ssid].vista) archivio.reti[s.ssid].vista = ora;
   nomina();
 }
