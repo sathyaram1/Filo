@@ -611,7 +611,7 @@ test('installa: cartella mancante la crea; un file illeggibile non lo riscrive e
   } finally { togliCartella(base); }
 });
 
-test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3, compattazione a 400k', () => {
+test('variabili: niente FORCE, opus solo come default di chi lancia senza dirlo, niente copie, profondità fissata a 3, compattazione a 400k, Bash al tetto delle attese', () => {
   assert.deepEqual(AMBIENTE, { CLAUDE_CODE_SUBAGENT_MODEL: 'opus', CLAUDE_CODE_FORK_SUBAGENT: '0', CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3', CLAUDE_CODE_AUTO_COMPACT_WINDOW: '400000', BASH_DEFAULT_TIMEOUT_MS: '270000' });
   assert.deepEqual([...AMBIENTE_TOLTO], ['CLAUDE_CODE_SUBAGENT_MODEL_FORCE']);
 });
