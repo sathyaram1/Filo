@@ -173,7 +173,7 @@
       g.finestre.push(w.h);
       g.pid.push(w.p);
       if (w.titolo) g.titoli.push(w.titolo);
-      const d = documentoDi(w.titolo, recenti);
+      const d = documentoDi(w.titolo, recenti, w.exe);
       if (d && !g.documenti.includes(d)) g.documenti.push(d);
       if (alLavoroPid.includes(w.p)) g.lavora = true;
       per.set(chiave, g);
