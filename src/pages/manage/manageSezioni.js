@@ -19,7 +19,7 @@
   function init(pagina) {
     const {
       MR, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
-      mgNoSections, closeSearch, openSearch, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
+      mgNoSections, closeSearch, openSearch, scriviECerca, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
       closeSidebar, renderList, openDetail, updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza,
       impostaSoloNonFidate, sezioniAttendibili, aggiornaDomandeNominate,
     } = pagina;
