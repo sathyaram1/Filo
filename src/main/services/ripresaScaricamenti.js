@@ -485,6 +485,7 @@ module.exports = function creaRiprese(D) {
     const inattivita = sorveglia({ signal: g.ac.signal, inattivitaMs: riprendibile(rec) ? SILENZIO_MS : SILENZIO_DA_CAPO_MS });
     guardia.chiudi();
     let pos = punto;
+    rec._scritti = punto;
     try {
       if (punto) await fh.truncate(punto);
       mostra();
