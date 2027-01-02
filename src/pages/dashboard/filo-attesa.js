@@ -122,7 +122,7 @@
     BATTERIA: ['Controllata la batteria', (k) => `Controllata la batteria ${n(k)} volte`, 'batteria'],
     ORDINA_DESKTOP: ['Sistemate le icone del desktop', (k) => `Sistemate le icone del desktop ${n(k)} volte`, 'desktop'],
     BLOCCA_PC: ['Bloccato il computer', (k) => `Bloccato il computer ${n(k)} volte`, 'computer'],
-    PROGRAMMA_PREDEFINITO: ['Guardato chi apre i file', (k) => `Guardato chi apre i file ${n(k)} volte`, 'computer'],
+    PROGRAMMA_PREDEFINITO: ['Lavorato sui programmi del doppio clic', () => 'Lavorato sui programmi del doppio clic', 'computer'],
     REGISTRA_SCHERMO: ['Registrato lo schermo', (k) => `Registrato lo schermo ${n(k)} volte`, 'schermo'],
     PULSANTE_PREFERENZE: ['Usato un pulsante delle Preferenze', (k) => `Usati ${n(k)} pulsanti delle Preferenze`, 'Preferenze'],
     INSTALLA_AGGIORNAMENTO: ['Avviato l\'aggiornamento', (k) => `Avviato l'aggiornamento ${n(k)} volte`, 'aggiornamento'],
