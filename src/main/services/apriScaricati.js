@@ -141,8 +141,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
   }
 
   async function apriCartella(dir = downloadsDir()) {
-    const msg = await electron().shell.openPath(dir);
-    return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
+    return await require('./cartelle/apri').cartella(dir) ? { ok: true } : { ok: false, error: 'Non è stato possibile aprire la cartella' };
   }
 
   // Di un file che non è ancora intero si mostra il pezzo, o la cartella dove arriverà: non è «sparito».
