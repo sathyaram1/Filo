@@ -2,6 +2,7 @@
 // statistiche, con l'autore preciso all'hover. Quali classi cadono dove: tests/unit/mittenti.test.mjs.
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 
 const ieri = (h) => new Date(Date.now() - 864e5 - h * 36e5).toISOString();
 const fb = (_id, seq, name, chi) => ({
