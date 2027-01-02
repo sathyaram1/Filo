@@ -36,7 +36,11 @@ const CADUTA = /ECONNRESET|ETIMEDOUT|EPIPE|UND_ERR_SOCKET|CONNECTION_(?:RESET|CL
 /** Vero se dopo questo guasto la stessa richiesta può partire dall'altra rete. PURA. */
 function siPuoRifare(e, metodo = 'GET') {
   const pezzi = [];
-  for (let x = e, i = 0; x && i < 3; x = x.cause, i += 1) pezzi.push(String(x.code || ''), String(x.message || ''));
+  for (let x = e, i = 0; x && i < 3; x = x.cause, i += 1) {
+    pezzi.push(String(x.code || ''), String(x.message || ''));
+    // Più indirizzi provati e nessuno che risponde: il messaggio di ognuno sta qui («connect ETIMEDOUT …»).
+    for (const y of Array.isArray(x.errors) ? x.errors : []) pezzi.push(String((y && y.message) || ''));
+  }
   const t = pezzi.join(' ');
   return MAI_PARTITA.test(t) || (/^(GET|HEAD)$/i.test(metodo) && CADUTA.test(t));
 }
