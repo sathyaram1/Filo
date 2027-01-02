@@ -64,6 +64,25 @@ test('nel controllo di git, nei comandi di Filo e nel terminale nessun programma
   }
 });
 
+// #4487: aperto col doppio clic su una foto, Filo lavora nella cartella della foto.
+test('chi legge e cambia i programmi dei tipi di file non avvia mai reg, rundll32 o PowerShell per nome', async () => {
+  const prima = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
+  Object.assign(process.env, { PATH: '', SystemRoot: 'C:\\Windows' });
+  try {
+    const chiamate = await avviiSuWindows(async (Windows, Codice) => {
+      await Windows.scelte();
+      await Windows.programmi(['png']);
+      await Windows.scegliCon('C:\\Users\\u\\Downloads\\foto.jpg');
+      assert.equal((await Codice.esegui('reg.exe', ['query', 'HKCU'])).ok, true);
+      assert.equal((await Codice.esegui('inesistente.exe', [])).ok, false, 'non trovato: non si avvia niente');
+    }, ['programmiWindows.js', '../associazioniCodice.js']);
+    assert.deepEqual(chiamate.map((c) => win32.basename(c.file.replace(/\//g, '\\'))), ['reg.exe', 'powershell.exe', 'rundll32.exe', 'reg.exe']);
+    assert.deepEqual(chiamate.filter((c) => !assoluto(c.file)), []);
+  } finally {
+    for (const [k, v] of Object.entries(prima)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  }
+});
+
 test('il nome diventa il percorso preso dal PATH; fuori dal PATH, la cartella di sistema o niente', async () => {
   const base = cartellaTemporanea('filo-2292-path-');
   try {
