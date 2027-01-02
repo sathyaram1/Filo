@@ -18,7 +18,7 @@ const LINEA = { router: 5, internet: null };
 const voce = (nome, segnale, o = {}) => ({ nome, mostrato: nome, segnale, sicurezza: 'personale', icona: 'altro', gruppo: 'primi', ...o });
 
 // `reti`: nome → come va adesso. `vista`: l'elenco delle reti, com'è in retiWifi.js.
-function computer({ attuale = 'Casa', reti, vista, mic = false, scarico = false, cfg = {}, escluse = {}, consumo = [], routerDi = {}, cavo = false }) {
+function computer({ attuale = 'Casa', reti, vista, mic = false, scarico = false, cfg = {}, escluse = {}, consumo = [], senzaPassword = [], routerDi = {}, cavo = false }) {
   const c = { attuale, reti, vista, mic, scarico, cavo, cfg: R.normalizza(cfg), escluse, portale: false, cambi: [], ora: Date.parse('2027-01-04T10:00:00'), salvato: null, notizie: [], sonde: 0, presente: true };
   const adesso = () => (Object.hasOwn(c.reti, c.attuale) ? c.reti[c.attuale] : MORTA);
   const dopo = (ms) => ({ ok: ms !== null, ms });
