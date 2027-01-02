@@ -84,7 +84,7 @@ function scegliCon(percorso) {
   // Il percorso sta in coda nudo: OpenAs_RunDLL prende tutto ciò che segue, virgolette comprese.
   return new Promise((ok) => {
     try {
-      const p = require('node:child_process').spawn('rundll32.exe', [`shell32.dll,OpenAs_RunDLL ${percorso}`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore' });
+      const p = require('node:child_process').spawn('rundll32.exe', [`shell32.dll,OpenAs_RunDLL ${percorso}`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore', windowsHide: false });
       p.once('error', () => ok(false));
       p.once('spawn', () => { p.unref(); ok(true); });
     } catch (_) { ok(false); }
