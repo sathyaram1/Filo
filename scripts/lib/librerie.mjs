@@ -194,6 +194,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
 
   const base = { nome, prima: [...new Set(L.copie(lock).filter((c) => c.nome === nome).map((c) => c.versione))], versione: '', avvisi: [], dettaglio: '' };
   let chiesto = null;
+  let comando = ['install'];
   if (nome === L.SETTE_ZIP) {
     if (!urlSetteZip) return { ...base, esito: voce.costruita === false ? 'non_riuscita' : 'senza_correzione', dettaglio: voce.costruita === false ? 'la ricetta non costruisce la versione nuova' : '' };
     chiesto = { pkg: copia(pkg), lock };
