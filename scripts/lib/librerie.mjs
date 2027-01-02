@@ -62,24 +62,6 @@ async function conNpm({ pkg, lock }, argomenti, adesso) {
   } finally { rmSync(dir, { recursive: true, force: true }); }
 }
 
-/** package.json riscritto cambiando solo le righe delle versioni: il resto del file resta com'era impaginato. PURA. */
-export function testoPkg(testo, dopo) {
-  const fra = (s) => JSON.stringify(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  let t = testo;
-  for (const campo of [...CAMPI, 'overrides']) {
-    const vecchi = JSON.parse(t)[campo] || {};
-    for (const [nome, v] of Object.entries(dopo[campo] || {})) {
-      if (vecchi[nome] === v) continue;
-      const blocco = new RegExp(`(\\n  "${campo}": \\{)([\\s\\S]*?)(\\n  \\})`);
-      t = t.replace(blocco, (_, apre, dentro, chiude) => apre + (nome in vecchi
-        ? dentro.replace(new RegExp(`(\\n    ${fra(nome)}: )"[^"]*"`), (__, k) => k + JSON.stringify(v))
-        : `\n    ${JSON.stringify(nome)}: ${JSON.stringify(v)}${dentro.trim() ? ',' : ''}${dentro}`) + chiude);
-    }
-  }
-  const forma = (p) => JSON.stringify({ ...p, overrides: Object.entries(p.overrides || {}).sort() });
-  return forma(JSON.parse(t)) === forma(dopo) ? t : json(dopo);
-}
-
 const diretta = (pkg, nome) => CAMPI.find((c) => pkg[c]?.[nome]);
 const coppie = (lock) => [...new Set(L.copie(lock).filter((c) => c.nome !== L.SETTE_ZIP).map((c) => `${c.nome}@${c.versione}`))]
   .map((k) => [k.slice(0, k.lastIndexOf('@')), k.slice(k.lastIndexOf('@') + 1)]);
