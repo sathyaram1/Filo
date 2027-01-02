@@ -26,14 +26,32 @@ function partita(ses, details, intestazioni) {
   const k = chiave(details.url);
   m.delete(k);
   // Chromium tiene il Referer fuori dalle intestazioni che mostra: sta in `referrer`, già ridotto dalla politica.
-  m.set(k, { referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0, metodo: String(details.method || 'GET').toUpperCase() });
+  m.set(k, { id: details.id, referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0, metodo: String(details.method || 'GET').toUpperCase() });
   while (m.size > MAX) m.delete(m.keys().next().value);
 }
 
-function arrivata(ses, details) {
+function arrivata(ses, details, { caduta = false } = {}) {
   const m = mappaDi(ses);
   const r = m && details && m.get(chiave(details.url));
   if (r) r.stato = Number(details.statusCode) || 0;
+  const attese = details && inAscolto.get(ses);
+  const fn = attese && attese.get(details.id);
+  if (!fn) return;
+  attese.delete(details.id);
+  if (caduta) fn();
+}
+
+// La caduta di uno scaricamento, detta dalla sua richiesta: Chromium non la segnala sempre, e riprende da sé senza dirlo
+// e senza guardare cosa arriva (#4307). Torna come smettere.
+const inAscolto = new WeakMap(); // sessione → Map(id della richiesta → fn)
+function quandoCade(ses, url, fn) {
+  const m = mappaDi(ses);
+  const r = m && m.get(chiave(url));
+  if (!r || r.id == null) return () => {};
+  if (!inAscolto.has(ses)) inAscolto.set(ses, new Map());
+  const attese = inAscolto.get(ses);
+  attese.set(r.id, fn);
+  return () => { if (attese.get(r.id) === fn) attese.delete(r.id); };
 }
 
 const origineDi = (u) => { try { return new URL(u).origin; } catch (_) { return ''; } };
