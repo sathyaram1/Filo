@@ -129,28 +129,27 @@ async function riserbo(filtro, { cache = null, noti = null, ora = new Date() } =
   for (const f of file) {
     for (const nome of f.nomi) {
       const detto = nomeDelFile({ testo: nome, da: f.da }, filtro);
-      if (detto === nome) continue;
-      ferme.set(nome, detto);
-      // Senza estensione solo se non può essere una parola qualunque («documento.pdf»).
-      const base = senzaEstensione(nome);
-      if (base.length > 3 && /[\s_\-\d]/.test(base)) ferme.set(base, detto);
+      if (detto !== nome) for (const n of comeSiNomina(nome)) ferme.set(n, detto);
     }
   }
   // Prima i nomi lunghi: uno corto può stare dentro un altro.
-  const inOrdine = [...ferme].sort((a, b) => b[0].length - a[0].length);
-  const nascondi = (testo) => inOrdine.reduce((t, [nome, detto]) => t.split(nome).join(detto), String(testo == null ? '' : testo));
+  const inOrdine = [...ferme.keys()].sort((a, b) => b.length - a.length).map((n) => n.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'));
+  const nominati = inOrdine.length ? new RegExp(`(?<![\\p{L}\\p{N}])(?:${inOrdine.join('|')})(?![\\p{L}\\p{N}])`, 'gu') : null;
+  const nascondi = (testo) => {
+    const t = String(testo == null ? '' : testo);
+    return nominati ? t.replace(nominati, (n) => ferme.get(n)) : t;
+  };
 
   const titolo = (scheda) => {
     const t = String((scheda && scheda.title) || '');
     const url = String((scheda && scheda.url) || '');
-    if (!SCHEDA_DI_UN_FILE.test(url)) return /^https?:/i.test(url) && globalThis.SN_URL_NAV?.isHomeNetworkUrl(url) ? 'una pagina della rete di casa' : t;
-    // Il titolo di un PDF o di un HTML lo scrive chi ha fatto il file: il nome sta nell'indirizzo.
-    let nome = t.replace(/ — Filo$/, '');
-    if (/^file:/i.test(url)) { try { nome = decodeURIComponent(new URL(url).pathname.split('/').pop()) || nome; } catch (_) {} }
-    const suoi = file.filter((f) => f.nomi.some((n) => n === nome || senzaEstensione(n) === nome));
-    if (!suoi.length) return nomeDelFile({ testo: t }, filtro);
+    if (/^https?:/i.test(url) && globalThis.SN_URL_NAV?.isHomeNetworkUrl(url)) return 'una pagina della rete di casa';
+    if (!SCHEDA_DI_UN_FILE.test(url)) return nascondi(t);
+    const nome = fileDellaScheda(scheda);
+    const suoi = file.filter((f) => siChiama(f, nome));
+    if (!suoi.length) return nascondi(nomeDelFile({ testo: t }, filtro));
     const detti = suoi.map((f) => nomeDelFile({ testo: t, da: f.da }, filtro));
-    return detti.find((d) => d !== t) || t;
+    return detti.find((d) => d !== t) || nascondi(t);
   };
 
   const scelte = filtro.impronta || '';
