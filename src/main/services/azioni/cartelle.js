@@ -172,11 +172,15 @@ function perModello(type, action, res) {
   return `${o.copia ? 'Copiati, gli originali restano dov\'erano' : 'Spostati'}: ${o.portati}. Sotto c'è «Annulla». In:\n${busta([o.verso])}\nFile:\n${busta(o.nomi)}${om}${fuori(o.falliti, 'Non riusciti')}${altre}`;
 }
 
+// L'assistente sopra una pagina vive nel DOM del sito, che può scrivergli le parole e premergli i bottoni: da lì le
+// cartelle del computer non si aprono e non si toccano.
+const dallaChat = (fn) => (action, opz) => (opz.assistente
+  ? fermo({ error: 'dall\'assistente di una pagina le cartelle del computer non si toccano: chiedilo nella chat di Filo' }) : fn(action, opz));
+
 module.exports = {
-  APRI_CARTELLA: azioneApriCartella,
-  CREA_CARTELLA: azioneCreaCartella,
-  SPOSTA_FILE: azioneSpostaFile,
-  prepara: { CREA_CARTELLA: preparaCreaCartella, SPOSTA_FILE: preparaSpostaFile },
-  perModello,
-  LOTTO_SPOSTA,
+  APRI_CARTELLA: dallaChat(azioneApriCartella),
+  CREA_CARTELLA: dallaChat(azioneCreaCartella),
+  SPOSTA_FILE: dallaChat(azioneSpostaFile),
+  prepara: { CREA_CARTELLA: dallaChat(preparaCreaCartella), SPOSTA_FILE: dallaChat(preparaSpostaFile) },
 };
+Object.defineProperty(module.exports, 'perModello', { value: perModello, enumerable: false });
