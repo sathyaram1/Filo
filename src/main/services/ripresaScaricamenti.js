@@ -684,6 +684,8 @@ module.exports = function creaRiprese(D) {
       } catch (_) {}
     }
     for (const rec of tutte()) {
+      if (rec._aMano && conPezzo(rec)) rec._r.sicuri = grandezza(rec._r.pezzo);
+      if (rec._motore) rec._r.sicuri = Math.max(rec._r.sicuri || 0, rec._scritti || 0);
       smetti(rec);
       if (scopeOf(rec)) buttaPezzo(rec);
     }
