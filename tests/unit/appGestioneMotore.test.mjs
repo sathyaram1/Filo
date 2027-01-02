@@ -19,12 +19,14 @@ function banco({ risposte = [], giudica = () => 'interfaccia', archivio, giudizi
   const tavolo = { scritte: [], giudicate: [], calcoli: [], cambi: 0, passa: (ms) => { ora += ms; } };
   let salvato = archivio || null;
   const finta = (v = null) => { return { leggi: async () => v, salva: ({ testa, righe }) => { v = { testa: { ...testa }, righe: new Map(righe) }; }, togli() { v = null; }, ora: () => v }; };
-  tavolo.giudizi = finta();
+  tavolo.giudizi = finta(giudizi);
+  tavolo.risultati = finta(risultati);
   tavolo.archivio = () => salvato;
   tavolo.m = crea({
     archivio: { leggi: async () => salvato, scrivi: async (s) => { salvato = s; } },
-    risultati: finta(), giudizi: tavolo.giudizi,
+    risultati: tavolo.risultati, giudizi: tavolo.giudizi, adesso: () => ora,
     esegui: async ({ codice, righe, categorie }) => {
+      tavolo.calcoli.push((salvato?.app || []).find((a) => a.versioni.some((v) => v.codice === codice))?.nome);
       const con = categorie ? righe.map((r) => ({ ...r, categoria: categorie[r.id] || categorie[''] })) : righe;
       try { return JSON.parse(JSON.stringify(new Function(`${codice}; return calcola;`)()(con, {}))); } catch (e) { throw Object.assign(new Error(e.message), { app: true, nome: e.name, riga: 1 }); }
     },
