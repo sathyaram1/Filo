@@ -270,9 +270,6 @@ test('un file chiesto da un altro paese, riaperto Filo senza quella connessione,
     await impostaFornitore(filo.app, 0);
     await filo.ammazza();
     await filo.apri();
-    console.log(JSON.stringify(await filo.voce('fr.bin')), proxy.viste.length, await filo.app.evaluate(async () => JSON.stringify((await globalThis.SN_STORAGE.getSettings()).proxy)));
-    await new Promise((r) => setTimeout(r, 9000));
-    console.log(JSON.stringify(await filo.voce('fr.bin')), proxy.viste.length);
     await expect.poll(async () => (await filo.voce('fr.bin')).attesa?.motivo, { timeout: 40_000 }).toBe('paese');
     await new Promise((r) => setTimeout(r, 6000));
     expect(chieste()).toBe(proxy.dalPaese('fr.bin').length);
