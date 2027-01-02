@@ -264,7 +264,7 @@ async function falloLoStesso(r, { confermato }, sender) {
   if (e.needsConfirm) {
     const digita = e.needsConfirm === 3 ? { testo: e.describe || r.testo, avviso: e.avviso || '', guardiano: r.perche } : null;
     // Un riquadro che mostra già com'è adesso non ha bisogno di dire prima che qualcosa è cambiato.
-    mostrate.set(r.id, { testo: e.describe || r.testo, mostrati: e.mostrati || {}, digita, detto: digita ? '' : e.richiesta || 'Intanto è cambiato qualcosa: rileggila.' });
+    mostrate.set(r.id, { testo: digita ? r.testo : e.describe || r.testo, mostrati: e.mostrati || {}, digita, detto: digita ? '' : e.richiesta || 'Intanto è cambiato qualcosa: rileggila.' });
     return digita ? no('conferma', { digita }) : no('cambiata');
   }
   const o = e.output || {};
