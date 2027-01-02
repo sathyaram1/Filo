@@ -1,9 +1,9 @@
 /* Il pannello di destra delle app di Filo (#1433), che scivola dal bordo destro, e i due pezzi di carta che lo fanno
    trovare (#4300). Gemello della barra laterale (src/renderer/barra.css), dal lato opposto. */
 
-/* Posto e uscita li scrive il motore in linguettaDestra.js: una transizione qui si sostituirebbe a metà. Il taglio
-   a destra tiene i pezzi rientrati fuori dalla barra di scorrimento. */
 .pd-linguetta {
+  /* Posto e uscita li scrive il motore in linguettaDestra.js: una transizione qui si sostituirebbe a metà. Il taglio
+     a destra tiene i pezzi rientrati fuori dalla barra di scorrimento. */
   --pd-carta: #efe8d8;
   --t: calc(1.9s * var(--sn-motion, 1));
   --a: 1;
