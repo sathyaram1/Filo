@@ -1529,7 +1529,7 @@
   function cerca(testo, { id = '' } = {}) {
     const t = String(testo || '').trim();
     if (!CERCA.cercaDomande([], t)) { finisciRicerca(); disegna(); return false; }
-    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false };
+    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false, nuova: true };
     scheda = TROVATE;
     const ids = trovate().ids;
     apri(ids.length ? [ids.includes(id) ? id : ids[0]] : null);
