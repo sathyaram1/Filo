@@ -457,7 +457,7 @@ async function azionePannelloApp(action, { sender }) {
       const nellaColonna = globalThis.SN_CARTE_HOME.APP_IN_COLONNA;
       if (!nellaColonna.includes(id)) return { executed: false, kept: false, output: { app, error: `qui si aprono ${nellaColonna.join(', ')}; il resto si apre come pagina` } };
       const s = globalThis.SN_SISTEMA_MAIN?.stato?.();
-      if (id !== 'cerca' && s && !s[id]) return { executed: false, kept: false, output: { app, error: 'questo computer non ce l\'ha, o il sistema non lo dice' } };
+      if (globalThis.SN_CARTE_HOME.ID_SISTEMA.includes(id) && s && !s[id]) return { executed: false, kept: false, output: { app, error: 'questo computer non ce l\'ha, o il sistema non lo dice' } };
       const casa = [daChi, davanti].find(eHome);
       if (!casa || !tabs?.barra?.destro) return { executed: false, kept: false, output: { app, error: 'la home non è davanti' } };
       tabs.barra.destro.usa(casa, id);
