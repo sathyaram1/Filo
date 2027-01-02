@@ -427,6 +427,9 @@
           d.stili['--tab-bg-eff'] = TabColor.rgbCss(bg);
           d.stili['--tab-bg-hover'] = TabColor.rgbCss(hover);
           d.stili['--tab-ink'] = TabColor.rgbCss(ink);
+        } else if (!attiva) {
+          // Il grigio morbido del tema sulla barra chiara sta sotto il 4,5:1 di ogni altro titolo.
+          d.stili['--tab-ink'] = TabColor.rgbCss(TabColor.coloreLeggibile(tema.soft, [tema.bar], 4.5));
         }
       }
       // Audio in riproduzione: bagliore col colore identità della scheda, o l'accento Filo se non ce l'ha.
