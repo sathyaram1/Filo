@@ -326,7 +326,6 @@
     // costo 0: chi li chiede ha il documento davanti, e il suo testo farebbe chiedere ogni volta. La copia è un file in più.
     STRUMENTO_PDF: {
       costo: (a) => (String((a && a.cosa) || '').trim().toLowerCase() === 'copia' ? 1 : 0),
-      campo: null,
       describe: (a) => ({
         stampa: 'Stampare il PDF aperto', copia: 'Salvare una copia del PDF aperto', gira: 'Girare la vista del PDF',
         due_pagine: 'Mettere due pagine del PDF affiancate', una_pagina: 'Mostrare una pagina del PDF alla volta',
