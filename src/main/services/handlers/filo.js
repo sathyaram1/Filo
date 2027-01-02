@@ -1006,11 +1006,10 @@ module.exports = function register(on, ctx) {
     const esito = await (mossa && mossa.tipo === 'annulla' ? Carte.annulla() : Carte.modifica(mossa));
     if (esito.errore) return { ok: false, error: esito.errore, layout: esito.layout };
     if (esito.cambiato) ctx.annunciaCarteHome(esito.layout, sender);
-    // `cambiato`, `inVista`, `spente` e `collegamento` servono all'appunto del gesto (src/shared/filoAccaduti.js).
-    const coll = globalThis.SN_CARTE_HOME.collegamento(mossa.carta) ? (await Carte.nomiCollegamenti())[mossa.carta] : '';
+    // `cambiato`, `inVista` e `spente` servono all'appunto del gesto (src/shared/filoAccaduti.js).
     return {
       ok: true, layout: esito.layout, cambiato: esito.cambiato, ...(esito.inVista ? { inVista: true } : {}),
-      ...(esito.spente ? { spente: esito.spente } : {}), ...(coll ? { collegamento: coll } : {}),
+      ...(esito.spente ? { spente: esito.spente } : {}),
     };
   }));
   on(MSG.LAVORI_IN_CORSO, soloFilo(async (msg, sender) => ({
