@@ -8,13 +8,15 @@ const Guardiano = require('./guardiano');
 // `insiste`: il tipo d'azione, solo nell'Aiuto. Lì una richiesta fa un'azione sola: chi la richiede con un altro messaggio
 // («sì, mandala così») non ricomincia da capo.
 const blocchi = new WeakMap();
-function contaBlocco({ posto, domanda: detta, insiste }) {
+// «Scarica ed esegui» rimandato indietro perché si spezzi (#4503): non è un blocco, e ha il suo conto.
+const spezzati = new WeakMap();
+function contaBlocco({ posto, domanda: detta, insiste }, conto = blocchi) {
   if (!posto || typeof posto !== 'object') return 1;
   const domanda = String(detta || '');
-  const prima = blocchi.get(posto);
+  const prima = conto.get(posto);
   const stessa = prima && (prima.domanda === domanda || (insiste && prima.insiste === insiste));
   const n = stessa ? prima.n + 1 : 1;
-  blocchi.set(posto, { domanda, insiste, n });
+  conto.set(posto, { domanda, insiste, n });
   return n;
 }
 
