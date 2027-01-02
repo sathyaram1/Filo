@@ -429,7 +429,7 @@
   global.SN_AGIRE_PAGINA = {
     COSTI, SCRITTE, PAGAMENTO, PAROLE_ARTICOLO, PREZZO_TESTO, classifica, sceltaCheInvia, credenziale, scontrino, prezzo,
     paginaDiPagamento, sitoDi, moduloDiRicerca, oltreIlTetto, fermoDalTetto, norma, generePrezzo, linkAltraPagina,
-    TETTO_MAX, tettoValido, spegne, haCartaSalvata, chiedeAccesso, inSospeso, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, chiedePagamento: conPagamento,
+    TETTO_MAX, tettoValido, spegne, haCartaSalvata, chiedeAccesso, inSospeso, RIFIUTA_COOKIE, ACCETTA_COOKIE, impronta, stessaImpronta, gravitaIncerta, gravitaMinima, LINK_GRAVE, chiedePagamento: conPagamento,
     soloVista, senzaContatori, FILTRI, VA_AVANTI, INTERRUTTORE, QUANTI, MESE, SI_SCEGLIE,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
