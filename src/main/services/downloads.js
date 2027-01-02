@@ -996,7 +996,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     // Da dove il primo clic ha detto di arrivare: un nuovo tentativo non dice di più (primoClicDelFile.js).
     _presentata: origine ? origine._presentata || null : PrimoClic.presentata(ses, chain.concat(url)),
     _nome: filename,
-    ...paeseDaRicordare(ses, origine),
+    ...paeseDaRicordare(ses),
     _partitoDavanti: utenteDavanti(),
     _gesto: gestoDi(item, webContents),
     _davanti: require('./documentiScaricati').davanti(scope),
