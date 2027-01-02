@@ -1898,9 +1898,15 @@
   window.SN_MG_DOMANDE = {
     carica,
     apriDomanda,
+    cerca,
+    finisciRicerca,
+    // La domanda a schermo durante una ricerca: tornando indietro si ritrova quella.
+    mostrata: () => (ricerca && aperta ? aperta.ids[0] : ''),
+    fuocoAiRisultati() { const r = lista && !lista.hidden && lista.querySelector('.mg-domanda'); if (r) r.focus(); },
     stato: () => stato,
     mostra(tab) {
       if (VUOTO[tab] === undefined) return;
+      finisciRicerca();
       if (tab !== scheda) { scheda = tab; conferma = null; tieni = null; }
       disegna();
     },
