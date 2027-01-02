@@ -870,7 +870,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   const arrivato = item.getFilename() || nomeNellIndirizzo(url);
   const filename = safeName((paginaInvece && nomeChiesto(origine))
     || PrimoClic.nomeDelRifatto(nomeChiesto(origine), arrivato, { dalSito: PrimoClic.nomeDettoDalSito(item.getContentDisposition()) }) || 'download');
-  const id = ripresa ? ripresa.id : uuid();
+  const id = uuid();
   const { sito, incerto } = sitoDi(primo, webContents);
   let servito = '';
   try { servito = ESE().servitoDa(sito, url); } catch (_) {}
