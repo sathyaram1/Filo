@@ -388,7 +388,7 @@ module.exports = function creaRiprese(D) {
     if (manca > 0) return { causa: 'spazio', manca };
     const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: D.sessioneDi(rec), url: indirizzi[0], paese: rec.paese || null, scope: scopeOf(rec) });
     // Mai dalla connessione normale un file chiesto da un altro paese.
-    if (uscita.rifiuto || !uscita.ses) return { motivo: 'paese' };
+    if (uscita.rifiuto || !uscita.ses) return { motivo: 'paese', nota: 'La connessione da quel paese adesso non è disponibile' };
     rec._sessione = uscita.ses;
     const giudizi = new Map();
     let perche = '';
