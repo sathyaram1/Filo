@@ -130,7 +130,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
       } else if (!res || !res.executed) return no(String((res && res.error) || o.dettaglio || o.error || o.frase || 'non è riuscito: riprova'));
       if (o.scheda && tm && tm.tabs.some((t) => t.id === o.scheda.id)) { tm.activate(o.scheda.id); detto = 'La bozza è pronta in Gmail: la rileggi e la invii tu'; }
     }
-    contaSe('confermaRisposta', p.id, si ? 'approvata' : 'rifiutata', p.conto);
+    require('./handlersComuni').contaSe('confermaRisposta', p.id, si ? 'approvata' : 'rifiutata', p.conto);
     const vivo = await conAvviso(id);
     if (!vivo) return { ok: true, detto };
     const proposte = vivo.proposte.map((x) => (x.id === quale ? { ...x, stato: si ? 'fatta' : 'no' } : x));
