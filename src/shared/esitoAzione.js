@@ -564,6 +564,8 @@
   };
   // I tipi il cui bottone porta un percorso o un elenco lungo: di loro resta solo quello che il bottone usa.
   const RIDUCI = {
+    // I testi li ridà l'elenco, se ci sono ancora.
+    IN_SOSPESO: (o) => ({ righe: (Array.isArray(o.righe) ? o.righe : []).filter((s) => /^[0-9a-f]{8}$/.test(s)), ...(o.scartata === true ? { scartata: true } : {}) }),
     // «Annulla» rimette i nomi: solo file del computer, e un nome di prima che resti nella stessa cartella.
     RINOMINA_FILE: (o) => ({
       rinominati: (Array.isArray(o.rinominati) ? o.rinominati : []).filter((r) => r && percorsoDelDisco(r.a) && nomeSemplice(r.prima))
