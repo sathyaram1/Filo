@@ -57,6 +57,7 @@
         if (mgArchiveFilter) mgArchiveFilter.hidden = true;
         if (FILA) FILA.mostraSelettore(false);
         aggiornaFiltroFiducia(null);
+        aggiornaFiltroOrigini(null);
         pagina.currentList = applySortMode(window.SN_MEMO_GESTIONE.piuRecentiPrima(pagina.allFeedbacks));
         mgListEmpty.textContent = TAB_EMPTY.inbox;
         setListHead(SENZA_SEZIONI_LABEL, pagina.dataLoaded ? pagina.currentList.length : null);
