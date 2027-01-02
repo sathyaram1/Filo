@@ -1517,19 +1517,11 @@ function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
   // Un secondo clic mentre il primo sta già ripartendo non è un errore da dire.
-  if (rec._rifacendo || rec._riprovaTimer || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
-  // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
-  // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
-  // Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
+  if (rec._motore || liveManual.has(rec.id) || (liveItems.has(rec.id) && rec.state === 'progressing')) return { ok: true, ...elenco(scope) };
+  // «Riprova adesso» su uno che aspetta.
+  if (rec.state === 'waiting') { Riprese.tenta(rec); return { ok: true, ...elenco(scope) }; }
   if ((rec.via === 'streaming' || rec.via === 'clip') && !nonFinito(rec)) {
-    const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
-    if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) {
-      return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
-    }
-    rifai({
-      id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: rec._scope || scope || '',
-      sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}), ...(rec._perConto ? { perConto: rec._perConto } : {}),
-    });
+    if (!rifaiVideo(rec)) return { ok: false, error: 'Questo video non ha un indirizzo da cui salvarlo di nuovo', ...elenco(scope) };
     return { ok: true, ...elenco(scope) };
   }
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
