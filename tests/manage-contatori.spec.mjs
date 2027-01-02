@@ -81,11 +81,13 @@ async function mainFinto(app, { interruzioni = false } = {}) {
       try { q = JSON.parse((init && init.body) || 'null').structuredQuery; } catch (_) {}
       const filtri = q && q.where && q.where.compositeFilter && q.where.compositeFilter.filters;
       const intervallo = Array.isArray(filtri) && filtri[0] && filtri[0].fieldFilter && filtri[0].fieldFilter.op === 'GREATER_THAN_OR_EQUAL';
-      if (!String(url).includes(':runQuery') || !q || q.from[0].collectionId !== C.COLLEZIONE || !intervallo) {
+      const coll = q && q.from[0].collectionId;
+      if (!String(url).includes(':runQuery') || ![C.COLLEZIONE, G.COLLEZIONE].includes(coll) || !intervallo) {
         return globalThis.__ctVeri.fetch(url, init);
       }
-      globalThis.__ctLetture += 1;
-      if (globalThis.__ctGuasto) return new Response(JSON.stringify([{ error: { status: 'PERMISSION_DENIED' } }]), { status: 403 });
+      const suo = coll === G.COLLEZIONE;
+      if (!suo) globalThis.__ctLetture += 1;
+      if (globalThis.__ctGuasto || (suo && globalThis.__ctGuastoGuardiano)) return new Response(JSON.stringify([{ error: { status: 'PERMISSION_DENIED' } }]), { status: 403 });
       const [dal, al] = filtri.map((f) => f.fieldFilter.value.stringValue);
       const righe = docs.filter((d) => d.giorno >= dal && d.giorno <= al).map((d) => ({
         document: { name: `progetti/x/contatori-giornalieri/${C.idDocumento(d)}`, fields: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, valoreFs(v)])) },
