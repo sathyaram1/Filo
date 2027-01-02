@@ -1063,7 +1063,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     if (rec._final || Riprese.chiuso()) return;
     rec._final = true;
     if (rec._stallTimer) { clearTimeout(rec._stallTimer); rec._stallTimer = null; }
-    clearInterruptGrace();
+    nonAscoltare();
     rec.endedAt = new Date().toISOString();
     rec.paused = false;
     rec.canResume = false;
