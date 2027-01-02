@@ -486,6 +486,7 @@ const modello = (nome) => ({
 let inUso = null;
 
 module.exports = {
+  CHIAVE_BACKUP: 'sn_gestione_giudizi',
   crea,
   imposta: (m) => { Object.assign(modelli, m); },
   deiModelli: () => ({ scrive: modello('scrive'), classifica: modello('classifica'), leggiJson: (t) => modelli.leggiJson(t) }),
