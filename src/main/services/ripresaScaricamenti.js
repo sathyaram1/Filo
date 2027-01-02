@@ -376,7 +376,8 @@ module.exports = function creaRiprese(D) {
 
   async function giro(rec, g) {
     const r = dati(rec);
-    if (rec.via) return D.rifai(rec) ? { passato: true } : { causa: '', nota: rec.nota };
+    // Chi rifà un video mette la sua voce al posto di questa, con un attimo di ritardo.
+    if (rec.via) { rec._rifacendo = Date.now(); return D.rifai(rec) ? { passato: true } : { causa: '', nota: rec.nota }; }
     const indirizzi = candidati(rec);
     if (!indirizzi.length) return { causa: 'modulo' };
     let da = await puntoDiRipresa(rec);
