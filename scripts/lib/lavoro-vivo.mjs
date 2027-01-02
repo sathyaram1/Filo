@@ -189,7 +189,7 @@ export function chiLavoraAncora(esito, mostrati = MOSTRATI) {
   const segni = (esito && esito.segni) || [];
   const processi = processiInOrdine(segni.filter((s) => s.tipo === 'processo'));
   // Una suite di test sono decine di processi: i primi bastano a dire chi è, il numero dice il resto.
-  const righe = [...segni.filter((s) => s.tipo !== 'processo'), ...processi.slice(0, MOSTRATI)].map((s) => {
+  const righe = [...segni.filter((s) => s.tipo !== 'processo'), ...processi.slice(0, mostrati)].map((s) => {
     if (s.tipo === 'battito') return `battito vivo del biglietto ${s.biglietto}… (pid ${s.pid})`;
     if (s.tipo === 'timbro') return `il gancio di salvataggio del biglietto ${s.biglietto}… ha salvato ${Math.round(s.etaMs / 60000)} minuti fa`;
     if (s.tipo === 'sotto-agente') return `sotto-agente ${s.nome}${s.descrizione ? ` «${s.descrizione}»` : ''} al lavoro (ultimo passo ${Math.round(s.etaMs / 60000)} minuti fa)`;
