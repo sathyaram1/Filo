@@ -1,4 +1,4 @@
-// Mittenti (SPEC-DOMANDE.md §10): dal clientId a una classe normalizzata, per statistica e lettura. Nessun permesso
+// Mittenti (SPEC-DOMANDE.md §10): dal clientId a una classe, e alle tre origini che si vedono. Nessun permesso
 // nasce da qui (li decide `fiducia`); è l'unico posto, app e server (bake-shared → functions/src/mittente.js), che
 // legge il prefisso del mittente. Prove: tests/unit/mittenti.test.mjs e functions/test/mittenti-solo-statistica.test.js.
 
