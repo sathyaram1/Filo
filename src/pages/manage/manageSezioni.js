@@ -73,7 +73,8 @@
       document.dispatchEvent(new CustomEvent('mg-scheda', { detail: { tab: elenco ? 'elenco' : tab, apertura } }));
       return true;
     }
-    const mostraElenco = (app, titolo, ids) => selectTab(app, { elenco: { titolo, ids } });
+    // `altro`: le categorie di un'app con un giudizio, e le voci di menu per correggerle (manageAppScritte.js).
+    const mostraElenco = (app, titolo, ids, altro = {}) => selectTab(app, { elenco: { titolo, ids, ...altro } });
 
     // ── Tornare indietro ──────────────────────────────────────────────────────
     function foto() {
