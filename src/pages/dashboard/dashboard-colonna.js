@@ -57,16 +57,6 @@
       cambio = true;
       try { attuale.chiudi(); } finally { cambio = false; }
     }
-    if (!host._colonnaEsc) {
-      host._colonnaEsc = true;
-      // Esc vale col fuoco dentro l'app; chi lo usa da sé (un campo che si rinomina, un menu) lo ferma prima.
-      host.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || !attuale || attuale.host !== host) return;
-        e.preventDefault();
-        e.stopPropagation();
-        attuale.chiudi();
-      });
-    }
     attuale = { nome, host, chiudi, clicFuori, colonna };
     if (!tornando) {
       if (nostra()) global.history.replaceState({ ...global.history.state, filoColonna: nome }, '');
