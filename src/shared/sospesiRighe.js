@@ -255,6 +255,12 @@
     try { await global.navigator.clipboard.writeText(daCopiare(r)); global.SN_POPUP?.showToast?.('Copiato'); } catch (_) {}
   }
 
+  // Dal tasto destro di una riga che sta altrove (la home, una risposta) all'elenco intero.
+  function voceVediTutte(elemento) {
+    const I = global.SN_ICONS || {};
+    return { type: 'item', icon: typeof I.openTab === 'function' ? I.openTab(16) : '', label: 'Vedi tutte', elemento, onClick: () => apri(PAGINA) };
+  }
+
   function vociMenu(target) {
     const t = rigaDi(target);
     if (!t) return [];
