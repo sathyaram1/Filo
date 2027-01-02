@@ -111,7 +111,7 @@
    */
   function daDire(f, m, cfg, detti = {}, ora = Date.now()) {
     const c = normalizza(cfg);
-    if (!f.aspetta) return f.saltato && f.fermoS < PRESENTE_S && detti.giorno !== giornoDi(ora) ? 'carta' : '';
+    if (!f.aspetta) return f.saltato && f.fermoS < PRESENTE_S ? 'carta' : '';
     if (noto(f.scade) && f.scade > ora) {
       if (detti.scade !== f.scade) return 'ora';
       if (f.scade - ora <= AVVISO_ORA_MS && detti.vicino !== f.scade) return 'ora';
