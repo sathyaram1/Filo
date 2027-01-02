@@ -1208,7 +1208,11 @@
     const prima = layout;
     layout = prova.layout;
     disegna();
-    if (prova.cambiato && mossa.tipo !== 'colloca') siAnnulla(annulla);
+    const fatta = d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
+      if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
+      return !!(r && r.ok);
+    });
+    if (prova.cambiato && mossa.tipo !== 'colloca') siAnnulla(fatta);
     const titolo = (id) => (appDi(id) || { titolo: C.titoloDi(id) }).titolo;
     // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
     const nelPiu = prova.spinte ? C.fraseNelPiu(prova.spinte.map(titolo)) : '';
