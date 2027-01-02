@@ -58,6 +58,9 @@ test('slot mai impostato (null) o config illeggibile: resta la scelta fatta prim
   }
 });
 
+// Gli slot delle app di Gestione, già salvati: qui si guardano quelli della ricerca.
+const APP = { manageApp: '', manageGiudizio: '' };
+
 test('slot svuotato di proposito: nessun modello, la scelta di prima non ritorna', async () => {
   const s = await settingsForOwnerAction(EFFECTIVE, A.MANAGE_SEARCH, cfg({ manageSearch: '' }));
   assert.equal(s.models[A.MANAGE_SEARCH], '');
