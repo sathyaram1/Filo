@@ -51,6 +51,7 @@
     return b && Number.isInteger(b.costo) && b.costo >= 0 && b.costo <= 4 ? b.costo : 0;
   }
   const bersaglioIncerto = (a) => !!(a && a._bersaglio && a._bersaglio.incerto);
+  const minimoDelBersaglio = (a) => (a && a._bersaglio && a._bersaglio.minimo) || 0;
   function fattiDelBersaglio(a) {
     const b = (a && a._bersaglio) || {};
     return [
