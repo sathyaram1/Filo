@@ -33,13 +33,13 @@
   let caricando = false;
   let errore = '';
   const misura = { disegnoMs: null, letturaMs: null, letti: null };
-  let arrivoAttivo = '';   // il giorno che tiene la fermata del Tab negli arrivi
+  const attivi = {};   // grafico → il giorno che tiene la fermata del Tab
 
-  // Il giorno scelto per ultimo, se ha ancora arrivi; se no il più recente che ne ha.
-  function tabDelGrafico(colonne) {
+  // Il giorno scelto per ultimo, se conta ancora qualcosa; se no il più recente che lo fa.
+  function tabDelGrafico(id, colonne) {
     const piene = colonne.filter((c) => !c.vuota && c.totale);
     if (!piene.length) return '';
-    return piene.some((c) => c.giorno === arrivoAttivo) ? arrivoAttivo : piene[piene.length - 1].giorno;
+    return piene.some((c) => c.giorno === attivi[id]) ? attivi[id] : piene[piene.length - 1].giorno;
   }
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
