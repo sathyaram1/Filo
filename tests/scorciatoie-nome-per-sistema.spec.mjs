@@ -74,7 +74,7 @@ test('il suggerimento della barra nomina i tasti di CHI legge', async ({ shell }
 
 test('i pulsanti dell\'Editor nominano i tasti di CHI legge', async ({ app, openTab }) => {
   const page = await openTab('filo://editor/editor.html');
-  await page.waitForSelector('.pd-striscia', { state: 'attached' });
+  await page.waitForSelector('.pd-carta',{ state: 'attached' });
 
   const regolaCePresente = await page.evaluate(() => typeof window.SN_TASTI?.etichetta === 'function');
   expect(regolaCePresente).toBe(true);
