@@ -34,6 +34,20 @@ test('un .rar e un .7z con la password si estraggono', async () => {
   assert.equal(aperta.ok && readFileSync(aperta.percorso, 'utf8'), 'dal 7z', aperta.frase);
 });
 
+// Una versione nuova di 7-Zip entra da sola a prove verdi (#4394): questi due comportamenti li dà lui.
+test('un archivio diviso in più file si estrae dal primo, e un nome con un segno di controllo esce pulito', async () => {
+  const dir = cartellaTemporanea('filo-arc-');
+  const byte = readFileSync(await archivio(join(dir, 'intero', 'a.7z'), { 'uno.txt': 'diviso in due' }));
+  const meta = Math.floor(byte.length / 2);
+  writeFileSync(join(dir, 'tesi.7z.001'), byte.subarray(0, meta));
+  writeFileSync(join(dir, 'tesi.7z.002'), byte.subarray(meta));
+  const r = await estrai(join(dir, 'tesi.7z.001'));
+  assert.equal(r.ok && readFileSync(r.percorso, 'utf8'), 'diviso in due', r.frase);
+  // Le cartelle con un'icona fatte su un Mac hanno davvero un file che si chiama «Icon» più un a capo.
+  const mac = await estrai(zipGrezzo(join(dir, 'mac.zip'), [{ nome: 'Icon\r', dati: 'icona' }, { nome: 'b.txt', dati: 'b' }]));
+  assert.equal(mac.ok && readFileSync(join(mac.percorso, 'Icon'), 'utf8'), 'icona', mac.frase);
+});
+
 test('un nome che prova a uscire dalla cartella resta dentro', async () => {
   const fuori = cartellaTemporanea('filo-arc-');
   const dir = join(fuori, 'a', 'b');
