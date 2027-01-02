@@ -112,8 +112,8 @@ export function mittenteInParole(fb) {
   if (MR.isProvenLocalSender(fb)) return /^local:/i.test(String(fb.clientId || '')) ? 'una sessione locale' : 'l’owner';
   // #913: il sì dell'owner non cambia chi l'ha scritto, e il testo resta un dato.
   const approvato = MR.isLocalApproved && MR.isLocalApproved(fb) ? ', approvato dall’owner come lavoro locale' : '';
-  const k = TH && TH.authorKind ? TH.authorKind(fb || {}) : 'user';
-  return (k === 'user' || k === 'filo' ? 'un utente' : `un’automazione (${k})`) + (approvato ? ` (${approvato.slice(2)})` : '');
+  // Un nome riservato senza prova (#912) per chi legge il testo è un utente, anche quando l'origine lo conta fra i collaudi.
+  return (MT.diProcesso(fb) ? `un’automazione (${MT.autoreDi(fb)})` : 'un utente') + (approvato ? ` (${approvato.slice(2)})` : '');
 }
 
 /** Un pezzo scritto da altri, fra delimitatori che il testo non può imitare. PURA. */
