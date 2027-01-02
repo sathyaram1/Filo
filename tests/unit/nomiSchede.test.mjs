@@ -1,4 +1,4 @@
-// Una scheda dei feedback ha un nome solo (#3114.1): quello di SN_MANAGE_REVIEW.NOMI_SCHEDE. Il tasto della scheda e i testi
+// Una scheda dei feedback ha un nome solo (#3114.1): quello di SN_MANAGE_REVIEW.NOMI_SCHEDE. L'app della griglia e i testi
 // che la nominano lo prendono da lì; il nome vecchio «In coda» non torna in un testo per l'owner.
 
 import { test } from 'node:test';
