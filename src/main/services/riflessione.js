@@ -139,7 +139,8 @@ const FONTI = {
     const r = await require('./osservazioniPerModello').espandiFilo(da, a, { max: MAX_GIORNATA, pagine });
     if (!r || !r.righe) return { cose: 0, testo: 'Niente nel filo.' };
     const taglio = r.righe < r.totale ? `\n[La giornata è più lunga: qui le prime ${r.righe} righe di ${r.totale}.]` : '';
-    return { cose: r.righe, testo: busta('FILO_ACCADUTI', r.testo) + taglio };
+    // La busta di quando si rilegge in chat: dentro ci sono le chat, e una domanda si legge con la sua risposta (#4496).
+    return { cose: r.righe, testo: busta('CONVERSAZIONE_ARCHIVIATA', r.testo) + taglio };
   },
   async barra({ da, a, parole, pagine = false }) {
     const eventi = (await Filo().accaduti({ tipi: [T().BARRA], da }, { incognito: false })).filter((e) => e.ts < a);
