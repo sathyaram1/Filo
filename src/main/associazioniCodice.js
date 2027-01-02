@@ -10,6 +10,8 @@ const { execFile } = require('node:child_process');
 
 const PROGID = 'Filo.Codice';
 const DESKTOP = 'filo-codice.desktop';
+// La voce con cui Filo si offre per tutti gli altri tipi (aperturaDalSistema.js).
+const DESKTOP_APRI = 'filo-apri.desktop';
 const BUNDLE = 'ai.filo.desktop';
 const CHIAVE = 'sn_associazioni_codice';
 // Il ruolo «tutti» di LaunchServices (kLSRolesAll).
