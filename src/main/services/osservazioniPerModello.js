@@ -1870,6 +1870,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
       + 'conversazione»: lo scambio resta nella home e il suo messaggio dopo ne comincia una nuova. Non promettergli che la '
       + 'home si svuota o si ricarica.';
   }
+  if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.scaricamenti) {
+    return `Gli scaricamenti adesso, dal più recente. Il nome del file non c'è perché l'ha scelto il sito:\n${res.output.scaricamenti}`;
+  }
   if (type === 'COMANDO_FINESTRA' && res.executed && res.output && res.output.gia) {
     const riga = globalThis.SN_RIGHE_ATTIVITA.riga({ ...action, type, _executed: true, _output: res.output });
     return `${riga.text}: non è cambiato niente. Dillo in una riga, senza dire di averlo fatto tu.`;
