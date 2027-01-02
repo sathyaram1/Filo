@@ -12,13 +12,20 @@ function finestraNormale() {
   return electron().BrowserWindow.getAllWindows().find((w) => !w.isDestroyed() && w._filoTabs && !w._filoIncognito) || null;
 }
 
+// Ciò che la sessione da sola non rimette. Lo usa anche il riavvio del computer (services/riavvioPc/).
+async function comeEra(win) {
+  const tabs = win._filoTabs;
+  const [video, punti] = await Promise.all([tabs.videoFermi(), tabs.puntiDiLettura()]);
+  const mute = tabs.tabs.filter((t) => t.muted).map((t) => t.id);
+  return { finestra: Riapertura.fotografa(win), video, punti, mute, accanto: !!tabs.chatAccanto?.aperta };
+}
+
 // Falso se qualcosa non è finito sul disco: allora Filo non si chiude.
 async function chiudiBene(versione) {
   const win = finestraNormale();
   if (!win) return false;
-  const tabs = win._filoTabs;
-  const [video, punti] = await Promise.all([tabs.videoFermi(), tabs.puntiDiLettura()]);
-  const stato = tabs.statoPerLUscita();
+  const com = await comeEra(win);
+  const stato = win._filoTabs.statoPerLUscita();
   if (!stato) return false;
   try {
     Storage().setSync({ [CHIAVI().OPEN_TABS]: stato });
