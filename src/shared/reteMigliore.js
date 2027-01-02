@@ -271,7 +271,7 @@
 
   const eUnAltra = (c, attuale) => c.nome !== attuale && !c.attiva && c.gruppo !== 'lontani' && num(c.segnale) !== null && c.segnale >= SEGNALE_MINIMO;
   /** La velocità più alta che si conosce fra le altre reti in vista a cui Filo può passare. */
-  const piuVeloce = (elenco, { attuale, sto, ora, escluse, consumo }) => Math.max(0, ...elenco.filter((c) => eUnAltra(c, attuale) && !vietata(c, sto, { escluse, consumo }))
+  const piuVeloce = (elenco, { attuale, sto, ora, ...divieti }) => Math.max(0, ...elenco.filter((c) => eUnAltra(c, attuale) && !vietata(c, sto, divieti))
     .map((c) => velocitaNota(sto.reti[c.nome], ora) || 0));
 
   // La rete migliore fra quelle in vista, o null. `ferme`: nome → fino a quando non riprovarla.
