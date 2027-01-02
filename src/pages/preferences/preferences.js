@@ -260,8 +260,8 @@
     Lettere.disegna(settings);
     Terminale.disegnaFidati();
     Fidati.carica();
-    // Sta sopra altre sezioni: si aspetta, o la pagina scorre fino a un posto che poi si sposta.
-    await Posta.carica();
+    // Stanno sopra altre sezioni: si aspettano, o la pagina scorre fino a un posto che poi si sposta.
+    await Promise.all([Posta.carica(), Autonomia.sospesi()]);
     Dispositivi.disegna(settings);
     Riflessione.disegna(settings);
     Salute.disegna();
