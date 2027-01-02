@@ -495,8 +495,8 @@ test('«riavvia stanotte» conta le sveglie dall’ora del riavvio: quella delle
 });
 
 // Senza un aggiornamento in attesa la promessa di dire perché non è riuscito vale lo stesso.
-for (const aspetta of [true, false]) {
-  test(`il riavvio chiesto${aspetta ? '' : ' senza aggiornamenti'} e non fatto lo dice la carta quando l’utente torna, col motivo`, async () => {
+for (const [come, aspetta] of [['con un aggiornamento', true], ['senza aggiornamenti', false]]) {
+  test(`${come}: il riavvio chiesto e non fatto lo dice la carta quando l’utente torna, col motivo`, async () => {
     c.aspetta = aspetta;
     c.adesso = alle(5, 22);
     c.finestre = [finestra('Excel')];
