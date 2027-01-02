@@ -1,5 +1,5 @@
 // Sentinella: su Windows Gestione attività mostra la descrizione del file di Filo.exe, e deve dire «Filo» (#3184).
-// Il valore si calcola col codice vero di electron-builder; la frase lunga resta nel commento del .desktop su Linux.
+// Il valore si calcola col codice vero di electron-builder.
 // Sull'eseguibile prodotto lo rilegge il passo di release.yml controllato qui.
 
 import { test } from 'node:test';
