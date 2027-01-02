@@ -358,6 +358,8 @@ class SessioneSchede {
       try { contatori?.sessione({ esito: 'niente' }); } catch (_) {}
       return false;
     }
+    // Il titolo salvato può essere di una conversazione intanto rinominata, nascosta o cancellata.
+    TitoloHome.cambiata().catch((e) => console.warn('[Filo] titolo della home:', e?.message || e));
     ContatoriFinestra.misura('sessione', this, nate);
     try {
       const misura = contatori?.sessione({ esito: 'ripristinata', schede: nate.length, t0 });
