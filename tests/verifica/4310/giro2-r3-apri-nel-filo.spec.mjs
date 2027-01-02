@@ -2,7 +2,7 @@ import { test, expect } from '../../fixtures/electron.mjs';
 import { apriHome, cella, strumento } from './aiuti.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
-test('r4 il tasto destro su un documento della griglia offre «Apri nel filo»', async ({ app }) => {
+test('r3 il tasto destro su un documento della griglia offre «Apri nel filo»', async ({ app }) => {
   const page = await apriHome(app);
   await strumento(app, page, 'scrivi un appunto', 'SALVA_APPUNTO', { testo: 'La rivoluzione francese in breve', contesto: 'Storia', nuovo: true });
   await page.reload();
