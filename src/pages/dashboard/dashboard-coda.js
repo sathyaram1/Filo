@@ -290,6 +290,7 @@
   }
   function apriGruppo(r, aperta = !r.classList.contains('dash-pagine-aperte')) {
     r.classList.toggle('dash-pagine-aperte', aperta);
+    iconeDelGruppo(r);
     r.querySelector('.dash-pagine-testa').setAttribute('aria-expanded', aperta ? 'true' : 'false');
     r.querySelector('.dash-pagine-testa').title = aperta ? 'Chiudi le pagine' : 'Mostra le pagine';
     r.querySelector('.dash-pagine-elenco').hidden = !aperta;
