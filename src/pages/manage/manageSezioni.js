@@ -1,50 +1,60 @@
-// Le schede e le sezioni della pagina Gestione: quale è accesa, cosa si vede cambiandola, su quale si apre la pagina.
-// Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-page.spec.mjs.
+// Quale app di Gestione occupa la pagina (#4302), cosa si vede cambiandola, e come si torna a quella di prima.
+// Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-griglia.spec.mjs.
 
 (function () {
   'use strict';
 
+  const S = window.SN_MANAGE_SCHEDA;
+  // Le app che non sono una scheda di prima: la ricerca, i due conti nuovi, e quelle scritte da Filo (`g-…`).
+  const NUOVE = ['cerca', 'oggi', 'fusioni'];
+  const GENERATA = /^g-/;
+  // Quante viste si ripercorrono all'indietro: oltre, un pomeriggio di clic resterebbe in memoria per niente.
+  const INDIETRO = 30;
+  // Chi prende l'Esc prima di «torna indietro»: ciò che sta aperto sopra la vista.
+  const APERTI = '.sn-select-pop, .fc-box, .sn-menu, .mg-lightbox.open, .gp-elenco:not([hidden])';
+
   function init(pagina) {
     const {
-      MR, schedaPerSezione, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
-      mgTabs, mgSezioni, mgNoSections, closeSearch, salvaFraseAutomatico, collassaFrase, closeSidebar, renderList,
-      updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza, impostaSoloNonFidate, sezioniAttendibili,
-      opzSezioni,
+      MR, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
+      mgNoSections, closeSearch, openSearch, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
+      closeSidebar, renderList, openDetail, updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza,
+      impostaSoloNonFidate, sezioniAttendibili,
     } = pagina;
 
-    const SEZIONE_KEY = 'filo_manage_sezione';
+    const pila = [];
+    let ultimaLista = 'inbox';
+    const pannelloAperto = () => document.querySelector('.mg-panel--active');
 
-    // ── Tab bar ───────────────────────────────────────────────────────────────
-    // Le tab-lista (inbox/queue/resolved/archived) condividono il pannello
-    // `panel-list`: cambia solo quale sottoinsieme di feedback popola la lista a
-    // sinistra. Le altre (fbstats/stats/models/automation/log) hanno il loro
-    // pannello, `panel-<nome>`.
-    // `opts.apertura`: la scelta automatica d'apertura, che non conta come scelta dell'utente e non si ricorda.
-    function selectTab(tab, opts) {
-      const sezione = MR.sezioneDiScheda(tab);
-      if (!sezione) return;
-      const apertura = !!(opts && opts.apertura);
-      if (!apertura) pagina.utenteHaScelto = true;
-      pagina.sezioneAttiva = sezione;
-      schedaPerSezione[sezione] = tab;
-      if (!apertura) salvaSezione();
-      // Cambiando scheda la ricerca si chiude da sola: vedi la scheda scelta.
-      if (pagina.searchMode) closeSearch({ keepList: true });
-      document.querySelectorAll('.mg-tab').forEach((t) => {
-        t.classList.toggle('mg-tab--active', t.dataset.tab === tab);
-      });
-      aggiornaSezioniAttive();
-      const isList = LIST_TABS.includes(tab);
-      const panelId = isList ? 'panel-list' : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : `panel-${tab}`);
-      document.querySelectorAll('.mg-panel').forEach((p) => {
-        p.classList.toggle('mg-panel--active', p.id === panelId);
-      });
-      if (isList) {
-        pagina.currentTab = tab;
+    // ── Aprire ────────────────────────────────────────────────────────────────
+    // Le app-lista condividono `panel-list` e quelle delle domande `panel-domande`; oggi, fusioni e le app scritte da
+    // Filo `panel-app`; ogni altra ha `panel-<nome>`.
+    // `opts.apertura`: la vista con cui la pagina si apre, che non si ricorda e da cui non si torna indietro.
+    // `opts.elenco`: { titolo, ids() }, i feedback dietro un numero dell'app `tab`, nella lista di Filo.
+    function selectTab(tab, opts = {}) {
+      if (!MR.sezioneDiScheda(tab) && !NUOVE.includes(tab) && !GENERATA.test(tab)) return false;
+      const { apertura = false, indietro = false, elenco = null } = opts;
+      const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco;
+      if (!apertura && !indietro && cambia && S.attiva()) {
+        pila.push(foto());
+        if (pila.length > INDIETRO) pila.shift();
+      }
+      if (!apertura) pagina.apertaDaSola = false;
+      if (pagina.searchMode) closeSearch();
+      pagina.elenco = elenco;
+      S.imposta(tab);
+      if (!apertura) S.ricorda(tab);
+
+      const lista = !!elenco || tab === 'cerca' || LIST_TABS.includes(tab);
+      const panelId = lista ? 'panel-list'
+        : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : (NUOVE.includes(tab) || GENERATA.test(tab) ? 'panel-app' : `panel-${tab}`));
+      document.querySelectorAll('.mg-panel').forEach((p) => p.classList.toggle('mg-panel--active', p.id === panelId));
+      if (lista) {
+        pagina.currentTab = elenco ? 'elenco' : tab;
+        if (LIST_TABS.includes(pagina.currentTab)) ultimaLista = tab;
         // La frase scritta e non ancora partita se ne va con la selezione: si salva finché
         // `selectedId` dice a chi appartiene.
         salvaFraseAutomatico();
-        // Cambiando tab si azzera la selezione: il feedback aperto può non essere nella nuova lista.
+        // Cambiando vista si azzera la selezione: il feedback aperto può non essere nella nuova lista.
         pagina.selectedId = null;
         mgDetail.hidden = true;
         mgDetailEmpty.hidden = false;
@@ -53,14 +63,62 @@
         mgManage.hidden = true;
         if (mgOwnerBar) mgOwnerBar.hidden = true;
         closeSidebar();
-        renderList();
+        if (pagina.currentTab === 'cerca') openSearch({ fuoco: !indietro });
+        else renderList();
       }
-      if (DOMANDE && DOMANDE_TABS.includes(tab)) DOMANDE.mostra(tab);
-      // I caricamenti pigri ascoltano questo, non il clic: una scheda si mostra anche da una sezione o all'apertura.
-      document.dispatchEvent(new CustomEvent('mg-scheda', { detail: { tab, apertura } }));
+      aggiornaAvvisoSezioni();
+      updateSezioniCounts();
+      if (DOMANDE && !elenco && DOMANDE_TABS.includes(tab)) DOMANDE.mostra(tab);
+      // I caricamenti pigri ascoltano questo, non il clic: una vista si mostra anche da un indirizzo o all'apertura.
+      document.dispatchEvent(new CustomEvent('mg-scheda', { detail: { tab: elenco ? 'elenco' : tab, apertura } }));
+      return true;
+    }
+    const mostraElenco = (app, titolo, ids) => selectTab(app, { elenco: { titolo, ids } });
+
+    // ── Tornare indietro ──────────────────────────────────────────────────────
+    function foto() {
+      const p = pannelloAperto();
+      const scorsi = p ? [p, ...p.querySelectorAll('*')].filter((el) => el.scrollTop > 0).map((el) => [el, el.scrollTop]) : [];
+      return {
+        tab: S.attiva(), elenco: pagina.elenco, selectedId: p && p.id === 'panel-list' ? pagina.selectedId : null, scorsi,
+        ricerca: pagina.searchMode ? fotoRicerca() : null,
+      };
+    }
+    /** Torna alla vista di prima, con lo stesso punto e lo stesso feedback aperto. Falso se non ce n'è una. */
+    function indietro() {
+      const v = pila.pop();
+      if (!v) return false;
+      selectTab(v.tab, { indietro: true, elenco: v.elenco });
+      if (v.ricerca) rimettiRicerca(v.ricerca);
+      if (v.selectedId && pagina.allFeedbacks.some((f) => f._id === v.selectedId)) openDetail(v.selectedId);
+      const rimetti = () => { for (const [el, y] of v.scorsi) if (el.isConnected) el.scrollTop = y; };
+      rimetti();
+      // Le righe fuori vista prendono la loro altezza al disegno: prima di allora il punto può non esistere.
+      requestAnimationFrame(rimetti);
+      return true;
+    }
+    /** Il clic su un'app: la apre, e su quella già aperta torna a quella di prima. */
+    function apriOTorna(tab) {
+      if (tab === S.attiva() && !pagina.elenco) return indietro();
+      if (tab === S.attiva() && pila.length && pila[pila.length - 1].tab === tab && !pila[pila.length - 1].elenco) return indietro();
+      return selectTab(tab);
     }
 
-    // Le domande si rileggono a ogni apertura di una loro scheda; all'avvio le ha già chieste init.
+    // Esc torna indietro solo se nient'altro lo vuole: in cattura si guarda cosa è aperto, prima che chi sta sopra si chiuda.
+    let occupato = false;
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      const el = document.activeElement;
+      const campo = el && el.id !== 'mgSearchInput' && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
+      occupato = !!campo || !!document.querySelector(APERTI);
+    }, true);
+    window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || occupato || e.defaultPrevented) return;
+      if (indietro()) e.preventDefault();
+    });
+
+    // ── Le domande ────────────────────────────────────────────────────────────
+    // Si rileggono a ogni apertura di una loro vista; all'avvio le ha già chieste init.
     document.addEventListener('mg-scheda', (e) => {
       if (DOMANDE && DOMANDE_TABS.includes(e.detail.tab) && !e.detail.apertura) DOMANDE.carica();
     });
@@ -77,77 +135,21 @@
       });
     }
 
-    function schedaAttiva() {
-      const btn = mgTabs.querySelector('.mg-tab.mg-tab--active');
-      return btn ? btn.dataset.tab : '';
+    // Senza uno stato leggibile le liste non si dividono: la riga dice perché, sopra la lista e non altrove.
+    function aggiornaAvvisoSezioni() {
+      const p = pannelloAperto();
+      if (mgNoSections) mgNoSections.hidden = sezioniAttendibili() || !p || p.id !== 'panel-list';
     }
 
-    mgTabs.addEventListener('click', (e) => {
-      const btn = e.target.closest('.mg-tab');
-      if (!btn) return;
-      selectTab(btn.dataset.tab);
-    });
-
-    if (mgSezioni) {
-      mgSezioni.addEventListener('click', (e) => {
-        const btn = e.target.closest('.mg-sezione');
-        if (!btn) return;
-        selectTab(pagina.schedaDelNumero[btn.dataset.sezione] || schedaPerSezione[btn.dataset.sezione]);
-      });
+    /** Il dettaglio sta in `panel-list`: chi lo apre da un'altra vista passa prima da una lista. */
+    function mostraUnaLista() {
+      const p = pannelloAperto();
+      if (!p || p.id !== 'panel-list') selectTab(ultimaLista);
     }
 
-    function aggiornaSezioniAttive() {
-      if (mgSezioni) {
-        mgSezioni.querySelectorAll('.mg-sezione').forEach((b) => {
-          const on = b.dataset.sezione === pagina.sezioneAttiva;
-          b.classList.toggle('mg-sezione--active', on);
-          b.setAttribute('aria-selected', on ? 'true' : 'false');
-        });
-      }
-      aggiornaSchedeVisibili();
-      updateSezioniCounts();
-    }
+    S.collega({ apre: (tab) => selectTab(tab) });
 
-    // Una scheda si vede se è della sezione accesa; le schede-lista anche solo se lo stato si legge (mostraSezioni).
-    function aggiornaSchedeVisibili() {
-      const ok = sezioniAttendibili();
-      mgTabs.querySelectorAll('.mg-tab').forEach((btn) => {
-        const tab = btn.dataset.tab;
-        btn.hidden = MR.sezioneDiScheda(tab) !== pagina.sezioneAttiva || (LIST_TABS.includes(tab) && !ok);
-      });
-      if (mgNoSections) mgNoSections.hidden = ok || pagina.sezioneAttiva !== 'feedback';
-    }
-
-    function salvaSezione() {
-      try { localStorage.setItem(SEZIONE_KEY, JSON.stringify({ sezione: pagina.sezioneAttiva, schede: schedaPerSezione })); } catch (_) {}
-    }
-    function leggiSezione() {
-      try { return MR.leggiSceltaSezione(localStorage.getItem(SEZIONE_KEY)); } catch (_) { return null; }
-    }
-
-    // Gira una volta, quando feedback e domande sono arrivati (o falliti), e mai dopo un clic dell'utente.
-    function sceltaApertura(opts) {
-      const forza = !!(opts && opts.forza);
-      if (!forza && (pagina.aperturaFatta || pagina.utenteHaScelto)) return null;
-      pagina.aperturaFatta = true;
-      const d = DOMANDE ? DOMANDE.stato() : null;
-      const ricevuti = pagina.dataLoaded && sezioniAttendibili()
-        ? MR.listForManageTab(pagina.allFeedbacks, 'inbox', opzSezioni()).length
-        : null;
-      const scelta = MR.sezioneDiApertura({ domande: d && d.lette ? d.domande : null, ricevuti, ultima: leggiSezione() });
-      // Si apre sui Ricevuti per quello che c'è dentro: a filtri spenti, o un blocco nuovo resterebbe nascosto.
-      if (scelta.scheda === 'inbox' && (pagina.livelliScelti.length || pagina.originiScelte.length)) {
-        pagina.livelliScelti = [];
-        pagina.originiScelte = [];
-        renderList();
-      }
-      const giaQui = scelta.sezione === pagina.sezioneAttiva && schedaPerSezione[pagina.sezioneAttiva] === scelta.scheda
-        && document.querySelector(`.mg-tab--active[data-tab="${scelta.scheda}"]`);
-      if (!giaQui) selectTab(scelta.scheda, { apertura: true });
-      return scelta;
-    }
-
-    return { selectTab, schedaAttiva, aggiornaSchedeVisibili, sceltaApertura };
+    return { selectTab, mostraElenco, indietro, apriOTorna, aggiornaAvvisoSezioni, mostraUnaLista };
   }
 
   window.SN_MANAGE_SEZIONI = { init };
