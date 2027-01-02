@@ -126,8 +126,13 @@
     ridisegna: () => cambia(),
   });
   let conferma = null;
+  // La lente aperta da qui (#2976.1): i risultati prendono il posto della lista come una scheda in più, e `prima` è ciò
+  // che si ritrova chiudendola. { testo, prima: { scheda, aperta, tieni }, mostrata, su, trovate, chiesto }
+  const TROVATE = 'trovate';
+  const PER_CHIEDERE_MS = 250;
+  let ricerca = null;
   const ascoltatori = [];
-  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null };
+  const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null, cercaFraFeedback: null };
   let firmaLista = '';
   let firmaDettaglio = '';
 
