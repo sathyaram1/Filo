@@ -162,7 +162,8 @@ function dettaglio(c, { C, G, vuoto }) {
   const A = globalThis.SN_AUTONOMIA;
   const livello = (id) => (((A && A.LIVELLI) || []).find((l) => l.id === id) || {}).nome || '';
   const r = reazioni(c);
-  const divisa = (che, k) => [['azioni', cella(c(`${che}:${k}:azioni`))], ['domande', cella(c(`${che}:${k}:domande`))], ['blocchi', cella(c(`${che}:${k}:blocchi`))]];
+  const divisa = (che, k) => [['azioni', cella(c(`${che}:${k}:azioni`))], ['domande', cella(c(`${che}:${k}:domande`))],
+    ...(vuoto ? [] : [['blocchi', cella(c(`${che}:${k}:blocchi`))]])];
   return [
     ...gruppo('dopo_blocco', [voce('altra strada', [['', r.altra]]), voce('sì', [['', r.si]]), voce('no', [['', r.no]]), voce('senza risposta', [['', r.senza]])]),
     ...gruppo('muto', [voce('volte', [['', cella(c('giudizi:muto'))]])]),
