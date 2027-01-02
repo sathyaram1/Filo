@@ -74,7 +74,7 @@ test('ricerca semantica: risultati ordinati per pertinenza da QUALUNQUE scheda; 
   await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, FBS);
 
   // Apri la ricerca e cerca "a senso" (parole diverse da quelle del feedback).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await page.locator('#mgSearchInput').fill('quando chiedevo di unire le voci in una sola icona');
   await page.locator('#mgSearchInput').press('Enter');
 
@@ -119,7 +119,7 @@ test('ripiego per parole quando il modello non è disponibile: trova comunque il
 
   await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, FBS);
 
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   // Parola contenuta letteralmente nel feedback dei Risolti: il ripiego per
   // parole deve pescarlo pur essendo su un'altra scheda.
   await page.locator('#mgSearchInput').fill('audio schede');
@@ -143,7 +143,7 @@ test('la "x" e il tasto Esc chiudono la ricerca e riportano alla lista della sch
   await expect(page.locator('.mg-item').first()).toHaveAttribute('data-id', 'fb-x');
 
   // Apri ricerca → chiudi con la "x": torna la lista dei Ricevuti.
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await page.locator('#mgSearchClose').click();
   await expect(page.locator('#mgSearchBar')).toBeHidden();
@@ -152,7 +152,7 @@ test('la "x" e il tasto Esc chiudono la ricerca e riportano alla lista della sch
   await expect(page.locator('.mg-item').first()).toHaveAttribute('data-id', 'fb-x');
 
   // Riapri e chiudi con Esc (focus nel campo).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await page.locator('#mgSearchInput').press('Escape');
   await expect(page.locator('#mgSearchBar')).toBeHidden();
