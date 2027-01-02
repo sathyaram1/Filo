@@ -1748,6 +1748,10 @@
             const id = a.riprovaDownloadId;
             return { label: a.label, onClick: () => riprovaDownload(id) };
           }
+          if (a && a.rimediaDownloadId && !a.onClick) {
+            const id = a.rimediaDownloadId;
+            return { label: a.label, onClick: () => rimediaDownload(id) };
+          }
           // #906 — una pagina di Filo (i giudici fermi aprono Gestione): solo indirizzi filo://.
           if (a && typeof a.apriFilo === 'string' && !a.onClick && /^filo:\/\/[a-z0-9-]+\/\S*$/i.test(a.apriFilo)) {
             const url = a.apriFilo;
