@@ -42,7 +42,16 @@ test('la seconda rete si prova solo quando rifare la chiamata non la raddoppia',
   for (const [nome, caso, atteso] of casi) assert.equal((await prova(caso)).giri, atteso, nome);
 });
 
-test('cadute tutte e due, l\'errore è quello di Node, che le frasi per l\'utente sanno leggere', async () => {
+test('cadute tutte e due, l\'errore è quello di Node', async () => {
   const sisErr = new Error('net::ERR_NAME_NOT_RESOLVED');
   for (const proxy of [false, true]) assert.equal((await prova({ nodeErr: CERT, sisErr, proxy })).errore, CERT);
+});
+
+test('un guasto della rete del sistema lo riconoscono la chat, che riprova, e l\'accesso, che dice che manca la connessione', async () => {
+  const init = { method: 'POST', body: '{}' };
+  for (const nome of ['CONNECTION_RESET', 'CONNECTION_CLOSED', 'EMPTY_RESPONSE', 'NETWORK_CHANGED', 'TIMED_OUT', 'HTTP2_PROTOCOL_ERROR']) {
+    const { errore } = await prova({ proxy: true, init, sisErr: new Error(`net::ERR_${nome}`) });
+    assert.ok(globalThis.SN_CHAT_ERRORS.isTransientNetwork(errore), nome);
+    assert.equal(spiegaErroreAccesso(errore).code, 'rete', nome);
+  }
 });
