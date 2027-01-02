@@ -723,6 +723,7 @@ test('in una chat pulita la pagina dei prezzi scritta a memoria si legge alla pr
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url } }] },
     { finale: { cerca: PREZZO_RE, testo: 'RISPOSTA: $1 dollari per milione di token in ingresso.' } },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'quanto costa gemini 2.5 pro?');
   await expect(page.locator('.dash-bubble-filo', { hasText: 'RISPOSTA: 1,25 dollari' })).toBeVisible({ timeout: 20_000 });
   expect((await app.evaluate(() => globalThis.__scaricati)).map((x) => x.url)).toEqual([url]);
