@@ -398,7 +398,11 @@ function importa(lista) {
 function persist() {
   try {
     // Le voci incognito non toccano mai il disco.
-    const arr = listRecords('').slice(0, HISTORY_LIMIT).map(({ velocita, restano, rev, ...r }) => r);
+    // `da` solo qui: la provenienza serve a decidere cosa va ai modelli, le superfici non la mostrano.
+    const arr = listRecords('').slice(0, HISTORY_LIMIT).map(({ velocita, restano, rev, ...r }) => {
+      const { da } = records.get(r.id) || {};
+      return { ...r, ...(Array.isArray(da) && da.length ? { da } : {}) };
+    });
     chrome.storage.local.set({ [storageKey()]: arr });
   } catch (_) { /* best-effort */ }
 }
