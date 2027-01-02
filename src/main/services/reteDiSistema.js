@@ -124,4 +124,4 @@ function installa(target = globalThis) {
   target.fetch = conLeDueReti(target.fetch);
 }
 
-module.exports = { installa, conLeDueReti, siPuoRifare, viaSistema };
+module.exports = { installa, conLeDueReti };
