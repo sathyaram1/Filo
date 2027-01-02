@@ -347,7 +347,7 @@ function daStato(u, io = process.execPath) {
     aspetta: campo(u, 'aspetta', 'si'), quali: String(campo(u, 'aspetta', 'quali') || '').split(' ').filter(Boolean),
     installa: campo(u, 'installa', 'si'), scade: campo(u, 'scade', 'ms'), ...dividi(lista(u, 'finestre'), io),
     utenti: altri === null ? null : altri > 0, stampa: campo(u, 'stampa', 'si'), ascolta: quanti === null ? null : quanti > 0,
-    corrente: campo(u, 'corrente', 'si'), password: campo(u, 'password', 'si'),
+    corrente: campo(u, 'corrente', 'si'), portatile: campo(u, 'corrente', 'portatile'), password: campo(u, 'password', 'si'),
     misura: m && { ora: m.ora, rete: m.rete, processi: (elencoPs(m.processi) || []).filter((x) => !pari(x.e, io) && !NON_CONTANO.has(String(x.n).toLowerCase())) },
   };
 }
