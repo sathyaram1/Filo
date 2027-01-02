@@ -76,7 +76,7 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('waiting'); });
   await expect.poll(() => ids(page)).toEqual(['f503']);
   await conto(page, 'queue').toBe('1');
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
+  await conto(page, 'inbox').toBe('5');
 
   await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
 
@@ -87,7 +87,7 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   await expect(arrivata).toHaveClass(/mg-item--arrivata/);
   await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveClass(/mg-tab--arrivi/);
   await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(0)');
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
+  await conto(page, 'inbox').toBe('5');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
 
   // Aperta, l'arrivo è visto: il segno se ne va.
