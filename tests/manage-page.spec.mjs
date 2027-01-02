@@ -1,8 +1,8 @@
 // Spec Playwright per la pagina di gestione (filo://manage/).
 //
 // Assert di COMPORTAMENTO:
-//   - dashboard unificata (DB1): "Ricevuti" attiva di default; le tab
-//     lista (Ricevuti/In coda/Risolti/Archiviati) condividono panel-list;
+//   - dashboard unificata (DB1): con i feedback letti si vedono i "Ricevuti"; le
+//     liste (Ricevuti/Fila/Risolti/Archiviati) condividono panel-list;
 //     "Automazioni" raccoglie le impostazioni, Modelli di supporto compresi (#1110);
 //   - lo switch "Modalità automatica" vive nella tab "Automazioni",
 //     si attiva/disattiva e lo stato sopravvive al ricaricamento;
