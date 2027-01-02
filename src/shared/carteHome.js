@@ -169,9 +169,12 @@
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
     const assenti = unici(lista(r.assenti).filter((id) => DAL_COMPUTER.includes(id)));
     // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
-    const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
+    // Con lei le voci del computer che erano nascoste (`spente`): le tiene un'impostazione, non la griglia.
+    const daParte = r.daParte && typeof r.daParte === 'object'
+      ? { daParte: { ...senzaDaParte(normalizza({ ...r.daParte, daParte: null })), ...conSpente(r.daParte) } } : {};
     return { versione: VERSIONE, destra, tolte, griglia, riposti, sinistra, nascoste, assenti, ...daParte };
   }
+  const conSpente = (l) => (l && Array.isArray(l.spente) ? { spente: ID_SISTEMA.filter((id) => l.spente.includes(id)) } : {});
   function senzaDaParte(l) {
     const { daParte, ...resto } = l;
     return resto;
