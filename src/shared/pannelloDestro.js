@@ -73,8 +73,6 @@
     const html = document.documentElement;
 
     // ── il DOM ──────────────────────────────────────────────────────────────
-    const striscia = document.createElement('div');
-    striscia.className = 'pd-striscia';
     const pannello = document.createElement('aside');
     pannello.className = 'pd-pannello';
     const etichetta = () => cat.etichetta || `Strumenti dell'${cat.nome}`;
