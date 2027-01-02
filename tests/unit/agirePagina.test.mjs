@@ -125,6 +125,21 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
 });
 
+test('#4502 in un modulo che invia, o con una carta in pagina, né la scritta né il menu bastano a dire innocuo un pulsante', () => {
+  const invia = { modulo: { metodo: 'post', azione: '', ruolo: '', campi: [campo('text')] } };
+  const ricerca = { modulo: { metodo: 'get', azione: '', ruolo: 'search', campi: [campo('text', { ricerca: true })] } };
+  const carta = { modulo: { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' })] } };
+  for (const t of [bottone('Chiudi', invia), bottone('19:00', invia), bottone('Opzioni', { ...invia, apreMenu: true }), bottone('Opzioni', { cartaSalvata: true, ruolo: 'tab' }), bottone('Mostra', carta)]) {
+    assert.deepEqual([A.classifica(t).genere, A.gravitaIncerta(A.classifica(t))], ['ignoto', true], t.testo);
+  }
+  for (const t of [bottone('19:00', ricerca), link('Condizioni', undefined, invia), bottone('', { ...invia, campo: campo('text') }), bottone('', { ...carta, vista: 'lettore' })]) assert.equal(A.classifica(t).costo, 0, t.testo);
+  for (const s of ['Avanti (cambia solo la vista)', 'Weiter', 'Continua']) assert.equal(A.classifica(bottone(s, carta)).costo, 4, s);
+  for (const s of ['Visa •••• 4242', 'Carta Mastercard che termina con 1881', 'VISA\n**** **** **** 4242', 'Karte endet auf 1234']) assert.ok(A.haCartaSalvata(s), s);
+  for (const s of ['Carta regalo 2026', 'Ordine 1234', '12 · 2026']) assert.ok(!A.haCartaSalvata(s), s);
+  for (const s of ['Posta Facile vuole accedere al tuo Account', 'Mail App wants access to your Google Account', 'App möchte auf Ihr Konto zugreifen']) assert.ok(A.chiedeAccesso(s), s);
+  for (const s of ['Accedi al tuo account', 'Accesso gratuito', 'Access your account']) assert.ok(!A.chiedeAccesso(s), s);
+});
+
 test('#3783 il sì vale per lo stesso pulsante nella stessa pagina; un contatore e la query non contano', () => {
   const firma = (testo, url = 'https://x.example/a?s=1') => A.impronta(bottone(testo, { url }), A.classifica(bottone(testo, { url })));
   assert.ok(A.stessaImpronta(firma('Invia (3)'), firma('invia (4)', 'https://x.example/a?s=2')));
