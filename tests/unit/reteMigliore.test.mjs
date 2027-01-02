@@ -190,6 +190,117 @@ test('spento, col cavo o con l\'utente via non fa niente, e a riposo misura poco
   assert.ok(calmo.sonde * 400 < 250_000, `${calmo.sonde} sonde in un'ora`);
 });
 
+test('una rete che va e viene fa cambiare, un inciampo ogni tanto no', async () => {
+  for (const [giu, su] of [[22, 8], [28, 10], [14, 16]]) {
+    const c = casa();
+    await c.passa(60);
+    for (let i = 0; i < 20 && !c.cambi.length; i += 1) { c.reti.Casa = MORTA; await c.passa(giu); c.reti.Casa = BUONA; await c.passa(su); }
+    assert.deepEqual(c.cambi, ['Ufficio'], `${giu} secondi ferma, ${su} buona`);
+    assert.match(c.regia.perLaHome('Ufficio').torna.perche, /andava e veniva|non rispondeva/);
+  }
+  const c = casa();
+  await c.passa(60);
+  for (let i = 0; i < 20; i += 1) { c.reti.Casa = MORTA; await c.passa(6); c.reti.Casa = BUONA; await c.passa(54); }
+  assert.deepEqual(c.cambi, []);
+});
+
+test('in chiamata, da una rete morta a una lentissima: non torna su quella morta', async () => {
+  const c = casa({ mic: true });
+  await c.passa(600);
+  c.reti = { Casa: MORTA, Ufficio: LENTA };
+  await c.passa(120);
+  assert.deepEqual(c.cambi, ['Ufficio']);
+});
+
+test('il segnale troppo debole basta, anche dove lo dice solo l\'elenco delle reti', async () => {
+  const c = computer({ reti: { Casa: BUONA, Garage: BUONA }, vista: [voce('Casa', 12), voce('Garage', 85)] });
+  await c.passa(300);
+  assert.deepEqual(c.cambi, ['Garage']);
+});
+
+test('quando il router non trova i siti si passa a un\'altra rete; dove non si sono mai trovati non se ne sa niente', async () => {
+  const c = casa();
+  await c.passa(60);
+  c.reti.Casa = { ...BUONA, nomi: false };
+  await c.passa(25);
+  assert.match(c.regia.perLaHome('Casa').frase, /I siti non si aprono/);
+  await c.passa(40);
+  assert.deepEqual(c.cambi, ['Ufficio']);
+  const mai = casa({ reti: { Casa: { ...BUONA, nomi: false }, Ufficio: BUONA } });
+  await mai.passa(300);
+  assert.deepEqual(mai.cambi, []);
+});
+
+test('una linea lenta lo resta anche mentre la si usa, e fra le altre conta la velocità già vista', async () => {
+  const c = casa({ reti: { Casa: { ...LENTA, traffico: 150_000 }, Ufficio: BUONA } });
+  await c.passa(120);
+  assert.deepEqual(c.cambi, ['Ufficio']);
+  const v = computer({ reti: { Casa: LENTA, Piano: BUONA, Salotto: BUONA }, vista: [voce('Casa', 50), voce('Piano', 75), voce('Salotto', 70)] });
+  const sto = R.vuoto();
+  for (const [n, vel] of [['Casa', 1_000_000], ['Piano', 250_000], ['Salotto', 10_000_000]]) R.registraVelocita(sto, n, vel, v.ora - 86_400_000);
+  v.salvato = { sto };
+  await v.passa(120);
+  assert.deepEqual(v.cambi, ['Salotto']);
+});
+
+test('i nomi delle reti sono solo nomi, e la durata di un guasto si dice in minuti', async () => {
+  const c = computer({ attuale: 'constructor', mic: true, reti: { constructor: LENTA, toString: MORTA, Ufficio: BUONA }, vista: [voce('constructor', 60), voce('toString', 20), voce('Ufficio', 80)] });
+  await c.passa(2400);
+  c.mic = false;
+  await c.passa(40);
+  assert.deepEqual(c.cambi, ['Ufficio']);
+  assert.match(c.regia.perLaHome('Ufficio').torna.perche, /^Constructor era lenta da 4\d minuti$/);
+});
+
+test('se la rete cade e il sistema ne prende un\'altra, non conta come scelta dall\'utente', async () => {
+  const c = computer({ reti: { Casa: BUONA, Bar: LENTA, Ufficio: BUONA }, vista: [voce('Casa', 60), voce('Bar', 50), voce('Ufficio', 80)] });
+  await c.passa(60);
+  c.attuale = null;
+  await c.passa(12);
+  c.attuale = 'Bar';
+  await c.passa(90);
+  assert.deepEqual(c.cambi, ['Ufficio']);
+});
+
+test('il router di un telefono si riconosce dall\'indirizzo inventato, e ci si torna via una volta sola anche a storico spento', async () => {
+  const telefono = { ...BUONA, gateway: { ip: '10.45.3.1', fisico: '7a:11:22:33:44:55' } };
+  const c = casa({ cfg: { storico: false }, reti: { Casa: LENTA, Ufficio: telefono } });
+  await c.passa(3600);
+  assert.deepEqual(c.cambi, ['Ufficio', 'Casa']);
+  assert.deepEqual(c.salvato.sto.cambi, [], 'i cambi non si salvano');
+  assert.deepEqual(Object.values(c.salvato.sto.reti).map((r) => [r.ore, r.cadute]), [[{}, []], [{}, []]], 'e nemmeno le misure');
+  assert.equal(c.regia.perLaChat([]).cambi.length, 1, 'ma il perché si può chiedere');
+});
+
+test('le letture vere: ciò che Windows, macOS e Linux scrivono davvero', () => {
+  const S = require('../../src/main/services/reteSonde.js');
+  const riga = (...r) => r.join('\r\n');
+  assert.equal(S.daRoutePrint(riga('IPv4 Tabella route', '===', 'Route attive:', '     Indirizzo rete             Mask          Gateway     Interfaccia Metrica',
+    '          0.0.0.0          0.0.0.0      192.168.1.1     192.168.1.57     35', '          0.0.0.0          0.0.0.0         10.8.0.1         10.8.0.2    281', '')), '192.168.1.1');
+  assert.equal(S.fisicoDa(riga('', 'Interfaccia: 192.168.1.57 --- 0x9', '  Indirizzo Internet    Indirizzo fisico      Tipo', '  192.168.1.1           3c-37-12-ab-cd-ef     dinamico'), '192.168.1.1'), '3c:37:12:ab:cd:ef');
+  assert.equal(S.daNetstat(riga('Statistiche interfaccia', '', '                           Ricevuti              Inviati', '', 'Byte                    1843927465       183746552', 'Pacchetti unicast          2033445         1029384')), 1843927465);
+  assert.equal(S.daRouteMac('   route to: default\ndestination: default\n    gateway: 192.168.1.254\n  interface: en0\n'), '192.168.1.254');
+  assert.equal(S.fisicoDa('? (192.168.1.254) at 0:1f:5b:3:aa:b on en0 ifscope [ethernet]\n', '192.168.1.254'), '00:1f:5b:03:aa:0b');
+  assert.equal(S.daNetstatMac('Name  Mtu   Network       Address            Ipkts Ierrs     Ibytes    Opkts Oerrs     Obytes  Coll\nlo0   16384 <Link#1>                        9     0        900        9     0        900     0\nen0   1500  <Link#6>    a0:b1:c2:d3:e4:f5  80211     0   98765432    40123     0    7654321     0\nen0   1500  192.168.1     192.168.1.20       80211     -   98765432    40123     -    7654321     -\n'), 98765432);
+  assert.equal(S.daRouteLinux('Iface\tDestination\tGateway \tFlags\tRefCnt\tUse\tMetric\tMask\t\tMTU\tWindow\tIRTT\nwlp2s0\t00000000\t0101A8C0\t0003\t0\t0\t600\t00000000\t0\t0\t0\n'), '192.168.1.1');
+  assert.equal(S.segnaleLinux('Inter-| sta-|   Quality        |   Discarded packets\n face | tus | link level noise |  nwid  crypt   frag\nwlp2s0: 0000   35.  -75.  -256        0      0      0\n'), 50);
+
+  // Il registro di chi usa il microfono: uno aperto adesso, uno chiuso di colpo, uno finito bene, uno mai partito.
+  const M = 'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone';
+  const uso = (chi, inizio, fine) => [`${M}\\${chi}`, `    LastUsedTimeStart    REG_QWORD    ${inizio}`, `    LastUsedTimeStop    REG_QWORD    ${fine}`, ''];
+  const registro = riga('', M, '    Value    REG_SZ    Allow', '', ...uso('Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe', '0x1db5b2c1a2b3c4d', '0x1db5b2c5a2b3c4d'),
+    `${M}\\NonPackaged`, '    Value    REG_SZ    Allow', '', ...uso('NonPackaged\\C:#Program Files#Zoom#bin#Zoom.exe', '0x1db5b2c1a2b3c4d', '0x0'),
+    ...uso('NonPackaged\\C:#Giochi#vecchio.exe', '0x1db5b2c1a2b3c4d', '0x1db5b2c5a2b3c4d'), ...uso('NonPackaged\\C:#Mai#mai.exe', '0x0', '0x0'));
+  assert.deepEqual(S.inAscolto(registro), ['C:#Program Files#Zoom#bin#Zoom.exe']);
+  const processi = (...nomi) => riga(...nomi.map((n, i) => `"${n}","${1000 + i}","Console","1","120.000 K"`));
+  assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe', 'Zoom.exe')), true);
+  assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe')), false, 'chiuso di colpo: non è una chiamata');
+
+  // Le reti a consumo, com'è il costo del profilo in Windows e in NetworkManager.
+  const { interpretaConsumo } = require('../../src/main/services/wifiSistema.js');
+  assert.equal(interpretaConsumo({ errore: 'non-detto' }, 'darwin'), null);
+});
+
 test('lo storico dice quale rete è instabile e quale va peggio del solito, e si cancella', async () => {
   const c = casa();
   await c.passa(3600 * 2);
