@@ -276,7 +276,7 @@
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
     // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
     carte_home_modifica: {
-      azione: (m, r) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' && !(oggetto(r) && r.cambiato === false) ? cartaMossa(m.mossa, r) : null),
+      azione: (m, r) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' && !(oggetto(r) && r.cambiato === false) ? cartaMossa(m.mossa, r, m.genere) : null),
       riuscita: riuscito,
       // Quello che l'appunto legge dall'esito della stessa mossa chiesta a parole.
       output: (r) => ({
