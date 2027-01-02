@@ -240,7 +240,7 @@ test('un lavoro che aspetta la fusione da cui nasce sta nella Fila, non nei Rice
   await apriScheda(page, 'inbox');
   await expect(riga(page, 'nuovo')).toBeVisible();
   expect(await ids(page)).toEqual(['nuovo']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(1)');
+  await expect.poll(() => contoScheda(page, 'inbox')).toBe('1');
   await apriScheda(page, 'queue');
   await voce(page, 2).click();
   await expect(riga(page, 'derivato')).toBeVisible();
