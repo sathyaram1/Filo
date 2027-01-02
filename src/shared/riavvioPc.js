@@ -55,6 +55,8 @@
     usato: { passa: true, perche: 'stai usando il computer' },
     // Solo raccontando un'ora passata.
     dormiva: { passa: true, perche: 'il PC era addormentato o Filo era chiuso' },
+    windows: { passa: true, perche: 'Windows non ha fatto partire il riavvio' },
+    salvataggio: { passa: true, perche: 'non riesco a salvare le tue schede' },
   };
 
   const noto = (v) => v !== null && v !== undefined;
