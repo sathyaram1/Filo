@@ -477,11 +477,9 @@
     load();
     $('search').addEventListener('input', render);
     $('clear').addEventListener('click', async () => {
-      // Una voce in attesa di conferma NON è conclusa: "Svuota" non deve
-      // promettere di toglierla (il main la tiene, e giustamente) (#588).
-      const hasTerminal = items.some((r) => !isActive(r) && r.state !== 'pending');
-      if (!hasTerminal) { flash('Nessun download concluso da rimuovere'); return; }
-      const text = 'Rimuovere dall’elenco tutti i download conclusi? Quelli in corso restano.';
+      // Le stesse voci che il main toglie davvero: una in attesa di conferma, di rete o di spazio non è conclusa (#588, #4307).
+      if (!items.some(window.SN_AZIONI_SCARICAMENTO.svuotabile)) { flash('Nessun download concluso da rimuovere'); return; }
+      const text = 'Rimuovere dall’elenco tutti i download conclusi? Quelli che devono ancora arrivare restano.';
       const ok = window.SN_CONFIRM_UI
         ? await window.SN_CONFIRM_UI.confirm({ title: 'Svuota elenco', text, okLabel: 'Svuota' })
         : window.confirm(text);
