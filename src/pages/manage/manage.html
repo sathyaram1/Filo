@@ -868,6 +868,15 @@
     .mg-and-seg[data-voce="p2"] { background: var(--mg-prio-2); }
     .mg-and-seg[data-voce="p1"] { background: var(--mg-prio-1); }
     .mg-and-seg[data-voce="p0"] { background: var(--mg-prio-0); }
+    /* «Senza priorità» non è il gradino sotto lo 0: righe invece di un colore, e staccata dalle altre. */
+    .mg-and-seg[data-voce="senza"] {
+      background: repeating-linear-gradient(135deg, var(--sn-muted) 0 1px, transparent 1px 4px);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sn-muted) 45%, transparent);
+    }
+    .mg-and-pila .mg-and-seg + .mg-and-seg[data-voce="senza"] { margin-top: 3px; }
+    .mg-and-seg[data-voce="fila"] { background: var(--sn-accent); }
+    .mg-and-seg[data-voce="fuori"] { background: color-mix(in srgb, var(--sn-accent) 38%, var(--sn-bg)); }
+    .mg-and-seg[data-voce="interi"] { background: color-mix(in srgb, var(--sn-muted) 60%, var(--sn-bg)); }
     .mg-and-seg[data-voce="utenti"] { background: var(--sn-accent); }
     .mg-and-seg[data-voce="tu"] { background: var(--sn-success); }
     .mg-and-seg[data-voce="routine"] { background: var(--sn-muted); }
