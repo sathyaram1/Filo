@@ -189,7 +189,7 @@
     },
     {
       id: 'network-error-page', title: 'Pagina d’errore quando un sito non si carica', category: 'navigation',
-      desc: 'Se un sito non è raggiungibile (indirizzo sbagliato, server spento, sei offline) o una scheda si blocca, compare una pagina che spiega il problema in italiano con un tasto "Riprova". Se eri offline, riprova da sola appena torni in rete; lo stesso col Wi-Fi collegato ma Internet che non arriva, che la pagina distingue da un indirizzo scritto male.',
+      desc: 'Se un sito non è raggiungibile (indirizzo sbagliato, server spento, sei offline) o una scheda si blocca, compare una pagina che spiega il problema in italiano con un tasto "Riprova". Se eri offline, riprova da sola appena torni in rete; lo stesso col Wi-Fi collegato ma Internet che non arriva, che la pagina distingue da un indirizzo scritto male. Se Filo sta per passare a un’altra rete, la pagina lo dice.',
       invoke: 'Automatico quando un caricamento fallisce; "Riprova" sulla pagina, "Ricarica" della barra laterale o Ctrl+R (Cmd+R su Mac) ritentano il sito.',
       doesNot: 'Non aggira i blocchi di sicurezza: i siti segnalati come pericolosi restano gestiti dagli avvisi dedicati.',
     },
