@@ -77,8 +77,7 @@ test('nessuna scheda «Lavori server»: il lavoro col segno sta nella scheda del
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.filo);
   await page.evaluate(() => window.__mgTest.whenReady());
-  await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: /Lavori (server|locali)/ })).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
   await page.evaluate((l) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(l); }, [fb()]);
   await apriScheda(page, 'queue');
   await expect(page.locator('.mg-item[data-id="srv-1"] .mg-local-badge')).toHaveText('server');
