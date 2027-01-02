@@ -41,7 +41,7 @@ test('risposta nella conversazione e alle Domande: una schermata e un log si all
   // Primo byte = versione del formato cifrato: nel deposito non sale niente in chiaro.
   expect(await page.evaluate(() => window.__caricati)).toEqual([1, 1]);
 
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-52"]');
   await dq.locator('.mg-dq-file').setInputFiles([{ name: 'schermata.png', mimeType: 'image/png', buffer: PNG }]);
   await expect(dq.locator('.mg-dq-allegato')).toHaveText([/Immagine 1/]);
