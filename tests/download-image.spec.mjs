@@ -194,7 +194,8 @@ test('«Salva immagine come» salva col nome vero, senza caratteri che capovolgo
   }
 });
 
-test('download che si interrompe a metà → l\'utente riceve un messaggio d\'errore (niente silenzio)', async ({ app, openTab, testServer }) => {
+test('con la ripresa da sola spenta, download che si interrompe a metà → l\'utente riceve un messaggio d\'errore (niente silenzio)', async ({ app, openTab, testServer }) => {
+  await ripresaSpenta(app);
   // Prima richiesta (l'<img> della pagina): PNG valido. Richieste successive
   // (il download e l'eventuale ripresa): il server dichiara un file grande,
   // manda solo una parte e TRONCA la connessione. Chromium lascia il download
