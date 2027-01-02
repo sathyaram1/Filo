@@ -66,6 +66,10 @@ class SessioneSchede {
         title: t.title,
         url: t.url,
         favicon: t.favicon,
+        // Il sito ha detto di non averne una (#4472): la scheda mostra la sua iniziale.
+        senzaIcona: !!t.senzaIcona,
+        // Il titolo della conversazione di una Home, al posto di «Home».
+        conversazione: TitoloHome.titolo(t),
         // In coda la pagina non è pronta (le anteprime aspettano) ma non sta caricando: niente rotella (#1127).
         loading: t.loading && !t._rinviata,
         canBack: t.canBack,
