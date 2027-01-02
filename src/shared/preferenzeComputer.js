@@ -203,6 +203,17 @@
       },
     },
     {
+      scrive: ['scaricamenti.riprendiDaSoli'],
+      aiuto: 'true | false (un download interrotto riparte da solo; spento si ferma e aspetta «Riprova»)',
+      keys: ['riprendi_download', 'riprendi da soli i download interrotti', 'riprendi i download', 'ripresa dei download',
+        'riprendi gli scaricamenti', 'download interrotti', 'scaricamenti interrotti'],
+      costo: 1,
+      build(v) {
+        const b = parsePrefBool(v);
+        return b === null ? null : { partial: { scaricamenti: { riprendiDaSoli: b } }, label: `Riprendi da soli i download interrotti → ${b ? 'acceso' : 'spento'}` };
+      },
+    },
+    {
       scrive: ['archivi.inFilo'],
       aiuto: 'true | false (apre in Filo gli archivi .zip, .7z e .rar; spento li apre il loro programma)',
       keys: ['archivi_in_filo', 'archivi in filo', 'apri gli archivi in filo', 'apri gli zip in filo', 'zip in filo'],
