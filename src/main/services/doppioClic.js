@@ -242,27 +242,55 @@ async function cambiaTesti(acceso, tipi) {
 
 const SPIEGA_ERRORE = 'Non sono riuscito a cambiare il programma per questi file. Riprova.';
 
+const nonRiuscito = (e) => { console.warn('[Filo] programma predefinito:', e?.message || e); return { ok: false }; };
+// I tipi di «Testo e codice» con la loro casella: l'utente li chiama per nome.
+const TIPI_TESTO = ['txt', 'log', 'csv', 'md', 'json'];
+
+// «, tranne .txt e .log»: i tipi che dopo il cambio non stanno dove dice la frase, letti dal sistema.
+async function tranne(acceso, tipi) {
+  const suWindows = piattaforma() === 'win32';
+  // Altrove, dopo il ritorno, a Filo resta solo ciò che nessun altro apre.
+  if (!acceso && !suWindows) return '';
+  const ext = tipi.length && !acceso ? tipi : [...new Set([...TIPI_TESTO, ...T().riga('testi').ext])];
+  const di = (await programmi(ext).catch(() => null)) || {};
+  const fuori = ext.filter((e) => di[e] && di[e].chi && eFilo(di[e].chi) !== acceso);
+  if (!fuori.length) return '';
+  return `, tranne ${T().elenca(fuori, 5)}${suWindows ? '. Quelli su Windows li scegli tu: tasto destro su un file, «Apri con», un\'altra app, «Sempre»' : ''}`;
+}
+
 /**
  * Filo (o, con `acceso` falso, il programma di prima) per una riga di Preferenze. Su Windows porta alla pagina del
- * sistema. → { ok, frase, dalSistema? }. `avvisa`: la frase compare anche nella finestra, con «Annulla».
+ * sistema. → { ok, frase, dalSistema? }. `avvisa`: la frase compare anche nella finestra, con «Annulla». `tipi`: quelli
+ * di «Testo e codice» che l'utente ha nominato.
  */
-async function scegli(id, acceso = true, { win = null, avvisa = true } = {}) {
+async function scegli(id, acceso = true, { win = null, avvisa = true, tipi = [] } = {}) {
   const r = T().riga(id);
   if (!r) return { ok: false, frase: SPIEGA_ERRORE };
   if (piattaforma() === 'win32' && id !== 'testi') return sullaPaginaDiWindows([id], acceso, { avvisa });
-  const esito = await inFila(async () => {
-    if (id !== 'testi') return cambia(id, acceso);
-    // La scelta del codice è un'impostazione, coi suoi tipi: chi la cambia qui o in Preferenze fa la stessa cosa.
-    await globalThis.SN_STORAGE.updateSettings({ editorCodice: { predefinito: acceso } });
-    return Codice.sincronizza(await globalThis.SN_STORAGE.getSettings());
-  }).catch((e) => { console.warn('[Filo] programma predefinito:', e?.message || e); return { ok: false }; });
+  const esito = await inFila(() => (id === 'testi' ? cambiaTesti(acceso, tipi) : cambia(id, acceso))).catch(nonRiuscito);
   cambiato();
-  const frase = !esito.ok ? SPIEGA_ERRORE : acceso ? `${maiuscola(r.plurale)} si aprono con Filo.`
-    : esito.solo ? `${maiuscola(r.plurale)}: su questo computer non c'è un altro programma che ${r.genere === 'f' ? 'le' : 'li'} apra.`
-      : `${maiuscola(r.plurale)} tornano al programma di prima.`;
-  // Di un codice non riuscito avvisa già chi cambia il sistema.
-  if (avvisa && (esito.ok || id !== 'testi')) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', verbo: 'undo', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
+  const chi = tipi.length && !acceso ? `i file ${T().elenca(tipi)}` : r.plurale;
+  const fuori = esito.ok && !esito.solo && id === 'testi' ? await tranne(acceso, tipi) : '';
+  const frase = !esito.ok ? SPIEGA_ERRORE : acceso ? `${maiuscola(chi)} si aprono con Filo${fuori}.`
+    : esito.solo ? `${maiuscola(chi)}: su questo computer non c'è un altro programma che ${r.genere === 'f' ? 'le' : 'li'} apra.`
+      : `${maiuscola(chi)} tornano al programma di prima${fuori}.`;
+  if (avvisa && !esito.detto) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', verbo: 'undo', doppioClic: { famiglia: id, fai: 'annulla' } }] } : { errore: 'comando_sistema_non_riuscito' }) });
   return { ok: !!esito.ok, frase };
+}
+
+/** Com'era prima dell'ultimo clic su una riga. Riuscito non dice niente: la riga lo mostra già. */
+async function annulla(id, { win = null } = {}) {
+  const com = primaDelClic.get(id);
+  if (!com) return { ok: false, frase: SPIEGA_ERRORE };
+  const esito = await inFila(async () => {
+    const voci = Object.entries(com.adesso || {});
+    if (piattaforma() === 'linux') await liberaLinux(voci.filter(([, chi]) => !chi).map(([c]) => c));
+    const ok = await assegna(Object.fromEntries(voci.filter(([, chi]) => chi)));
+    return ok && com.scelta ? scriviTesti(com.scelta) : { ok };
+  }).catch(nonRiuscito);
+  cambiato();
+  if (!esito.ok && !esito.detto) avviso(SPIEGA_ERRORE, { win, errore: 'comando_sistema_non_riuscito' });
+  return { ok: !!esito.ok, frase: esito.ok ? '' : SPIEGA_ERRORE };
 }
 
 // Cosa scegliere, detto prima che si apra la pagina: quella non dice né quali tipi né perché.
