@@ -206,7 +206,7 @@
   }
   function riquadro({ lettera, colore }) {
     const scrive = lettera.replace(/[&<>"']/g, '');
-    return comeDato(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5.5" fill="${esa(colore)}"/>`
+    return comeDato(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><rect x="1" y="1" width="22" height="22" rx="5.5" fill="${esa(colore)}" stroke="#fff" stroke-opacity=".75" stroke-width="1.5"/>`
       + `<text x="12" y="17.4" text-anchor="middle" font-family="system-ui,'Segoe UI',Ubuntu,sans-serif" font-size="15" font-weight="700" fill="#fff">${scrive}</text></svg>`);
   }
 
