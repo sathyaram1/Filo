@@ -173,4 +173,4 @@ async function togliCarta(c) {
   return c.k === 'giro' && !c.inCorso ? (await congeda()).ok : false;
 }
 
-module.exports = { togliCarta, home, pagina, chiudi, rimetti, apri, proposta, congeda, classe };
+module.exports = { togliCarta, home, pagina, chiudi, rimetti, apri, proposta, ripensa, congeda, classe };
