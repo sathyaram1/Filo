@@ -1280,6 +1280,7 @@ function crea(dip = {}) {
       const diHomePagina = giorno ? null : documentoDi(H, k, { ...base, chiave: k }, 'la home e gli automatismi');
       const diStrade = giorno ? null : documentoDi(T, k, { ...base, chiave: k }, 'le strade');
       const diTempi = giorno ? null : documentoDi(M, k, { ...base, chiave: k }, 'i tempi di risposta');
+      const diGuardiano = giorno ? null : documentoDi(G, k, { ...base, chiave: k }, 'il guardiano');
       const gesti = giorno ? null : documentoGesti(k, { ...base, chiave: k });
       const riquadri = giorno ? null : documentoRiquadri(k, { ...base, chiave: k });
       // La chat della stessa ora parte nel suo documento, dopo l'ora (#1463). Rifiutata, l'ora resta: rispedita, quella
