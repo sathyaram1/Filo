@@ -167,6 +167,7 @@
           download_resume: 'Riprendere uno scaricamento',
           download_cancel: 'Annullare uno scaricamento',
           download_link: 'Copiare il collegamento di uno scaricamento',
+          download_status: 'Guardare a che punto sono gli scaricamenti',
           fullscreen: 'Mettere o togliere lo schermo intero',
           minimize: 'Ridurre a icona la finestra di Filo',
           home: 'Aprire la home di Filo',
