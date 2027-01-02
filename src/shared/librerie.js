@@ -232,7 +232,7 @@
     if (fuori.length) return no('fuori_regola', fuori.join('; '));
     if (problemi.length) {
       const [{ nome }] = problemi;
-      return no('fuori_regola', problemi.filter((p) => p.nome === nome).map((p) => p.testo).join('; '), nome);
+      return no('fuori_regola', [...new Set(problemi.filter((p) => p.nome === nome).map((p) => p.testo))].join('; '), nome);
     }
     if (nuove.length) return no('libreria_nuova', nuove.join(', '));
     if (!cambiate.length) return no('niente', '');
