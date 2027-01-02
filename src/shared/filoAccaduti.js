@@ -254,8 +254,14 @@
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
     // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
     carte_home_modifica: {
-      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME' } : null),
+      azione: (m, r) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' && !(oggetto(r) && r.cambiato === false) ? cartaMossa(m.mossa, r) : null),
       riuscita: riuscito,
+      // Quello che l'appunto legge dall'esito della stessa mossa chiesta a parole.
+      output: (r) => ({
+        altro: oggetto(r.layout) && global.SN_CARTE_HOME ? global.SN_CARTE_HOME.descrivi(r.layout).altro : [],
+        ...(r.inVista === true ? { inVista: true } : {}),
+        ...(stringa(r.collegamento) ? { collegamento: r.collegamento } : {}),
+      }),
     },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
     barra_siti_modifica: {
