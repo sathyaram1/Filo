@@ -249,6 +249,41 @@ export const PASSI = {
     console.log(`[banco] lettera: scarico ${scarico.mediana} ms (peggiore ${scarico.peggiore}), carico ${carico.mediana} ms (peggiore ${carico.peggiore}); pezzi [mediana, peggiore] ${JSON.stringify(ctx.lettere.pezzi)}`);
   },
 
+  /** PROVVISORIO: profilo del main mentre si scrive, e un altro programma con una scheda che occupa il suo thread. */
+  async provvisorio(ctx, a) {
+    await ctx.app.evaluate(async () => {
+      const { Session } = process.getBuiltinModule('node:inspector/promises');
+      const s = new Session(); s.connect(); globalThis.__prof = s;
+      await s.post('Profiler.enable'); await s.post('Profiler.setSamplingInterval', { interval: 500 }); await s.post('Profiler.start');
+    });
+    const r = riassuntoLettere(await scriviMisurando(ctx.pagina, a.selettore, 'domani mattina porto la macchina dal meccanico e poi ti chiamo '));
+    const pesi = await ctx.app.evaluate(async () => {
+      const { profile } = await globalThis.__prof.post('Profiler.stop');
+      const nodi = new Map(profile.nodes.map((n) => [n.id, { ...n, self: 0 }]));
+      profile.samples.forEach((id, i) => { nodi.get(id).self += profile.timeDeltas[i]; });
+      const tot = (n) => n.self + (n.children || []).reduce((x, c) => x + tot(nodi.get(c)), 0);
+      const somma = new Map();
+      const giu = (n, sopra) => {
+        const k = `${n.callFrame.functionName || '(anonima)'} ${n.callFrame.url.split(/[\\/]/).slice(-2).join('/')}:${n.callFrame.lineNumber + 1}`;
+        if (!sopra.has(k)) somma.set(k, (somma.get(k) || 0) + tot(n));
+        for (const c of n.children || []) giu(nodi.get(c), new Set(sopra).add(k));
+      };
+      giu(nodi.get(profile.nodes[0].id), new Set());
+      return [...somma].sort((x, y) => y[1] - x[1]).slice(0, 45).map(([k, v]) => `${(v / 1000).toFixed(1)} ms ${k}`);
+    });
+    console.log(`[provvisorio] profilo main ${a.selettore} ${JSON.stringify(r)}\n${pesi.map((p) => `[provvisorio] ${p}`).join('\n')}`);
+    const altro = async (nome) => {
+      const { spawn } = await import('../../scripts/lib/lanci-nascosti.cjs');
+      const cod = 'let m=0,s=0,n=0,t=performance.now();const fine=t+6000;(function g(){const o=performance.now();const d=o-t;if(n++){m=Math.max(m,d);s+=d;}t=o;if(o>fine){console.log(JSON.stringify({giri:n,medio:s/n,peggiore:m}));return;}setTimeout(g,5);})()';
+      const out = await new Promise((ok) => { let o = ''; const p = spawn(process.execPath, ['-e', cod]); p.stdout.on('data', (d) => { o += d; }); p.on('exit', () => ok(o.trim())); });
+      console.log(`[provvisorio] un altro programma, ${nome}: ${out}`);
+    };
+    await altro('Filo fermo');
+    await ctx.pagina.evaluate(() => { setTimeout(() => { const f = Date.now() + 9000; while (Date.now() < f) { /* occupa */ } }, 300); });
+    await altro('scheda davanti che occupa il suo thread');
+    await pausa(4000);
+  },
+
   /** La barra laterale aperta col suo motivo, finché il suo pannello ha le icone. */
   async barraLaterale(ctx, { motivo = 'clic' } = {}) {
     await ctx.app.evaluate(({ BrowserWindow }, m) => {
