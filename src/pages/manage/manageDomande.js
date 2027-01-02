@@ -127,7 +127,7 @@
   });
   let conferma = null;
   // La lente aperta da qui (#2976.1): i risultati prendono il posto della lista come una scheda in più, e `prima` è ciò
-  // che si ritrova chiudendola. { testo, prima: { scheda, aperta, tieni }, mostrata, su, trovate, chiesto }
+  // che si ritrova chiudendola. { testo, prima: { scheda, aperta, tieni }, su, trovate, chiesto, nuova }
   const TROVATE = 'trovate';
   const PER_CHIEDERE_MS = 250;
   let ricerca = null;
