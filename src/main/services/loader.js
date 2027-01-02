@@ -200,6 +200,7 @@ require(path.join(SHARED, 'preferenzeLettoreAudio.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
 require(path.join(SHARED, 'preferenzePagine.js'));
 require(path.join(SHARED, 'preferenzePrivacy.js'));
+require(path.join(SHARED, 'preferenzeRete.js'));
 require(path.join(SHARED, 'preferenzeSchede.js'));
 require(path.join(SHARED, 'preferenzeSicurezza.js'));
 require(path.join(SHARED, 'preferenzeSiti.js'));
