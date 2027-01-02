@@ -2651,15 +2651,17 @@
       state.inViaggio = state.inViaggio.filter((v) => v !== viaggio);
     }
     seguiIlTesto(state);
-    if (viaggio.perso) { riapri(state, 'rapido', viaggio); return; }
-    if (!res || !res.ok || typeof res.text !== 'string') {
+    if (viaggio.perso) { riapri(state, 'rapido', viaggio); return 'fallito'; }
+    const esito = esitoDi(res);
+    if (esito !== 'fatto') {
       // Il pezzo torna da giudicare al prossimo giro, se nel frattempo non ne è partito un altro.
       if (state.inviatiRapido === numero) state.baseRapido = baseDiPrima;
       if (res && !res.ok) console.warn('[SN] correttore, controllo rapido:', res.code, res.error);
-      return;
+      return esito;
     }
     if (res.model) state.modelloRapido = String(res.model);
     applicaRisposta(state, res.text, { fonte: 'rapido', viaggio });
+    return 'fatto';
   }
 
   async function controlloRagionato(state, { fineFrase = false, suRichiesta = false } = {}) {
