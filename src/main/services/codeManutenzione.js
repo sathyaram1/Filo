@@ -15,6 +15,7 @@ function crea(nome) {
   let riprovaMs = RIPROVA_MS;
   let manda = null;
   let esito = () => {};
+  let ritirata = () => {};
 
   const storage = () => globalThis.SN_STORAGE;
   const chiave = () => globalThis.SN_CONST?.STORAGE_KEYS?.[nome] || nome;
