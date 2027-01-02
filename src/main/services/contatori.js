@@ -981,7 +981,7 @@ function crea(dip = {}) {
       confermeAperte.delete(k);
       confermeScadute.set(k, c);
       if (confermeScadute.size > 200) confermeScadute.delete(confermeScadute.keys().next().value);
-      if (stato && stato.ore) C.registraConferma(oraCorrente(), c.tipo, { ...c.info, esito: 'senza-risposta' });
+      if (!giaContata(c) && stato && stato.ore) C.registraConferma(oraCorrente(), c.tipo, { ...c.info, esito: 'senza-risposta' });
     }
   }
 
