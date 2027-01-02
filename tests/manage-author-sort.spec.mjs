@@ -65,7 +65,7 @@ test('riordina per numero / priorità / origine dal menu, e ripristina il predef
   await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per priorità' }).click();
   expect(await numOrder(page)).toEqual(['#10', '#20', '#30', '#5']);
 
-  // "Per origine" → Utenti (B, D), Tu (A), Routine (C), nell'ordine fisso di tutta la pagina.
+  // "Per origine" → Utenti (D di Filo, B), Tu (A), Routine (C), nell'ordine fisso di tutta la pagina.
   await page.locator('#mgSortBtn').click();
   await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per origine' }).click();
   expect(await numOrder(page)).toEqual(['#30', '#5', '#10', '#20']);
