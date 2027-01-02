@@ -266,7 +266,7 @@
 
   function elemento(app, id) {
     const c = catalogo(app);
-    return (c && c.elementi.find((e) => e.id === id)) || null;
+    return (c && (c.elementi.find((e) => e.id === id) || (c.altre && c.altre.id.test(String(id)) && { ...c.altre, id, parole: [] }))) || null;
   }
 
   function noto(app, id) { return !!elemento(app, id); }
