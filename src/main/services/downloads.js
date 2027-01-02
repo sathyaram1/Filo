@@ -415,7 +415,7 @@ function persist() {
 function avanzamentoBarra(voci) {
   let inCorso = 0; let inPausa = 0; let ricevuti = 0; let totali = 0;
   for (const r of voci) {
-    if (!r || (r.state !== 'progressing' && r.state !== 'paused')) continue;
+    if (!r || (r.state !== 'progressing' && r.state !== 'paused' && r.state !== 'waiting')) continue;
     if (r.state === 'progressing') inCorso++; else inPausa++;
     if (r.totalBytes > 0) { ricevuti += Math.min(r.receivedBytes || 0, r.totalBytes); totali += r.totalBytes; }
   }
