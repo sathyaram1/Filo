@@ -327,7 +327,7 @@
     const resto = [
       ...(ascolto ? [voce('ascolto', 'ascolto', ascolto.titolo || 'audio', ascolto)] : []),
       ...lavoriAltrove(lavori, chat, ora).map((l) => voce(`lavoro:${l.id}`, 'lavoro', l.testo || 'lavoro in corso', l)),
-      ...vis.filter(nonFinito).map(vD),
+      ...vis.filter(nonConcluso).map(vD),
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
       ...lista(notifiche).filter((n) => n && n.id).map((n) => voce(`avviso:${n.id}`, 'avviso', String(n.text || ''), n)),
       ...lista(posta).map((p) => voce(`posta:${p.id}`, 'posta', p.titolo, p)),
