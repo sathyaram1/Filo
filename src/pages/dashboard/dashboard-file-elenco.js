@@ -19,7 +19,7 @@
   const SCRITTO = /^(txt|md|markdown|log|rtf)$/;
   function iconaDi(v, size = 20) {
     const t = v.c ? 'cartella' : v.t || A().famiglia(v.n);
-    return icona(t === 'testo' && SCRITTO.test(A().estensione(v.n)) ? 'fileDoc' : ICONE[t] || 'fileAltro', size);
+    return icona(t === 'testo' && SCRITTO.test(A().estensione(v.n)) ? 'note' :ICONE[t] || 'fileAltro', size);
   }
 
   const RIGA = 36;
