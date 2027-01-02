@@ -3,7 +3,7 @@
 // trascinamento, e la fila in Automazioni. Il main è finto in pagina, come in manage-fila-quanto.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
