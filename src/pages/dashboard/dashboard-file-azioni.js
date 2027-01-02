@@ -174,7 +174,7 @@
     out.push(voce('cut', 'cut', `Taglia${di}`, () => negliAppunti('taglia', voci)));
     if (!molti && v.c && f.ciSonoFile()) out.push(voce('paste', 'clipboard', 'Incolla qui dentro', () => incolla(v.p)));
     if (!molti) out.push(voce('rename', 'rename', 'Rinomina', () => f.elenco().rinomina(v.p)));
-    const nomi = f.pref('nomiSensati') === false ? [] : voci.filter((x) => !x.c && !x.w && global.SN_NOMI_FILE && global.SN_NOMI_FILE.tipoDi(x.n));
+    const nomi = voci.filter((x) => !x.c && !x.w && global.SN_NOMI_FILE && global.SN_NOMI_FILE.tipoDi(x.n));
     if (nomi.length) out.push(voce('rename', 'rename', nomi.length > 1 ? `Dai un nome sensato, ${nomi.length} file` : 'Dai un nome sensato', () => f.nomeSensato(nomi), { oggetto: 'un nome sensato' }));
     if (foto) {
       out.push(voce('rotate', 'ruota', `Ruota a destra${di}`, () => fai({ cosa: 'ruota', percorsi: percorsi(voci), giri: 1 }), { oggetto: 'a destra' }));
