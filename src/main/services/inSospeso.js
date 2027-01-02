@@ -208,12 +208,11 @@ async function decidiProposta(r, si, { confermato }, sender) {
     if (e.nonVale) return no('Intanto è cambiato qualcosa: questa proposta non vale più.', { nonVale: true });
     return no(e.error || NON_RIUSCITO);
   }
-  if (!si) return { ok: true, esito: 'scartata', annulla: siDisfa(r.id, () => ripensa('no')) };
+  if (!si) return conAnnulla(r, 'scartata', () => ripensa('no'));
   const cambi = e.cambi || (riflessione ? ((await Riflessione().vocePer(arg)) || {}).cambi : null) || [];
-  return {
-    ok: true, esito: 'fatto', detto: e.detto || '',
-    ...(cambi.length ? { annulla: siDisfa(r.id, async () => { const x = await annullaCambi(cambi); return x.ok ? ripensa('fatta') : x; }) } : {}),
-  };
+  const detto = e.detto || '';
+  if (!cambi.length) return { ok: true, esito: 'fatto', detto };
+  return conAnnulla(r, 'fatto', async () => { const x = await annullaCambi(cambi); return x.ok ? ripensa('fatta') : x; }, { detto });
 }
 
 const senzaACapo = (t) => String(t || '').replace(/\s*[\r\n]+\s*/g, ' ');
