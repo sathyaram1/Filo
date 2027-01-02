@@ -235,7 +235,7 @@ Parte 'corrente' {
   Add-Type -AssemblyName System.Windows.Forms
   $c = Corrente ([Windows.Forms.SystemInformation]::PowerStatus)
   if ($null -eq $c) { throw 'non si sa' }
-  @{ si = ((-not $c.batteria) -or $c.collegata) }
+  @{ si = ((-not $c.batteria) -or $c.collegata); portatile = [bool]$c.batteria }
 }
 Parte 'password' { @{ si = ([string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue).AutoAdminLogon -ne '1') } }
 Parte 'processi' {
