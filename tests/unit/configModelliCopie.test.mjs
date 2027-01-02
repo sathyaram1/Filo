@@ -57,7 +57,7 @@ async function scena({ disco = '', installer = '', rete, ripiego = null, contato
     global.fetch = orig.fetch; auth.getIdToken = orig.token; auth.isAdmin = orig.admin;
     globalThis.SN_CONTATORI_MAIN = orig.cont;
     Arrivo._setPercorsi(null); Defaults._setAdesso(null); Defaults._setRiletture(null);
-    FsDoc._setTimeoutLettura(null); FsDoc._setRipiego(undefined);
+    FsDoc._setTimeoutLettura(null);
     Defaults._azzeraCopie();
     togliCartella(dir);
   }
