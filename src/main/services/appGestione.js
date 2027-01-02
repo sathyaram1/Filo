@@ -346,7 +346,7 @@ function crea({
   const versionePrima = ({ id }) => mossa(id, (a) => {
     if (a.proposta || a.inArrivo != null) { delete a.proposta; delete a.inArrivo; a.versioni = a.versioni.slice(0, a.attiva + 1); return true; }
     if (a.attiva < 1) return false;
-    a.attiva -= 1;
+    attiva(a, a.attiva - 1);
     return true;
   }).then(poi);
   const elimina = ({ id }) => mossa(id, (a) => { a.eliminata = adesso(); return true; }).then((r) => { cambiata(); return r; });
