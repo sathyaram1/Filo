@@ -155,7 +155,9 @@ module.exports = function creaRiprese(D) {
   function subentra(rec, item, { stato = 0, causa = '', manca = 0 } = {}) {
     togli(rec, item);
     D.liveItems.delete(rec.id);
-    try { item.cancel(); } catch (_) {}
+    // Senza un byte si può essere ancora dentro il suo will-download, dove annullare non si può.
+    const annullaLui = () => { try { item.cancel(); } catch (_) {} };
+    if (rec.receivedBytes) annullaLui(); else setImmediate(annullaLui);
     rec.receivedBytes = dati(rec).sicuri;
     if (!records.has(rec.id) && scopeOf(rec)) senzaFinestra.add(rec);
     if (causa) { ferma(rec, causa, { manca }); return; }
