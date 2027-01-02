@@ -23,7 +23,7 @@ function suono(secondi) {
 test('r1 il video che si ferma perché la rete tace non fa risultare via chi lo guarda', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const server = createServer((q, r) => {
-    if (q.url.startsWith('/a.wav')) { r.writeHead(200, { 'content-type': 'audio/wav', 'content-length': 44 + HZ * 3600 }); r.write(intestazione()); r.write(suono(12)); return; }
+    if (q.url.startsWith('/a.wav')) { r.writeHead(200, { 'content-type': 'audio/wav', 'content-length': 44 + DATI }); r.write(intestazione()); r.write(suono(12)); return; }
     r.writeHead(200, { 'content-type': 'text/html' });
     r.end('<title>film</title><audio id=a src=/a.wav controls></audio>');
   });
