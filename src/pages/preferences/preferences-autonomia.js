@@ -105,7 +105,16 @@
   }
 
   window.SN_PREF_AUTONOMIA = {
-    init(deps) { ({ $, MSG, flashSaved } = deps); },
+    init(deps) {
+      ({ $, MSG, flashSaved } = deps);
+      window.SN_VOCI_PAGINA = Array.isArray(window.SN_VOCI_PAGINA) ? window.SN_VOCI_PAGINA : [];
+      window.SN_VOCI_PAGINA.push(vociLivello);
+    },
+    // Ciò che aspetta l'utente e ciò che è stato fermato (#4505): la prima lettura si aspetta, sta sopra altre sezioni.
+    sospesi() {
+      const sezione = $('aspettano');
+      return window.SN_SOSPESI.monta($('aspettanoRighe'), { vuota: (si) => { sezione.hidden = si; } }).pronta;
+    },
     disegna, riallinea,
   };
 })();
