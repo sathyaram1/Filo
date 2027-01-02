@@ -44,6 +44,5 @@ test('r1 — finita la manutenzione, chi è uscito dall’account non legge anco
   await app.evaluate(() => { Object.assign(globalThis.__srv, { dentro: false, acceso: false }); });
   // Due giri della coda: il server c'è, e manca solo l'accesso.
   await page.waitForTimeout(45_000);
-  console.log(JSON.stringify(await app.evaluate(() => globalThis.__srv)), await card.innerText(), '|', await page.locator('.bd-mia').allInnerTexts());
   await expect(page.locator('body')).not.toContainText('Il server è in manutenzione');
 });
