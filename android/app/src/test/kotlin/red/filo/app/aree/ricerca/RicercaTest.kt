@@ -200,6 +200,7 @@ class RicercaTest {
             riga(Permesso.PERSONE.motivo).performTouchInput { swipeRight() }
             aspetta("il rifiuto $volta") { scelte().count { it.scelta == Gesto.RIFIUTATA } == volta }
             barra.performTextClearance()
+            aspettaLeRighe()
         }
         aspetta("lo dice nel filo") { filo.eventi.isNotEmpty() }
         scrivi("giulia")
