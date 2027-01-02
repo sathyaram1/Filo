@@ -362,6 +362,7 @@
       // riconosce, costa come il clic.
       costo: (a) => Math.max(2, costoDelBersaglio(a)),
       ignota: bersaglioIncerto,
+      minimo: minimoDelBersaglio,
       fatti: fattiDelBersaglio,
       // Quello che Filo scrive in un campo lo legge il sito: passa dalla porta delle uscite come ogni testo che esce.
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
