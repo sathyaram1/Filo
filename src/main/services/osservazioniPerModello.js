@@ -1581,6 +1581,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     }
     return `Nessun file rinominato: ${o.error || 'niente da rinominare'}.${restano}\nDillo all'utente in una riga; non ripetere l'azione uguale.`;
   }
+  if (['APRI_CARTELLA', 'CREA_CARTELLA', 'SPOSTA_FILE'].includes(type)) return require('./azioni/cartelle').perModello(type, action, res);
   // #1909 — i nomi vengono dal disco: tornano recintati.
   if (type === 'ELIMINA_FILE') {
     const E = globalThis.SN_ESTERNO;
