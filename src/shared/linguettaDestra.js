@@ -105,9 +105,10 @@
 
     // ── il cartellino ─────────────────────────────────────────────────────────
     let orologi = [];
-    // L'invito per il contenuto davanti è già partito: ignorato, torna col prossimo.
-    let fatto = false;
-    let inInvito = false;
+    // Le app il cui contenuto davanti è già stato presentato: ignorato, l'invito torna col prossimo.
+    const fatti = new Set();
+    // L'app che si sta presentando, '' se nessuna.
+    let inInvito = '';
     const dopo = (ms, f) => orologi.push(setTimeout(f, ms));
     const fermaOrologi = () => { orologi.forEach(clearTimeout); orologi = []; };
     function nascondi() {
