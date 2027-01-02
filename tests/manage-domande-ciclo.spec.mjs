@@ -88,7 +88,7 @@ test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-smistamento').click();
+  await apriScheda(page, 'domande-smistamento');
   await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (2)');
   await riga(page, 'D-54').click({ button: 'right' });
   // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
@@ -121,7 +121,7 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
 
   // In smistamento: titolo, da quando, lavoro fermo; nel dettaglio si risponde come a un'aperta (#2702), senza «Discutiamone».
-  await tab(page, 'domande-smistamento').click();
+  await apriScheda(page, 'domande-smistamento');
   await expect(page.locator('#mgDomandeTitolo')).toHaveText('In smistamento');
   await expect(riga(page, 'D-51')).toContainText('Testo come l’ha scritto chi chiede');
   await expect(riga(page, 'D-51').locator('.mg-domanda-sotto')).toHaveText('ferma #813');
