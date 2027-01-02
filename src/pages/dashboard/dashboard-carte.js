@@ -879,6 +879,7 @@
         if (!a) continue;
         const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
         b.type = 'button';
+        b.disabled = !!a.spento;
         if (a.titolo) b.title = a.titolo;
         b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
         riga.appendChild(b);
