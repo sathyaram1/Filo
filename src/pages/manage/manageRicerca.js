@@ -1,5 +1,5 @@
-// La ricerca «a senso» della pagina Gestione: il classificatore, il modello che ordina, il ripiego per parole e i
-// risultati al posto della lista. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-search.spec.mjs.
+// L'app Cerca della pagina Gestione: il numero, la ricerca «a senso» (classificatore, modello che ordina, ripiego per
+// parole) e i risultati al posto della lista. Tocca il DOM solo dentro init(pagina). Prove: tests/manage-search.spec.mjs.
 
 (function () {
   'use strict';
