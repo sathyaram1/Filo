@@ -249,7 +249,8 @@
       })),
       cambi: cambi ? { righe: (cambi.righe || []).map((r) => nascondi(r)), tolti: cambi.tolti || 0 } : null,
       conversazioni: Array.isArray(conversazioni) ? conversazioniRecenti(conversazioni, now.getTime()) : null,
-      dashboard: dashboardCache,
+      dashboard: dashboardCache && Array.isArray(dashboardCache.suggestions)
+        ? { ...dashboardCache, suggestions: dashboardCache.suggestions.map((s) => ({ ...s, text: nascondi(s.text) })) } : dashboardCache,
       settimana,
       sistema,
       avvisi: conSistema && global.SN_AVVISI_CENTRO_MAIN ? global.SN_AVVISI_CENTRO_MAIN.ultimi().slice(0, 8) : [],
