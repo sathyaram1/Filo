@@ -1090,7 +1090,6 @@
       fileMusica: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
       fileAltro: '<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>',
       disco: '<rect x="3.5" y="8" width="17" height="8" rx="2"/><path d="M16.5 12h.01"/>',
-      scrivania: '<rect x="3.5" y="5" width="17" height="11" rx="1.5"/><path d="M9 20h6M12 16v4"/>',
       miniature: '<rect x="4" y="4" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1"/>',
       cartellaNuova: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2zM12 10.800v5.400M9.300 13.500h5.400"/>',
       info: '<circle cx="12" cy="12" r="8.500"/><path d="M12 11v5M12 7.800h.01"/>',
