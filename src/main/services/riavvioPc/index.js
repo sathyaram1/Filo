@@ -719,7 +719,7 @@ function allUscita() {
 
 module.exports = {
   CHIAVE, CARTA, RIGA, imposta, giro, chiedi, conferma, lascia, piuTardi, ricorda, programma, disdici, comeVa, vai, resta, riprova, conStato, vista,
-  allAvvio, appenaRiavviato, dopoIlRiavvio, avvia, cambiata, allUscita,
+  allAvvio, appenaRiavviato, comeEra, dopoIlRiavvio, avvia, cambiata, allUscita,
   _azzera() { st = null; vivo = FERMO(); visto = NIENTE_VISTO; misura = null; quietoDa = null; alLavoro = []; riavviato = false; inGiro = null; corsa += 1; tieniSveglio(false); },
 };
 globalThis.SN_RIAVVIO_PC_MAIN = module.exports;
