@@ -224,8 +224,8 @@
 
   global.SN_FEEDBACK_ANDAMENTO = {
     COLLEZIONE: COLLEZIONE, GIORNO_RE: GIORNO_RE, GIORNI_MAX: GIORNI_MAX,
-    PRIORITA: PRIORITA, ORIGINI: ORIGINI, FERMI: FERMI, RUOLI_AUDIT: RUOLI_AUDIT,
-    giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, origineDi: origineDi, primoGiorno: primoGiorno,
+    PRIORITA: PRIORITA, FERMI: FERMI,
+    giornoDi: giornoDi, giorniFra: giorniFra, finestra: finestra, primoGiorno: primoGiorno,
     arrivi: arrivi, arriviIds: arriviIds, etichettaGiorno: etichettaGiorno, fusioni: fusioni, fotografiaDa: fotografiaDa, colonne: colonne, altezze: altezze,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
