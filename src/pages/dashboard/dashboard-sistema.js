@@ -748,6 +748,7 @@
     if (rigaChat && rigaChat._sistema) return vociRigaChat(rigaChat);
     const q = el && vistaDi(el);
     if (!q) return [];
+    if (el.closest('.dash-rete-comeva')) return global.SN_DASH_RETE.vociPannello(el);
     const opt = el.closest('.sn-select-option');
     if (opt && opt._riga) return vociRiga(opt);
     if (q.comandi && q.comandi.contains(el)) return vociComandi(q, el);
