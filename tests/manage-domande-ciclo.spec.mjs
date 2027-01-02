@@ -147,7 +147,7 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (0)');
 
   // Risposte automatiche: in riga la scelta applicata e il principio citato; aperta, il principio da leggere.
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-50').locator('.mg-domanda-sotto')).toHaveText('scelta: Riprenderlo sulla corsia server · principio di D-41');
   const a = dq(page, 'D-50');
   await expect(a.locator('.mg-dq-esito').first()).toHaveText('Risposta automatica col principio di D-41.');
@@ -180,7 +180,7 @@ test('una domanda chiusa come attuata da un lavoro fuso dice quale, senza un pri
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-60').locator('.mg-domanda-sotto')).toHaveText('attuata da #813');
   const a = dq(page, 'D-60');
   await expect(a.locator('.mg-dq-esito').first()).toHaveText('Chiusa dalla revisione: l’ha attuata #813.');
@@ -210,7 +210,7 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await ancheLeAzioni(app);
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   await expect(riga(page, 'D-61').locator('.mg-domanda-sotto')).toHaveText('scelta: Riprenderlo sulla corsia server · fuori dall’elenco');
   const a = dq(page, 'D-61');
   await expect(a.locator('.mg-dq-esito')).toHaveText(['Risposta automatica col consiglio: la domanda è fuori dall’elenco di quelle che decidi tu.']);
@@ -251,7 +251,7 @@ test('una risposta automatica su un lavoro archiviato, accodato o rimandato in v
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [FONTE, ...casi.map(([d]) => d)] });
   const page = await openTab(MANAGE);
   await apriDomande(page);
-  await tab(page, 'domande-automatiche').click();
+  await apriScheda(page, 'domande-automatiche');
   for (const [d, atteso] of casi) {
     await riga(page, d.id).click();
     const a = dq(page, d.id);
