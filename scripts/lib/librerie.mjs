@@ -220,7 +220,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
   let comando = ['install'];
   if (nome === L.SETTE_ZIP) {
     if (tipo === 'avviso') base.avvisi = (await L.fattiSetteZip(installata(lock, nome), leggi, accettati)).avvisi;
-    if (!urlSetteZip) return { ...base, esito: voce.costruita === false ? 'non_riuscita' : 'senza_correzione', dettaglio: voce.costruita === false ? 'la ricetta non costruisce la versione nuova' : '' };
+    if (!urlSetteZip) return { ...base, esito: voce.costruita === false ? 'non_riuscita' : 'senza_correzione', dettaglio: voce.costruita === false ? 'la ricetta non costruisce la versione nuova, o il suo nome nel ramo `filo-7-zip` è già preso da un file diverso (lo dice il registro della corsa)' : '' };
     chiesto = { pkg: copia(pkg), lock };
     chiesto.pkg.dependencies[nome] = urlSetteZip;
   } else if (tipo === 'avviso') {
