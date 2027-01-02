@@ -532,7 +532,7 @@ test('aperto dalla linguetta, si scrive in Cerca col mouse sul foglio: il pannel
   await expect.poll(() => aperto(ed)).toBe(false);
 });
 
-test('con l\'Aiuto aperto la striscia sta alla sua sinistra: un clic la apre e il pannello resta sotto il puntatore', async ({ app, openTab }) => {
+test('con l\'Aiuto aperto la linguetta sta alla sua sinistra: apre la barra e il pannello resta sotto il puntatore', async ({ app, openTab }) => {
   const ed = await apriEditor(openTab);
   await ed.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1' && typeof window.SN_SIDEBAR?.open === 'function');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help'));
