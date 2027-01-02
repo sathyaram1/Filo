@@ -10,7 +10,8 @@
   let cambio = false;
 
   // Il menu del tasto destro, una conferma o il riquadro rapido aperti sopra l'app non sono «fuori»: agiscono su di lei.
-  const SOPRA = '.sn-menu, .sn-confirm-host, .sn-select-pop, .sn-tooltip';
+  const CON_ESC = '.sn-menu, .sn-confirm-host, .sn-select-pop';
+  const SOPRA = `${CON_ESC}, .sn-tooltip`;
   const nostra = (nome) => { const s = global.history.state; return !!(s && s.filoColonna && (!nome || s.filoColonna === nome)); };
   const segna = (nome) => global.history.pushState({ ...(global.history.state || {}), filoColonna: nome }, '');
   // La voce tolta da una chiusura con Esc o la X torna indietro dopo: un'app riaperta nel frattempo non si richiude.
