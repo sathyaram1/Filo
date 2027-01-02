@@ -1,0 +1,83 @@
+// #4308, giro 4 — il documento sbagliato, l'annullamento a ridosso della mezzanotte, la riga con due cose da dire.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { home } from '../../helpers/chatFinta.mjs';
+import { homeIntera } from '../../helpers/tastiHome.mjs';
+import { windowsFinto, pc, carta, dopo } from './finto.mjs';
+
+let casa;
+test.beforeEach(async ({ app }) => { await homeIntera(app); casa = await home(app); await windowsFinto(app); });
+
+test('r2 Excel torna col foglio, non col PDF esportato che ha lo stesso nome', async ({ app }) => {
+  await app.evaluate(async () => {
+    const g = globalThis.__pc;
+    // Windows di partenza nasconde le estensioni, e il PDF è il documento aperto per ultimo.
+    g.finestre = [g.f('Excel', 11, 'Conti - Excel')];
+    g.recenti = ['C:\\Lavoro\\Conti.pdf', 'C:\\Lavoro\\Conti.xlsx'];
+    const R = globalThis.SN_RIAVVIO_PC_MAIN;
+    await R.chiedi();
+    await R.conferma();
+  });
+  await expect.poll(() => pc(app, 'riavvii')).toBe(1);
+  await dopo(app);
+  expect(await pc(app, 'riaperti')).not.toEqual([['Excel', ['C:\\Lavoro\\Conti.pdf']]]);
+});
+
+test('r3 annullato alle 23:50, non riprova mezz’ora dopo', async ({ app }) => {
+  const r = await app.evaluate(async ({ powerMonitor }) => {
+    powerMonitor.getSystemIdleTime = () => 7200;
+    const g = globalThis.__pc;
+    const R = globalThis.SN_RIAVVIO_PC_MAIN;
+    let gesti = 1;
+    R.imposta({ avviso: async () => ({ intatto: gesti-- <= 0, toccato: () => false, chiudi() {} }) });
+    const d = new Date(); d.setHours(23, 46, 0, 0);
+    g.scarto = d.getTime() - Date.now();
+    Object.assign(g, { fermoS: 7200, password: false });
+    for (let i = 0; i < 45; i++) { await R.giro(); g.scarto += 60e3; }
+    const ora = new Date(Date.now() + g.scarto);
+    return { riavvii: g.riavvii, gesti, ora: `${ora.getHours()}:${ora.getMinutes()}` };
+  });
+  console.log(r);
+  expect(r.riavvii).toBe(0);
+});
+
+test('r4 aggiornamento non riuscito e un programma che manca: la riga dice tutte e due le cose', async ({ app }) => {
+  await app.evaluate(async () => {
+    const g = globalThis.__pc;
+    Object.assign(g, { finestre: [g.f('Premiere', 12, 'Nozze')], male: 1, rotti: ['Premiere'] });
+    const R = globalThis.SN_RIAVVIO_PC_MAIN;
+    await R.giro();
+    await R.chiedi();
+    await R.conferma();
+  });
+  await expect.poll(() => pc(app, 'riavvii')).toBe(1);
+  await dopo(app);
+  await expect(carta(casa)).toContainText('non è riuscito');
+  console.log(await carta(casa).innerText());
+  await expect(carta(casa)).toContainText('Premiere');
+});
+
+test('r5 se Windows rifiuta il riavvio, ciò che scrivo dopo si salva ancora', async ({ app }) => {
+  await casa.locator('#input').click();
+  await casa.keyboard.type('prima');
+  await casa.waitForTimeout(1500);
+  await app.evaluate(async () => { const g = globalThis.__pc; g.parte = false; g.finestre = [g.f('Excel', 11, 'x')]; const R = globalThis.SN_RIAVVIO_PC_MAIN; await R.chiedi(); await R.conferma(); });
+  await expect(carta(casa)).toContainText('Il riavvio non è partito');
+  await casa.keyboard.type(' e dopo');
+  await casa.waitForTimeout(2500);
+  const t = await app.evaluate(({ BrowserWindow }) => JSON.stringify(BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.sessionState().caselle || null));
+  expect(t).toContain('prima e dopo');
+  expect(await app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => w.isAudioMuted()).length)).toBe(0);
+});
+
+test('r6 due clic in fretta su «Riavvia adesso» e «Chiudi e riavvia»: un riavvio solo', async ({ app }) => {
+  await app.evaluate(async () => { const g = globalThis.__pc; g.finestre = [g.f('Excel', 11, '<img src=x onerror=alert(1)> ' + 'A'.repeat(400))]; await globalThis.SN_RIAVVIO_PC_MAIN.giro(); });
+  await carta(casa).getByRole('button', { name: 'Riavvia adesso' }).dblclick();
+  await casa.waitForTimeout(1500);
+  const b = carta(casa).getByRole('button', { name: 'Chiudi e riavvia' });
+  console.log('dopo il doppio clic', await carta(casa).innerText(), await pc(app, 'riavvii'));
+  expect(await pc(app, 'riavvii'), 'il doppio clic non conferma da solo').toBe(0);
+  await b.dblclick();
+  await expect.poll(() => pc(app, 'riavvii')).toBe(1);
+  await casa.waitForTimeout(1000);
+  expect(await pc(app, 'riavvii')).toBe(1);
+});
