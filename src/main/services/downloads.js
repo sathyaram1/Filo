@@ -1344,7 +1344,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     // `testo` ('' spegne): la frase dell'attesa prima dei primi byte, se tarda (annunciaAttesa).
     attesa(testo) {
       rec._attesa = String(testo || '');
-      if (rec._attesa) annunciaAttesa(rec, webContents);
+      if (rec._attesa && !ripresa) annunciaAttesa(rec, webContents);
     },
     // I byte sono tutti arrivati: resta la consegna, che non è più un file in viaggio.
     trasferito() { rec._trasferito = true; },
