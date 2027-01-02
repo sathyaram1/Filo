@@ -417,7 +417,7 @@
   // menu che cresce oltre il lato libero scorre dentro. `lato: 'punto'`: alla prima posa stava al punto, e lì resta.
   function posaAccanto(root, x, y, a, { scale, vw, vh, perIlNome }) {
     if (a.lato === 'punto') return null;
-    const serve = 0;
+    const serve = a.lato ? 0 : altezzaCheServe(root, a.sel, scale);
     const misura = () => Place.accantoAllaSelezione({
       x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh, serve,
       sel: a.sel, distanza: a.distanza, lato: a.lato, sopraIlMenu: perIlNome,
