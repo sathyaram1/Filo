@@ -7,7 +7,7 @@ import { prepara, contiDelGuardiano, usa } from './_guardianoFinto.mjs';
 const riga = (page) => page.locator('.dash-imparato');
 const seguiti = (c, tipo) => Object.entries(c.dopo_blocco).filter(([k]) => k.startsWith(`${tipo}:`)).reduce((s, [, n]) => s + n, 0);
 
-test('r2 tre ricordi da dimenticare fermati insieme: i sì non superano i blocchi', async ({ app }) => {
+test('r3 tre ricordi da dimenticare fermati insieme: i sì non superano i blocchi', async ({ app }) => {
   test.setTimeout(90_000);
   const page = await home(app);
   await expect.poll(() => app.evaluate(() => Boolean(globalThis.SN_FILO_MEMORY)), { timeout: 15_000 }).toBe(true);
