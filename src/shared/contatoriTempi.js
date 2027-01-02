@@ -43,7 +43,7 @@
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'registra', 'screenshotCrop', 'transcribe', 'share',
     'saveForLater', 'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'incognito',
     'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
-  const SCHEDE_GESTIONE = Object.freeze(['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
+  const SCHEDE_GESTIONE = Object.freeze(['cerca', 'priorita', 'oggi', 'fusioni', 'aggiornato', 'domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
     'domande-archivio', 'inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats', 'automation', 'compiti',
     'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti', 'partenze']);
   const con = (zona, nomi) => nomi.map((n) => `${zona}.${n}`);
