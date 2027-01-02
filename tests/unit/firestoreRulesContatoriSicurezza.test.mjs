@@ -34,8 +34,9 @@ const DOC = corpo('contatoriSicurezza');
 const stringhe = (s) => [...s.matchAll(/'([^']*)'/g)].map((x) => x[1]);
 const elencoDopo = (testo, etichetta) => stringhe(new RegExp(`${etichetta}\\(\\[([^\\]]*)\\]`).exec(testo)[1]);
 
-// Le misure nate dopo la prima versione: le copie di prima non le mandano, e le regole le ammettono senza chiederle.
-const NATE_DOPO = [...DOC.matchAll(/conti\(d\.get\('(\w+)', \{\}\)/g)].map((m) => m[1]);
+// Le misure che l'app di oggi non manda più (il guardiano ha il suo documento, #4508): le copie di prima sì, e le regole
+// le ammettono senza chiederle.
+const RITIRATE = [...DOC.matchAll(/conti\(d\.get\('(\w+)', \{\}\)/g)].map((m) => m[1]);
 const MAPPE = Object.fromEntries([...DOC.replace(/d\.get\('(\w+)', \{\}\)/g, 'd.$1').matchAll(/conti\(d\.(\w+), '([^']+)', (\d+), (\d+)\)/g)]
   .map((m) => [m[1], { chiavi: m[2], tettoChiavi: Number(m[3]), tetto: Number(m[4]) }]));
 const CONTI = /m\.values\(\)\.join\('#'\)\.matches\('([^']+)'\)/.exec(corpo('conti'))[1];
