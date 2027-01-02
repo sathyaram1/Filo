@@ -352,7 +352,7 @@ test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata co
   // L'owner non aspetta lo smistamento (#2702): la casella c'è.
   await expect(dq.locator('.mg-dq-testo')).toHaveCount(1);
   await dq.screenshot({ path: 'tests/.shots/manage-domande-smistamento.png' });
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"] .mg-dq-esito')).toHaveText('Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.');
 });
@@ -366,7 +366,7 @@ test('una domanda passata al manutentore non è da rispondere, e in archivio dic
   });
   await apriDomande(page, [passata, IMPORTANTE]);
   await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
   await expect(dq.locator('.mg-dq-esito')).toHaveText('Non toccava a te: l’ha presa il manutentore.');
@@ -381,7 +381,7 @@ test('una domanda chiusa come doppione dice di quale e il collegamento apre quel
   const senzaNumero = domanda(23, { stato: 'chiusa', titolo: 'Stessa scelta', esito: { ok: true, smistata: 'doppione' } });
   await apriDomande(page, [doppia, senzaNumero, IMPORTANTE]);
   await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-23"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-23"] .mg-dq-esito')).toHaveText('Chiedeva la stessa scelta di un’altra domanda: rispondi lì.');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-22"]').click();
