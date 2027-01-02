@@ -361,6 +361,17 @@
         return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
       }
 
+      if (desc.tipo === 'priorita') {
+        const A = window.SN_FEEDBACK_ANDAMENTO;
+        const lettura = window.__mgAndamento.lettura();
+        const giorno = A.prioritaIds(fsFeedbacks || [], [chiave], lettura, fsCreators)[chiave] || {};
+        const voci = A.PRIORITA_VOCI.filter((v) => !desc.gruppo || v.key === desc.gruppo);
+        const ids = voci.reduce((tutti, v) => tutti.concat(giorno[v.key] || []), []);
+        if (!ids.length) return null;
+        const quando = (lettura === 'aperti' ? 'aperte a fine giornata il ' : 'arrivate il ') + A.etichettaGiorno(chiave);
+        return { ...desc, titolo: desc.gruppo ? `${voci[0].label}, ${quando}` : quando.charAt(0).toUpperCase() + quando.slice(1), ids };
+      }
+
       if (desc.tipo === 'esito') {
         // Anche i tre numeri scritti nella frase sotto il titolo: sono conti come
         // gli altri, e prima erano gli unici a non portare da nessuna parte.
