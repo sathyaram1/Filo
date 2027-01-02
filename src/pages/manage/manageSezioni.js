@@ -97,7 +97,7 @@
     function indietro() {
       const v = pila.pop();
       if (!v) return false;
-      selectTab(v.tab, { indietro: true, elenco: v.elenco });
+      selectTab(v.tab, { indietro: true, elenco: v.elenco, fra: v.ricerca ? v.ricerca.fra : '' });
       if (v.ricerca) rimettiRicerca(v.ricerca);
       if (v.selectedId && pagina.allFeedbacks.some((f) => f._id === v.selectedId)) openDetail(v.selectedId);
       const rimetti = () => { for (const [el, y] of v.scorsi) if (el.isConnected) el.scrollTop = y; };
