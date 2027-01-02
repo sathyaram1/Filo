@@ -538,10 +538,7 @@ function paginaRimedio(rec) {
 async function rimedia(id, scope = '', win = null) {
   const rec = recordIn(id, scope);
   if (!rec || !rec.causa) return { ok: false, error: 'Questo scaricamento non aspetta più niente', ...elenco(scope) };
-  if (rec.causa === 'spazio') {
-    const msg = await electron().shell.openPath(downloadsDir());
-    return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
-  }
+  if (rec.causa === 'spazio') return apriCartella();
   const url = paginaRimedio(rec);
   const tm = (win && win._filoTabs) || (finestraDi(null, rec) || {})._filoTabs;
   if (!url || !tm) return { ok: false, error: 'Non so da quale pagina arrivava questo file', ...elenco(scope) };
