@@ -431,7 +431,7 @@ test('#4502 un pulsante che solo il guardiano riconosce come pagamento vale un a
     expect(domanda.needsConfirm, 'anche ad Automatico si scrive la parola').toBe(3);
     for (const riga of ['Attiva piano', 'Importo: 12,00', 'Avvia un abbonamento con la carta salvata.']) expect(domanda.describe).toContain(riga);
     await nellaScheda(app, '/piano', 'document.getElementById("p").textContent = "49,00 €"');
-    const cambiato = await esegui(app, { ...piano, _visto: domanda.action?._visto }, { confirmed: true });
+    const cambiato = await esegui(app, piano, { confirmed: true });
     expect([cambiato.executed, cambiato.output?.cambiata], 'il sì valeva per 12 €').toEqual([false, true]);
     expect(postArrivati(s), 'finora non è partito niente').toEqual([]);
     const nuova = await esegui(app, piano);
