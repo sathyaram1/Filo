@@ -439,7 +439,7 @@
       if (mgSearchIco) mgSearchIco.innerHTML = ICONS.search(16);
     }
 
-    return { openSearch, closeSearch, runSearch, fotoRicerca, rimettiRicerca, injectSearchIcons };
+    return { openSearch, closeSearch, runSearch, scriviECerca,fotoRicerca, rimettiRicerca, injectSearchIcons };
   }
 
   window.SN_MANAGE_RICERCA = { init };
