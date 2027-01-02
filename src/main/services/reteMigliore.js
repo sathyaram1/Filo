@@ -462,7 +462,7 @@ function creaRegia(pc) {
     // Il simbolo uscito adesso è di un cambio fatto da Filo.
     haAppenaCambiato: () => !!ultimoCambio && ora() - ultimoCambio.ora < MOTIVO_AVVISO_MS,
     // La pagina d'errore: Filo sta per spostarsi da una rete che non dà Internet.
-    staPerCambiare: () => !!(imp.cfg.attivo && con && con.st.mortoDa !== null && (inCambio || (con.fermo && con.fermo.fermo === 'aspetta' && consumo.nomi && dati && (elenco.reti || []).length
+    staPerCambiare: () => !!(imp.cfg.attivo && con && con.st.mortoDa !== null && (inCambio || (con.fermo && con.fermo.fermo === 'aspetta' && profili.reti && dati && (elenco.reti || []).length
       && R().scegli(elenco.reti, { ...contesto(), v: con.st.v, ora: ora() })))),
   };
 }
