@@ -677,12 +677,13 @@ function registerIpcHandlers() {
     };
     const key = event.sender.id;
     // Un comando incollato resta incollato fino alla partenza: il gettone ricorda com'era quando è stato chiesto.
-    const chiesta = gettone ? DaConfermare.leggi(gettone) : null;
-    const buona = !!chiesta && chiesta.chi === key && chiesta.comando === command.trim() && chiesta.scade >= Date.now();
-    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), daFuori: (!!chiesta && chiesta.daFuori === true) || daFuori, visto: buona ? chiesta.script : '' });
-    if (v.risposta !== 'si' || (buona && chiesta.script)) {
+    const c = gettone ? DaConfermare.leggi(gettone) : null;
+    const daFuoriAllaDomanda = !!c && c.daFuori === true;
+    const buona = !!c && c.chi === key && c.comando === command.trim() && c.scade >= Date.now();
+    const v = await decisioneComandoAMano({ comando: command, cwd: cartellaDellaSessione(key, shell, cwd), shell: resolveShell(shell), visto: buona ? c.script : '', daFuori: daFuoriAllaDomanda || daFuori });
+    if (v.risposta !== 'si' || (buona && c.script)) {
       // Il sì vale per il codice mostrato (#4503): se intanto è cambiato, si richiede.
-      const valido = v.risposta !== 'no' && buona && (chiesta.script || '') === (v.script || '');
+      const valido = v.risposta !== 'no' && buona && (c.script || '') === (v.script || '');
       if (!valido) {
         send('error', { message: v.risposta === 'no' ? v.no : 'Questo comando aspetta la tua conferma: premi di nuovo Invio.' });
         return { ok: false, error: 'conferma' };
