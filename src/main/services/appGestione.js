@@ -202,6 +202,7 @@ function crea({
       try {
         const risposta = await classifica.chiama({ messages: A().messaggiGiudizio(g, perGiudizio(r), crypto.randomBytes(6).toString('hex')), signal: io.ferma.signal });
         fallite = 0;
+        tentativi.delete(k);
         speso[g.id] = (speso[g.id] || 0) + (Number(risposta.usd) || 0);
         // Corretto a mano mentre la risposta era in viaggio: vince la mano.
         if (!(voti.get(k) || {}).m) { voti.set(k, { c: A().categoriaDa(risposta.text, g), i: improntaDi(r) }); daSalvare.push(k); }
