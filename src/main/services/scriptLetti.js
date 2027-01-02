@@ -189,6 +189,7 @@ async function raccogli(comando, perimetro) {
   if (!somme.length) return null;
   out.suo = radici.every((l) => l.tipo === 'manifesto') && !out.da;
   if (out.suo) out.mancano = [];
+  if (!out.file.length && !out.mancano.length) return null;
   out.impronta = crypto.createHash('sha256').update(somme.join('\n')).digest('hex');
   return out;
 }
