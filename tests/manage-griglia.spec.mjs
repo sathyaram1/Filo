@@ -38,7 +38,7 @@ async function prepara(app) {
       } },
       classifica: { stima: async () => 0.0002, chiama: async ({ messages }) => {
         globalThis.__chiamate.giudizi += 1;
-        return { text: JSON.stringify({ categoria: /numero \d*[02468]:/.test(JSON.stringify(messages)) ? 'interfaccia' : 'altro' }), usd: 0.0002 };
+        return { text: /numero \d*[02468]:/.test(JSON.stringify(messages)) ? 'interfaccia' : 'altro', usd: 0.0002 };
       } },
     });
   }, { codice: CODICE, parti: PARTI });
