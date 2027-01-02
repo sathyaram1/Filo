@@ -122,12 +122,14 @@ test('una sveglia fra 90 minuti ferma; fra 8 ore solo se dopo c’è la password
   assert.equal(c.riavvii, 1);
 });
 
-test('un gesto nell’ultimo minuto annulla, e fino a domani non riprova', async () => {
+test('un gesto nell’ultimo minuto annulla, e fino al mattino dopo non riprova, nemmeno passata la mezzanotte', async () => {
+  c.adesso = new Date(2027, 0, 5, 23, 46).getTime();
   c.avviso.intatto = false;
-  await giri(20);
-  assert.deepEqual([c.riavvii, c.avvisi], [0, 1]);
+  await giri(6);
   c.avviso.intatto = true;
-  c.adesso += 24 * ORA;
+  await giri(45);
+  assert.deepEqual([c.riavvii, c.avvisi], [0, 1]);
+  c.adesso += 10 * ORA;
   await giri(2);
   assert.equal(c.riavvii, 1);
 });
