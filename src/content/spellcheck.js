@@ -2655,7 +2655,8 @@
     seguiIlTesto(state);
     if (viaggio.perso) { riapri(state, 'rapido', viaggio); return 'fallito'; }
     const esito = esitoDi(res);
-    if (esito !== 'fatto') {
+    // Illeggibile da un controllo che parte da solo: si prosegue come senza errori, o a ogni giro ripagherebbe lo stesso pezzo.
+    if (esito !== 'fatto' && (suRichiesta || !(res && res.ok))) {
       // Il pezzo torna da giudicare al prossimo giro, se nel frattempo non ne è partito un altro.
       if (state.inviatiRapido === numero) state.baseRapido = baseDiPrima;
       if (res && !res.ok) console.warn('[SN] correttore, controllo rapido:', res.code, res.error);
