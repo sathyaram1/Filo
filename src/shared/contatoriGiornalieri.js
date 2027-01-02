@@ -539,9 +539,6 @@
     `^${alternative([...DIMENSIONI_ATTIVITA[m].map((f) => f.map(parteForma).join('[|]')), ALTRO])}$`])));
 
   const re = (s) => new RegExp(s);
-  const USO_RE = re(USO_FORMA);
-  const ERRORI_RE = re(ERRORI_FORMA);
-  const MISURA_RE = re(MISURA_FORMA);
   const IMPOSTAZIONI_RE = re(IMPOSTAZIONI_FORMA);
   const RICERCA_RE = re(RICERCA_FORMA);
   const CORRETTORE_RE = re(CORRETTORE_FORMA);
