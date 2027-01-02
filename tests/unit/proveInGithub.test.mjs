@@ -24,7 +24,7 @@ const job = (nome, passo = 'success', altro = {}) => ({
 });
 
 /** Un GitHub finto: `corsa` e `jobs` come li darebbe l'API, con l'orologio che va avanti a ogni attesa. */
-function corsaFinta({ corsa = {}, jobs, registri = {}, sha = SHA }) {
+function corsaFinta({ corsa = {}, jobs, registri = {}, sha = SHA, parti = PARTI }) {
   const casa = cartellaTemporanea('filo-prove-github-');
   const chiamate = [];
   let ms = 0;
