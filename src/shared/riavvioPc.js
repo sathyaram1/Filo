@@ -187,7 +187,7 @@
     const perTitolo = new Map(programmi(viste, recenti).map((g) => [g.chiave, g.documenti]));
     const chiesto = new Set(viste.filter((w) => w.chiede).map(chiaveDi));
     const presi = new Set([...perTitolo.values()].flat());
-    const orfani = nuovi.filter((d) => !presi.has(d));
+    const orfani = nuovi.filter((d) => !presi.has(d) && siRiapre(d));
     const suoi = lista.filter((g) => g.senza > 0 && chiesto.has(g.chiave));
     return lista.map((g) => {
       const di = [...(perTitolo.get(g.chiave) || []), ...(suoi.length === 1 && suoi[0] === g ? orfani : [])].filter((d) => !g.documenti.includes(d)).slice(0, Math.max(0, g.senza));
