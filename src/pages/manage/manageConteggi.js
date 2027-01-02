@@ -111,7 +111,7 @@
       // Zero non si scrive: l'app non è vuota, contiene le automazioni.
       if (!FUSIONI.fusioniOk || !pagina.dataLoaded) return;
       const orfane = FUSIONI.fusioniOrfane().filter((r) => !r.used).length;
-      S.scriviConto('automation', orfane ? { testo: String(orfane), titolo: `${orfane} fusioni aspettano il tuo via libera` } : null);
+      S.scriviConto('automation', orfane ? { testo: String(orfane), titolo: orfane === 1 ? 'una fusione aspetta il tuo via libera' : `${orfane} fusioni aspettano il tuo via libera` } : null);
     }
 
     return {
