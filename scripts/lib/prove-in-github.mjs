@@ -161,15 +161,21 @@ export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero
     }
     chiudi();
     const esiti = leggiEsiti({ corsa: letto?.corsa, jobs: letto?.jobs, parti, sha });
-    for (const p of esiti.rosse) {
+    const registroDi = (p) => api(`repos/${repo}/actions/jobs/${p.job.id}/logs`);
+    for (const p of esiti.rosse.filter((x) => x.specs)) {
       try {
-        const testo = api(`repos/${repo}/actions/jobs/${p.job.id}/logs`);
-        p.registro = join(cartella, `prove-github-${p.nome.replace(/\W+/g, '-')}.log`);
+        const testo = registroDi(p);
+        p.registro = join(cartella, `filo-prove-github-${id}-${p.nome.replace(/\W+/g, '-')}.log`);
         writeFileSync(p.registro, testo);
         p.righe = rossiDalRegistro(testo);
       } catch (e) { p.righe = [`il registro non si legge (${primaRiga(e)}): ${p.job.html_url}`]; }
     }
-    return { ...esiti, nota, minuti: (ora() - partita) / 60_000 };
+    // Un rosso fra gli unit si giudica sul registro di tutte le parti; se uno manca, si rifanno interi sulla fusione.
+    let righeUnit = [];
+    if (esiti.unit === 'rossi') {
+      try { righeUnit = esiti.esiti.filter((p) => p.unit).flatMap((p) => registroUnit(registroDi(p))); } catch (_) { righeUnit = []; }
+    }
+    return { ...esiti, righeUnit, nota, minuti: (ora() - partita) / 60_000 };
   };
   return { id, parti, url: `https://github.com/${repo}/actions/runs/${id}`, attendi, chiudi };
 }
