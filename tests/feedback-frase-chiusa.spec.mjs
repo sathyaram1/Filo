@@ -2,6 +2,7 @@
 // salva. Senza la correzione Esc non la richiudeva.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
