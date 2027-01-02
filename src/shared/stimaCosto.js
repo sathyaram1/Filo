@@ -358,6 +358,9 @@
       const tempo = /claude-haiku-5\.5/.test(model) ? ', in circa 2,5 secondi l\'uno' : '';
       return { ...s, testo: `${s.testo} Con 60 controlli al giorno, ${alMese(s, CONTROLLI_AL_MESE)}${tempo}.` };
     }
+    if (action === A.GUARDIANO_SCRIPT) {
+      return { ...s, testo: `${s.testo} Con 2 script al giorno, ${alMese(s, SCRIPT_AL_MESE)}. Più lo script è lungo, più costa e più si aspetta.` };
+    }
     if (fonte !== 'immagine') return s;
     const attesa = global.SN_IMMAGINI_MODELLI.attesa(model, c.risoluzione);
     return {
