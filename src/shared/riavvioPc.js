@@ -260,11 +260,13 @@
   const TITOLO = 'Windows vuole riavviarsi per finire un aggiornamento';
   const titoloCarta = (scade, ora = Date.now()) => (noto(scade) && scade > ora ? `Windows si riavvia ${quandoDetto(scade, ora)}` : TITOLO);
 
-  // La riga dopo il riavvio. «È tutto come prima» solo dopo aver controllato.
-  function testoFatto({ quando, fallito = false, aggiornamento = true, mancano = [], controllato = false }, ora = Date.now()) {
+  // La riga dopo il riavvio. «È tutto come prima» solo dopo aver controllato. `meno`: i browser tornati con meno finestre di
+  // prima, { nome, tornate, prima, incognito }.
+  function testoFatto({ quando, fallito = false, aggiornamento = true, mancano = [], meno = [], controllato = false }, ora = Date.now()) {
     const inizio = `Il PC si è riavviato ${quandoDetto(quando, ora)}${aggiornamento ? ' per un aggiornamento di Windows' : ''}.`;
     return [
       inizio, fallito ? 'L’aggiornamento però non è riuscito.' : '', mancano.length ? `Non ho potuto riaprire ${inFila(mancano)}.` : '',
+      ...meno.map((b) => `${b.nome} è tornato con ${b.tornate} finestr${b.tornate > 1 ? 'e' : 'a'} su ${b.prima}${b.incognito ? ': quelle in incognito non tornano' : ''}.`),
       controllato && !fallito && !mancano.length ? 'È tutto come prima.' : '',
     ].filter(Boolean).join(' ');
   }
