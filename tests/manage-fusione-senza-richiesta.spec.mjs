@@ -3,6 +3,7 @@
 // dell'owner. In lista niente «via libera» promesso; con una richiesta aperta il quadrato resta Approva/Scarta.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const NOTA = 'Il cancello non fonde il ramo del server: la suite di filo-security non è verde. Decidi tu: archiviarlo, o farlo rifare.';
