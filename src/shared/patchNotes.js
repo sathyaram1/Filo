@@ -20,7 +20,7 @@
       ],
       fixes: [
         { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
-        { testo: 'Selezioni un testo straniero lungo e apri il tasto destro: se la traduzione non ci sta, Filo comincia con «In breve:» e non lascia più fuori un pezzo senza dirlo. Il testo intero lo dà «Traduci», nello stesso menu. E nella chat dei mazzi cerca le carte prima di consigliartele.', segnalazione: 4316 },
+        { testo: 'Selezioni un testo straniero lungo e apri il tasto destro: se la traduzione non ci sta, Filo comincia con «In breve:», mette prima divieti e avvertenze e ti dice se ne mancano. Il testo intero lo dà «Traduci», nello stesso menu. E nella chat dei mazzi cerca le carte prima di consigliartele.', segnalazione: 4316 },
       ],
     },
     {
