@@ -67,14 +67,15 @@ async function pagineSalvate(pagine, filtro) {
 
 // I file di cui Filo sa la provenienza: { nomi, da }. Gli scaricamenti, i documenti aperti (il loro ricordo resta quando
 // la voce esce dall'elenco) e ciò che si è aperto da dentro un archivio scaricato.
-async function fileNoti() {
-  const scaricati = require('./downloads').fileConProvenienza();
+// `di`: gli scaricamenti da guardare, di serie tutti; `origine` è quello da cui il file viene.
+async function fileNoti(di = null) {
+  const scaricati = di || [...require('./downloads').fileConProvenienza(), ...await require('./provenienzaScaricati').tolti()];
   const fuori = [];
   const daDi = async (r) => (Array.isArray(r.da) && r.da.length ? r.da : provenienza(r.pagine));
-  for (const r of scaricati) fuori.push({ nomi: r.nomi, da: await daDi(r) });
+  for (const r of scaricati) fuori.push({ nomi: r.nomi, da: await daDi(r), origine: r });
   const daArchivio = async (nomi, radice) => {
     const r = scaricati.find((x) => x.percorso && stessoPercorso(x.percorso, radice));
-    if (r) fuori.push({ nomi, da: await daDi(r) });
+    if (r) fuori.push({ nomi, da: await daDi(r), origine: r });
   };
   for (const d of await require('./documentiAperti').elenco(false)) {
     if (d.da) fuori.push({ nomi: [d.nome], da: await provenienza([d.da.url]) });
