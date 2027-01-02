@@ -54,8 +54,7 @@ cat > "$PACCHETTO/package.json" <<JSON
   }
 }
 JSON
-# npm pack scrive date fisse: la stessa ricetta dà lo stesso file, e chiunque può rifarlo e confrontare l'impronta.
 cd "$USCITA"
-npm pack --ignore-scripts "$PACCHETTO" > /dev/null
-mv "filo-7-zip-$((10#${VERSIONE%.*})).$((10#${VERSIONE#*.})).0.tgz" filo-7-zip.tgz
-sha512sum filo-7-zip.tgz
+NOME="filo-7-zip-$VERSIONE-$RICETTA.tgz"
+mv "$(npm pack --ignore-scripts --silent "$PACCHETTO")" "$NOME"
+sha256sum "$NOME"
