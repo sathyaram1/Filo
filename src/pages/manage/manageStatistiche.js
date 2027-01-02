@@ -297,11 +297,12 @@
       if (bar) return { tipo: 'bar', chiave: bar.dataset.fsBar, gruppo: bar.dataset.fsBargroup };
       const gruppo = el.closest('[data-group]');
       if (gruppo) return { tipo: 'fetta', chiave: gruppo.dataset.group };
-      // Un giorno degli arrivi (manageAndamento.js): il pezzo di barra apre la sua origine, il resto il giorno intero.
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo) {
+      // Un giorno di arrivi o priorità (manageAndamento.js): il pezzo di barra apre la sua voce, il resto il giorno intero.
+      const giorno = el.closest('[data-and-apre]');
+      if (giorno) {
         const seg = el.closest('.mg-and-seg[data-voce]');
-        return { tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: seg ? seg.dataset.voce : '' };
+        const tipo = giorno.closest('[data-and="priorita"]') ? 'priorita' : 'arrivo';
+        return { tipo, chiave: giorno.dataset.andApre, gruppo: seg ? seg.dataset.voce : '' };
       }
       const esito = el.closest('[data-fs-esito]');
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
