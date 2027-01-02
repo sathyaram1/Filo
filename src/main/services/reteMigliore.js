@@ -341,7 +341,7 @@ function creaRegia(pc) {
     const t = ora();
     const di = (n) => {
       const v = comeVa(n, nomeDi);
-      return { rete: n, adesso: frasi(n, t, nomeDi).frase || null, ...(v.mai ? { mai: true } : Object.fromEntries(v.righe.map((x) => [x.k, x.v]))) };
+      return { rete: n, adesso: frasi(n, t).frase || null, ...(v.mai ? { mai: true } : Object.fromEntries(v.righe.map((x) => [x.k, x.v]))) };
     };
     return {
       attivo: imp.cfg.attivo, inUso: con ? con.nome : null, inChiamata: mic.si, sceltaAMano: !!(con && dati && dati.scelta === con.nome),
