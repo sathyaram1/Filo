@@ -189,7 +189,7 @@ function catalogo(g = globalThis) {
       if (tipo === C.AZIONE_PAGINA) return 'Azioni dell’Aiuto nella pagina';
       const pagina = { correzione: 'Correzione del correttore', 'correzione-automatica': 'Correzione automatica', 'modifica-testo': 'Modifica del testo' };
       if (di(pagina, tipo)) return pagina[tipo];
-      return grande(String(tipo).toLowerCase().replace(/_/g, ' '));
+      return di(NOMI_AZIONI, tipo) || grande(String(tipo).toLowerCase().replace(/_/g, ' '));
     },
     erroreVisto: (k) => etichettaErrore(k, t),
     pannello: (p) => di(PANNELLI, p) || p,
