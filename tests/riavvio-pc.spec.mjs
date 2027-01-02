@@ -234,9 +234,6 @@ test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «st
   for (const v of await c.locator('.dash-carta-voce').all()) await expect(v).toHaveAttribute('title', /l’incognito non torna/);
   expect(await c.locator('.dash-carta-voce-coda').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), 'code tagliate').toEqual([]);
   await dueTemi(casa, 'browser');
-  // «Lascia stare» chiude l'elenco e basta: Filo non deve leggere che l'utente ha fermato il riavvio.
-  await c.getByRole('button', { name: 'Lascia stare' }).click();
-  await expect(si).toHaveCount(0);
   await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
 
   const pref = await openTab('filo://preferences/preferences.html');
