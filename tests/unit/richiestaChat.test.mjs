@@ -434,7 +434,7 @@ test('interruttore delle pagine visitate: acceso le righe dei giorni davanti ci 
   await f.registraVisita({ url: 'https://it.wikipedia.org/wiki/Orcinus_orca', titolo: 'Orcinus orca - Wikipedia', ts: fa(25) });
   const tre = await turno({ testo: 'e cosa mangiano?', minutiFa: 20, impostazioni: spento });
   const tuttoTre = tre.messages.filter((m) => m.role !== 'system').map(testoDi).join('\n');
-  for (const s of ['Orche che cacciano', 'youtube.com', 'mail.google.com', 'Orcinus orca', 'wikipedia', 'DATI_PAGINA']) {
+  for (const s of ['Orche che cacciano', 'youtube.com', 'mail.google.com', 'Orcinus orca', 'wikipedia', 'VOCI_PAGINE']) {
     assert.ok(!tuttoTre.includes(s), `spento: al modello arriva ancora «${s}»`);
   }
   assert.match(tuttoTre, /quanto vivono le orche\?[\s\S]*e cosa mangiano\?/, 'spento: la conversazione non c\'è più');
