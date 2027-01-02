@@ -1,4 +1,4 @@
-// Cosa perderebbero le schede se Filo si chiudesse adesso per aggiornarsi da solo (#4296), e il secondo dei video fermi.
+// Cosa perderebbero le schede se Filo si chiudesse adesso da solo (#4296, #4308), e il secondo dei video fermi.
 // Metodi agganciati a TabManager, `this` è il gestore delle schede; prova: tests/aggiornamento-da-fermo.spec.mjs.
 
 const { riquadroArrivato } = require('../services/riquadroArrivato');
