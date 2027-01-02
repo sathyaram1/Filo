@@ -163,7 +163,12 @@
   }
 
   /** Lo stesso risultato dentro una cella della griglia. */
-  function inPiccolo(r, { nome, misura, icona }) {
+  function inPiccolo(r, o) {
+    const c = disegnoPiccolo(r, o);
+    if (o.vecchio) { c.classList.add('ga-cella--vecchia'); c.append(nodo('span', 'ga-vecchio', o.vecchio)); }
+    return c;
+  }
+  function disegnoPiccolo(r, { nome, misura, icona }) {
     const [w, h] = misura.split('x').map(Number);
     const numero = r && r.numero ? conUnita(r.numero.valore, r.numero.unita) : '';
     const voci = (r && r.grafico && r.grafico.voci) || [];
