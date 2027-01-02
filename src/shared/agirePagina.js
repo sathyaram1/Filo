@@ -324,7 +324,9 @@
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
       && (VA_AVANTI.test(scritta) || !(portaAltrove(x) || cambiaVista(scritta, x)))) return daAccount('consenso');
-    const verbo = agisce ? verboDi(scritta) : '';
+    const verbo = agisce || (linkSemplice && !diVista) ? verboDi(scritta) : '';
+    // Molti pannelli cancellano per sempre con un link: una parola grave lo fa guardare, gli altri link restano liberi.
+    if (linkSemplice && verbo && verbo !== 'Condividere') return esito('invio', LINK_GRAVE, verbo);
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
     const parte = sceltaCheInvia(x);
