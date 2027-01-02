@@ -274,4 +274,4 @@ function avvia() {
   });
 }
 
-module.exports = { PROGID, DESKTOP, BUNDLE, CHIAVE, piano, lanciatore, esegui, regStringa, regWindows, desktopLinux, pulisciMimeapps, jxaMac, leggiRegQuery, sincronizza, avvia, registro };
+module.exports = { PROGID, DESKTOP, DESKTOP_APRI, BUNDLE, CHIAVE, RUOLI_TUTTI, piano, lanciatore, esegui, regStringa, regWindows, desktopLinux, pulisciMimeapps, jxaMac, leggiRegQuery, sincronizza, avvia, registro };
