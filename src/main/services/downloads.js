@@ -850,32 +850,8 @@ async function nominaDaSolo(rec) {
   }, '');
 }
 
-// #1274.1 — un file nato su una pagina delicata o della rete di casa non va al modello dei nomi senza una richiesta per
-// lui: conta la pagina della scheda, quella che l'ha aperta e il primo indirizzo, non solo quello del file; un'immagine anche dalla sua impronta,
-// che uno screenshot fatto lì si porta dietro (immaginiDelicate.js). Nel dubbio resta fuori.
-const pagineDelFile = (rec) => [rec._pagina, rec._apertaDa, rec._primo, rec.url];
-
-// Da che siti viene il file resta con la sua voce: le pagine se ne vanno al riavvio, e il nome del file seguirebbe il solo
-// indirizzo da cui è sceso. `racconta`: il nome da dire alla home, se l'utente non era davanti (#1589.9).
-function ricordaProvenienza(rec, racconta) {
-  const H = require('./homeRiservata');
-  H.provenienza(pagineDelFile(rec)).then((da) => { rec.da = da; persist(); return da; }, () => null)
-    .then((da) => { if (racconta) H.raccontaIlFile(racconta, da); });
-}
-
-// I file scaricati coi nomi che hanno avuto e da dove vengono, per ciò che Filo manda da solo. Mai quelli dell'incognito.
-const fileConProvenienza = () => [...records.values()].filter((r) => !scopeOf(r)).map((r) => ({
-  nomi: [r.filename, r.nomeOriginale, r.savePath && path.basename(r.savePath)], percorso: r.savePath || '', da: r.da, pagine: pagineDelFile(r),
-}));
-async function restaFuoriDalModello(rec, percorso, tipo) {
-  const D = globalThis.SN_DELICATE;
-  if (!D) return true;
-  try {
-    if (await D.versoIlModello(pagineDelFile(rec))) return true;
-    if (tipo !== 'immagine') return false;
-    return await require('./immaginiDelicate').perFilo().restaFuori(await fs.promises.readFile(percorso), await D.filtroSicuro());
-  } catch (_) { return true; }
-}
+// Mai i file dell'incognito.
+const fileConProvenienza = () => [...records.values()].filter((r) => !scopeOf(r)).map(Provenienza.perLaHome);
 
 // Senza modello l'avviso arriva una volta per serie di fallimenti: ogni scaricamento ripeterebbe la stessa frase.
 function senzaNome(rec, esito) {
