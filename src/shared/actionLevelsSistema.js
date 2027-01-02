@@ -202,7 +202,8 @@
         // Dimenticata, ci si ricollega solo con la password (#2096).
         if (r.dimentica) return 3;
         // #2400 — il nome nella home è solo un'etichetta di Filo: il sistema non lo vede.
-        if (r.rinomina != null) return 1;
+        if (r.rinomina != null || r.evita != null) return 1;
+        if (r.cancellaStorico) return 2;
         if (r.gia === true) return 1;
         return r.acceso === false || !!r.nome ? 2 : 1;
       },
