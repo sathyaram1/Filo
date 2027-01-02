@@ -156,6 +156,28 @@ test('una cosa cominciata durante l’avviso, o un salvataggio non riuscito: non
   assert.match((await carta()).frase, /Non riesco a salvare/);
 });
 
+test('un riavvio che Windows non fa partire non passa per un no dell’utente, né in chat né sulla carta', async () => {
+  c.parte = false;
+  await giri();
+  assert.equal(c.riavvii, 1);
+  assert.match(await aParole('perche'), /ha provato a riavviare da solo, ma Windows non ha fatto partire il riavvio: non ci riprova fino/);
+  await Riavvio.lascia();
+  c.finestre = [finestra('Excel')];
+  c.fermoS = 5;
+  await giri(1);
+  assert.match((await carta()).perche, /Excel e Windows non ha fatto partire il riavvio$/);
+  // Chiesto a un'ora: la richiesta è finita, e si racconta come non partita.
+  await St.setRaw(Riavvio.CHIAVE, null);
+  Riavvio._azzera();
+  Object.assign(c, { finestre: [], fermoS: 40 * 60 });
+  await aParole('quando', 5);
+  await giri(12);
+  assert.equal(c.riavvii, 2);
+  const detto = await aParole('perche');
+  assert.match(detto, /non è partito: Windows non ha fatto partire il riavvio/);
+  assert.doesNotMatch(detto, /L'utente (l'ha fermato|ha chiesto)/);
+});
+
 test('spento, o «avvisami soltanto»: non riavvia da solo', async () => {
   await St.updateSettings({ riavvioPc: { acceso: false } });
   await giri();
