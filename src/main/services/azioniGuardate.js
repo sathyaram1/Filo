@@ -35,7 +35,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   // Insieme: quasi sempre servono tutti e due, e l'utente aspetta una volta sola.
   const dette = await Promise.resolve(voci ? voci() : []);
   const [e, effetto] = await Promise.all([
-    Guardiano.giudica({ azione: action, tipo: ricordo ? 'ricordo' : 'azione', voci: dette, fatti, segnale }),
+    Guardiano.giudica({ azione: action, voci: dette, fatti, segnale }),
     ing.ignota ? Guardiano.ignota({ azione: action, voci: dette, fatti, segnale }) : null,
   ]);
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
