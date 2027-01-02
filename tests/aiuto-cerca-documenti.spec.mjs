@@ -130,7 +130,8 @@ test('la prova della segnalazione: sul sito del fornitore l’Aiuto trova la bol
     const voci = menuDi(aiuto).locator('.sn-menu .sn-menu-item');
     await expect(voci).toHaveText(['Apri', 'Mostra nella cartella']);
     await voci.filter({ hasText: 'Mostra nella cartella' }).click();
-    await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([bolletta]);
+    await expect.poll(() => sceltiInFile(app)).toEqual([bolletta]);
+    await davanti(app, page);
 
     // Trascinato, parte il trascinamento del sistema col file vero: quello che la pagina riceve al rilascio.
     await app.evaluate(({ webContents }) => {
