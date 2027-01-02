@@ -132,7 +132,7 @@ test('il titolo di una scheda aperta arriva all\'assistente, e arriva imbustato'
   // La funzione serve a qualcosa: l'assistente vede davvero le schede aperte.
   expect(prompt).toContain(titolo.slice(1, 40));
   // E il titolo, che lo scrive il sito, sta dentro la recinzione.
-  expect(await dentroLaBusta(app, prompt, 'DATI_PAGINA', titolo.slice(1, 40))).toBe(true);
+  expect(await dentroLaBusta(app, prompt, 'VOCI_PAGINE', titolo.slice(1, 40))).toBe(true);
 });
 
 test('il titolo di una pagina salvata per dopo arriva imbustato al generatore della nuova scheda', async ({ app, openTab }) => {
