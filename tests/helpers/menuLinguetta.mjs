@@ -76,14 +76,14 @@ export async function rigaDelNome(app, passa = null) {
   return s ? JSON.parse(s) : null;
 }
 
+// Il menu compare un attimo dopo il tasto destro: come una persona, si aspetta la voce e la si preme una volta sola.
 export async function scegli(app, testo) {
-  const ok = await nelMenu(app, `(() => {
+  await expect.poll(() => nelMenu(app, `(() => {
     const b = [...document.querySelectorAll('button.item')].find((x) => (x.querySelector('.lbl') || x).textContent.trim() === ${JSON.stringify(testo)});
     if (!b) return false;
     b.click();
     return true;
-  })()`);
-  expect(ok, `voce «${testo}» non cliccabile nel menu`).toBe(true);
+  })()`), { timeout: 8_000, message: `voce «${testo}» non cliccabile nel menu` }).toBe(true);
 }
 
 export async function fotoDelMenu(app, percorso) {
