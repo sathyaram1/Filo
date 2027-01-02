@@ -182,7 +182,7 @@
     if (!action || typeof action !== 'object') return [];
     const entry = REGISTRY[String(action.type || '').toUpperCase()];
     if (!entry) return [];
-    if (!entry.describeDone) return describeParts(action);
+    if (!entry.describeDone) return partiDi(action);
     let d;
     try { d = entry.describeDone(action); } catch (_) { return []; }
     if (!Array.isArray(d)) return d ? [String(d)] : [];
