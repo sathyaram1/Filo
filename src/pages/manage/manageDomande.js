@@ -371,51 +371,6 @@
     return li;
   }
 
-  // La lista si aggiorna al suo posto (#1331): una riga che c'era resta lo stesso nodo, così un clic a metà (giù sulla
-  // riga di prima, su sulla rifatta), il fuoco e il puntatore sopra non si perdono a una rilettura.
-  function morfa(v, n) {
-    if (v.nodeType !== n.nodeType || v.nodeName !== n.nodeName) { v.replaceWith(n); return n; }
-    if (v.nodeType === 3) { if (v.nodeValue !== n.nodeValue) v.nodeValue = n.nodeValue; return v; }
-    if (v.nodeType !== 1) return v;
-    for (const a of Array.from(v.attributes)) if (!n.hasAttribute(a.name)) v.removeAttribute(a.name);
-    for (const a of Array.from(n.attributes)) if (v.getAttribute(a.name) !== a.value) v.setAttribute(a.name, a.value);
-    if (v.nodeName === 'INPUT') { v.checked = n.checked; v.indeterminate = n.indeterminate; }
-    const vf = Array.from(v.childNodes);
-    const nf = Array.from(n.childNodes);
-    nf.forEach((x, i) => { if (vf[i]) morfa(vf[i], x); else v.appendChild(x); });
-    for (const x of vf.slice(nf.length)) x.remove();
-    return v;
-  }
-  function chiaveNodo(n) {
-    if (n.dataset.id) return `d:${n.dataset.id}`;
-    if (n.dataset.gruppo) return `g:${n.dataset.gruppo}`;
-    return `p:${n.textContent}`;
-  }
-  function rimetti(lista, nuove) {
-    const prima = Array.from(lista.children);
-    const att = document.activeElement;
-    const conFuoco = att && att !== lista && lista.contains(att) ? prima.findIndex((n) => n.contains(att)) : -1;
-    const voluti = new Set(nuove.map(chiaveNodo));
-    const vecchie = new Map();
-    for (const n of prima) {
-      const k = chiaveNodo(n);
-      if (voluti.has(k) && !vecchie.has(k)) vecchie.set(k, n); else n.remove();
-    }
-    let cursore = lista.firstElementChild;
-    for (const n of nuove) {
-      const v = vecchie.get(chiaveNodo(n));
-      const nodo = v && v.nodeName === n.nodeName ? morfa(v, n) : n;
-      if (nodo === cursore) cursore = cursore.nextElementSibling;
-      else lista.insertBefore(nodo, cursore);
-    }
-    // Chiusa la riga che aveva il fuoco, lo prende quella venuta al suo posto: la tastiera non riparte dall'inizio.
-    if (conFuoco >= 0 && !lista.contains(document.activeElement)) {
-      const ora = Array.from(lista.children);
-      const da = Math.min(conFuoco, ora.length - 1);
-      const vicina = ora.slice(da).concat(ora.slice(0, da).reverse()).find((n) => n.tabIndex >= 0);
-      if (vicina) vicina.focus({ preventScroll: true });
-    }
-  }
   function listaCheScorre() {
     const lista = $('mgDomandeLista');
     return [lista && lista.parentElement, lista].find((x) => x && x.scrollHeight > x.clientHeight) || null;
