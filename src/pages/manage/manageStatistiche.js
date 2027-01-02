@@ -355,7 +355,7 @@
         const origine = ORIGINI.find((o) => o.key === desc.gruppo);
         const ids = origine
           ? (giorno[origine.key] || [])
-          : A.ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
+          : ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
         if (!ids.length) return null;
         return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
       }
