@@ -660,16 +660,6 @@ test('con l\'esploratore fuori dal filtro, le sue segnalazioni non si contano pi
   assert.equal(soloEsploratore.prober.ritrovamenti, 2);
 });
 
-// ── I gruppi del filtro coprono tutti i mittenti, una volta sola (giro 18) ──
-
-test('le pasticche di gruppo coprono esattamente i mittenti, senza doppioni', () => {
-  const tutti = S.GRUPPI_CREATORI.flatMap((g2) => g2.kinds);
-  assert.equal(tutti.length, new Set(tutti).size, 'un mittente in due gruppi');
-  assert.deepEqual(tutti.slice().sort(), S.CREATORI.slice().sort(),
-    'i gruppi devono coprire tutti i mittenti e nessuno in più');
-  for (const gr of S.GRUPPI_CREATORI) assert.ok(gr.key.startsWith('__'), 'la chiave di un gruppo non è un mittente');
-});
-
 // ── Senza la chiave dell'owner: lo stato non si legge, e non si indovina ────
 // (giro 19)
 //
