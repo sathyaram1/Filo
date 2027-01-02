@@ -418,6 +418,15 @@ if (isMain) {
     }
   }
 
+  // Il segno si scrive da solo: con un «sì» accanto il testo spedito sarebbe «sì», con `=no` si perderebbe in silenzio.
+  if (data.sicurezza !== undefined) {
+    const apre = cmd === 'segnala' || (cmd === 'deliver' && args.slice(0, 2).includes('feedback'));
+    if (!apre || data.sicurezza !== true || args.some((a) => /^(s[iì]|no|true|false)$/i.test(a))) {
+      console.error('--sicurezza vale con segnala e con deliver feedback, e si scrive da solo, senza un valore: se non è un problema di sicurezza si toglie. Non ho fatto niente.');
+      process.exit(1);
+    }
+  }
+
   // `--segnala <file.md>` non c'è più (#1790): il server non compone domande da un markdown. Si riconosce per dire
   // cosa scrivere al suo posto, invece di consegnare una fermata che il server rifiuterebbe.
   if (data.segnala !== undefined) {
