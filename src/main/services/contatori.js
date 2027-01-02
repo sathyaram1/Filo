@@ -938,26 +938,43 @@ function crea(dip = {}) {
     conta((ora) => C.registraConferma(ora, tipo, { ...info, esito })).catch(() => {});
     return true;
   }
-  function confermaChiesta(chiave, tipo, info) {
+  // `seguito`, { blocco, ignota }: di cosa è la risposta che si aspetta, per i conti del guardiano (#4508).
+  function confermaChiesta(chiave, tipo, info, seguito = null) {
     if (!chiave || !C.tipiAzione().includes(tipo) || inIncognito()) return false;
-    confermeAperte.set(String(chiave), { tipo, info: { ...info }, t: adesso() });
+    confermeAperte.set(String(chiave), { tipo, info: { ...info }, seguito, t: adesso() });
     if (confermeAperte.size > 200) confermeAperte.delete(confermeAperte.keys().next().value);
     return true;
   }
+  function seguitoDeciso({ tipo, seguito }, esito) {
+    const voce = { approvata: 'si', rifiutata: 'no' }[esito];
+    if (!G || !seguito || !voce) return;
+    conta((ora) => {
+      if (seguito.blocco) G.registra(ora, 'dopo_blocco', tipo, seguito.blocco, voce);
+      if (seguito.ignota) G.registra(ora, 'ignote', tipo, seguito.ignota, voce);
+    }).catch(() => {});
+  }
   function confermaRisposta(chiave, esito, ripiego = null) {
-    if (confermeScadute.delete(String(chiave || ''))) return false;
-    const aperta = confermeAperte.get(String(chiave || ''));
-    if (aperta) confermeAperte.delete(String(chiave));
+    const k = String(chiave || '');
+    // Già contata senza risposta: del sì arrivato dopo resta da contare solo che smentisce il guardiano.
+    const scaduta = confermeScadute.get(k);
+    if (scaduta) {
+      confermeScadute.delete(k);
+      seguitoDeciso(scaduta, esito);
+      return false;
+    }
+    const aperta = confermeAperte.get(k);
+    if (aperta) confermeAperte.delete(k);
     const c = aperta || ripiego;
     if (!c || !['approvata', 'rifiutata'].includes(esito)) return false;
+    seguitoDeciso(c, esito);
     return confermaDecisa(c.tipo, c.info, esito);
   }
   function scaduteLeConferme() {
     const ora = adesso();
     for (const [k, c] of confermeAperte) {
-      if (ora - c.t < CONFERMA_SCADE_MS) continue;
+      if (ora - c.t < (c.info.risposta === 'propone' ? PROPOSTA_SCADE_MS : CONFERMA_SCADE_MS)) continue;
       confermeAperte.delete(k);
-      confermeScadute.set(k, ora);
+      confermeScadute.set(k, c);
       if (confermeScadute.size > 200) confermeScadute.delete(confermeScadute.keys().next().value);
       if (stato && stato.ore) C.registraConferma(oraCorrente(), c.tipo, { ...c.info, esito: 'senza-risposta' });
     }
