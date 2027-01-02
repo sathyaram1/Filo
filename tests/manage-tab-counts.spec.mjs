@@ -256,7 +256,7 @@ test('#495/#676 — niente "+" da un tetto che non c\'è; "+" e spiegazione se l
   await expect(page.locator('#mgListHead')).toHaveText(`Ricevuti (${CAP + 19}+)`);
 
   const hint = await page.evaluate(() => window.SN_FEEDBACK.COUNT_INCOMPLETE_HINT);
-  await expect(tab(page, 'inbox')).toHaveAttribute('title', hint);
+  expect(await titolo(page, 'inbox')).toBe(hint);
   await expect(page.locator('#mgListHead')).toHaveAttribute('title', hint);
   await page.evaluate(() => window.__mgTest.setTab('archived'));
   await expect(page.locator('#mgListEmpty')).toContainText('si è fermata prima della fine');
