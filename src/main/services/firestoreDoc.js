@@ -58,18 +58,18 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null, 
   // dell'owner (#2825.1), e chi ha una copia se la tiene.
   if (res.status === 404) {
     return await globalThis.SN_MANUTENZIONE.attiva()
-      ? { risposto: false, doc: null, motivo: 'manutenzione', ...via }
-      : { risposto: true, doc: {}, ...via };
+      ? { risposto: false, doc: null, motivo: 'manutenzione' }
+      : { risposto: true, doc: {} };
   }
   if (res.status === 401 || res.status === 403) {
-    return { risposto: !tokenMancato && !pubblico, doc: null, motivo: CM.motivoDaRisposta(res.status), ...via };
+    return { risposto: !tokenMancato && !pubblico, doc: null, motivo: CM.motivoDaRisposta(res.status) };
   }
-  if (!res.ok) return { risposto: false, doc: null, motivo: CM.motivoDaRisposta(res.status), ...via };
+  if (!res.ok) return { risposto: false, doc: null, motivo: CM.motivoDaRisposta(res.status) };
   try {
     const json = await res.json();
-    return { risposto: true, doc: fsDocToObject(json), ...via };
+    return { risposto: true, doc: fsDocToObject(json) };
   } catch (_) {
-    return { risposto: false, doc: null, motivo: 'formato', ...via };
+    return { risposto: false, doc: null, motivo: 'formato' };
   }
 }
 
