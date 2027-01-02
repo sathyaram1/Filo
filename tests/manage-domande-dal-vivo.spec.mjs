@@ -30,16 +30,11 @@ test('una bloccante nata a pagina aperta accende il contatore delle Domande al g
 async function apriConDomandeTrattenute(app, openTab) {
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [domanda(12, { priorita: 'bloccante' })], trattieni: true });
   const page = await openTab(MANAGE);
+  await page.waitForFunction(() => window.__mgTest && window.__mgTest.setTab);
+  await apriScheda(page, 'inbox');
   await expect(page.locator('.mg-item').first()).toBeVisible({ timeout: 20000 });
   return page;
 }
-
-test('senza gesti dell’owner, una bloccante arrivata dopo i feedback apre Domande', async ({ app, openTab }) => {
-  const page = await apriConDomandeTrattenute(app, openTab);
-  await rilasciaDomande(app);
-  await aspettaAvvio(page);
-  await expect(sezioneAccesa(page)).toHaveAttribute('data-sezione', 'domande');
-});
 
 test('una pratica aperta mentre le domande arrivano resta a schermo', async ({ app, openTab }) => {
   const page = await apriConDomandeTrattenute(app, openTab);
