@@ -363,7 +363,7 @@
     const fai = () => {
       scheda = si;
       host.classList.toggle('scheda', si);
-      host.style.removeProperty('--file-tira');
+      d.dash.style.removeProperty('--file-tira');
       if (si) d.dash.dataset.file = 'scheda'; else delete d.dash.dataset.file;
       global.SN_DASH_BARRA_APP.perScheda(si);
       d.doc.hidden = !si;
@@ -426,7 +426,7 @@
         n.maniglia.removeEventListener('pointermove', muove);
         host.classList.remove('tirata');
         const oltre = ev.type === 'pointerup' && (base + larga(ev)) * z > global.innerWidth / 2;
-        if (oltre) passa(true); else host.style.removeProperty('--file-tira');
+        if (oltre) passa(true); else d.dash.style.removeProperty('--file-tira');
       };
       n.maniglia.addEventListener('pointermove', muove);
       n.maniglia.addEventListener('pointerup', fine, { once: true });
