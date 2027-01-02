@@ -581,6 +581,7 @@
     options_action_explain_link: 'Spiegazione di un link',
     options_action_safebrowse_judge: 'Rilevamento siti pericolosi — giudizio',
     options_action_guardiano: 'Guardiano — azioni, indirizzi e ricordi',
+    options_action_guardiano_script: 'Guardiano — script scritti da altri',
     options_action_geoblock_classify: 'Riconoscimento dei blocchi geografici',
     options_action_categoria_siti: 'Categorie di siti bloccate — elenco della categoria scritta',
     options_action_categoria_pagina: 'Categorie di siti bloccate — riconoscimento delle pagine',
