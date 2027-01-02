@@ -25,7 +25,7 @@ function computer({ attuale = 'Casa', reti, vista, mic = false, scarico = false,
   c.pc = {
     ora: () => c.ora,
     presente: () => c.presente,
-    rete: () => (c.cavo ? { tipo: 'cavo', nome: null } : { tipo: 'wifi', nome: c.attuale }),
+    rete: () => (c.cavo ? { tipo: 'cavo', nome: null } : c.attuale ? { tipo: 'wifi', nome: c.attuale } : { online: false }),
     schede: () => ({ firma: c.attuale, vpn: false }),
     router: async () => { c.sonde += 1; return dopo(adesso().router); },
     trovaRouter: async () => ({ ip: '192.168.1.1', fisico: routerDi[c.attuale] || c.attuale, ...(c.reti[c.attuale] || {}).gateway }),
