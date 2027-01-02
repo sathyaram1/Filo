@@ -71,7 +71,8 @@ export function testoPkg(testo, dopo) {
         : `\n    ${JSON.stringify(nome)}: ${JSON.stringify(v)}${dentro.trim() ? ',' : ''}${dentro}`) + chiude);
     }
   }
-  return JSON.stringify(JSON.parse(t)) === JSON.stringify(dopo) || L.soloVersioni(dopo, JSON.parse(t)).length === 0 ? t : json(dopo);
+  const forma = (p) => JSON.stringify({ ...p, overrides: Object.entries(p.overrides || {}).sort() });
+  return forma(JSON.parse(t)) === forma(dopo) ? t : json(dopo);
 }
 
 const diretta = (pkg, nome) => CAMPI.find((c) => pkg[c]?.[nome]);
