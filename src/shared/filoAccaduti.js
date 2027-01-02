@@ -223,10 +223,7 @@
       ...(stringa(carta) ? { carta } : {}),
       ...(stringa(x.verso) ? { verso: x.verso } : {}),
       ...(stringa(x.prima) ? { prima_di: x.prima } : {}),
-      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),
-      // Il nome di un collegamento può averlo scelto il sito: chi scrive l'evento lo segna come tale.
-      ...(coll ? { _titolo: coll } : {}),
-    };
+      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),    };
   }
   const GESTI = {
     filo_installa_aggiornamento: {
