@@ -61,10 +61,12 @@ export function opzione(argv, nome) {
 // Il segno «lavoro server» lo mette chi apre (#2217): dice dove sta il codice, non la fiducia, che resta dell'owner.
 export const OPZIONI_SERVER = Object.freeze(['--server', '--lavoro-server']);
 export const OPZIONI_DI = Object.freeze({
-  feedback: ['--priorita', '--ticket', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
+  feedback: ['--priorita', '--ticket', '--sicurezza', ...OPZIONI_SERVER], pacchetto: ['--ticket', ...OPZIONI_SERVER], compito: [...OPZIONI_COMPITO, '--ticket'],
   interventi: ['--giorni', '--ticket'], leggi: ['--breve', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
+// Le opzioni che si scrivono da sole: con un valore attaccato non si accenderebbero, e il segno andrebbe perso.
+export const SENZA_VALORE = Object.freeze([...OPZIONI_SERVER, '--sicurezza']);
 /** Le opzioni di `cmd` che npm si è preso (`npm_config_*`), come le riprende lo strumento della sessione locale. */
 export async function opzioniDaNpm(cmd, env = {}) {
   const opzioni = OPZIONI_DI[cmd];
@@ -78,7 +80,7 @@ export async function opzioniDaNpm(cmd, env = {}) {
 export function opzioniIgnote(cmd, argv) {
   const ammesse = OPZIONI_DI[cmd] || [];
   return (argv || []).map(String).filter((a) => /^--[^-]/.test(a)
-    && (!ammesse.includes(a.split('=')[0]) || (a.includes('=') && OPZIONI_SERVER.includes(a.split('=')[0]))));
+    && (!ammesse.includes(a.split('=')[0]) || (a.includes('=') && SENZA_VALORE.includes(a.split('=')[0]))));
 }
 
 /** `--priorita 2` e `--turno 1/3` del contesto → { ok, filtro } o { ok: false, motivo }. PURA. */

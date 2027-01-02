@@ -108,6 +108,20 @@ test('segnala e rapporto: il testo da stdin, la conferma in una riga; senza test
   });
 });
 
+// Senza il segno, alla chiusura il testo della falla va in bacheca: un segno perso in silenzio è il guasto.
+test('segnala --sicurezza manda il segno al server; con un valore accanto non parte niente', async () => {
+  await conServer(() => [200, { ok: true, id: 'x', num: '#88', fiducia: 'fidato' }], async ({ ricevuti, port }, casa) => {
+    const s = await esegui(['segnala', '--sicurezza'], ambiente(port, casa), 'Una pagina legge la chiave\n');
+    assert.equal(s.code, 0, s.se);
+    for (const storto of [['--sicurezza', 'sì'], ['--sicurezza=no']]) {
+      const r = await esegui(['segnala', ...storto], ambiente(port, casa), 'Testo\n');
+      assert.equal(r.code, 1);
+      assert.match(r.se, /si scrive da solo/);
+    }
+    assert.deepEqual(ricevuti.map((x) => x.body.dati), [{ testo: 'Una pagina legge la chiave', sicurezza: true }]);
+  });
+});
+
 test('il rapporto parziale (#2303.1): la riga dice che il compito resta aperto e che serve ancora il finale', async () => {
   await conServer(() => [200, { ok: true, compito: 'C-4', parziale: true, chiuso: false, perIlRicorrente: true }], async ({ ricevuti, port }, casa) => {
     const r = await esegui(['rapporto', '--parziale'], ambiente(port, casa), 'A metà: riparti da #900.\n');

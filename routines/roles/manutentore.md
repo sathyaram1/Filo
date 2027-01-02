@@ -19,7 +19,8 @@ Un lavoro verificato si fonde subito: le prove girano su main dopo la fusione. A
 che l'ha causato e apri il feedback che la corregge, o che la annulla se la correzione non è breve. La priorità la scegli
 dalla conseguenza: 3 se intanto qualcosa è rotto per chi usa Filo o il lavoro di molte sessioni è fermo; 2 se conviene
 farlo presto; 1 o 0 se può aspettare. Vale anche per gli strumenti rotti e per l'allarme del rosso. Una 3 passa davanti a
-tutto e la può togliere solo l'owner: nel dubbio, 2.
+tutto e la può togliere solo l'owner: nel dubbio, 2. Un feedback che spiega una falla di sicurezza si apre con
+`--sicurezza`, o alla chiusura il suo testo va nella bacheca pubblica.
 
 Al primo risveglio di ogni lunedì rivedi i modelli: `modelli novita` dice come. Il recap porta la spesa della settimana
 contro il budget e ogni cambio.

@@ -5,6 +5,7 @@
 'use strict';
 
 const Cookies = require('./cookies');
+const { scrive } = require('./inviiDellaPagina');
 
 const seguite = new Map(); // webContentsId → { chi, aperte: Set<id>, scritta: ms }
 
@@ -32,7 +33,7 @@ Cookies.osservaRichieste((d) => {
   if (!parlaColSito(d)) return;
   const s = seguite.get(d.webContentsId);
   s.aperte.add(d.id);
-  if (!/^(GET|HEAD|OPTIONS)$/i.test(String(d.method || 'GET'))) s.scritta = Date.now();
+  if (scrive(d)) s.scritta = Date.now();
 }, (d) => {
   if (parlaColSito(d)) seguite.get(d.webContentsId).aperte.delete(d.id);
 });

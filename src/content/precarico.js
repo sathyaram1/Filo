@@ -24,16 +24,38 @@
     return R;
   }
 
-  function linkDi(el) {
-    for (let n = el; n && n !== document; n = n.parentNode || n.host) {
+  // Il percorso dell'evento entra nei componenti della pagina (shadow DOM) e passa dai loro <slot>, che la catena dei
+  // genitori salta: un link può stare solo lì.
+  function linkDi(e) {
+    for (const n of e.composedPath()) {
       if (n.nodeType === 1 && (n.localName === 'a' || n.localName === 'area') && typeof n.href === 'string' && n.href) return n;
     }
     return null;
   }
 
+  // Ciò che il link dice a chi guarda. In un componente il testo può stare fuori dal link (<slot>) o in un altro
+  // componente dentro di lui: senza, un «Esci» passerebbe per un link senza nome.
+  function scrittoIn(n) {
+    if (n.nodeType === 3) return n.data;
+    if (n.localName === 'style' || n.localName === 'script') return '';
+    if (n.localName === 'img') return n.getAttribute('alt') || '';
+    const figli = n.shadowRoot ? n.shadowRoot.childNodes
+      : n.localName === 'slot' && n.assignedNodes({ flatten: true }).length ? n.assignedNodes({ flatten: true }) : n.childNodes;
+    let out = '';
+    for (const f of figli) {
+      if (f.nodeType === 1 || f.nodeType === 3) out += scrittoIn(f);
+      if (out.length > LIMITI.TESTO_LINK * 5) break;
+    }
+    return out;
+  }
+  function testoDi(a) {
+    const semplice = a.getRootNode() === document && ![...a.querySelectorAll('*')].some((n) => n.shadowRoot);
+    return semplice ? a.textContent : scrittoIn(a);
+  }
+
   function daGiudicare(a) {
     const pezzi = (xs) => xs.filter(Boolean).map((t) => t.slice(0, LIMITI.TESTO_LINK)).join(' ');
-    const testo = pezzi([a.getAttribute('aria-label'), a.getAttribute('title'), a.textContent]);
+    const testo = pezzi([a.getAttribute('aria-label'), a.getAttribute('title'), testoDi(a)]);
     // Un link d'uscita fatto di sola icona si riconosce spesso solo dalla classe o dall'id.
     const classi = pezzi([a.id, a.getAttribute('class')]);
     return { href: a.href, rel: a.getAttribute('rel'), download: a.hasAttribute('download'), target: a.getAttribute('target'), testo, classi };
@@ -49,7 +71,7 @@
     const url = R.indirizzoDaPrecaricare(a.href);
     if (!url || url.length > LIMITI.INDIRIZZO_GIUDIZIO) return null;
     const img = a.querySelector ? a.querySelector('img[alt]') : null;
-    const testo = [a.textContent, a.getAttribute('aria-label'), a.getAttribute('title'), img && img.getAttribute('alt')]
+    const testo = [testoDi(a), a.getAttribute('aria-label'), a.getAttribute('title'), img && img.getAttribute('alt')]
       .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, LIMITI.TESTO_GIUDIZIO);
     return { url, testo, k: `${url}\n${testo}` };
   }
@@ -181,7 +203,7 @@
   function precarica(a, modo) {
     if (spento() || !/^https?:/i.test(a.href)) return;
     preconnetti(a.href);
-    if (!adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
+    if (azioneInCorso || !adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
     // A Chromium il link com'è, frammento compreso: senza, né il passaggio né la navigazione verso «#sezione» lo trovano.
     const href = a.href;
     if (!R.indirizzoDaPrecaricare(href) || href === pronta || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
@@ -201,7 +223,7 @@
   let sopra = null;
 
   function suPassaggio(e) {
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (a === sopra) return;
     sopra = a;
     arrivato = e.isTrusted ? { alle: performance.now(), mosso: performance.now(), x: e.clientX, y: e.clientY } : null;
@@ -239,7 +261,7 @@
   }
 
   function adattoPagina(a) {
-    if (!pagina || fermo || spento() || !/^https?:/i.test(a.href) || giudizioDi(a) !== 'pagina' || !adatto(a)) return false;
+    if (!pagina || fermo || azioneInCorso || spento() || !/^https?:/i.test(a.href) || giudizioDi(a) !== 'pagina' || !adatto(a)) return false;
     if (pagina !== 'sempre' && R.reteARisparmio(navigator.connection)) return false;
     // Chi non vuole dire da dove si arriva lo dice qui: la vista nuova manderebbe la provenienza lo stesso.
     return !/(?:^|\s)noreferrer(?:\s|$)/i.test(a.getAttribute('rel') || '') && !a.hasAttribute('referrerpolicy')
@@ -276,6 +298,8 @@
   }
 
   function suMossa(e) {
+    // Fra due punti dello stesso componente «mouseover» non esce dal componente: il passaggio lo dice solo la mossa.
+    if (e.composedPath()[0] !== e.target && linkDi(e) !== sopra) { suPassaggio(e); return; }
     if (!sopra || !arrivato || !e.isTrusted) return;
     if (Math.hypot(e.clientX - arrivato.x, e.clientY - arrivato.y) <= LIMITI.PAGINA_TREMOLIO_PX) return;
     const ora = performance.now();
@@ -299,11 +323,24 @@
   // prodotto messo nel carrello) sparirebbe. Un link può mandare un modulo anche lui: i dati che partono annullano il clic.
   function suCliccato(e) {
     if (!pronta || !e.isTrusted) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (a && a.href === pronta) dilloAllaPagina({ url: pronta, clic: true });
   }
   function suModuloMandato() {
     if (pronta) dilloAllaPagina({ url: pronta, clic: false });
+  }
+
+  // C'è chi mette nel carrello con una semplice lettura: il main la prende per un invio solo se il clic è caduto su un
+  // pulsante che dice un'azione. Anche quando a premere è Filo, e il clic non è dell'utente.
+  const PULSANTE = 'a, button, summary, [role="button"], input[type="submit"], input[type="button"], input[type="image"]';
+  function suPulsante(e) {
+    if (spento()) return;
+    const sotto = e.composedPath().filter((n) => n.nodeType === 1);
+    const b = sotto.find((n) => n.matches(PULSANTE)) || sotto[0];
+    if (!b || (b.matches('input, textarea, select') && !b.matches(PULSANTE))) return;
+    const detti = [b.getAttribute('aria-label'), b.getAttribute('title'), b.localName === 'input' ? b.value || b.alt : testoDi(b)];
+    if (!detti.some((t) => R.diceAzione(t))) return;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_AZIONE })).catch(() => {}); } catch (_) {}
   }
 
   // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
@@ -313,7 +350,7 @@
 
   function suPressione(e) {
     if (!dito(e) && e.button !== 0) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (!dito(e)) {
       tocco = null;
       if (a) precarica(a, 'pressione');
@@ -338,7 +375,7 @@
   // Un clic che porta via la pagina: gli altri precarichi non servono più e si fermano, quello del link cliccato resta.
   function suClic(e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (!a || !/^https?:/i.test(a.href) || !R.apreQui(a.getAttribute('target'))) return;
     const url = R.indirizzoDaPrecaricare(a.href);
     const qui = R.indirizzoDaPrecaricare(location.href);
@@ -355,6 +392,24 @@
   }
   let timerRipresa = null;
 
+  // L'utente ha mandato qualcosa al sito (tabs/precaricoScaduto.js): ciò che era pronto mostra lo stato di prima. Si butta
+  // tutto, e si richiede a risposta arrivata. Un clic che sta portando via la pagina tiene il suo link.
+  let azioneInCorso = false;
+  let rifatti = 0;
+  function suScaduto(m) {
+    azioneInCorso = m.inCorso === true;
+    if (fermo) return;
+    clearTimeout(timerFermo);
+    timerFermo = null;
+    pronta = '';
+    if (passati.length || visibili.length || premuti.length) { passati = []; visibili = []; premuti = []; scrivi(); }
+    fatti.clear();
+    if (azioneInCorso) return;
+    if (rifatti < LIMITI.RIFATTI_DOPO_AZIONE) { rifatti++; contati = 0; }
+    if (sopra && !aspettaFermo(sopra)) precarica(sopra, 'fermo');
+    riprendi();
+  }
+
   // ── livello 2: i link a schermo, a rete ferma ──────────────────────────────
   let fermo = false;
   let fatti = new Set();
@@ -369,7 +424,7 @@
   }
 
   function pianifica(ms) {
-    if (fermo || timerPasso || attesaIdle) return;
+    if (fermo || azioneInCorso || timerPasso || attesaIdle) return;
     timerPasso = setTimeout(() => {
       timerPasso = null;
       attesaIdle = true;
@@ -401,13 +456,22 @@
     return document.readyState === 'complete' && performance.now() - ultimaRisorsa >= LIMITI.RETE_FERMA_MS;
   }
 
+  // I link della pagina, anche dentro i componenti aperti, uno dentro l'altro: `document.links` non li vede.
+  function tuttiILink() {
+    const out = [...document.links];
+    const radici = [document];
+    for (let i = 0; i < radici.length; i++) {
+      for (const el of radici[i].querySelectorAll('*')) if (el.shadowRoot) radici.push(el.shadowRoot);
+      if (i) out.push(...radici[i].querySelectorAll('a[href], area[href]'));
+    }
+    return out;
+  }
+
   function linkAschermo() {
     const out = [];
     const alto = global.innerHeight || 0;
     const largo = global.innerWidth || 0;
-    const links = document.links;
-    for (let i = 0; i < links.length; i++) {
-      const a = links[i];
+    for (const a of tuttiILink()) {
       const r = a.getBoundingClientRect();
       if (!r.width || !r.height || r.bottom <= 0 || r.right <= 0 || r.top >= alto || r.left >= largo) continue;
       out.push(a);
@@ -448,10 +512,10 @@
     }
     if (!reteFerma()) { pianifica(); return; }
     const r = await chiediPermesso();
-    if (fermo || spento() || !r) return;
+    if (fermo || azioneInCorso || spento() || !r) return;
     // Il giudizio anche oltre il tetto dei link a schermo: il passaggio del mouse trova pronti anche quelli.
     if (r.giudizio === true) await giudicaAschermo();
-    if (fermo || spento()) return;
+    if (fermo || azioneInCorso || spento()) return;
     if (contati >= LIMITI.TETTO_VISIBILI) return;
     if (R.reteARisparmio(navigator.connection)) return;
     if (r.visibili !== true) {
@@ -476,11 +540,13 @@
     deps = d || {};
     seguiRisorse();
     if (!spento()) chiediAzioniNote();
+    try { chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.PRECARICO_SCADUTO) suScaduto(m); }); } catch (_) {}
     const opz = { capture: true, passive: true };
     document.addEventListener('mouseover', suPassaggio, opz);
     document.addEventListener('mouseout', suUscita, opz);
     document.addEventListener('mousemove', suMossa, opz);
     document.addEventListener('input', suScritto, opz);
+    global.addEventListener('click', suPulsante, opz);
     global.addEventListener('click', suCliccato, opz);
     global.addEventListener('formdata', suModuloMandato, opz);
     document.addEventListener('pointerdown', suPressione, opz);

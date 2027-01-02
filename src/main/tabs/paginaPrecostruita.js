@@ -9,6 +9,7 @@ const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const { ospiteDelSito } = require('./zoomPerSito');
 const { fermaInvitoNelRiquadro } = require('./comuni');
 const { trattieniDialoghi } = require('./schedeInGiudizio');
+const Scaduto = require('./precaricoScaduto');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico');
 const { LIMITI } = globalThis.SN_PRECARICO;
 
@@ -92,6 +93,7 @@ function vietata(tm, tab, da, url) {
   // Chi ha aperto questa pagina, o chi lei ha aperto, la tiene per mano: una vista nuova spezzerebbe il legame.
   if (da.opener || tm.tabs.some((t) => t._chiestaDa === da)) return 'finestre';
   if (tm._decisioneBlocco(tab, url) || tm._sbVerdettoLink(tab, url)) return 'sito';
+  if (Scaduto.inCorso(Scaduto.sitoDi(url))) return 'azione';
   return giaRifiutato(da, url) || daSe.get(da) === origineDi(url) ? 'rifiutata' : '';
 }
 
@@ -246,6 +248,12 @@ function lascia(da) {
   if (!viva) { turno++; return; }
   if (viva.da === da && !viva.attesa) scarta('via');
 }
+// Dopo il clic sul suo link la pagina resta: una richiesta partita adesso è il sito che conta i clic.
+Scaduto.quandoScade((sito) => {
+  if (!viva) { turno++; return; }
+  if (viva.attesa || Date.now() - viva.cliccata < CLIC_MS) return;
+  if (Scaduto.sitoDi(viva.url) === sito) scarta('via');
+});
 function finestraChiusa(tm) {
   if (viva && viva.tm === tm) scarta('via');
 }
@@ -392,7 +400,9 @@ function ricordaSessione(tab, url, sessione) {
 }
 
 function seguiScheda(tm, tab, wc) {
-  if (tm.incognito || !accesa()) return;
+  if (tm.incognito) return;
+  Scaduto.segui(wc);
+  if (!accesa()) return;
   wc.on('did-start-navigation', (d) => {
     if (!inUso || !d || d.isMainFrame === false || d.isSameDocument || tab.view.webContents !== wc) return;
     const qui = urlDi(wc);

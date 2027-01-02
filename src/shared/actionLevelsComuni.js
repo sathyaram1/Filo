@@ -8,6 +8,16 @@
   // un pezzo suo: il popup lo chiude in un riquadro, e nessun carattere del testo
   // può chiuderlo prima (#592.7). Sentinella in tests/unit/actionLevels.test.mjs.
   const cit = (testo, nuda) => (nuda ? { citazione: String(testo), nuda: true } : { citazione: String(testo) });
+  function breve(testo, max = 80) {
+    const t = Array.from(String(testo == null ? '' : testo));
+    return t.length > max ? `${t.slice(0, max - 1).join('').trimEnd()}…` : t.join('');
+  }
+  // Un nome che arriva da fuori e può essere lunghissimo: restano i due capi, perché il prezzo sta spesso in fondo.
+  // `intero` si legge all'hover.
+  const citBreve = (testo) => {
+    const t = Array.from(String(testo));
+    return t.length > 200 ? { citazione: `${t.slice(0, 120).join('').trimEnd()} … ${t.slice(-75).join('').trimStart()}`, intero: String(testo) } : cit(testo);
+  };
   const elenco = (voci) => ({ elenco: voci.map(String) });
   // L'articolo davanti alla percentuale: la regola sta in src/shared/sistema.js.
   const alPercento = (p) => {
@@ -119,7 +129,7 @@
   }
 
   global.SN_LIVELLI_COMUNI = {
-    cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
+    cit, breve, citBreve, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
     proxyDomain, targetList, targetCount, esito, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi,
     cartellaFotoFuori, modoSfondo, eIdImmagine, alOriginale, traduzioneFatta, destinatari,
   };

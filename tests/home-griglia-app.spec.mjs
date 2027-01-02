@@ -151,6 +151,9 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   await cella(page, 'perDopo').locator('button').click({ button: 'right' });
   await menu.scegli('Togli dalla griglia');
   await expect(cella(page, 'perDopo')).toHaveCount(0);
+  // Anche una voce del computer messa nel «+» fa parte della disposizione (#349.3).
+  await trascina(page, cella(page, 'volume').locator('.dash-sis-voce'), page.locator('#altroPiu'));
+  await expect(cella(page, 'volume')).toHaveCount(0);
   const mia = await casaMia();
 
   const flash = page.locator('#dashFlash');
@@ -190,6 +193,42 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   await menu.scegli('Rimetti le mie carte');
   await expect.poll(casaMia).toEqual(mia);
   await expect(flash.getByText('Annulla')).toBeVisible();
+});
+
+// #349.3 — «cosa ho appena fatto?»: Filo lo legge nel filo.
+test('un gesto a mano sulla home lascia a Filo l\'appunto di ciò che è successo, lo stesso di quando lo si chiede a parole', async ({ app }) => {
+  test.setTimeout(90_000);
+  const page = await casa(app);
+  const menu = menuDi(page);
+  const appunti = () => app.evaluate(async () => {
+    await globalThis.SN_IL_FILO.quandoFermo();
+    return (await globalThis.SN_IL_FILO.accaduti({ tipi: ['azione'] })).filter((e) => e.nome === 'CARTA_HOME').map((e) => e.esito.fatto);
+  });
+  const ultimo = async (fai, atteso) => {
+    const n = (await appunti()).length;
+    await fai();
+    await expect.poll(async () => (await appunti()).slice(n), { timeout: 15_000 }).toEqual([atteso]);
+  };
+  const TOLTA = 'Carta «Editor» tolta dalla home: ora è un\'icona fra le app';
+  const NEL_PIU = 'Carta «Editor» tolta dalla home: resta fra tutte le app, nel «+»';
+  const daTogliere = page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli');
+  await ultimo(() => daTogliere.click({ force: true }), TOLTA);
+  await ultimo(() => trascina(page, cella(page, 'editor').locator('button'), page.locator('#altroPiu')), NEL_PIU);
+  await ultimo(() => trascina(page, cella(page, 'cerca').locator('button'), celle(page).nth(17)), 'Tasto «Cerca nel filo» spostato');
+  const voce = (nome) => async () => { await page.locator('#altroPiu').click({ button: 'right' }); await menu.scegli(nome); };
+  await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
+  await ultimo(() => page.locator('#dashFlash').getByText('Annulla').click(), 'La home è com\'era prima dell\'ultima mossa');
+  await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
+  await ultimo(voce('Rimetti le mie carte'), 'Carte della home rimesse come le aveva disposte l\'utente');
+  await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
+  await modelloFinto(app, [
+    { toolCalls: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"togli","carta":"editor"}' }] },
+    { text: 'Fatto.' },
+  ]);
+  await ultimo(async () => {
+    await page.locator('#input').fill('togli la carta dell\'editor');
+    await page.locator('#sendBtn').click();
+  }, NEL_PIU);
 });
 
 test('una voce del computer messa nel «+» si nasconde e da lì torna al suo posto; a parole si sposta in un posto preciso', async ({ app }) => {

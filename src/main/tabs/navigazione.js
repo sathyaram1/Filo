@@ -71,6 +71,7 @@ class NavigazioneSchede {
     } else {
       tab.view.webContents.loadURL(target);
     }
+    this._tornataDallaPulizia(target, tab.view.webContents);
     AzioniContate.scheda(tab.view.webContents);
     TempiRisposta.misura('apertura', tab.view.webContents, target, { incognito: this.incognito, t0 });
     // #152 — DOPO il caricamento normale, mai prima: senza fornitore resta la

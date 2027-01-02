@@ -95,6 +95,16 @@ test('feedback e pacchetto con --server mandano il segno lavoro server, e dicono
   assert.deepEqual(pSenza.inviati[0].dati, { unisce: ['2215', '2216'] });
 });
 
+// Senza il segno, alla chiusura il testo della falla va in bacheca.
+test('feedback --sicurezza manda il segno; con un valore accanto non parte', () => {
+  const f = lancia(['feedback', 'Una pagina legge la chiave', '-', '--sicurezza'], { feedback: { ok: true, numero: '2219' } }, 'Passi: …');
+  assert.deepEqual(f.inviati, [{ op: 'feedback', dati: { titolo: 'Una pagina legge la chiave', testo: 'Passi: …', sicurezza: true }, cred: 'chiave' }]);
+  const storta = lancia(['feedback', 'Titolo', '-', '--sicurezza=si'], {}, 'Testo.');
+  assert.notEqual(storta.status, 0);
+  assert.deepEqual(storta.inviati, []);
+  assert.match(storta.out, /--sicurezza non prende valori/);
+});
+
 // #2270: la forma di prima va al server com'era, e il server la rifiuta dicendo la nuova; letta come lista assorbirebbe P.
 test('pacchetto <P> <N,M> manda la forma vecchia, che il server rifiuta; uno solo non parte', () => {
   const vecchia = lancia(['pacchetto', '2220', '2215,2216'], { pacchetto: { ok: false, reason: 'forma_vecchia', detail: 'il pacchetto su un feedback esistente non c’è più: `pacchetto <N,M,…>` …' } });

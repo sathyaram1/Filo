@@ -6,8 +6,9 @@ import { test, expect } from './fixtures/electron.mjs';
 import http from 'node:http';
 import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
-import { CONFIRM_HOST, clickConfirm, confirmText } from './helpers/confirm.mjs';
+import { CONFIRM_HOST, clickConfirm, confirmState, confirmText } from './helpers/confirm.mjs';
 
+const NOME_LUNGO = 'Conferma la partecipazione al concorso di primavera e accetta che i dati del profilo, la foto e l\'indirizzo di casa passino ai nostri partner commerciali per cinque anni, rinnovati da soli se non scrivi una lettera prima della scadenza';
 const PAGINE = {
   '/episodi': `<title>Serie</title><h1>La serie</h1><ul><li><a href="/ep/1">Episodio 1</a></li><li><a href="/ep/2">Episodio 2</a></li></ul>`,
   '/ep/2': `<title>Episodio 2</title><h1>Episodio 2</h1><button id="play">Riproduci</button><video id="v" width="160" height="90" muted></video>
@@ -49,6 +50,8 @@ const PAGINE = {
 <div role="dialog" style="position:fixed;top:40%"><form method="post" action="/newsletter"><p>Newsletter</p><button>Continua</button></form></div>`,
   '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
+  '/lungo': `<title>Concorso</title><h1>Concorso</h1><button id="b">${NOME_LUNGO}</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/richiesta', { method: 'POST', body: 'x' }));</script>`,
   '/piano': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><button id="b">Attiva piano</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'piano' }));</script>`,
   '/piano-modulo': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><form method="post" action="/ordine"><p>Totale: <b>12,00 €</b></p><button>Attiva piano</button></form>`,
@@ -219,6 +222,35 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
     await expect.poll(() => s.ricevuti.filter((r) => r.metodo === 'POST').map((r) => `${r.url} ${decodeURIComponent(r.corpo.replace(/\+/g, ' '))}`),
       { timeout: 15_000, message: 'dopo il sì la partita arriva al server' }).toEqual(['/partite nome=Commander del venerdì']);
     await expect(page.locator('.dash-bubble-filo', { hasText: 'Partita creata.' })).toBeVisible({ timeout: 15_000 });
+  } finally {
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
+test('il nome lungo di un pulsante nella domanda ha i puntini in mezzo, e intero si legge passandoci sopra', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    const page = await home(app);
+    const url = `${s.base}/lungo`;
+    await modelloFinto(app, [
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
+      { text: 'Va bene.' },
+    ]);
+    await guardianoPassa(app);
+    await chiedi(page, 'partecipa al concorso');
+    await confermaDalBottone(page, 'Inviare');
+    await expect(page.locator('.dash-action-btn-primary .dash-altrui', { hasText: 'Conferma la partecipazione' }), 'anche sul pulsante della chat').toHaveAttribute('title', NOME_LUNGO);
+    // Con il puntatore sopra, il fumetto di Filo si prende il title: si legge da fuori.
+    await page.mouse.move(2, 2);
+    const voce = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Conferma la partecipazione'));
+    expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/ … .*prima della scadenza$/);
+    expect(voce.hover).toBe(NOME_LUNGO);
+    await page.mouse.move(voce.centro.x, voce.centro.y);
+    await expect(page.locator('[data-sn-fumetto] .tip')).toHaveText(NOME_LUNGO, { timeout: 5_000 });
+    await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-nome-lungo.png' });
   } finally {
     await ripristina(app);
     s.chiudi();

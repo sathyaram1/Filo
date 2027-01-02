@@ -4,6 +4,7 @@
 
 const Giudizio = require('../precaricoGiudizio');
 const PaginaPrecostruita = require('../../tabs/paginaPrecostruita');
+const PrecaricoScaduto = require('../../tabs/precaricoScaduto');
 
 // La spina la sa il lettore dello stato del sistema, che su Linux la legge dai file.
 function sullaBatteria() {
@@ -73,6 +74,8 @@ module.exports = function register(on, ctx) {
     const motivo = await PaginaPrecostruita.chiedi(tm, tab, wc, url, { fermo: () => fermoPagina(sender) });
     return { ok: !motivo, motivo };
   });
+
+  on(MSG.PRECARICO_AZIONE, async (_msg, sender) => { PrecaricoScaduto.azione(sender && sender.wc); return { ok: true }; });
 
   on(MSG.PRECARICO_GIUDICA, async (msg, sender) => {
     const s = await impostazioni();

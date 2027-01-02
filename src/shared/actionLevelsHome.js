@@ -65,6 +65,10 @@
     if (op === 'annulla_ripristino') return fatto ? 'Carte della home rimesse come le aveva disposte l\'utente' : 'Rimettere le carte della home come le aveva disposte l\'utente';
     if (op === 'annulla') return fatto ? 'La home è com\'era prima dell\'ultima mossa' : 'Annullare l\'ultima mossa sulla home';
     if (op === 'ingrandisci' || op === 'riduci') return fatto ? frase('App', op === 'riduci' ? ' rimpicciolita' : ' ingrandita') : frase(op === 'riduci' ? 'Rimpicciolire' : 'Ingrandire', ' nella home');
+    // `_output`, com'è finita davvero: nel «+» (`altro`), o fuori dal «+» (`inVista`), e se era un `collegamento`. Il suo
+    // nome non si dice: può averlo scelto il sito, e chi rilegge la frase la prende per parole di Filo.
+    const esito = (fatto && a && a._output) || {};
+    if (esito.collegamento) return `Collegamento ${op === 'togli' ? 'messo nel «+»' : esito.inVista || op !== 'sposta' ? 'rimesso in vista' : 'spostato nella home'}`;
     // Una voce del computer nella griglia (#2781): togliere la nasconde.
     if (def && !C.carta(id) && !C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Voce', ' nascosta dalla home') : frase('Nascondere la voce', ' dalla home');
@@ -75,11 +79,12 @@
     if (def && C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Tasto', ' messo nel «+»') : frase('Mettere il tasto', ' nel «+»');
       if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Tasto', ' rimesso in vista') : frase('Rimettere in vista il tasto', '');
-      return fatto ? frase('Tasto', ' spostato') : frase('Spostare il tasto', '');
+      return fatto ? frase('Tasto', esito.inVista ? ' rimesso in vista' : ' spostato') : frase('Spostare il tasto', '');
     }
+    if (op === 'sposta' && esito.inVista) return frase('Carta', ' rimessa in vista');
     if (op === 'togli' && !id) return fatto ? frase('Carta', ' tolta dalla home') : frase('Togliere la carta', ' dalla home');
     // Da sotto la griglia una carta diventa un'icona; dalla griglia va nel «+».
-    const nelPiu = !!(def && a._output && Array.isArray(a._output.altro) && a._output.altro.includes(def.titolo));
+    const nelPiu = !!def && Array.isArray(esito.altro) && esito.altro.includes(def.titolo);
     if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : nelPiu ? ': resta fra tutte le app, nel «+»' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');

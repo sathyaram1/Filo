@@ -13,26 +13,44 @@ async function leggi() {
 // Due mosse quasi insieme (due schede della home, la chat e un trascinamento) leggerebbero la stessa
 // disposizione e la seconda cancellerebbe la prima: si mettono in fila.
 let coda = Promise.resolve();
-function modifica(mossa) {
+async function modifica(mossa) {
+  const tutta = !!mossa && (mossa.tipo === 'ripristina' || mossa.tipo === 'riprendi');
   const giro = coda.then(async () => {
     const prima = await leggi();
     const tipo = mossa && mossa.tipo;
-    const spente = CON_LE_SPENTE.includes(tipo) ? { spente: await vociSpente() } : {};
+    const voci = tutta ? { spente: Carte().vociNelPiu(prima, await vociVisibili()) } : {};
+    const spente = CON_LE_SPENTE.includes(tipo) ? { spente: await vociSpente() } : voci;
     const esito = Carte().applica(prima, { ...mossa, ...spente });
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
-    if (esito.cambiato && !DA_SOLE.includes(tipo)) ricorda({ layout: prima, carta: mossa.carta });
+    if (esito.cambiato && !DA_SOLE.includes(tipo)) ricorda({ layout: { ...prima, ...voci }, carta: mossa.carta });
     if (!esito.errore) contaMossa(mossa);
-    return { ...esito, prima };
+    // Una mossa che toglie dal «+» la sua carta la rimette in vista, comunque la si chieda.
+    const inVista = !tutta && prima.riposti.some((id) => !esito.layout.riposti.includes(id));
+    return { ...esito, ...(inVista ? { inVista } : {}), prima: { ...prima, ...voci } };
   });
   coda = giro.catch(() => {});
-  return giro;
+  const esito = await giro;
+  // Fuori dalla fila: accendere una voce passa a sua volta da qui (`mostraVoce`).
+  if (esito.spente) {
+    const cambi = {};
+    for (const id of Carte().ID_SISTEMA) {
+      if (esito.prima.spente.includes(id) !== esito.spente.includes(id)) cambi[id] = !esito.spente.includes(id);
+    }
+    // Chi scrive l'impostazione ricorderebbe ogni voce come un gesto a sé: la mossa è una, e si annulla in un colpo.
+    const mosse = pila().slice();
+    await require('./impostazioniEffettive').applySettingsUpdate({ homeSistema: cambi });
+    pila().splice(0, Infinity, ...mosse);
+    esito.layout = await leggi();
+  }
+  return esito;
 }
+const vociVisibili = async () => globalThis.SN_SISTEMA.vociVisibili(await globalThis.SN_STORAGE.getSettings());
 
 // Il posto di una voce del computer nascosta dall'utente si vede vuoto: le mosse che guardano i posti lo devono sapere.
 const CON_LE_SPENTE = ['sposta', 'aggiungi', 'misura', 'rinnova'];
 async function vociSpente() {
   try {
-    const visibili = globalThis.SN_SISTEMA.vociVisibili(await globalThis.SN_STORAGE.getSettings());
+    const visibili = await vociVisibili();
     return Carte().ID_SISTEMA.filter((v) => visibili[v] === false);
   } catch (_) { return []; }
 }

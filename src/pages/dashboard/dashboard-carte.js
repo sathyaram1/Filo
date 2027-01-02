@@ -1247,12 +1247,15 @@
 
   // ===== Spostare, togliere, rimettere =====
   function muovi(mossa) {
-    const prova = C.applica(layout, { ...mossa, spente: vociNelPiu() });
+    // Le voci del computer nel «+» contano nella disposizione intera; a rimetterle o nasconderle pensa il main.
+    const spente = vociNelPiu();
+    const prova = C.applica(layout, { ...mossa, spente });
     if (prova.errore) return Promise.resolve(false);
-    const prima = layout;
+    const prima = { ...layout, spente };
+    const diSinistra = mossa.chiave && C.sinistra(datiSinistra(), { ...layout, nascoste: [] }).find((v) => v.chiave === mossa.chiave);
     layout = prova.layout;
     disegna();
-    const fatta = d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
+    const fatta = d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa, ...(diSinistra ? { genere: diSinistra.tipo } : {}) }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
     });
@@ -1335,7 +1338,7 @@
   function vociDisposizione() {
     const voci = [];
     if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
-    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
+    if (layout && !C.diPartenza(layout, vociNelPiu())) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
     return voci;
   }
 

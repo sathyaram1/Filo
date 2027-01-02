@@ -19,7 +19,7 @@ import { istanteIso } from './stato-pause.mjs';
 import { USO_MODELLI, comandoModelli } from './manutentoreModelli.mjs';
 import { USO_COMPITO, richiestaCompito, rigaCompito } from './manutentore-compito.mjs';
 import { tutteLePagine } from './rapporti-pagine.mjs';
-import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, OPZIONI_SERVER, opzione, opzioniIgnote, paroleDelTesto, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
+import { datiBilanci, datiDelPacchetto, datiSblocca, eCompito, filtroDaArgomenti, leggiOrdine, nomeRif, numeriDiAccendi, numeroDi, OPZIONI_DI, opzione, opzioniIgnote, paroleDelTesto, richiestaIndicazione, richiestaSblocca, rifDi, senzaOpzioni, SENZA_VALORE, titoloDelCompito, unaRiga, voceDi, vuoleServer } from './manutentore-argomenti.mjs';
 import { canaleIndicazione, chiama, controlloPriorita, prioritaAttuali, rifiuto, SENZA_CREDENZIALE, tutteLeSchede } from './manutentore-canale.mjs';
 import { contoCache, contoRifiuti, contoSessioni, richiestaRapporti, righeCache, righeCosto, righeRifiuti, righeSessioni } from './manutentore-rapporti.mjs';
 import { bloccatiNellOrdine, conAtteseLocali, conNonFidati, conNumeri, domandeFerme, indiceDalServer, nomeCanale, numeriDellIndice, rifiutatiNellOrdine, rigaBloccato, rigaFuori, rigaLavoro, rigaOrdine, rigaRamo, rigaSchedaServer, righeProgramma, righeSpesa, righeStato, senzaChiusi, testoIncroci, testoIntero, testoPiccolo, testoTaccuino, titoloRami } from './manutentore-contesto.mjs';
@@ -109,7 +109,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   pausa togli <voce>                       (voci e pause in stato; colpi a zero, la voce riprova al giro dopo)
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   chat [--stampa]
-  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
+  feedback "<titolo>" - [--priorita P] [--server] [--sicurezza]   (testo da stdin; --server: il codice sta nel server; --sicurezza: il testo spiega una falla, e in bacheca va solo un titolo senza dettagli) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
@@ -192,7 +192,8 @@ const num = (v, cosa) => (numeroDi(v) ? '' : `${cosa}: «${String(v ?? '').slice
 const rif = (v, cosa) => (rifDi(v) ? '' : num(v, cosa));
 const ignote = (c, argv) => {
   const x = opzioniIgnote(c, argv);
-  const senzaValore = x.some((o) => OPZIONI_SERVER.includes(o.split('=')[0])) ? '; --server non prende valori, si scrive da solo' : '';
+  const sola = x.map((o) => o.split('=')[0]).find((o) => SENZA_VALORE.includes(o) && OPZIONI_DI[c].includes(o));
+  const senzaValore = sola ? `; ${sola === '--sicurezza' ? sola : '--server'} non prende valori, si scrive da solo` : '';
   return x.length ? `${c} non conosce ${x.map((o) => o.slice(0, 30)).join(', ')} (conosce ${OPZIONI_DI[c].join(', ')})${senzaValore}` : '';
 };
 const validaFiltro = (argv) => { const f = filtroDaArgomenti(argv); return f.ok ? '' : f.motivo; };
@@ -617,7 +618,7 @@ export const COMANDI = Object.freeze({
       if (!testo) { console.error('RIFIUTATO: il feedback vuole il testo da stdin (feedback "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
       const p = opzione(argv, '--priorita');
       const server = vuoleServer(argv);
-      const r = await chiama(cred, 'feedback', { titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), testo, ...(p !== undefined ? { priorita: Number(p) } : {}), ...(server ? { lavoroServer: true } : {}) });
+      const r = await chiama(cred, 'feedback', { titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), testo, ...(p !== undefined ? { priorita: Number(p) } : {}), ...(server ? { lavoroServer: true } : {}), ...(argv.includes('--sicurezza') ? { sicurezza: true } : {}) });
       const fatto = esito(r, (x) => `Aperto #${x.numero}${x.fiducia ? ` (${x.fiducia})` : ''}.`);
       if (!fatto) segnoServer(server, r);
       return fatto;

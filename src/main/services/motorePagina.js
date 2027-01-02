@@ -641,6 +641,7 @@ async function tratti(wc, rif) {
 }
 async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   const dopo = seguiNavigazione(wc);
+  require('../tabs/precaricoScaduto').gesto(wc);
   const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax, visto });
   const navigata = await dopo();
   if (!r.ok) return r;
@@ -648,6 +649,7 @@ async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
 async function scrivi(wc, rif, testo, { costoMax = 0, visto = null } = {}) {
+  require('../tabs/precaricoScaduto').gesto(wc);
   return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax, visto });
 }
 async function scorri(wc, { verso = 'giu', rif = null } = {}) {

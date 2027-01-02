@@ -25,6 +25,7 @@ const COLORI_TETTO_MS = 8000;
 // Oltre, la pagina che arriva non è più la risposta all'invio di un modulo (#824).
 const INVIO_PAGINA_MS = 120_000;
 const PAGINA_DI_ACCESSO = /(?:^|[^a-z])(?:log-?in|sign-?in|accedi|accesso|auth|anmelden|connexion|iniciar-sesion)(?:[^a-z]|$)/i;
+const chiaveDoppione = (u) => (globalThis.SN_TAB_TRIAGE ? globalThis.SN_TAB_TRIAGE.normalizeForDedup(u) : String(u || ''));
 const sitoWeb = (u) => { try { return /^https?:/i.test(String(u || '')) ? Cookies.registrableOf(u) || '' : ''; } catch (_) { return ''; } };
 // Un invio col testo dell'utente che il sito non ha tenuto: errore, rete caduta, o la pagina d'accesso di una sessione
 // scaduta. Vale per la pagina e per i riquadri. `r`: { codice, fallito, accesso, pwPrima, prima: { dove, titolo } }.
@@ -523,27 +524,43 @@ class RiordinoSchede {
     const p = this._ultimaPulizia;
     if (!p || p.id !== id) return { ok: false, error: 'scaduta' };
     this._ultimaPulizia = null;
-    const T = globalThis.SN_TAB_TRIAGE;
-    const chiave = (u) => (T ? T.normalizeForDedup(u) : String(u || ''));
-    const aperte = new Set(this.tabs.map((t) => chiave(t.url)));
+    const aperte = new Set(this.tabs.map((t) => chiaveDoppione(t.url)));
     let riaperte = 0;
-    const pila = this._pilaChiuse();
     for (const { voce, riserva } of p.schede) {
-      if (aperte.has(chiave(riserva.url))) continue;
-      // Già riaperta da un'altra porta (Ctrl/Cmd+Shift+T, il filo della home) e poi richiusa: non torna due volte.
-      if (voce && voce.riaperta) continue;
-      const presa = voce ? pila.riprendi(voce) : null;
-      if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
+      // Anche quella già aperta esce dalla pila: dopo «Riapri» la scorciatoia ne farebbe una seconda copia.
+      const presa = this._tornataDallaPila(voce);
+      // Già tornata da un'altra porta e poi richiusa: l'ha chiusa l'utente, e la ridà solo la scorciatoia, una volta.
+      if (aperte.has(chiaveDoppione(riserva.url)) || (voce && !presa)) continue;
       // Riaperte insieme, dietro: ognuna si carica quando la si guarda (#2376).
       const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
       riaperte += 1;
-      aperte.add(chiave(riserva.url));
+      aperte.add(chiaveDoppione(riserva.url));
     }
     // Come il giro che le ha chiuse: un ordine scelto a mano non si rimescola.
     const riordina = p.riordina !== false && !(this._spostataAManoAlle >= p.alle);
     if ((riordina && this.reorderTabsByColor()) || riaperte) this._broadcast();
     return { ok: true, riaperte };
+  }
+
+  // La voce esce dalla pila e conta fra le riaperte; null se era già tornata.
+  _tornataDallaPila(voce) {
+    const presa = voce ? this._pilaChiuse().riprendi(voce) : null;
+    if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
+    return presa;
+  }
+
+  // Un indirizzo aperto apposta (la barra, una scheda nuova) riporta la scheda che l'ultima pulizia aveva chiuso lì, come
+  // dal filo della home. Un link seguito dentro una pagina no. `wc`: un sito può rimandare, e conta anche dove si arriva.
+  _tornataDallaPulizia(url, wc) {
+    if (!this._ultimaPulizia) return;
+    const segna = (u) => {
+      for (const { voce, riserva } of (this._ultimaPulizia ? this._ultimaPulizia.schede : [])) {
+        if (chiaveDoppione(riserva.url) === chiaveDoppione(u)) this._tornataDallaPila(voce);
+      }
+    };
+    segna(url);
+    wc.once('did-navigate', (_e, arrivo) => segna(arrivo));
   }
 
   // §1.3 — riordina la striscia per colore con la stessa regola della Cronologia (compareRainbow).

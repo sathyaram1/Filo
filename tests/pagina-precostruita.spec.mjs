@@ -49,7 +49,8 @@ async function sito({ pagine = {}, lente = {}, inizio = '' } = {}) {
       html(`${inizio}${LINK.map((id) => `<a id="${id}" style="display:block;height:30px" href="/${id}">pagina ${id}</a>`).join('')}<div style="height:3000px"></div>`);
       return;
     }
-    setTimeout(() => { if (!res.destroyed) html(pagine[req.url] || `<h1 id="arrivato">${req.url}</h1>`); }, lente[req.url] || 0);
+    const scritta = typeof pagine[req.url] === 'function' ? pagine[req.url]() : pagine[req.url];
+    setTimeout(() => { if (!res.destroyed) html(scritta || `<h1 id="arrivato">${req.url}</h1>`); }, lente[req.url] || 0);
   });
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   return {
@@ -203,6 +204,29 @@ test('passare a un altro link butta la pagina pronta: ce n\'è sempre una sola',
     await expect(nuova.locator('#arrivato')).toHaveText('/due');
     expect(s.volte('/due')).toBe(1);
     expect((await scheda(app)).storia).toEqual(['/inizio', '/due']);
+  } finally { await s.chiudi(); }
+});
+
+// #349.3 — la copia di prima mostrerebbe il carrello vuoto, e c'è chi ricompra.
+test('dopo «Metti nel carrello» il carrello già pronto si rifà: il clic lo apre col prodotto dentro', async ({ app, openTab }) => {
+  let s = null;
+  const nelCarrello = () => s.volte('/metti');
+  s = await sito({
+    inizio: '<button id="metti" style="display:block;height:30px" onclick="fetch(\'/metti\', { method: \'POST\' })">Metti nel carrello</button>',
+    pagine: { '/uno': () => `<h1 id="arrivato">prodotti: ${nelCarrello()}</h1>` },
+  });
+  try {
+    await prepara(app);
+    const page = await parti(openTab, s);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await page.click('#metti');
+    await expect.poll(nelCarrello).toBe(1);
+    await expect.poll(() => nascoste(app), { timeout: 10_000 }).toEqual([]);
+    await fermoSu(page, '#uno');
+    await pronta(app, '/uno');
+    await clic(page);
+    await expect((await davanti(app, '/uno')).locator('#arrivato')).toHaveText('prodotti: 1');
   } finally { await s.chiudi(); }
 });
 
