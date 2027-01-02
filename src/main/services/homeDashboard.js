@@ -310,15 +310,9 @@ function buildNoKeyDashboard(settings, saved) {
 async function generateDashboardFromInputs(grezzi, { precedente = null } = {}) {
   const cached = await FiloMem.getDashboardCache();
   const { nascondi, cache: daPrima, privacy } = grezzi.riserbo;
-  // L'ultimo passo prima del modello, su ogni testo: un file fermo può essere nominato in un avviso come in un appunto.
-  const inputs = {
-    ...grezzi,
-    payload: Object.fromEntries(Object.entries({ ...grezzi.payload, ultimoMessaggio: precedente != null ? precedente : (daPrima?.message || '') })
-      .map(([k, v]) => [k, typeof v === 'string' ? nascondi(v) : v])),
-  };
   const r = await handleAIRequest({
     action: ACTIONS.FILO_DASHBOARD,
-    payload: inputs.payload,
+    payload: { ...inputs.payload, ultimoMessaggio: nascondi(precedente != null ? precedente : (daPrima?.message || '')) },
     origin: 'filo:dashboard',
     intera: true,
   });
