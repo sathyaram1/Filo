@@ -51,7 +51,44 @@ async function apri(app, openTab) {
   return page;
 }
 
-test('r1 «Smentite» si vede senza scorrere la tabella di lato', async ({ app, openTab }) => {
+test('ESPLORA gesti e finestra stretta', async ({ app, openTab }) => {
+  const page = await apri(app, openTab);
+  const n = page.locator('.mg-ct-num');
+  for (let i = 0; i < 4; i += 1) console.log('### hover', JSON.stringify(await n.nth(i).getAttribute('title')));
+  console.log('### drag', JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('.mg-ct-num')].map((b) => {
+    const dt = new DataTransfer(); b.dispatchEvent(new DragEvent('dragstart', { dataTransfer: dt, bubbles: true })); return [b.draggable, dt.getData('text/plain')];
+  }))));
+  await n.nth(3).click({ button: 'right' });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'tests/.shots/v2-menu-numero.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('#mgCtAzioni th', { hasText: 'Bloccate' }).click({ button: 'right' });
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: 'tests/.shots/v2-menu-colonna.png' });
+  await page.keyboard.press('Escape');
+  await page.locator('#mgCtAzioni tr.mg-ct-riga').first().click();
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: 'tests/.shots/v2-riga-aperta.png' });
+  const y = () => page.evaluate(() => document.querySelector('#mgCtAzioni').getBoundingClientRect().top);
+  const a = await y();
+  await page.locator('#mgCtFinestra .mg-chip[data-preset="30"]').click();
+  await page.waitForTimeout(1200);
+  console.log('### tabella ferma al cambio periodo', a, await y());
+  await app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); w.setSize(820, 760); });
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: 'tests/.shots/v2-stretta.png' });
+  for (const l of [1440, 1536, 1920]) {
+    await app.evaluate(({ BrowserWindow }, l) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs); w.setSize(l, 900); }, l);
+    await page.waitForTimeout(700);
+    console.log('### larghezza', l, JSON.stringify(await page.evaluate(() => {
+      const s = [...document.querySelectorAll('#mgCtAzioni th')].find((x) => x.textContent.startsWith('Smentite'));
+      let b = s.closest('table').parentElement; while (b && getComputedStyle(b).overflowX === 'visible') b = b.parentElement;
+      return [innerWidth, Math.round(s.getBoundingClientRect().right - b.getBoundingClientRect().right)];
+    })));
+  }
+});
+
+test('r2 «Smentite» si vede senza scorrere la tabella di lato', async ({ app, openTab }) => {
   const page = await apri(app, openTab);
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/v2-colonne.png' });
