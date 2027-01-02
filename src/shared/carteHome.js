@@ -77,6 +77,7 @@
     chatPura: 'voce → la sua pagina, carta → l\'app',
     scacchissimi: 'carta → il gioco',
     cerca: 'la ricerca nella colonna',
+    file: 'le cartelle del computer nella colonna, poi a tutta scheda',
     perDopo: 'la sua pagina',
     scaricamenti: 'la sua pagina',
     cronologia: 'la sua pagina',
