@@ -34,7 +34,7 @@ function perModello(o) {
   const nomi = o.nomi && o.nomi.length
     ? `\nProgrammi aperti:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: o.nomi.map((x) => `- ${globalThis.SN_ESTERNO.neutralizza(x, { unaRiga: true })}`).join('\n') })}` : '';
   const ferma = (o.impedisce || []).filter((k) => k !== 'spento');
-  const perche = ferma.length ? R().inFila(R().perche(ferma), ferma.length) : '';
+  const perche = R().inFila(R().perche(ferma, [], o.perse), Infinity);
   const quando = (ms) => R().quandoDetto(ms, Date.now());
   if (o.operazione === 'riavvia') {
     return `Non ho ancora riavviato. Nella home, in alto a sinistra, la carta «Windows» mostra cosa si chiude e cosa si perde, col pulsante per riavviare: digli in una riga di premerlo lì. Il sì a parole non basta, e non ripetere l'azione.${o.rischi ? ` Cose che si perdono o si interrompono: ${o.rischi}, sono in cima all'elenco.` : ''}${nomi}`;
