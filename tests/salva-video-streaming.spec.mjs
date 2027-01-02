@@ -236,17 +236,15 @@ test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({
   await expect(page.locator('.sn-toast', { hasText: 'Non sono riuscito' })).toHaveCount(0);
 });
 
-test('se la rete cade a metà, «Riprova» sull\'avviso salva il video nella stessa riga', async ({ app, shell, openTab, testServer, avvisi }) => {
+test('se la rete cade a metà, il video aspetta senza avvisi e riparte da solo nella stessa riga (#4307)', async ({ app, shell, openTab, testServer, avvisi }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>' });
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
   const page = await testServer.openReady(openTab, PAGINA);
   await salvaDalMenu(page);
-  const vista = await avvisi();
-  const avviso = vista.locator('.shell-notif', { hasText: 'La connessione non risponde' }).last();
-  await expect(avviso).toBeVisible({ timeout: 15000 });
+  await expect.poll(async () => (await elenco(shell)).find((x) => x.via === 'streaming')?.state, { timeout: 15000 }).toBe('waiting');
+  await expect((await avvisi()).locator('.shell-notif', { hasText: 'La connessione non risponde' })).toHaveCount(0);
   ilCaso({ titolo: 'Canzone della segnalazione', pausaMs: 20 });
-  await avviso.locator('.shell-notif-action', { hasText: 'Riprova' }).click();
   await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 20000 }).toContain('Canzone della segnalazione.mp4');
   const righe = (await elenco(shell)).filter((x) => x.via === 'streaming');
   expect(righe.map((x) => x.state)).toEqual(['completed']);
