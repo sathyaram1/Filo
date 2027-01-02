@@ -330,7 +330,7 @@
     const tutte = (tavolozze || []).filter((p) => p && p.length);
     if (!b || !tutte.length) return b;
     const parte = (x) => Math.min(...tutte.map((p) => parteStaccata(x, p)));
-    return spostaLuce(b, (x) => parte(x) >= STACCO_PARTE, parte);
+    return spostaLuce(b, (x) => parte(x) >= STACCO_PARTE, parte, { neutro: true });
   }
 
   // ------------------------------------------------------------
