@@ -124,7 +124,7 @@ export async function elenco({ pkg, lock, ferme, adesso, semver }) {
       if (ultimaMatura(s, { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto })) voci.push({ nome, tipo });
     }
   }
-  voci.push({ nome: 'indirette', tipo: 'indirette' });
+  voci.push({ nome: 'indirette', tipo: 'indirette' }, { nome: 'android', tipo: 'android' });
   const sz = await setteZipNuovo(installata(lock, L.SETTE_ZIP), adesso, ferme);
   if (sz) voci.push({ nome: L.SETTE_ZIP, tipo: sz.tipo });
   return { voci, setteZip: sz?.versione || '' };
