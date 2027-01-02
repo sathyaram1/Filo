@@ -1094,7 +1094,6 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   if (paginaInvece) {
     rec.receivedBytes = 0;
     finalize('interrupted');
-    setImmediate(() => { try { item.cancel(); } catch (_) {} });
   }
 }
 
