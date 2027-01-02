@@ -53,9 +53,12 @@
     return [
       b.sito ? `Il sito è ${JSON.stringify(b.sito)}.` : '',
       b.genere ? (b.etichetta ? `L'elemento della pagina porta la scritta ${JSON.stringify(b.etichetta)}.` : 'L\'elemento della pagina non ha una scritta.') : '',
-      b.modulo ? 'Sta in un modulo.' : '',
+      b.modulo ? (b.ricerca ? 'Sta in un modulo di ricerca.' : 'Sta in un modulo che non è una ricerca.') : '',
       b.prezzi && b.prezzi.length ? `Prezzi nella pagina: ${b.prezzi.map((p) => JSON.stringify(p)).join(', ')}.` : '',
       b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
+      b.cartaSalvata ? 'La pagina mostra una carta di pagamento già salvata.' : '',
+      b.scritti && b.scritti.length ? `Filo ha scritto in questi campi, e non sono ancora stati mandati: ${b.scritti.map((c) => JSON.stringify(c)).join(', ')}.` : '',
+      b.chiedeAccesso ? 'La pagina dice che un\'altra applicazione chiede l\'accesso a un account dell\'utente.' : '',
       a && a._exfilReason ? `Il testo ${a._exfilReason}.` : '',
     ];
   }
