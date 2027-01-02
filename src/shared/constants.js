@@ -1301,11 +1301,7 @@
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
     const d = DEFAULT_SETTINGS.pannelloDestro;
-    const num = (k) => {
-      const n = Math.round(Number(o[k]));
-      const [min, max] = PANNELLO_DESTRO_LIMITI[k];
-      return Number.isFinite(n) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, n)) : d[k];
-    };
+    const num = (k) => interoDentro(o[k], PANNELLO_DESTRO_LIMITI[k], d[k]);
     return {
       spinta: o.spinta !== false,
       attesaMs: num('attesaMs'),
