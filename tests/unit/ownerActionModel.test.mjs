@@ -91,7 +91,7 @@ test('le funzioni di tutti non leggono gli slot di supporto', async () => {
 });
 
 test('l\'editor mostra la catena in uso negli slot spostati mai salvati, e non tocca quelli salvati', () => {
-  const mai = fillMovedSlots({ sanitizer: '', manageSearch: null, manageSearchClassifier: '' }, EFFECTIVE);
+  const mai = fillMovedSlots({ sanitizer: '', manageSearch: null, manageSearchClassifier: '', ...APP }, EFFECTIVE);
   assert.equal(mai.manageSearch, 'vecchio');
   assert.equal(mai.sanitizer, '');
   assert.equal(fillMovedSlots({ manageSearch: '' }, EFFECTIVE).manageSearch, '');
