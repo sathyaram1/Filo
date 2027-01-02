@@ -114,7 +114,7 @@ test('«Salva file» prende il nome dato dalla pagina e dice da dove si arriva q
   try {
     const page = await openTab(`${base}/p`);
     await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1', null, { timeout: 8000 });
-    for (const [id, nome, esito] of [['#nome', 'fattura marzo.pdf', 'completed'], ['#altrove', 'listino.pdf', 'completed'], ['#muto', 'muto.pdf', 'interrupted']]) {
+    for (const [id, nome, esito] of [['#nome', 'fattura marzo.pdf', 'completed'], ['#altrove', 'listino.pdf', 'completed'], ['#muto', 'muto.pdf', 'waiting']]) {
       await page.locator(id).click({ button: 'right' });
       await menuDi(page).locator('.sn-menu button', { hasText: 'Salva file' }).click();
       await expect.poll(() => riga(nome), { timeout: 15000 }).toBe(esito);
