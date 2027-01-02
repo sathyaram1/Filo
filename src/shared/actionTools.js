@@ -708,6 +708,11 @@
       description: 'ritira una segnalazione dell\'utente per id; senza id le elenca.',
       properties: { id: S() }, required: [],
     },
+    IN_SOSPESO: {
+      via: ['filo_su_di_se', 'in_sospeso'], risultato: true,
+      description: 'mostra all\'utente cosa aspetta il suo sì e cosa è stato fermato negli ultimi 30 giorni, azioni e ricordi (giorni 1: solo oggi; «scartate»: le proposte scartate, da rimettere). scarta e rimetti: l\'id di una riga. Approvare può solo lui, coi tasti che compaiono.',
+      properties: { quali: S({ enum: ['tutto', 'aspettano', 'fermate', 'ricordi', 'scartate'] }), giorni: I(), scarta: S(), rimetti: S() }, required: [],
+    },
     // Vale solo nella conversazione dell'intervista di benvenuto (#524): fuori la ferma executeFiloAction.
     ONBOARDING: {
       via: ['filo_su_di_se', 'intervista'],
