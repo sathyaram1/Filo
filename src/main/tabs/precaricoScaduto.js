@@ -10,6 +10,9 @@ const { LIMITI } = globalThis.SN_PRECARICO;
 const MODIFICATORI = /^(?:Shift|Control|Alt|Meta|AltGraph)/;
 // Con cosa un sito fa un'azione senza mandare dati. Le immagini e gli stili che arrivano dopo un clic non ne sono una.
 const LETTURE_CHE_FANNO = new Set(['xhr', 'mainFrame', 'subFrame']);
+// Il precarico di un link si presenta come una pagina aperta, ma senza chi l'ha chiesta: contarlo lo farebbe scadere e
+// rifare da capo senza fine.
+const lettura = (d) => !scrive(d) && LETTURE_CHE_FANNO.has(d.resourceType) && !!d.initiatorOrigin;
 
 const schede = new Map(); // id della pagina → { wc, gesto: quando l'ultimo clic o tasto, azione: era su un pulsante d'azione }
 const inViaggio = new Map(); // richiesta → { sito, timer, oltre: aspettata troppo }
