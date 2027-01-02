@@ -5,6 +5,7 @@
 import { test, expect, aspettaFinestra, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
+import { xlsx } from './helpers/fogliFinti.mjs';
 import { home, modelloFinto, ripristina, chiedi, chiamateAlModello } from './helpers/chatFinta.mjs';
 import { writeFileSync } from 'node:fs';
 import { join, resolve, dirname } from 'node:path';
