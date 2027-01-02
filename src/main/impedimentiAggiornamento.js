@@ -75,7 +75,8 @@ const CASI = [
   },
   {
     codice: 'comando', frase: 'un comando che ho avviato gira ancora', passa: true, riga: () => 'Un comando avviato da Filo gira ancora: si interrompe',
-    blocca: async (f, o) => (delTurno(o) && f.lavoro()?.tipo === 'comando') || f.rimasti(),
+    // Di un comando che gira nel terminale `rimasti` ritrova i programmi: direbbe due volte la stessa cosa.
+    blocca: (f, o) => { const suoi = altri(f, o, true).map(rigaDi); return suoi.length ? suoi : f.rimasti(); },
   },
   { codice: 'riflessione', frase: 'sto rileggendo la giornata', passa: true, riga: () => 'Filo sta rileggendo la giornata: si interrompe', blocca: (f) => f.riflette() },
   { codice: 'registrazione', frase: 'c\'è una registrazione in corso', passa: true, riga: () => 'C’è una registrazione in corso: si interrompe', blocca: (f) => f.registra() },
