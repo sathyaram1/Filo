@@ -112,20 +112,7 @@ test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volt
     const casa = await home(app);
     await modelloHome(app);
     await davanti(app, true);
-    const page = await testServer.openReady(openTab, `<!doctype html><html><head><title>Pagina con link</title></head>
-      <body style="padding:40px"><a id="pdf" href="${srv.base}/lento-archivio.pdf">Scarica l'archivio</a></body></html>`);
-    await page.locator('#pdf').click();
-    await expect.poll(() => statoDi(shell, 'lento-archivio.pdf'), { timeout: 20_000 }).toBe('progressing');
-
-    // Partito tre minuti fa, e intanto l'utente è andato altrove.
-    await app.evaluate(() => {
-      const rq = process.mainModule.require;
-      const DL = rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js'));
-      for (const r of DL._records.values()) if (r.filename === 'lento-archivio.pdf') r.startedAt = new Date(Date.now() - 3 * 60_000).toISOString();
-    });
-    await davanti(app, false);
-    srv.rilascia();
-    await expect.poll(() => statoDi(shell, 'lento-archivio.pdf'), { timeout: 20_000 }).toBe('completed');
+    await scaricaLontano({ app, shell, openTab, testServer, srv, host: 'sito-pubblico.test', nome: 'lento-archivio.pdf' });
 
     await expect.poll(() => spontanei(app), { timeout: 15_000 }).toEqual(['È arrivato lento-archivio.pdf.']);
     expect(await chiamateHome(app)).toBe(1);
