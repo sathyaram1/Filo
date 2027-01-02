@@ -188,6 +188,12 @@ test('spento, o «avvisami soltanto»: non riavvia da solo', async () => {
   await giri(1);
   assert.match((await carta()).frase, /vuole riavviarsi/);
   assert.doesNotMatch((await carta()).piuTardi, /Lo faccio io/);
+  // In chat si nomina la voce che ferma davvero, non l'interruttore già acceso.
+  for (const op of ['riprendi', 'perche', 'annulla']) {
+    const detto = await aParole(op);
+    assert.match(detto, /riavvioPc\.soloAvviso/, op);
+    assert.doesNotMatch(detto, /riavvioPc\.acceso|riavvia da solo dopo/, op);
+  }
   c.fermoS = 40 * 60;
   await giri();
   assert.equal(c.riavvii, 0);
