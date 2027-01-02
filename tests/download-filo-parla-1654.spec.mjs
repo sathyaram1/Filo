@@ -151,6 +151,8 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await expect.poll(() => spontanei(app), { timeout: 15_000 }).toEqual([`È arrivato un file da ${SANITA}.`]);
       const prompt = await app.evaluate(() => globalThis.__home.join('\n'));
       expect(prompt).not.toContain('Referto_Mario');
+      expect(prompt).not.toContain('Lettera_Mario');
+      expect(prompt).toMatch(new RegExp(`\\d\\. .*un file da ${SANITA}`));
       expect(prompt).not.toContain('Mario Rossi');
       expect(prompt).not.toContain('esami/rossi');
       expect(prompt).toContain(`[pagina riservata: solo il sito] ${SANITA}`);
