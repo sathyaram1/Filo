@@ -116,7 +116,7 @@
 
     return {
       autoreTesto, origineTesto, parolaOrigineHtml, senderKeyOf, chiaveServerMittente, mittenteDaChiave,
-      reindexByClient,
+      reindexByClient, origineHover, vociLavoro, lavoroHtml, agganciaLavoro,
     };
   }
 
