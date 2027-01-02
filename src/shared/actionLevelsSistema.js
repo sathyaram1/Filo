@@ -135,7 +135,7 @@
         riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: `Non riavviare il PC${fermoFinoA(a)}`, riprendi: 'Tornare a riavviare il PC da solo', perche: 'Guardare se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
       describeDone: (a) => ({
-        riavvia: 'Riavvio pronto nella home', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: 'Non riavvio il PC', perche: 'Guardato se il PC aspetta un riavvio',
+        riavvia: 'Riavvio pronto nella home', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: `Non riavvio il PC${fermoFinoA(a)}`, riprendi: 'Torno a riavviare il PC quando serve', perche: 'Guardato se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
     },
     BLUETOOTH: {
