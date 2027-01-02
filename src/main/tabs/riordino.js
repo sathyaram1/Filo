@@ -542,6 +542,26 @@ class RiordinoSchede {
     return { ok: true, riaperte };
   }
 
+  // La voce esce dalla pila e conta fra le riaperte; null se era già tornata.
+  _tornataDallaPila(voce) {
+    const presa = voce ? this._pilaChiuse().riprendi(voce) : null;
+    if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
+    return presa;
+  }
+
+  // Un indirizzo aperto apposta (la barra, una scheda nuova) riporta la scheda che l'ultima pulizia aveva chiuso lì, come
+  // dal filo della home. Un link seguito dentro una pagina no. `wc`: un sito può rimandare, e conta anche dove si arriva.
+  _tornataDallaPulizia(url, wc) {
+    if (!this._ultimaPulizia) return;
+    const segna = (u) => {
+      for (const { voce, riserva } of (this._ultimaPulizia ? this._ultimaPulizia.schede : [])) {
+        if (chiavePagina(riserva.url) === chiavePagina(u)) this._tornataDallaPila(voce);
+      }
+    };
+    segna(url);
+    wc.once('did-navigate', (_e, arrivo) => segna(arrivo));
+  }
+
   // §1.3 — riordina la striscia per colore con la stessa regola della Cronologia (compareRainbow).
   // Ritorna true se l'ordine è effettivamente cambiato (per decidere se
   // ribroadcastare alla shell).
