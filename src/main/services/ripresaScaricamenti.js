@@ -309,7 +309,7 @@ module.exports = function creaRiprese(D) {
   async function chiedi(rec, ses, url, da, signal) {
     const P = require('./perContoDellaScheda');
     const r = dati(rec);
-    const conPunto = { inPiu: R.intestazioni({ da, etag: r.etag, lastModified: r.lastModified }), signal };
+    const conPunto = { inPiu: R.intestazioni({ da, etag: r.etag, lastModified: r.lastModified, compresso: r.compresso }), signal };
     if (rec._perConto) {
       return P.perConto({ ...rec._perConto, ses }, url, { ...P.opzioniPerByte({ kind: rec._perConto.kind, politiche: rec._perConto.politiche }), ...conPunto });
     }
