@@ -227,6 +227,7 @@
     sanitizer: 'Sanitizer feedback', judge1: 'Giudice 1', judge2: 'Giudice 2', judge3: 'Giudice 3', judgeDynamic: 'Giudice dinamico',
     judgeDesign: 'Giudice di design', judgeRedTeam: 'Giudice red-team', summary: 'Riassunto',
     manageSearch: 'Ricerca fra i feedback', manageSearchClassifier: 'Classificatore della ricerca',
+    manageApp: 'Scrive le app di Gestione', manageGiudizio: 'Classifica i feedback',
   });
 
   // Le funzioni dell'app che prendono il modello da uno slot di chi gestisce
