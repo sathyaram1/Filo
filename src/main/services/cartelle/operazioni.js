@@ -117,6 +117,8 @@ async function metti(percorsi, dove, { modo = '', avanza = () => {} } = {}) {
     let copia = modo === 'copia';
     if (!modo) { try { copia = !(await T.stessoDisco(v.p, d.p)); } catch (e) { falliti.push({ nome: v.nome, perche: perche(e) }); continue; } }
     if (!copia && stessoPercorso(path.dirname(v.p), d.p)) { fermi += 1; continue; }
+    const suo = copia ? '' : Posti.intoccabile(v.p);
+    if (suo) { falliti.push({ nome: v.nome, perche: MOTIVI[suo] }); continue; }
     daFare.push({ ...v, copia });
   }
   if (!daFare.length) {
