@@ -21,6 +21,9 @@ function riferimento(action) {
   return Number.isInteger(n) && n > 0 ? n : null;
 }
 
+// Nelle righe della chat; il riquadro e il guardiano la scritta la hanno intera.
+const inBreve = (s) => (s.length > 80 ? `${s.slice(0, 79)}…` : s);
+
 // La scheda su cui agire: per numero di TAB APERTE, per indirizzo (anche quello da cui è partita), o la web davanti.
 async function schedaPerAgire(action, { sender, schedeViste }) {
   if (!(await Schede.abilitata())) return { errore: `${Schede.SPENTA}: se l'utente vuole, riaccendila con impostazioni(imposta) leggere_schede true` };
