@@ -537,19 +537,16 @@ test('con l\'Aiuto aperto la linguetta sta alla sua sinistra: apre la barra e il
   await ed.waitForFunction(() => document.documentElement.dataset.filoContentScripts === '1' && typeof window.SN_SIDEBAR?.open === 'function');
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help'));
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
-  // Finito di entrare, l'Aiuto non copre la striscia: sta dove si apre il pannello, a un passo da lui.
+  await expect.poll(() => ed.evaluate(() => !document.querySelector('.sn-sidebar').getAnimations().length)).toBe(true);
+  await ed.mouse.move(600, 300);
+  // Esce dove si apre il pannello, a un passo dall'Aiuto, che non la copre.
   await expect.poll(() => ed.evaluate(() => {
-    const s = document.querySelector('.pd-striscia').getBoundingClientRect();
-    const aiuto = document.querySelector('.sn-sidebar');
-    const a = aiuto.getBoundingClientRect();
-    return !aiuto.getAnimations().length && Math.abs(s.right + 8 - a.left) < 1
-      && document.elementFromPoint(s.left + s.width / 2, 400) === document.querySelector('.pd-striscia');
+    const s = document.querySelector('.pd-linguetta').getBoundingClientRect();
+    return Math.abs(s.right + 8 - document.querySelector('.sn-sidebar').getBoundingClientRect().left) < 1;
   })).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
-  await ed.screenshot({ path: `${SHOTS}/pannello-destro-striscia-con-aiuto.png` });
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await ed.screenshot({ path: `${SHOTS}/pannello-destro-linguetta-con-aiuto.png` });
+  await apriDallaLinguetta(ed);
   await ed.waitForTimeout(900);
   expect(await aperto(ed), 'il puntatore fermo dove ha cliccato non lo chiude').toBe(true);
 });
