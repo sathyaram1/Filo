@@ -19,7 +19,7 @@ const ICONA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcS
 // Excel con un documento non salvato e Premiere che lavora. `__pc.finestre` è ciò che Windows vede aperto.
 const windowsFinto = (app) => app.evaluate((_e, icona) => {
   const f = (nome, p, titolo) => ({ h: `h${p}`, p, exe: `C:\\Programmi\\${nome}.exe`, app: '', titolo, nome, appesa: false, chiede: false });
-  const pc = globalThis.__pc = { finestre: [f('Excel', 11, 'Conti.xlsx - Excel'), f('Premiere', 12, 'Nozze - Premiere')], chiuse: [], riaperti: [], davanti: [], riavvii: 0, letture: 0, avviato: 0, fermoS: 5, suChiudi: null };
+  const pc = globalThis.__pc = { finestre: [f('Excel', 11, 'Conti.xlsx - Excel'), f('Premiere', 12, 'Nozze - Premiere')], chiuse: [], riaperti: [], davanti: [], riavvii: 0, letture: 0, avviato: 0, fermoS: 5, pausa: 120, suChiudi: null };
   globalThis.SN_RIAVVIO_PC_MAIN.imposta({
     adatto: () => true, aspetta: async () => ({ aspetta: true, quali: ['kb1'] }),
     stato: async () => {
