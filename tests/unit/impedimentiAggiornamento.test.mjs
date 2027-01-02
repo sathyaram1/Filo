@@ -32,7 +32,7 @@ const TRANQUILLO = {
   rimasti: async () => false, timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
 };
 const con = (x, opzioni = { ultimo: true }) => impedimento({ ...TRANQUILLO, ...x }, opzioni);
-const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => SCHEDA })] });
+const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => [SCHEDA] })] });
 
 test('niente da perdere: l\'aggiornamento può partire', async () => {
   assert.equal(await con({}), null);
