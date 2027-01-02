@@ -46,7 +46,7 @@ for (const [cosa, codice, fonti] of [
   ['una finestra in incognito aperta', 'incognito', { finestre: () => [finestra(), finestra({ _filoIncognito: true })] }],
   ['la finestrella di un accesso', 'accesso', { finestre: () => [finestra(), { isVisible: () => true, isFullScreen: () => false, _filoFinestrella: true }] }],
   ['Filo che risponde o lavora in una pagina o in un\'applicazione', 'lavoro', { lavori: () => [lavoro('risposta')] }],
-  ['un comando che gira', 'comando', { lavoro: () => ({ tipo: 'comando' }) }],
+  ['un comando che gira', 'comando', { lavori: () => [lavoro('comando')] }],
   ['la riflessione', 'riflessione', { riflette: () => true }],
   ['una trascrizione', 'trascrizione', { microfono: () => true }],
   ['una chiamata a un modello', 'modelli', { modelli: () => true }],
