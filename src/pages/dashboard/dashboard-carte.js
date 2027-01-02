@@ -1602,6 +1602,8 @@
     // Lo stesso menu e lo stesso avviso per le altre parti della home (i collegamenti, #1803).
     apriMenu,
     avviso,
+    // Il lucchetto è una mossa come le altre.
+    siAnnulla,
     // Un gesto sulle app a metà: la barra a scomparsa aspetta.
     alLavoro: () => trascinando || !!presa || !!menuAperto || menuIcone || !!document.querySelector('.sn-menu'),
     disegna: () => disegna(),
