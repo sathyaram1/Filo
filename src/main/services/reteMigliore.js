@@ -348,7 +348,7 @@ function creaRegia(pc) {
       if (l.segnale === null && imp.cfg.attivo) prepara(t, ELENCO_RIPOSO_MS);
       if (l.segnale === null && elenco.reti && t - elenco.ora < ELENCO_RIPOSO_MS + ELENCO_MS) { const v = elenco.reti.find((x) => x.nome === c.nome); if (v && typeof v.segnale === 'number') l.segnale = v.segnale; }
       const v = R().segui(c.st, l, t, { attesaMs: imp.cfg.attesaS * 1000, solito: s ? s.ms : null, vel: R().velocitaNota(sto.reti[c.nome], t),
-        altrove: R().piuVeloce(elenco.reti || [], { attuale: c.nome, sto, ora: t, escluse: imp.escluse, consumo: consumo.nomi || [] }) });
+        altrove: R().piuVeloce(elenco.reti || [], { attuale: c.nome, sto, ora: t, escluse: imp.escluse, ...deiProfili() }) });
       registra(c, v, l, t);
       if (prova) await inProva(v, t);
       else if (imp.cfg.attivo) await decidi(t);
