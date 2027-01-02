@@ -81,7 +81,6 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
     const wrap = document.querySelector('.ed-doc-wrap');
     const cs = getComputedStyle(wrap);
     const p = document.querySelector('.pd-pannello').getBoundingClientRect();
-    const s = document.querySelector('.pd-striscia').getBoundingClientRect();
     const a = document.querySelector('html > .sn-sidebar');
     return {
       vw: window.innerWidth,
