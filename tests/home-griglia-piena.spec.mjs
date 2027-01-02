@@ -211,6 +211,17 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await page.mouse.move(500, 300);
   await page.waitForTimeout(1200);
   expect(await inVista()).toBe(true);
+  // Il cursore è nella chat: Esc chiude l'app lo stesso, e la barra se ne va con lei. La ricerca invece lo prende.
+  await expect(page.locator('#input')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#wifiApp')).toBeHidden();
+  await expect.poll(inVista).toBe(false);
+  await chiedi(app, page, 'apri la ricerca', 'PANNELLO_APP', { app: 'home', operazione: 'apri', elemento: 'cerca' });
+  await expect(page.locator('#cercaInput')).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Fatto.').last()).toBeVisible({ timeout: 15_000 });
+  await page.waitForTimeout(500);
+  await page.keyboard.type('bolletta');
+  await expect(page.locator('#cercaInput')).toHaveValue('bolletta');
 
   await page.reload();
   await expect(page.locator('#input')).toBeVisible({ timeout: 10_000 });
