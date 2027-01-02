@@ -78,7 +78,7 @@ async function handleFiloChat(richiesta) {
 }
 
 // `daModello`: il messaggio l'ha scritto un modello (un suggerimento della home), anche se parte dalla casella dell'utente.
-async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, incollati = [], chatId = null, inVista = null, rispostaA = null, schede = null, sender = null, osservata = '', osservataDove = '' }, volo) {
+async function turnoFiloChat({ userMessage, threadHistory, image, images, reasoningReqId = null, internal = false, dopoOk = null, daModello = false, daFuori = false, incollati = [], chatId = null, inVista = null, rispostaA = null, schede = null, cartella = null, sender = null, osservata = '', osservataDove = '' }, volo) {
   const inizioTurno = Date.now();
   // #3269 — il comando della corsia è partito senza preparazione e non ha chiuso il turno: si riparte da ciò che ha fatto.
   const ripresa = volo.ripresa || null;
