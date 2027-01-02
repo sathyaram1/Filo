@@ -290,7 +290,7 @@ async function righeDi(f, programmi, rit) {
   diFilo(false);
   const icone = await Promise.all(programmi.map((g) => (g.exe ? Promise.resolve(_dip.icona(g.exe)).catch(() => '') : '')));
   programmi.forEach((g, i) => righe.push({
-    id: g.chiave, programma: true, rischio: g.lavora, icona: icone[i],
+    id: g.chiave, programma: true, rischio: g.lavora || g.incognito > 0, icona: icone[i],
     testo: g.lavora ? `${g.nome} sta lavorando: chiudendolo ${SI_INTERROMPE}` : g.nome,
     coda: g.documenti.length || !g.senza ? R().codaDi(g) : 'torna senza documento',
     titolo: g.documenti.length ? g.documenti.join('\n') : g.titoli.join('\n') || g.nome,
