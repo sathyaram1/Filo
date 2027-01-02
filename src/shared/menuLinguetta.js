@@ -31,7 +31,8 @@
   const SCHEDA = 'la scheda';
   const SITO = 'il sito';
   // `chat`: l'app di messaggi della scheda come la vede il main (#2984), o null; c'è, la voce Osserva ha le sue scelte.
-  function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null } = {}) {
+  // `famiglia`: il gruppo di colore di una pagina di Filo o di un file (aspettoSchede.js), che si cambia in Preferenze.
+  function voci(t, { proxy = null, permessi = [], eccezioni = null, chat = null, famiglia = '' } = {}) {
     const tab = t || {};
     const gruppi = [];
     const conChat = chat ? { subAction: 'tab-osserva-chat' } : {};
