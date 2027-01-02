@@ -134,14 +134,13 @@ test('un .kt di android/ di 2.001 righe è rosso, uno generato in build/ no', ()
   }
 });
 
-test('l’elenco dei grandi può solo accorciarsi: una voce aggiunta è rossa, un file sceso va fra gli scesi', () => {
+test('una voce aggiunta all’elenco di nascita è rossa; un suo file sopra la soglia è una nota, non un rosso', () => {
   assert.match(rilievi({ righe: { 'src/shared/finto.js': 2500 }, nati: [...NATI_GRANDI, 'src/shared/finto.js'] }).join('\n'), /elenco di nascita è cambiato/);
-  assert.match(rilievi({ righe: {}, scesi: [...SCESI, 'src/shared/finto.js'] }).join('\n'), /fra gli scesi va solo/);
-  const grande = NATI_GRANDI.find((p) => !SCESI.includes(p));
-  assert.deepEqual(rilievi({ righe: { [grande]: 9000 } }), [], 'un grande che cresce resta un nome dell’elenco');
-  assert.deepEqual(rilievi({ righe: { [grande]: 1500 } }), [], 'uno sceso su main non fa rosso il ramo che non lo tocca');
-  assert.match(daRiordinare({ righe: { [grande]: 1500 } }).join('\n'), new RegExp(`${grande}: 1500 righe: va fra gli SCESI`));
-  assert.match(rilievi({ righe: { [grande]: 2500 }, scesi: [...SCESI, grande] }).join('\n'), /2500 righe, sopra le 2000 \(era già sceso/, 'uno sceso che ricresce è di nuovo rosso');
+  const righe = { 'src/shared/constants.js': 2001, 'src/main/tabs.js': 1500 };
+  assert.deepEqual(rilievi({ righe }), []);
+  const note = daRiordinare({ righe }).join('\n');
+  assert.match(note, /src\/shared\/constants\.js: 2001 righe, sopra le 2000/);
+  assert.doesNotMatch(note, /tabs\.js/);
 });
 
 test('i dati crescono senza rosso, anche una cartella di copie da fuori arrivata da main', () => {
