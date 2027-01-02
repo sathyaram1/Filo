@@ -93,7 +93,8 @@ export function contoSpesaAgenti(rapporti) {
     perRuolo: dalPiuCaro([...ruoli.values()]),
     perVerifiche: dalPiuCaro([...gruppi.values()]).map((g) => Object.assign(g, { aLavoro: g.usd / g.lavori })),
     senzaFeedback: quota(senzaFeedback),
-    comandi: dalPiuCaro([...comandi.values()]).map((g) => Object.assign(g, { volte: Math.round(g.volte), aVolta: g.usd / g.volte })),
+    // Un comando lanciato una volta sola nel periodo non è una ripetizione.
+    comandi: dalPiuCaro([...comandi.values()].filter((g) => g.volte > 1)).map((g) => Object.assign(g, { volte: Math.round(g.volte), aVolta: g.usd / g.volte })),
   };
 }
 
