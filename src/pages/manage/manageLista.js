@@ -256,6 +256,7 @@
         ${leggibile ? segnoFermataHtml(fb) : ''}
         ${sicurezzaSegnoHtml(fb)}
         <span class="mg-item-title">${esc(title)}</span>
+        ${pagina.currentTab === 'archived' && norm.statusReason ? `<span class="mg-item-motivo">${esc(MR.reasonText(norm.statusReason))}</span>` : ''}
         ${fusione ?`<span class="mg-fusione-badge${ferma ? '' : ' mg-fusione-badge--quieta'}" data-stato="${esc(fusione.stato)}" title="${esc(fusione.titolo)}">${esc(fusione.etichetta)}</span>` : ''}
         ${leggibile ? '' : statePublicHtml(fb)}
         ${localBadgeHtml(fb)}
