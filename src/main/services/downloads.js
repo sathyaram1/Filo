@@ -1471,14 +1471,14 @@ function indirizzoDaRifare(rec) {
   return /^https?:/i.test(u) ? u : '';
 }
 
-// Un file si rifà come il clic che l'aveva fatto partire, per «Riprova» e «Ri-scarica»: dallo stesso indirizzo e paese
-// (#2301.1). Lo scarica Chromium, che sa mettere in pausa e riprendere; il main prende i byte da sé solo dove serve la
-// pagina (#1684.1): per un «Salva immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo
-// (ripiegaSullaPagina), perché a un download partito da qui Chromium toglie il Referer. `riusa`: la riga che riparte,
-// vuoto per una copia nuova. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
-async function rifacimento(rec, riusa) {
+// Una copia nuova («Ri-scarica») si rifà come il clic che l'aveva fatto partire: dallo stesso indirizzo e paese
+// (#2301.1). La scarica Chromium; il main prende i byte da sé solo dove serve la pagina (#1684.1): per un «Salva
+// immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo, perché a un download partito da
+// qui Chromium toglie il Referer. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
+const SENZA_INDIRIZZO_TEXT = 'Questo file non ha un indirizzo da cui riscaricarlo';
+async function rifacimento(rec) {
   const indirizzo = indirizzoDaRifare(rec);
-  if (!indirizzo) return { errore: 'Questo file non ha un indirizzo da cui riscaricarlo' };
+  if (!indirizzo) return { errore: SENZA_INDIRIZZO_TEXT };
   const scope = scopeOf(rec);
   const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
   if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
