@@ -859,11 +859,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   let primo = url;
   let chain = [];
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) { chain = c; primo = c[0]; } } catch (_) {}
-  // «Riprova» riempie la stessa voce: avvisi, righe e carte che la nominano seguono il nuovo tentativo.
-  // Una copia di «Ri-scarica» nasce nuova, ma prende pagina e paese dalla voce da cui è rifatta.
-  const rifatto = prendiRiprova(scope, primo);
-  const ripresa = rifatto && rifatto.vecchia;
-  const origine = rifatto && rifatto.origine;
+  // Una copia di «Ri-scarica» prende pagina e paese dalla voce da cui è rifatta.
+  const origine = prendiCopia(scope, primo);
   const dalMenu = (origine && origine._dalMenu) || null;
   if (dalMenu) origine._presentata = PrimoClic.daPresentare(chain.concat(url), dalMenu.referer);
   const eraPagina = origine && !dalMenu ? require('./riprovaConPagina').eraPagina(origine) : null;
