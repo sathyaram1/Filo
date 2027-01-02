@@ -8,6 +8,9 @@ veloce ma con più memoria: decide chi lavora, coi numeri, e lo scrive nel repor
 `tests/banco/scenari.json`; un conteggio esatto che cambia fra due corse dello stesso commit è uno scenario da
 correggere.
 
+Gli scenari `scrivi-*` misurano l'attesa di ogni lettera a PC scarico e coi core occupati. Su Linux il carico quasi non si
+vede: si corrono su Windows, dal ramo (il comando sta in cima a `.github/workflows/banco.yml`).
+
 **Perché.** A occhio un guadagno di tempo nasconde quello che costa altrove.
 
 **Quando.** Si vuole rendere Filo più veloce o più leggero. La corsa dura decine di minuti: in sottofondo.
