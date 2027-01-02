@@ -29,6 +29,7 @@ function rete(createStatuses = [200]) {
     // La create passa da `:commit` (#1517): il documento è la scrittura.
     const r = { url: u, method: opts.method || 'GET', headers: { ...(opts.headers || {}) }, body: corpo && corpo.writes ? corpo.writes[0].update : corpo };
     richieste.push(r);
+    if (u.includes('/config/manutenzione')) return { ok: false, status: 404, text: async () => 'Document not found' };
     create.push(r);
     const status = createStatuses[ci++] ?? 200;
     if (status === 200) return { ok: true, status, json: async () => ({ name: 'projects/p/databases/(default)/documents/feedback/DOC' }) };

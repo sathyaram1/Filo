@@ -58,6 +58,9 @@ test('slot mai impostato (null) o config illeggibile: resta la scelta fatta prim
   }
 });
 
+// Gli slot delle app di Gestione, già salvati: qui si guardano quelli della ricerca.
+const APP = { manageApp: '', manageGiudizio: '' };
+
 test('slot svuotato di proposito: nessun modello, la scelta di prima non ritorna', async () => {
   const s = await settingsForOwnerAction(EFFECTIVE, A.MANAGE_SEARCH, cfg({ manageSearch: '' }));
   assert.equal(s.models[A.MANAGE_SEARCH], '');
@@ -78,7 +81,7 @@ test('il classificatore della ricerca mai impostato parte con Jev; svuotato rest
   const prima = { ...EFFECTIVE, models: { ...EFFECTIVE.models, [A.MANAGE_SEARCH_CLASSIFY]: 'mio/clf' } };
   assert.equal((await settingsForOwnerAction(prima, A.MANAGE_SEARCH_CLASSIFY, cfg({}))).models[A.MANAGE_SEARCH_CLASSIFY], 'mio/clf');
   // L'editor mostra quello che la ricerca usa davvero, come lettura e non come scelta.
-  const ed = fillMovedSlots({ manageSearch: '' }, EFFECTIVE);
+  const ed = fillMovedSlots({ manageSearch: '', ...APP }, EFFECTIVE);
   assert.equal(ed.manageSearchClassifier, 'typesafe/jev-1.13');
   assert.deepEqual(ed.movedUnset, ['manageSearchClassifier']);
 });
@@ -91,7 +94,7 @@ test('le funzioni di tutti non leggono gli slot di supporto', async () => {
 });
 
 test('l\'editor mostra la catena in uso negli slot spostati mai salvati, e non tocca quelli salvati', () => {
-  const mai = fillMovedSlots({ sanitizer: '', manageSearch: null, manageSearchClassifier: '' }, EFFECTIVE);
+  const mai = fillMovedSlots({ sanitizer: '', manageSearch: null, manageSearchClassifier: '', ...APP }, EFFECTIVE);
   assert.equal(mai.manageSearch, 'vecchio');
   assert.equal(mai.sanitizer, '');
   assert.equal(fillMovedSlots({ manageSearch: '' }, EFFECTIVE).manageSearch, '');
@@ -99,9 +102,9 @@ test('l\'editor mostra la catena in uso negli slot spostati mai salvati, e non t
   assert.equal(fillMovedSlots({ manageSearch: null }, null).manageSearch, '');
   // Solo quelli riempiti sono una lettura, non una scelta: l'editor non li riscrive se non cambiano.
   assert.deepEqual(mai.movedUnset, ['manageSearch']);
-  assert.deepEqual(fillMovedSlots({ manageSearch: '', manageSearchClassifier: 'jev' }, EFFECTIVE).movedUnset, []);
+  assert.deepEqual(fillMovedSlots({ manageSearch: '', manageSearchClassifier: 'jev', ...APP }, EFFECTIVE).movedUnset, []);
   // Anche il classificatore della ricerca (#1118) è uno slot dell'app: mai salvato, si legge dalla catena in uso.
-  assert.deepEqual(fillMovedSlots({ manageSearch: '' }, EFFECTIVE).movedUnset, ['manageSearchClassifier']);
+  assert.deepEqual(fillMovedSlots({ manageSearch: '', ...APP }, EFFECTIVE).movedUnset, ['manageSearchClassifier']);
 });
 
 test('lo store distingue lo slot mai scritto (null) da quello svuotato (\'\')', async () => {

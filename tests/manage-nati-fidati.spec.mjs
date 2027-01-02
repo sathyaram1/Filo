@@ -2,6 +2,7 @@
 // La provenienza ignota, i segnalati come attacco e chi il server rifiuta restano non fidati.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -47,7 +48,7 @@ async function apri(page) {
     window.__mgTest.setAdmin(true);
     window.__mgTest.setData(l);
   }, LISTA);
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
 }
 const chieste = (page) => page.evaluate(() => window.__server.chieste);
 const fidata = (page, id) => page.locator(`#mgList .mg-item[data-id="${id}"].mg-fiducia--fidata, #mgList .mg-item[data-id="${id}"].mg-fiducia--nonfidata`)

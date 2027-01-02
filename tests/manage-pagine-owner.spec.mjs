@@ -9,7 +9,7 @@ import { paginaDellaScheda } from './helpers/schede.mjs';
 import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
 
 const SHOTS = 'tests/.shots';
-const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Trasparenza', 'Novità', 'Preferenze'];
+const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Password', 'Trasparenza', 'Novità', 'Preferenze'];
 const SOLO_OWNER = ['Gestione', 'Modelli predefiniti', 'Inviti e utenti', 'Feedback'];
 
 const popupAperti = (app) => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
@@ -65,15 +65,16 @@ test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu Ap
   expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(appDiTutti);
 });
 
-test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sulla sezione giusta', async ({ app, shell }) => {
+const aspettaAperta = (page, tab) => page.waitForFunction((t) => window.__mgTest && window.__mgTest.scheda() === t, tab, { timeout: 10_000 });
+
+test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sull’app giusta', async ({ app, shell }) => {
   const casi = [
-    { url: 'filo://admin-defaults/admin-defaults.html', sezione: 'predefinite', tab: 'predefiniti', porta: '#sec-denied' },
-    { url: 'filo://credits/owner.html', sezione: 'utenti', tab: 'utenti', porta: '#ownerDenied' },
+    { url: 'filo://admin-defaults/admin-defaults.html', tab: 'predefiniti', porta: '#sec-denied' },
+    { url: 'filo://credits/owner.html', tab: 'utenti', porta: '#ownerDenied' },
   ];
   for (const c of casi) {
     const page = await apriIndirizzo(app, shell, c.url);
-    await expect(page.locator(`.mg-sezione--active[data-sezione="${c.sezione}"]`), c.url).toBeVisible();
-    await expect(page.locator(`.mg-tab--active[data-tab="${c.tab}"]`), c.url).toBeVisible();
+    await aspettaAperta(page, c.tab);
     await expect(page.locator(`#panel-${c.tab}`), c.url).toBeVisible();
     // La scheda ha risposto davvero: a chi non è owner dice che è dell'owner, invece di restare vuota.
     await expect(page.locator(c.porta), c.url).toBeVisible({ timeout: 10_000 });
@@ -83,7 +84,8 @@ test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gest
   // Anche un indirizzo che nomina la sezione dentro Gestione già aperta ci porta.
   const page = await apriIndirizzo(app, shell, GESTIONE);
   await page.evaluate(() => { location.hash = '#utenti'; });
-  await expect(page.locator('.mg-tab--active[data-tab="utenti"]')).toBeVisible();
+  await aspettaAperta(page, 'utenti');
+  await expect(page.locator('#panel-utenti')).toBeVisible();
 });
 
 // #1051: la vecchia posta dei feedback è tolta; una scheda riaperta, un collegamento o /feedback dell'owner portano a Gestione.
@@ -93,7 +95,8 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   // Prima l'indirizzo vecchio, con Gestione chiusa: una scheda già aperta su Gestione verrebbe solo riportata davanti.
   expect(await schedeSu(GESTIONE)).toBe(0);
   const page = await apriIndirizzo(app, shell, 'filo://feedback/feedback.html');
-  await expect(page.locator('.mg-sezione--active[data-sezione="feedback"]')).toBeVisible({ timeout: 10_000 });
+  // La prima volta Gestione si apre su ciò che aspetta l'owner.
+  await aspettaAperta(page, 'waiting');
   await expect.poll(() => page.url()).toBe(GESTIONE);
   await shell.evaluate(async (g) => {
     for (const t of (await window.filoShell.tabs.snapshot()).tabs) if (String(t.url || '').startsWith(g)) await window.filoShell.tabs.close(t.id);
@@ -197,7 +200,7 @@ test('in Gestione le due schede funzionano come le pagine di prima: i numeri si 
   await expect(page.locator('#saveStatus')).not.toBeEmpty();
   await expect(page.locator('#saveStatus')).not.toHaveClass(/sn-error/);
 
-  // La barra delle sezioni, chiaro e scuro.
+  // Le due app, chiaro e scuro.
   mkdirSync(SHOTS, { recursive: true });
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);

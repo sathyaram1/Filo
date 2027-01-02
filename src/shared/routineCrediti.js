@@ -107,6 +107,19 @@
     return n === null || n < 0 ? null : Math.round(n);
   };
 
+  /** Quanti punti della settimana restano prima del limite, o null se non si sa o si è oltre la stima. */
+  function restaDi(a) {
+    const p = numero(a && a.pct);
+    if (p === null || a.oltreStima === true) return null;
+    return Math.max(0, (numero(a.limite) === null ? 100 : numero(a.limite)) - p);
+  }
+  /** Il numero dell'app Crediti (#4302): quanto resta a ogni account, o null se non si sa niente. */
+  function inBreve(accounts) {
+    const r = ['A', 'B'].map((k) => [k, restaDi(accounts && accounts[k])]);
+    if (r.every(([, v]) => v === null)) return null;
+    return { testo: r.map(([, v]) => (v === null ? '–' : `${Math.round(v)}%`)).join(' · '), titolo: r.map(([k, v]) => `${k}: resta ${pct(v)}`).join(', ') };
+  }
+
   /**
    * Una riga per account dallo stato del server. Un numero che il server non ha dato resta un trattino o non compare,
    * mai uno zero. Il dollaro di un punto è la taratura (dell'account dal server, poi `usdPer100`, poi la predefinita):
@@ -128,8 +141,8 @@
     const quanto = oltre ? (usd === null ? '' : ` (${dollari(usd)})`) : sett === null ? '' : ` (${dollari(sett)}${routine})`;
     const parti = [`${pct(s.pct)} della settimana${oltre ? ', oltre la stima' : ''}${quanto}${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
     if (s.prova === true) parti.push('un lavoro alla volta');
-    if (p !== null && !oltre) {
-      const resta = Math.max(0, (numero(s.limite) === null ? 100 : numero(s.limite)) - p);
+    const resta = restaDi(s);
+    if (resta !== null) {
       const usdResta = usdDi(resta);
       parti.push(`resta ${pct(resta)}${usdResta === null ? '' : ` (${dollari(usdResta)})`}`);
     }
@@ -186,6 +199,6 @@
 
   global.SN_ROUTINE_CREDITI = Object.freeze({
     CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, RINNOVI_PREDEFINITI, PROVA_FINO_PREDEFINITA,
-    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, testoMisure, resetAnnullabile,
+    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, inBreve, testoMisure, resetAnnullabile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);

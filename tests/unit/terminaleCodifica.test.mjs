@@ -255,7 +255,7 @@ test('il taglio dell\'output enorme non lascia mezza emoji in fondo', async () =
   const prima = 'a'.repeat(tetto / 2 - 1);
   const dopo = 'b'.repeat(tetto / 2 - 2); // con l'a capo finale: il taglio della fine cade a metà dell'emoji di mezzo
   const comando = process.platform === 'win32'
-    ? `$e=[char]::ConvertFromUtf32(0x1F4C4); [Console]::Out.Write("${prima}$e in mezzo $e${dopo}\`n")`
+    ? `$e=[char]::ConvertFromUtf32(0x1F4C4); [Console]::Out.Write("${prima}\${e} in mezzo \${e}${dopo}\`n")`
     : `printf '%s\\360\\237\\223\\204 in mezzo \\360\\237\\223\\204%s\\n' '${prima}' '${dopo}'`;
   const out = await T.runCommand(comando, { cwd: TMP, timeoutMs: ATTESA, tettoUscita: tetto });
   assert.equal(out.truncated, true, 'l\'output doveva essere tagliato');

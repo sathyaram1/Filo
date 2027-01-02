@@ -179,6 +179,7 @@ namespace FiloWlan {
 const CS_WLAN_COMANDI = String.raw`
     [DllImport("wlanapi.dll")] static extern int WlanConnect(IntPtr maniglia, ref Guid interfaccia, ref Parametri parametri, IntPtr riservato);
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanDeleteProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato);
+    [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanGetProfile(IntPtr maniglia, ref Guid interfaccia, string profilo, IntPtr riservato, out IntPtr xml, ref int opzioni, IntPtr accesso);
     [DllImport("wlanapi.dll", CharSet = CharSet.Unicode)] static extern int WlanSetProfile(IntPtr maniglia, ref Guid interfaccia, int opzioni, string xml, string sicurezza, bool sovrascrivi, IntPtr riservato, out int motivo);
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -281,6 +282,28 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
+    // #4309 — ogni profilo salvato, { nome, XML senza la chiave }: dice com'è protetto il collegamento che userà.
+    public static List<string[]> Salvati() {
+      List<string[]> profili = new List<string[]>();
+      IntPtr h;
+      int negoziata;
+      if (WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h) != 0) return profili;
+      try {
+        int c;
+        foreach (Guid id in Interfacce(h, out c)) {
+          foreach (string nome in Profili(h, id, out c)) {
+            Guid scelta = id;
+            IntPtr xml;
+            int opzioni = 0;
+            bool letto = WlanGetProfile(h, ref scelta, nome, IntPtr.Zero, out xml, ref opzioni, IntPtr.Zero) == 0;
+            profili.Add(new string[] { nome, letto ? Marshal.PtrToStringUni(xml) : "" });
+            if (letto) WlanFreeMemory(xml);
+          }
+        }
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return profili;
+    }
+
     // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
     public static EsitoWlan Dimentica(string profilo) {
       EsitoWlan e = new EsitoWlan();
@@ -353,6 +376,23 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
       'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
   $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
 ` + esitoWlan,
+      // #4309 — di ogni rete salvata, se si paga a consumo e com'è protetto il profilo: decidono dove Filo non va da solo.
+      // La scansione non basta: chiunque può trasmettere lo stesso nome con una password.
+      'wifi-profili': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  foreach ($p in [FiloWlan.Wlan]::Salvati()) {
+    $a = ''
+    try { $a = [string]([xml]$p[1]).WLANProfile.MSM.security.authEncryption.authentication } catch {}
+    Dice 'protezione' ($a + ':' + $p[0])
+  }
+  $info = [Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]
+  foreach ($p in @($info::GetConnectionProfiles())) {
+    if (-not $p.IsWlanConnectionProfile) { continue }
+    $tipo = [string]$p.GetConnectionCost().NetworkCostType
+    if ($tipo -eq 'Fixed' -or $tipo -eq 'Variable') { Dice 'consumo' ([string]$p.ProfileName) }
+  }
+  Dice 'letto' '1'
+} catch { Dice 'errore' 'eccezione'; Dice 'dettaglio' $_.Exception.Message }
+`,
     },
     linux: {
       'wifi-elenco': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
@@ -372,6 +412,13 @@ if V=$(nmcli -t -f SSID,SIGNAL,SECURITY,FREQ,ACTIVE device wifi list --rescan no
 fi
 # Una scansione nuova per la prossima lettura, senza aspettarla.
 ( nmcli device wifi rescan >/dev/null 2>&1 & )
+`,
+      'wifi-profili': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+dice blocco reti
+nmcli -t -f TYPE,UUID,NAME connection show 2>/dev/null | while IFS= read -r R; do
+  case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s:%s\n' "$(nmcli -g connection.metered connection show uuid "$U" 2>/dev/null)" "$(nmcli -g 802-11-wireless-security.key-mgmt connection show uuid "$U" 2>/dev/null)" "$R" ;; esac
+done | grezzo
+dice letto 1
 `,
       'wifi-collega': SH_INIZIO + String.raw`U="$FILO_SIS_UUID"
 case "$U" in *[!0-9a-fA-F-]*|'') dice errore parametro; exit 0 ;; esac
@@ -419,6 +466,8 @@ networksetup -listpreferredwirelessnetworks "$D" 2>&1 | grezzo
 dice blocco scansione
 system_profiler SPAirPortDataType -json 2>/dev/null | grezzo
 `,
+      // macOS non dice quali reti sono a consumo: senza saperlo Filo non cambia da solo.
+      'wifi-profili': `${SH_INIZIO}dice errore non-detto\n`,
       'wifi-collega': SH_INIZIO + MAC_DISPOSITIVO + String.raw`dice blocco esito
 networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
 dice blocco attuale
@@ -620,6 +669,23 @@ function elencoWifiWindows(o) {
     ...(scansione ? { scansione } : { nonViste: ['posizione', 'radio-spenta'].includes(perche) ? perche : 'non-date' }), ...(o.parziale ? { parziale: true } : {}) };
 }
 
+// Le protezioni di un profilo che non si collega mai a un punto d'accesso senza password (né WEP né OWE).
+const PROTEZIONI_VERE = new Set(['wpapsk', 'wpa2psk', 'wpa3sae', 'wpa', 'wpa2', 'wpa3', 'wpa3ent', 'wpa3ent192', // Windows
+  'wpa-psk', 'sae', 'wpa-eap', 'wpa-eap-suite-b-192']); // nmcli
+
+// { consumo, protette }: i nomi delle reti a consumo e di quelle col profilo protetto, o null se il computer non l'ha
+// detto. Due profili con lo stesso nome sono protetti solo se lo sono tutti e due.
+function interpretaProfili(u, piattaforma) {
+  if (u.primo('errore') || u.primo('letto') !== '1') return null;
+  const win = piattaforma === 'win32';
+  const righe = win ? [] : u.blocco('reti').map((r) => campiNmcli(r, 5)).filter((c) => c[4]);
+  const consumo = win ? u.voci.filter((v) => v.k === 'consumo').map((v) => v.v) : righe.filter(([c]) => /yes/.test(c)).map((c) => c[4]);
+  const profili = win ? u.voci.filter((v) => v.k === 'protezione').map(({ v }) => [v.slice(0, v.indexOf(':')), v.slice(v.indexOf(':') + 1)]) : righe.map((c) => [c[1], c[4]]);
+  const vera = ([p]) => PROTEZIONI_VERE.has(p.trim().toLowerCase());
+  const no = new Set(profili.filter((x) => !vera(x)).map(([, nome]) => nome));
+  return { consumo, protette: [...new Set(profili.filter(vera).map(([, nome]) => nome))].filter((nome) => !no.has(nome)) };
+}
+
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
 function erroreWlan(codice) {
   if (codice === 5) return 'posizione';
@@ -789,12 +855,25 @@ async function wifi(q, aiuti) {
     await segnaNome(rete.nome, q.rinomina);
     return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome, ...segno };
   }
+  // #4309 — il cambio da solo: la rete scelta qui resta finché risponde, e di una dimenticata non resta lo storico.
+  const daSola = globalThis.SN_RETE_MIGLIORE_MAIN && globalThis.SN_RETE_MIGLIORE_MAIN.regia();
+  const scelta = async () => { try { if (daSola) await daSola.sceltaAMano(rete.nome, letto.attuale); } catch (e) { console.warn('[Filo] scelta della rete non ricordata:', e && e.message ? e.message : e); } };
+  if (q.evita != null) {
+    if (rete.nuova) return { ...fallito('nessuna-rete', { ...q, nomi }), chiesto: q.nome };
+    await require('./reteMiglioreHome').evita(rete.nome, rete.mostrato, q.evita);
+    W.avvisa();
+    return { ok: true, cosa: 'wifi', rete: rete.nome, evitata: q.evita };
+  }
   if (q.dimentica) {
     const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
     if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome };
+    if (daSola) await daSola.dimenticata(rete.nome);
     return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
   }
-  if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  if (rete.attiva) {
+    await scelta();
+    return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  }
   const male = (errore) => ({ ...fallito(errore, { ...q, nome: rete.nome }), rete: rete.nome, ...segno });
   if (rete.nuova) {
     // Protetta ma senza una password da scrivere nell'app (aziendale, WEP): si configura nelle impostazioni del sistema.
@@ -835,6 +914,7 @@ async function wifi(q, aiuti) {
     return { ...male(r.errore), accesoPrima: acceso, ...extra };
   }
   annunciaCambio({ wifi: { acceso: true } });
+  await scelta();
   // Una rete aperta può avere davanti la sua pagina d'accesso: si apre in una scheda, e l'esito lo dice.
   let portale = null;
   if (rete.sicurezza === 'aperta' && computer().portale) {
@@ -846,6 +926,6 @@ async function wifi(q, aiuti) {
 
 module.exports = {
   CS_WLAN, CS_WLAN_ELENCO, script, campiNmcli, sicurezzaWindows, sicurezzaNmcli, scansioneMac, interpretaWifiElenco, elencoWifiWindows,
-  erroreWlan, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
+  erroreWlan, interpretaProfili, interpretaWifiCollega, interpretaWifiNuova, interpretaWifiDimentica, passwordValida, cercaPortale, apriPortale,
   PROVA_PORTALE, CANONICO, scegliRete, candidatiDi, wifi,
 };

@@ -470,7 +470,7 @@
 
     const d = data || {};
     if (d.error) {
-      if (errEl) { errEl.hidden = false; errEl.textContent = 'Canale non ancora attivo. Riprova più tardi.'; }
+      if (errEl) { errEl.hidden = false; errEl.textContent = d.manutenzione ? d.error : 'Canale non ancora attivo. Riprova più tardi.'; }
       if (emptyEl) emptyEl.hidden = true;
       return;
     }
@@ -615,7 +615,7 @@
     return sec;
   }
 
-  function redeemStatusMessage(status) {
+  function redeemStatusMessage(status, errore) {
     switch (status) {
       case 'ok': return { ok: true, text: 'Account verificato! Ora vedi i tuoi risultati.' };
       case 'invalid_code': return { ok: false, text: 'Codice non valido.' };
@@ -624,6 +624,7 @@
       case 'handle_taken': return { ok: false, text: 'Questo nome utente è già in uso.' };
       case 'already_verified': return { ok: false, text: 'Il tuo account è già verificato.' };
       case 'not_signed_in': return { ok: false, text: 'Accedi prima di verificare il tuo account.' };
+      case 'manutenzione': return { ok: false, text: String(errore) };
       case 'error':
       default: return { ok: false, text: 'Canale non ancora attivo. Riprova più tardi.' };
     }
@@ -746,7 +747,7 @@
       // Errore di canale solo se loggato e non verificato: altrimenti la card di verifica basta.
       if (signedIn && s.error && !verified) {
         errEl.hidden = false;
-        errEl.textContent = 'Canale non ancora attivo. Riprova più tardi.';
+        errEl.textContent = s.manutenzione ? s.error : 'Canale non ancora attivo. Riprova più tardi.';
       } else {
         errEl.hidden = true;
       }
@@ -1026,7 +1027,7 @@
           await loadState();
         }
         const r = await send(MSG.REDTEAM_REDEEM, { code, handle });
-        const result = redeemStatusMessage(r.status || (r.error ? 'error' : 'error'));
+        const result = redeemStatusMessage(r.status || 'error', r.error);
         if (msg) {
           msg.hidden = false;
           msg.textContent = result.text;

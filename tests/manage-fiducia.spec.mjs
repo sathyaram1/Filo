@@ -11,7 +11,7 @@
 //   4. Lo stesso filtro vale nelle Domande, coi loro numeri; aprire una pratica o una domanda fidata lo spegne.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { TRE_PX } from './helpers/bordi.mjs';
 import { domanda } from './helpers/gestioneMainFinto.mjs';
 
@@ -111,16 +111,15 @@ async function controllaCoppia(page, fidata, nonFidata, dove) {
 }
 
 const riga = (page, f) => page.locator(`#mgList .mg-item[data-id="${f._id}"]`);
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab), tab);
 const tema = (page, t) => page.evaluate((x) => document.documentElement.setAttribute('data-sn-theme', x), t);
 
 test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’etichetta «server»', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'local')).toHaveCount(0);
-  await expect(page.locator('.mg-tab', { hasText: 'Lavori server' })).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
   await apriScheda(page, 'queue');
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
+  await conto(page, 'queue').toBe('4');
   const server = riga(page, SERVER);
   await expect(server).toBeVisible();
   await expect(server.locator('.mg-local-badge')).toHaveText('server');
@@ -183,8 +182,8 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(filtro).toHaveAttribute('aria-pressed', 'false');
   await expect(filtro).toContainText('Solo non fidate (1)');
   await expect(page.locator('#mgList .mg-item')).toHaveCount(4);
-  const prima = { inbox: 'Ricevuti (2)', queue: 'Fila (4)', waiting: 'Aspettano (2)', resolved: 'Risolti (2)', archived: 'Archiviati (2)' };
-  for (const [t, testo] of Object.entries(prima)) await expect(tabBtn(page, t)).toHaveText(testo);
+  const prima = { inbox: '2', queue: '4', waiting: '2', resolved: '2', archived: '2' };
+  for (const [t, n] of Object.entries(prima)) await conto(page, t).toBe(n);
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-spento.png' });
 
   await filtro.click();
@@ -192,8 +191,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(page.locator('#mgList .mg-item')).toHaveCount(1);
   await expect(riga(page, COPPIE.queue[1])).toBeVisible();
   await expect(page.locator('#mgList .mg-fiducia-segno--fidata')).toHaveCount(0);
-  const dopo = { inbox: 'Ricevuti (1)', queue: 'Fila (1)', waiting: 'Aspettano (1)', resolved: 'Risolti (1)', archived: 'Archiviati (1)' };
-  for (const [t, testo] of Object.entries(dopo)) await expect(tabBtn(page, t)).toHaveText(testo);
+  for (const t of Object.keys(prima)) await conto(page, t).toBe('1');
   await expect(page.locator('#mgListHead')).toHaveText('Fila (1)');
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-acceso.png' });
   // Vale in ogni scheda dei feedback, finché non si spegne.
@@ -210,7 +208,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(l2).toHaveText(' (1)');
   await page.locator('#mgFiduciaFiltro').click();
   await expect(page.locator('#mgList .mg-item')).toHaveCount(2);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
+  await conto(page, 'queue').toBe('4');
 });
 
 test('con zero non fidate la scheda lo dice, e la ricerca non offre il filtro', async ({ openTab }) => {
@@ -304,7 +302,7 @@ test('Domande: le righe portano lo stesso segno, la pastiglia aperta gli stessi 
     await page.locator('#mgDomandeCol').screenshot({ path: `tests/.shots/fiducia-domande-${t}.png` });
   }
   await expect(d('D-31').locator('.mg-fiducia-segno')).toHaveAttribute('title', /^Fidata\. L’ha scritta una sessione/);
-  await expect(tabBtn(page, 'domande')).toHaveText('Da rispondere (2)');
+  await conto(page, 'domande').toBe('2');
   const filtro = page.locator('#mgDomandeFiduciaFiltro');
   await expect(filtro).toBeVisible();
   await expect(filtro).toContainText('Solo non fidate (1)');
@@ -312,11 +310,7 @@ test('Domande: le righe portano lo stesso segno, la pastiglia aperta gli stessi 
   await expect(filtro).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mgDomandeLista .mg-domanda')).toHaveCount(1);
   await expect(d('D-32')).toBeVisible();
-  for (const [t, testo] of Object.entries({ domande: 'Da rispondere (1)', 'domande-lavoro': 'In lavorazione (1)', 'domande-archivio': 'Archivio (1)' })) {
-    await expect(tabBtn(page, t)).toHaveText(testo);
-  }
-  // La sezione conta come Feedback, a filtro spento.
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2)');
+  for (const t of Object.keys(schede)) await conto(page, t).toBe('1');
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/fiducia-domande-filtro.png' });
   // Uno stato solo: la lista dei feedback lo vede acceso.
   await apriScheda(page, 'queue');

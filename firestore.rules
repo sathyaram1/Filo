@@ -48,6 +48,13 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/admins/$(request.auth.token.email));
     }
 
+    // La sola lettura (#2825, config/manutenzione): accesa, nessun client scrive, owner compreso. Ogni `allow` di scrittura
+    // la chiede (sentinella: tests/unit/firestoreRulesManutenzione.test.mjs); il server ha il suo interruttore.
+    function aperto() {
+      return !exists(/databases/$(database)/documents/config/manutenzione)
+        || get(/databases/$(database)/documents/config/manutenzione).data.get('attivo', false) != true;
+    }
+
     // Un interruttore «aperto a tutti» dell'owner (config/redteam, config/bacheca,
     // config/mazzi): solo `openToAll` booleano e la data in cui è cambiato.
     function interruttoreValido(d) {
@@ -296,13 +303,13 @@ service cloud.firestore {
     //   scrivere e per dire "configurata / non configurata".
     match /config/models {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
     // Il registro delle partenze che l'owner cambia per tutti (#3072; il valore sta in config/models, `partenze`).
     // Una riga si aggiunge e basta: riscriverla o toglierla nasconderebbe chi ha cambiato cosa, con un account rubato.
     match /partenzeRegistro/{id} {
       allow read: if isAdmin();
-      allow create: if isAdmin()
+      allow create: if isAdmin() && aperto()
         && request.resource.data.keys().hasOnly(['voce', 'da', 'a', 'annulla', 'quando'])
         && request.resource.data.keys().hasAll(['voce', 'da', 'a', 'quando'])
         && request.resource.data.voce is string && request.resource.data.voce.size() <= 120
@@ -320,7 +327,7 @@ service cloud.firestore {
     }
     match /config/secrets {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/judgeSecrets → chiave OpenRouter DEDICATA ai giudici di sicurezza,
@@ -331,7 +338,7 @@ service cloud.firestore {
     // `openrouterKey` (stringa).
     match /config/judgeSecrets {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/automation → config dell'auto-miglioramento (vedi filo-security
@@ -352,7 +359,7 @@ service cloud.firestore {
     // richiedono redeploy. Riservato agli admin: nessun utente normale legge/scrive.
     match /config/automation {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/routines → come devono comportarsi le routine autonome. Campi:
@@ -388,13 +395,14 @@ service cloud.firestore {
     // devono lavorare. La SCRITTURA resta solo all'owner.
     match /config/routines {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/manutentore (#1680): l'ordine dei feedback da accendere, scritto dal manutentore con le credenziali
     // dell'owner (npm run manutentore -- accendi); il pacemaker lo legge con l'Admin SDK.
     match /config/manutentore {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // config/redteam (#896) → `openToAll`: il Red Team è aperto a chi non è
@@ -403,8 +411,8 @@ service cloud.firestore {
     // basta, e la pagina del Red Team deve poter dire «in pausa» a chiunque.
     match /config/redteam {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
+      allow delete: if isAdmin() && aperto();
     }
 
     // config/bacheca e config/mazzi (#1592) → `openToAll`, come config/redteam:
@@ -412,13 +420,13 @@ service cloud.firestore {
     // illeggibile = in pausa. Lettura pubblica: dentro c'è un interruttore e basta.
     match /config/bacheca {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
+      allow delete: if isAdmin() && aperto();
     }
     match /config/mazzi {
       allow read: if true;
-      allow create, update: if isAdmin() && interruttoreValido(request.resource.data);
-      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && interruttoreValido(request.resource.data) && aperto();
+      allow delete: if isAdmin() && aperto();
     }
 
     // config/versioniRitirate (#2120) → `versioni`: le versioni di Filo da non installare, scritte dall'owner in
@@ -426,8 +434,25 @@ service cloud.firestore {
     // rimanda. A parte da ancoreRilascio, che non si riscrive.
     match /config/versioniRitirate {
       allow read: if true;
-      allow create, update: if isAdmin() && versioniRitirateValide(request.resource.data);
-      allow delete: if isAdmin();
+      allow create, update: if isAdmin() && versioniRitirateValide(request.resource.data) && aperto();
+      allow delete: if isAdmin() && aperto();
+    }
+
+    // config/manutenzione (#2825) → `attivo` e da quando: lo leggono l'app e gli strumenti senza credenziali. È l'unica
+    // scrittura che non chiede aperto(): deve potersi spegnere mentre è accesa.
+    match /config/manutenzione {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['attivo', 'dal'])
+        && request.resource.data.attivo is bool
+        && request.resource.data.get('dal', request.time) is timestamp;
+    }
+
+    // Il documento che `npm run db:controlla` crea per vedere scattare il trigger del server (onProvaDatabase). Si scrive
+    // anche a interruttore acceso: il controllo dopo l'importazione gira proprio lì.
+    match /prove-servizio/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin() && request.resource.data.keys().hasOnly(['creato']) && request.resource.data.creato is timestamp;
     }
 
     // config/supportModels → modelli per gli slot di supporto (sanitizer,
@@ -439,7 +464,7 @@ service cloud.firestore {
     // via Admin SDK (bypassa queste regole). Scrittura solo admin.
     match /config/supportModels {
       allow read: if isAdmin();
-      allow write: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     match /feedback/{doc} {
@@ -465,7 +490,7 @@ service cloud.firestore {
       // nemmeno l'admin, che è anche ogni sessione locale. `bigliettoLocale` (impronta
       // del biglietto della sessione) solo qui, alla nascita. Sentinella:
       // tests/unit/firestoreRulesFiducia.test.mjs.
-      allow create: if isAdmin() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
+      allow create: if isAdmin() && aperto() && localOnlyValido(request.resource.data) && localApprovalValido(request.resource.data)
         && localMergesValido(request.resource.data)
         && waitsForValido(request.resource.data)
         && request.resource.data.get('sicurezza', false) is bool
@@ -498,7 +523,7 @@ service cloud.firestore {
       // (il semaforo del biglietto); questi campi servono SOLO alla dashboard
       // per mostrare "in lavorazione". Stringhe (ISO/etichetta); '' = libero.
       allow update: if
-        isAdmin()
+        isAdmin() && aperto()
         && request.resource.data.diff(resource.data).affectedKeys()
           // S1.F2.1: aggiunto statusPublic (enum grossolano in chiaro) e resolvedInVersion.
           .hasOnly(['status', 'statusPublic', 'notes', 'resolvedAt', 'verifiedAt', 'priority',
@@ -668,7 +693,7 @@ service cloud.firestore {
       // stretto del ramo admin di proposito: è il contenimento del blast radius
       // del ruolo routine. (`clarify` legacy resta per la transizione.)
       allow update: if
-        isRoutine()
+        isRoutine() && aperto()
         && request.resource.data.diff(resource.data).affectedKeys()
           // `updatedAt` (#676): il server firma l'ora come chiunque altro, o
           // la dashboard non vede più quello che scrive fino al riallineamento.
@@ -691,7 +716,7 @@ service cloud.firestore {
         && formeToccateValide(request.resource.data, resource.data);
 
       // Cancellazione: solo admin.
-      allow delete: if isAdmin();
+      allow delete: if isAdmin() && aperto();
     }
 
     // ── La VISTA pubblica dei feedback (#583) ────────────────────────────────
@@ -729,7 +754,7 @@ service cloud.firestore {
       // e non pubblicherebbe più niente. La toglie il server (onPublicCardWrite).
       // `publicText` (#987) lo scrive solo il server, con l'Admin SDK: è qui perché la regola guarda il documento
       // INTERO dopo la scrittura, e senza di lui ogni ripubblicazione dell'owner dopo la sua verrebbe respinta.
-      allow create, update: if (isAdmin() || isRoutine())
+      allow create, update: if (isAdmin() || isRoutine()) && aperto()
         && request.resource.data.keys().hasOnly(
              ['name', 'seq', 'subSeq', 'status', 'statusPublic', 'resolvedInVersion',
               'createdAt', 'resolvedAt', 'clientIdTag', 'userNote', 'reward',
@@ -783,7 +808,7 @@ service cloud.firestore {
       // documento. Ritirare il proprio voto non lo chiede: i voti dati col vecchio account Google si tolgono così.
       // Sentinella: tests/unit/firestoreRulesBacheca.test.mjs.
       allow update: if
-        request.auth != null
+        request.auth != null && aperto()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['votes'])
         && request.resource.data.get('votes', {}) is map
         && request.resource.data.get('votes', {})
@@ -818,7 +843,7 @@ service cloud.firestore {
 
       // Spubblicazione: owner o server. Un fix che torna in lavorazione esce
       // dalla bacheca togliendo la sua scheda, non nascondendola in pagina.
-      allow delete: if isAdmin() || isRoutine();
+      allow delete: if (isAdmin() || isRoutine()) && aperto();
     }
 
     // ── Il contatore dei numeri dei feedback (#583) ──────────────────────────
@@ -834,11 +859,11 @@ service cloud.firestore {
     // lo rimette in pari col numero più alto davvero dato.
     match /counters/{name} {
       allow read: if true;
-      allow create: if isAdmin()
+      allow create: if isAdmin() && aperto()
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value >= 0;
-      allow update: if isAdmin()
+      allow update: if isAdmin() && aperto()
         && request.resource.data.keys().hasOnly(['value'])
         && request.resource.data.value is int
         && request.resource.data.value >= 0;
@@ -859,9 +884,10 @@ service cloud.firestore {
     // anche `email`/`name` dell'utente, così l'admin può risolvere email→uid e
     // listare gli iscritti. Resta client-authoritative per il saldo proprio.
     match /credits/{uid} {
-      allow read, write: if request.auth != null
-        && request.auth.uid == uid;
-      allow read, write: if isAdmin();
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if request.auth != null && request.auth.uid == uid && aperto();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // ── Crediti sul server e chiave OpenRouter personale (#598) ──────────────
@@ -967,7 +993,7 @@ service cloud.firestore {
         'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
         'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
         'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice',
-        'photo-data', 'photo-edit', 'posta', 'guardiano', 'salute-computer'
+        'photo-data', 'photo-edit', 'posta', 'guardiano', 'salute-computer', 'gestione-app', 'gestione-giudizio'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {
@@ -1077,7 +1103,7 @@ service cloud.firestore {
         return (d.v == 3 && contatoriOra3(d)) || (d.v == 2 && contatoriOra(d)) || (d.v == 4 && contatoriChat(d)) || (d.v == 1 && contatoriGiorno(d));
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatori(request.resource.data);
+      allow create: if request.auth != null && contatori(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1112,7 +1138,7 @@ service cloud.firestore {
           && chiuse(d.chiamate, f, 5000, '^([0-9]{1,9}(,[0-9]{1,9}){4}(#[0-9]{1,9}(,[0-9]{1,9}){4})*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriChiamate(request.resource.data);
+      allow create: if request.auth != null && contatoriChiamate(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1154,7 +1180,7 @@ service cloud.firestore {
           && conti(d.sessioneRipristinata, '^((n1|n2_5|n6_10|n11_20|n21_50|oltre)[:](zero|q25|q50|q75|q100)(#(n1|n2_5|n6_10|n11_20|n21_50|oltre)[:](zero|q25|q50|q75|q100))*)?$', 700, 400);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriFinestra(request.resource.data);
+      allow create: if request.auth != null && contatoriFinestra(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1192,7 +1218,7 @@ service cloud.firestore {
           && chiuse(d.trascinamento, ['carta_home', 'voce_sistema', 'file_da_chat', 'pagina_salvata', 'icona_barra', 'icona_menu', 'scheda', 'modulo_editor', 'palette_editor', 'testo_pagina', 'file_disco', 'immagine'], 17000, '^((chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*(#(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9}(;(chat_home|chat_aiuto|chat_modulo_editor|colonna_home|altro_home|barra|riga_menu|altro_menu|striscia_schede|griglia_editor|campo_feedback|nessuna)[|](posato|annullato)[|][0-9]{1,9})*)*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriGesti(request.resource.data);
+      allow create: if request.auth != null && contatoriGesti(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1235,7 +1261,7 @@ service cloud.firestore {
           && chiuse(d.programmi, ['programma', 'immagine_disco'], 100, '^([0-9]{1,9}(,[0-9]{1,9}){4}(#[0-9]{1,9}(,[0-9]{1,9}){4})*)?$');
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriNavigazione(request.resource.data);
+      allow create: if request.auth != null && contatoriNavigazione(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1280,7 +1306,7 @@ service cloud.firestore {
           && conti(d.get('compiti', {}), '^(((acceso|giro|aperto)[|](bonus|utente)|(mostrati)[|](bonus|utente)[|](n1|n2_5|n6_20|oltre)|altro)(#((acceso|giro|aperto)[|](bonus|utente)|(mostrati)[|](bonus|utente)[|](n1|n2_5|n6_20|oltre)|altro))*)?$', 2222, 1010);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriAttivita(request.resource.data);
+      allow create: if request.auth != null && contatoriAttivita(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1323,7 +1349,7 @@ service cloud.firestore {
           && conti(d.get('guardiano', {}), '^(((azione|indirizzo|ricordo)[:](passa|blocca|muto)[:](ms500|s1|s2|s5|s10|s30|oltre)|si_dopo_blocco[:](azione|ricordo))(#((azione|indirizzo|ricordo)[:](passa|blocca|muto)[:](ms500|s1|s2|s5|s10|s30|oltre)|si_dopo_blocco[:](azione|ricordo)))*)?$', 3300, 1400);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriSicurezza(request.resource.data);
+      allow create: if request.auth != null && contatoriSicurezza(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1367,7 +1393,7 @@ service cloud.firestore {
           && (!('correttore_segnaposto' in d) || chiuse(d.correttore_segnaposto, ['da_solo', 'su_richiesta', 'memoria'], 240, '^([0-9]{1,9}(,[0-9]{1,9}){7}(#[0-9]{1,9}(,[0-9]{1,9}){7})*)?$'));
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriRiquadri(request.resource.data);
+      allow create: if request.auth != null && contatoriRiquadri(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1404,7 +1430,7 @@ service cloud.firestore {
           && conti(d.automatismo_disfatto, '^((banner_cookie|zoom_ricordato|segnalazione_automatica)(#(banner_cookie|zoom_ricordato|segnalazione_automatica))*)?$', 200, 100);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriHomePagina(request.resource.data);
+      allow create: if request.auth != null && contatoriHomePagina(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1455,7 +1481,7 @@ service cloud.firestore {
           && conti(d.coda_feedback, '^(((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato))(#((voci)[|](n0|n1|n5|n20|oltre)|(eta)[|](h1|h6|h24|oltre)|(rinuncia)[|](cifratura|scaduta|troppe|rifiutata)|(attesa_accesso)[|](assente|rifiutato)))*)?$', 300, 200);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriServizio(request.resource.data);
+      allow create: if request.auth != null && contatoriServizio(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1493,7 +1519,7 @@ service cloud.firestore {
           && conti(d.aiuto_aperto, '^((scorciatoia|tasto_destro|menu_scheda|menu_app|avviso_sito|barra|chat)(#(scorciatoia|tasto_destro|menu_scheda|menu_app|avviso_sito|barra|chat))*)?$', 200, 150);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriStrade(request.resource.data);
+      allow create: if request.auth != null && contatoriStrade(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1527,7 +1553,7 @@ service cloud.firestore {
           && conti(d.attese, '^((pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre)(#(pagina[:](newtab|home|options|preferences|editor|manage|history|quaderno|security|spellcheck|archive|credits|board|decks|downloads|transparency|novita|chatpura|registra|tastiera|redteam|error|foto|audio|password|ricorrenti|foglio|documento|contenuto|altro)[:](prima|dopo)[:](nuova|riserva)[:](disegno|usabile)|(menu|riquadro)[:](apri|chiudi)|scheda_nuova[:](nuova|riserva)|cambio_scheda[:](m1|m10|h1|h6|g1|oltre)|barra_home)[:](ms50|ms100|ms200|ms500|s1|s2|oltre))*)?$', 160000, 40000);
       }
       allow get, list: if isAdmin();
-      allow create: if request.auth != null && contatoriTempi(request.resource.data);
+      allow create: if request.auth != null && contatoriTempi(request.resource.data) && aperto();
       allow update, delete: if false;
     }
 
@@ -1536,7 +1562,8 @@ service cloud.firestore {
     // Campi non enumerati, come gli altri config/*: aggiungerne uno non
     // richiede un redeploy delle regole.
     match /config/credits {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin();
+      allow write: if isAdmin() && aperto();
     }
 
     // Percorsi di navigazione raccolti dalla sidebar "Aiuto" (Fase 2).

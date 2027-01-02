@@ -440,6 +440,11 @@
     bluetoothPreferiti: { nome: 'dispositivi Bluetooth preferiti', elenco: true, livello: 1 },
     'bluetoothNomi.*': { nome: 'nome di un dispositivo Bluetooth nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
     'wifiNomi.*': { nome: 'nome di una rete Wi-Fi nella home', valore: (v) => v || 'quello scelto da Filo', livello: 1 },
+    'wifiEscluse.*': { nome: 'rete a cui Filo non passa da solo', valore: (v) => (v ? 'esclusa' : 'ammessa'), livello: 1 },
+    'reteMigliore.attivo': { nome: 'passaggio automatico alla rete Wi-Fi migliore', valore: ATTIVO, livello: 1 },
+    'reteMigliore.attesaS': { nome: 'attesa prima di cambiare una rete che va male', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'reteMigliore.attesaChiamataS': { nome: 'attesa prima di cambiare rete in chiamata', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'reteMigliore.storico': { nome: 'storico di come vanno le reti Wi-Fi', valore: ATTIVO, livello: 1 },
     'bluetoothAccesiPer.*': { nome: 'scelta di un dispositivo Bluetooth acceso', valore: (v) => global.SN_CONST.ACCESI_DETTI[v] || 'come gli altri', livello: 1 },
     'documenti.cartelle': { nome: 'cartelle dove Filo cerca i documenti', elenco: true, livello: 2 },
     'documenti.apriQui': { nome: 'documenti Word e LibreOffice aperti in Filo', valore: ATTIVO, livello: 1 },
@@ -837,6 +842,8 @@
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #4309 — come sopra: la chiave è il nome vero della rete.
+    if (k.startsWith('wifiEscluse.')) return [c.dopo ? 'Filo non passa più da solo alla rete Wi-Fi ' : 'Filo può passare di nuovo da solo alla rete Wi-Fi ', suo(breve(k.slice('wifiEscluse.'.length), 40))];
     // #3450 — la chiave dice già la parola e a cosa risponde.
     if (k.startsWith('paroleBarra.')) {
       if (!global.SN_PAROLE_BARRA && typeof require === 'function') require('./paroleBarra.js');

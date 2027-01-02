@@ -15,7 +15,7 @@ const ESTERNO = globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO;
 const NOMI_RACCONTATI = 5;
 
 const app = {
-  // ({ eventi, fondi, precedente }) → { message, suggestions } | null; lo dà handlers.js.
+  // ({ eventi, fondi, precedente, scritto }) → { message, suggestions } | null; lo dà handlers.js.
   genera: null,
   puoParlare: async () => false,
   annuncia: () => {},
@@ -28,7 +28,7 @@ let corsa = Promise.resolve();
 
 let ritmoDownloadMs = minutiDalleImpostazioni(null) * 60_000;
 let ultimoDownload = -Infinity;
-let sospesi = { n: 0, nomi: [] };
+let sospesi = { n: 0, file: [] };
 let attesaDownload = null;
 
 // Le scelte e il predefinito stanno solo nelle costanti; senza (il modulo caricato da solo) vale il più prudente.
@@ -42,12 +42,13 @@ function configura(settings) {
   if (sospesi.n) armaDownload();
 }
 
-function segnala({ tipo, testo = '' } = {}) {
+// `da`: da che siti viene un file (homeRiservata.js), perché il livello di privacy decida se il suo nome può partire.
+function segnala({ tipo, testo = '', da = null } = {}) {
   if (!TIPI.includes(tipo)) return;
   const t = String(testo == null ? '' : testo).slice(0, 300);
   if (tipo === 'download') {
     sospesi.n++;
-    if (sospesi.nomi.length < NOMI_RACCONTATI) sospesi.nomi.push(t);
+    if (sospesi.file.length < NOMI_RACCONTATI) sospesi.file.push({ testo: t, ...(Array.isArray(da) && da.length ? { da } : {}) });
     armaDownload();
     return;
   }
@@ -72,14 +73,14 @@ function armaDownload() {
 // I download sospesi entrano nel giro quando il ritmo lo lascia, o quando il giro parte comunque per un altro evento.
 function prendiDownload(conAltri) {
   if (!sospesi.n || (!conAltri && Date.now() - ultimoDownload < ritmoDownloadMs)) return [];
-  const { n, nomi } = sospesi;
-  sospesi = { n: 0, nomi: [] };
+  const { n, file } = sospesi;
+  sospesi = { n: 0, file: [] };
   ultimoDownload = Date.now();
   clearTimeout(attesaDownload);
   attesaDownload = null;
-  if (n <= NOMI_RACCONTATI) return nomi.map((testo) => ({ tipo: 'download', testo }));
-  const visti = nomi.slice(0, NOMI_RACCONTATI - 1).map((x) => x.slice(0, 80));
-  return [{ tipo: 'download', testo: `${visti.join(', ')} e altri ${n - visti.length} file (${n} in tutto)` }];
+  if (n <= NOMI_RACCONTATI) return file.map((x) => ({ tipo: 'download', ...x }));
+  // Il riassunto lo scrive chi compone il prompt: di ognuno dei file nominati decide il livello di privacy.
+  return [{ tipo: 'download', testo: '', file: file.slice(0, NOMI_RACCONTATI - 1).map((x) => ({ ...x, testo: x.testo.slice(0, 80) })), n }];
 }
 
 // Un giro alla volta: il secondo evento arrivato mentre il primo si scriveva trova già il messaggio da fondere.
@@ -107,7 +108,7 @@ async function giroOra(subito) {
   const ultimo = corrente && corrente.messages[corrente.messages.length - 1];
   const fondi = !!(ultimo && ultimo.spontaneo && ultimo.role === 'filo') && await Coda.siFonde(corrente.id);
   const motivi = [...(fondi && Array.isArray(ultimo.motivi) ? ultimo.motivi : []), ...nuovi];
-  const r = await app.genera({ eventi: motivi, fondi, precedente: fondi ? String(ultimo.text || '') : '' });
+  const r = await app.genera({ eventi: motivi, fondi, precedente: fondi ? String(ultimo.text || '') : '', scritto: fondi ? ultimo.ts : '' });
   const testo = String((r && r.message) || '').trim();
   if (!testo) return r || null;
   const chat = corrente ? corrente.id : require('node:crypto').randomUUID();
@@ -145,7 +146,7 @@ function _azzera() {
   attesa = null;
   attesaDownload = null;
   pendenti = [];
-  sospesi = { n: 0, nomi: [] };
+  sospesi = { n: 0, file: [] };
   ultimoDownload = -Infinity;
 }
 

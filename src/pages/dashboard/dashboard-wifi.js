@@ -139,6 +139,8 @@
     const testo = el('span', 'dash-sis-disp-testo');
     testo.appendChild(el('span', 'dash-sis-disp-nome', nome));
     if (nome !== v.nome) testo.appendChild(el('span', 'dash-sis-disp-vero', v.nome));
+    global.SN_DASH_RETE.frase(testo, v);
+    const come = v.stato && v.stato.frase ? v.stato.frase : '';
     opt.append(ico, testo);
     // La forza del segnale e il lucchetto: si leggono a colpo d'occhio, la parola sta nell'hover.
     if (v.tacche || v.protetta) {
@@ -153,12 +155,12 @@
     const dettagli = [forza, chiave].filter(Boolean).join(', ');
     opt.dataset.rete = v.nome;
     if (v.gruppo) opt.dataset.gruppo = v.gruppo;
-    opt.setAttribute('aria-label', `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegata' : v.nuova ? ', nuova' : ''}${dettagli ? `, ${dettagli}` : ''}`);
+    opt.setAttribute('aria-label', `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}${collegato ? ', collegata' : v.nuova ? ', nuova' : ''}${dettagli ? `, ${dettagli}` : ''}${come ? `. ${come}` : ''}`);
     opt.title = `${collegato ? 'Collegato a' : 'Collegati a'} «${nome}»${nome !== v.nome ? `\n${v.nome}` : ''}${dettagli ? `\n${dettagli[0].toUpperCase()}${dettagli.slice(1)}` : ''}`;
     if (collegato) opt.classList.add('dash-sis-attuale');
     opt._riga = { cosa: 'wifi', v, questo, collegato };
     opt._collega = () => collega(opt, questo, v);
-    S().trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}, rete Wi-Fi${collegato ? ' collegata' : v.nuova ? ' nuova' : ''}`);
+    S().trascinabile(opt, () => `${nome}${nome !== v.nome ? ` (${v.nome})` : ''}, rete Wi-Fi${collegato ? ' collegata' : v.nuova ? ' nuova' : ''}${come ? `. ${come}` : ''}`);
     if (questo && questo.decoraRiga) questo.decoraRiga(opt);
     return opt;
   }

@@ -51,11 +51,11 @@ const JUDGE_SECRETS_DOC = 'config/judgeSecrets';
 // slot (judge1/judge2/judge3/judgeDynamic). Il vecchio slot unico `judgeL2`,
 // non letto da nessuno, è stato rimosso.
 // `summary`: il commento di Filo sui feedback fermati dai giudici, che il server legge da qui (#3226).
-const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'judgeRedTeam', 'summary', 'manageSearch', 'manageSearchClassifier'];
+const SLOTS = ['sanitizer', 'judge1', 'judge2', 'judge3', 'judgeDynamic', 'judgeDesign', 'judgeRedTeam', 'summary', 'manageSearch', 'manageSearchClassifier', 'manageApp', 'manageGiudizio'];
 
-// Slot spostati qui dalle Opzioni (#465): campo assente nel doc = null, e vale ancora la scelta di
-// prima; una stringa vuota invece è una scelta (nessun modello).
-const SLOTS_SPOSTATI = ['manageSearch', 'manageSearchClassifier'];
+// Slot spostati qui dalle Opzioni (#465), e quelli nati dopo: campo assente nel doc = null, e vale la scelta di prima o
+// quella di partenza (resolveSupportModel.js); una stringa vuota invece è una scelta (nessun modello).
+const SLOTS_SPOSTATI = ['manageSearch', 'manageSearchClassifier', 'manageApp', 'manageGiudizio'];
 
 // I bound del timeout stanno nelle costanti condivise, in SECONDI, mentre il campo salvato
 // è in millisecondi; i letterali sono il ripiego se le costanti non sono su globalThis.
@@ -151,6 +151,7 @@ async function patchDoc(docPath, fields, mask, idToken) {
     body: JSON.stringify({ fields }),
   });
   if (!res.ok) {
+    await globalThis.SN_MANUTENZIONE?.fermaSe(res.status);
     const text = await res.text().catch(() => '');
     throw new Error(`support models update fallito (${res.status}): ${text.slice(0, 300)}`);
   }

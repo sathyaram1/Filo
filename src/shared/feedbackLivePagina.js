@@ -330,6 +330,8 @@
       ferma: () => !!L && L.listaFerma({ ora: Date.now(), inVista: vistaOra(), ultimoRiuscito: riuscitoAt }),
       // Una lettura completa appena fatta vale un giro riuscito.
       segnaRiuscito() { ultimoAt = Date.now(); riuscitoAt = ultimoAt; },
+      // Una lista presa dalla copia sul PC: vale dall'ora in cui il server l'ha data, e il giro resta da fare.
+      segnaCopia(t) { if (t > 0) riuscitoAt = t; },
       blocca(v) { bloccato = v !== false; },
       // Gli spec accorciano le soglie: un giro vero ogni minuto farebbe aspettare minuti.
       tempi(t) { Object.assign(tempi, t || {}); if (acceso) armaOrologio(); },

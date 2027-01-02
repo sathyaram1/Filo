@@ -1,19 +1,19 @@
-// Aprire una scheda di Gestione da spec: le schede di un'altra sezione sono nascoste, si passa dalla sezione.
-// Un clic in più su una scheda già aperta rifarebbe il suo caricamento pigro: chi conta le chiamate lo vedrebbe.
+// Aprire un'app di Gestione da spec, e leggere il suo numero. Il clic vero sulla griglia lo prova manage-griglia.spec.mjs:
+// qui si va dritti, perché quasi nessuna prova parla di come ci si arriva. Un'app già aperta non si riapre: rifarebbe il suo
+// caricamento pigro, e chi conta le chiamate lo vedrebbe.
+
+export const schedaAperta = (page) => page.evaluate(() => window.__mgTest.scheda());
 
 export async function apriScheda(page, tab) {
-  const scheda = page.locator(`.mg-tab[data-tab="${tab}"]`);
-  if (!(await scheda.isVisible())) {
-    const sezione = await page.evaluate((t) => window.SN_MANAGE_REVIEW.sezioneDiScheda(t), tab);
-    await page.locator(`.mg-sezione[data-sezione="${sezione}"]`).click();
-    if (await scheda.evaluate((b) => b.classList.contains('mg-tab--active'))) return;
-  }
-  await scheda.click();
+  await page.waitForFunction(() => window.__mgTest);
+  if (await schedaAperta(page) !== tab) await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
+/** Il numero di un'app com'è nella griglia: il testo, o '' se non si sa. */
+export const contoScheda = (page, tab) => page.evaluate((t) => (window.__mgTest.conto(t) || {}).testo || '', tab);
+
 // Le pagine dell'owner entrate in Gestione (#1414): Modelli predefiniti è la scheda `predefiniti`, Inviti e utenti
-// `utenti`. Uno spec che finge le risposte del main mette il suo init script, ricarica e riapre la scheda: dopo una
-// ricarica Gestione si riapre con la sua regola d'avvio, non sull'ultima scheda scelta.
+// `utenti`. Uno spec che finge le risposte del main mette il suo init script, ricarica e riapre la scheda.
 export const GESTIONE = 'filo://manage/manage.html';
 
 export async function ricaricaSu(page, tab) {

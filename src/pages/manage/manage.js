@@ -6,7 +6,6 @@
   'use strict';
 
   // Elementi DOM
-  const mgTabs       = document.getElementById('mgTabs');
   const mgBanner     = document.getElementById('mgBanner');
   const mgSignInBtn  = document.getElementById('mgSignIn');
 
@@ -78,21 +77,12 @@
   const TH  = window.SN_FEEDBACK_THREAD;
   const DOMANDE = window.SN_MG_DOMANDE;
 
-  // ── Sezioni (SPEC-DOMANDE §2.1) ───────────────────────────────────────────
-  const mgSezioni = document.getElementById('mgSezioni');
+  const SCHEDA = window.SN_MANAGE_SCHEDA;
+  // I feedback dietro un numero (#4302), quando la lista mostra quelli: { titolo, ids(), categorie?, voci? }.
+  let elenco = null;
+  // La vista di adesso l'ha scelta la pagina aprendosi, non chi guarda.
+  let apertaDaSola = false;
   const mgLivelliFiltro = document.getElementById('mgLivelliFiltro');
-  let sezioneAttiva = 'feedback';
-  const schedaPerSezione = {};
-  for (const s of MR.SEZIONI) schedaPerSezione[s.id] = s.schede[0];
-  // La scheda dove stanno le cose contate dal numero di ogni sezione (#1237): la scrive updateSezioniCounts.
-  let schedaDelNumero = {};
-  // Dopo un gesto vero dell'owner la sezione d'apertura non scatta più: una pratica aperta, un filtro o una ricerca
-  // cominciati mentre le domande arrivano non si portano via. Vale ogni gesto, non le sole schede.
-  let utenteHaScelto = false;
-  let aperturaFatta = false;
-  for (const ev of ['pointerdown', 'keydown', 'wheel']) {
-    document.addEventListener(ev, (e) => { if (e.isTrusted) utenteHaScelto = true; }, { capture: true, passive: true });
-  }
   // Il filtro per livello non si ricorda: un L4 lasciato acceso nasconderebbe un L1 arrivato dopo.
   let livelliScelti = [];
   let rivalutaChiesto = false; // #906: aperta da `#rivaluta`, il tasto dei non filtrati va messo in vista appena c'è
@@ -121,11 +111,11 @@
   // Quello che ogni parte riceve: elementi e regole di qui, lo stato come coppie che leggono e scrivono le variabili
   // qui sopra, e ciò che offrono le altre parti.
   const pagina = {
-    mgTabs, mgLavoriServer, mgNoSections, mgListHead, mgListLoading, mgList, mgListEmpty, mgArchiveFilter, mgReevalBar,
+    mgLavoriServer, mgNoSections, mgListHead, mgListLoading, mgList, mgListEmpty, mgArchiveFilter, mgReevalBar,
     mgAlignedBar, mgDetailEmpty, mgDetail, mgForme, mgClasse, mgWorkState, mgSide, mgSideBody, mgOwnerBar, mgActions,
-    mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgSezioni, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro,
+    mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro,
     FORME_SVG, TAB_LABELS, CHIAVE, FB, MR, ATT, TH, DOMANDE, DOMANDE_TABS, FILA, FIDUCIA_SEGNA,
-    schedaPerSezione, attesiFuori, filaConPosti,
+    attesiFuori, filaConPosti,
     esc, cssSel, formatDate, formatDateTime, sendToMain, apriFeedbackDi, descriviFeedbackDi, domandeRileggonoLista,
     sezioniAttendibili, statoLeggibile, nuovoPassaggio, feedbackConId, trovaAtteso, opzSezioni,
     get FUSIONI() { return FUSIONI; },
@@ -159,14 +149,10 @@
     set firstListPromise(v) { firstListPromise = v; },
     get searchMode() { return searchMode; },
     set searchMode(v) { searchMode = v; },
-    get sezioneAttiva() { return sezioneAttiva; },
-    set sezioneAttiva(v) { sezioneAttiva = v; },
-    get schedaDelNumero() { return schedaDelNumero; },
-    set schedaDelNumero(v) { schedaDelNumero = v; },
-    get utenteHaScelto() { return utenteHaScelto; },
-    set utenteHaScelto(v) { utenteHaScelto = v; },
-    get aperturaFatta() { return aperturaFatta; },
-    set aperturaFatta(v) { aperturaFatta = v; },
+    get elenco() { return elenco; },
+    set elenco(v) { elenco = v; },
+    get apertaDaSola() { return apertaDaSola; },
+    set apertaDaSola(v) { apertaDaSola = v; },
     get livelliScelti() { return livelliScelti; },
     set livelliScelti(v) { livelliScelti = v; },
     get rivalutaChiesto() { return rivalutaChiesto; },
@@ -205,7 +191,7 @@
     'chiudiRiapertura', 'riprendiRiapertura', 'scartaRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
-    'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
+    'selectTab', 'mostraElenco', 'indietro', 'apriOTorna', 'aggiornaAvvisoSezioni', 'mostraUnaLista',
     'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'aggiornaFiltroOrigini', 'updateLivelliFiltro',
     'loadHitCap', 'mostraSezioni', 'countText', 'setListHead', 'scriviTitoloTesta', 'updateTabCounts',
     'updateSezioniCounts',
@@ -213,7 +199,7 @@
     'caricaLocali', 'fermoRestaLocale', 'workStateHtml', 'aggiungiDichiara',
     'updateReevalBar', 'alignedFeedbacks', 'updateAlignedBar', 'updateFidatiBar', 'startCardEvaluating',
     'stopCardEvaluating',
-    'closeSearch', 'runSearch', 'injectSearchIcons',
+    'openSearch', 'closeSearch', 'runSearch', 'fotoRicerca', 'rimettiRicerca', 'injectSearchIcons',
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
     'sicurezzaSegnoHtml', 'segnoSullaRiga', 'voceSicurezza', 'reflectSicurezza',
     'caricaAttesiFuori', 'testoStatiAttese','attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
@@ -222,7 +208,8 @@
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
     'verdictByName', 'renderThread',
     'openDetail', 'reflectManage', 'setManageMsg', 'setActionMsg', 'openSidebar', 'closeSidebar', 'segnaForma',
-  ]) pagina[nome] = (...a) => offerte[nome](...a);
+    'contiCambiati', 'accendiGriglia', 'ricordaMossa', 'mostraTutteLeApp',
+  ]) pagina[nome] =(...a) => offerte[nome](...a);
   function monta(parte) {
     const pezzi = Object.getOwnPropertyDescriptors(parte);
     Object.defineProperties(offerte, pezzi);
@@ -234,7 +221,7 @@
     renderChannelLog, toast, openLightbox, closeLightbox, refreshFromRemote, startLive, stopLive, segnaArrivi,
     listaOccupata, rimandaLista, ridisegnaListaPresto, ridisegnaSeInArrivo, rerenderAfterLive, idsDaSeguire, leggiTutti,
     loadData, segnoFermataHtml, fiduciaSegnoHtml, rispostaOfferta, pannelloRisposta, applyAction, renderList,
-    apriDomandaDelFeedback, selectTab, schedaAttiva, sceltaApertura, mostraNelFiltro, impostaSoloNonFidate, countText,
+    apriDomandaDelFeedback, selectTab, mostraUnaLista, accendiGriglia, mostraNelFiltro, impostaSoloNonFidate, countText,
     updateSezioniCounts, reflectSortBtn, loadSortMode, caricaLocali, updateReevalBar, alignedFeedbacks,
     startCardEvaluating, stopCardEvaluating, runSearch, injectSearchIcons, apriMenu, leggiSegno, disegnaSegnoMittente,
     verdictByName, openDetail, setManageMsg, openSidebar, closeSidebar, segnaForma,
@@ -253,18 +240,17 @@
     const nuovo = !!v;
     if (nuovo === isAdmin) return;
     isAdmin = nuovo;
+    accendiGriglia(nuovo).catch((e) => console.error('[manage] griglia:', e));
     imgCache.clear();
     segniMittente.clear();
     // Anche le risposte sulle pillole dei documenti: dipendono da chi guarda
     // esattamente come quelle delle immagini, e tenerne una sola delle due
     // avrebbe lasciato metà del difetto in piedi.
     fileWhyCache.clear();
-    // Le statistiche dicono «riservata all'owner» finché non lo sei. Se
-    // l'accesso arriva mentre quella scheda è aperta, deve accorgersene da
-    // aperta: senza, restava il rifiuto finché non si cambiava scheda e si
-    // tornava indietro.
-    const panFs = document.getElementById('panel-fbstats');
-    if (nuovo && panFs && panFs.classList.contains('mg-panel--active')) STATISTICHE.loadFsData();
+    // Statistiche e Log dicono «riservata all'owner» finché non lo sei: se l'accesso arriva con la vista già aperta, si
+    // rileggono da sole.
+    if (nuovo && SCHEDA.attiva() === 'fbstats') STATISTICHE.loadFsData();
+    if (nuovo && SCHEDA.attiva() === 'log') loadWorkerLog();
   }
 
   // Vero da quando l'avvio ha chiesto le impostazioni: un accesso arrivato dopo le richiede di nuovo.
@@ -505,7 +491,9 @@
   monta(window.SN_MANAGE_MITTENTE.init(pagina));
   monta(window.SN_MANAGE_CONVERSAZIONE.init(pagina));
   monta(window.SN_MANAGE_DETTAGLIO.init(pagina));
-  const { LIST_TABS, RIGHE, SORT_MODES, segniMittente } = pagina;
+  monta(window.SN_MANAGE_APP_SCRITTE.init(pagina));
+  monta(window.SN_MANAGE_APP.init(pagina));
+  const { RIGHE, SORT_MODES, segniMittente } = pagina;
 
   // Dall'etichetta al feedback vero, già in questa dashboard. Per id quando c'è: un numero può essere di più documenti
   // (#1517), e il sì dell'owner vale per l'id. Senza id vale il numero, solo se è di uno. Se non è in lista, nulla.
@@ -549,7 +537,7 @@
     // Un assorbito in un pacchetto (#2270) non sta in nessuna scheda: si apre dove si è.
     if (sezioniAttendibili() && !MR.assorbito(fb, allFeedbacks)) selectTab(MR.manageTabFor(fb, opzSezioni()));
     // Dal Log o da Automazioni il dettaglio sta in un pannello che non è a schermo.
-    else if (!LIST_TABS.includes(schedaAttiva())) selectTab(currentTab);
+    else mostraUnaLista();
     openDetail(fb._id);
     return true;
   }
@@ -598,6 +586,9 @@
       loadFailed = false;
       reindexByClient();
       domandeRileggonoLista();
+      // Gli spec partono dai Ricevuti, qualunque app si sia aperta da sola.
+      if (apertaDaSola && SCHEDA.attiva() !== 'inbox') selectTab('inbox', { apertura: true });
+      apertaDaSola = false;
       renderList();
       caricaLocali();
       if (opts && opts.dalVivo) {
@@ -682,17 +673,15 @@
     // mittenti auto-approvati, lavori server — usato dai test.
     loadAutoMode: AUTOMAZIONI.loadAutoMode,
     setTab(tab) { selectTab(tab); },
-    setSezione(sezione) { if (schedaPerSezione[sezione]) selectTab(schedaPerSezione[sezione]); },
-    sezioneAttiva() { return sezioneAttiva; },
+    scheda: () => SCHEDA.attiva(),
+    conto: (id) => SCHEDA.conto(id),
+    get barra() { return pagina.appBarra; },
+    scritte: () => pagina.scritte,
+    rileggiScritte: () => pagina.leggiScritte(),
     apriSegnalazione(id) { fsApriSegnalazione(id); },
     // Domande finte, o { errore } per un guasto finto: il main non le rimpiazza più.
     setDomande(lista, opts) { if (DOMANDE) DOMANDE.imposta(lista, opts); },
     domandeStato() { return DOMANDE ? DOMANDE.stato() : null; },
-    // Rifà la scelta d'apertura coi dati finti già in pagina; `{ comeAvvio: true }` rispetta il clic dell'utente come all'avvio.
-    sceltaApertura(opts) {
-      if (opts && opts.comeAvvio) { aperturaFatta = false; return sceltaApertura(); }
-      return sceltaApertura({ forza: true });
-    },
     livelliFiltro(livelli) {
       if (Array.isArray(livelli)) { livelliScelti = livelli.filter((l) => MR.LIVELLI_RICEVUTI.includes(l)); renderList(); }
       return livelliScelti.slice();
@@ -813,8 +802,7 @@
     firstListPromise.catch(() => {});
     const domandePronte = DOMANDE ? DOMANDE.carica().catch(() => {}) : Promise.resolve();
     injectSearchIcons();
-    await colonne.carica();
-    await refreshAuth();
+    await Promise.all([colonne.carica(), refreshAuth()]);
     AUTOMAZIONI.applyAutoModeGate();
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
@@ -826,7 +814,6 @@
     await loadData();
     await impostazioni;
     await domandePronte;
-    sceltaApertura();
     apriDomandaDallIndirizzo();
     apriFeedbackDallIndirizzo();
     startLive();
@@ -838,7 +825,7 @@
     if (!m || !allFeedbacks.length) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     if (!apriFeedbackDi(null, m[1]) && feedbacksColNumero(m[1]).length === 0) {
-      setManageMsg(`La segnalazione #${m[1]} non è fra quelle caricate: cercala nella casella in alto.`, 'err');
+      setManageMsg(`La segnalazione #${m[1]} non è fra quelle caricate: cercala con l’app Cerca.`, 'err');
     }
   }
   window.addEventListener('hashchange', apriFeedbackDallIndirizzo);
@@ -864,13 +851,21 @@
       updateReevalBar();
       return;
     }
-    const tab = MR.schedaDaIndirizzo(location.hash);
+    // `#app=<id>` arriva dalla chat, anche per un'app scritta a parole.
+    const app = /^#app=([\w-]{1,40})$/.exec(String(location.hash || ''));
+    const tab = app ? app[1] : MR.schedaDaIndirizzo(location.hash);
     if (!tab) return;
     selectTab(tab);
     try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {}
   }
   window.addEventListener('hashchange', apriDaIndirizzo);
   apriDaIndirizzo();
+  // Si riapre l'ultima app usata; la prima volta quella di ciò che aspetta l'owner (#4302). Un'app che non c'è più non
+  // si apre, e al suo posto c'è sempre Aspettano.
+  if (!SCHEDA.attiva()) {
+    if (!SCHEDA.ultima() || !selectTab(SCHEDA.ultima(), { apertura: true })) selectTab('waiting', { apertura: true });
+    apertaDaSola = true;
+  }
 
   // Un avvio rotto prima della lettura non deve lasciare le automazioni senza valori per sempre.
   const bootDone = init().catch((e) => { console.error('[manage] init:', e); }).finally(fineLetturaAutomazioni);

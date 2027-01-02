@@ -1,6 +1,10 @@
-// #1150 (SPEC-DOMANDE §2.1, §3): la sezione Domande. Apertura su una bloccante, elenco e domanda intera, pulsanti
-// dalle azioni e non dal testo, risposte, «applica il consiglio» con l'elenco prima di partire; il main è finto.
+// #1150 (SPEC-DOMANDE §2.1, §3): le Domande. Numero e bloccante, elenco e domanda intera, pulsanti dalle azioni
+// e non dal testo, risposte, «applica il consiglio» con l'elenco prima di partire; il main è finto.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page, t) => expect.poll(() => contoScheda(page, t));
+const urgente = (page) => expect.poll(() => page.evaluate(() => !!(window.__mgTest.conto('domande') || {}).urgente));
 
 const MANAGE = 'filo://manage/manage.html';
 const base = { clientId: 'tester@example.com', createdAt: '2026-10-01T08:00:00Z', images: [], subSeq: 0, text: 'x' };
@@ -19,63 +23,46 @@ async function apri(page) {
 test('da non owner, o col server senza domande, il pannello lo dice: niente numero, niente Riprova', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
   // Le prove non hanno l'account dell'owner: il main rifiuta, e non è un guasto da riprovare.
   await expect(page.locator('#mgDomandeStato')).toHaveText('Le domande le vede solo l’owner: accedi col suo account.');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('');
+  await conto(page, 'domande').toBe('');
   await expect(page.locator('#mgDomandeRiprova')).toBeHidden();
   await page.evaluate(() => window.__mgTest.setDomande(null, { errore: 'Le domande non sono ancora pubblicate sul server: arrivano col prossimo aggiornamento del server.' }));
   await expect(page.locator('#mgDomandeStato')).toContainText('non sono ancora disponibili');
   await expect(page.locator('#mgDomandeRiprova')).toBeHidden();
 });
 
-test('con una bloccante aperta Gestione si apre su Domande, anche con i Ricevuti pieni', async ({ openTab }) => {
+test('una bloccante aperta si vede dal numero delle Domande senza spostare l’owner, e ogni stato ha la sua lista', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((items) => window.__mgTest.setData(items), [RICEVUTO]);
+  await apriScheda(page, 'automation');
+  await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE, IN_LAVORO]);
+  await conto(page, 'domande').toBe('1');
+  await urgente(page).toBe(false);
   await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE, BLOCCANTE, IN_LAVORO]);
-  const scelta = await page.evaluate(() => window.__mgTest.sceltaApertura());
-  expect(scelta).toMatchObject({ sezione: 'domande', scheda: 'domande', motivo: 'bloccante' });
 
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--urgente/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2)');
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (2)');
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-archivio"]')).toHaveText('Archivio (0)');
+  await urgente(page).toBe(true);
+  await conto(page, 'domande').toBe('2');
+  await conto(page, 'domande-lavoro').toBe('1');
+  await conto(page, 'domande-archivio').toBe('0');
+  expect(await schedaAperta(page)).toBe('automation');
+  await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
+
+  await apriScheda(page, 'domande');
   const righe = page.locator('#mgDomandeLista .mg-domanda');
   await expect(righe).toHaveCount(2);
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-priorita="bloccante"]')).toContainText('D-7');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-priorita="bloccante"]')).toContainText('Serve una scelta sul login');
 
-  await page.locator('.mg-tab[data-tab="domande-lavoro"]').click();
+  await apriScheda(page, 'domande-lavoro');
   await expect(righe).toHaveCount(1);
   await expect(righe.first()).toContainText('Già presa');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await expect(righe).toHaveCount(0);
   await expect(page.locator('#mgDomandeStato')).toHaveText('Nessuna domanda in archivio.');
-});
-
-test('senza bloccante si apre sui Ricevuti se non sono vuoti', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  await apri(page);
-  await page.locator('.mg-sezione[data-sezione="routine"]').click();
-  await page.evaluate((items) => window.__mgTest.setData(items), [RICEVUTO]);
-  await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE]);
-  expect((await page.evaluate(() => window.__mgTest.sceltaApertura())).motivo).toBe('ricevuti');
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--active/);
-  await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
-});
-
-test('dopo un clic dell’utente la scelta d’apertura non cambia sezione', async ({ openTab }) => {
-  const page = await openTab(MANAGE);
-  await apri(page);
-  await page.locator('.mg-sezione[data-sezione="routine"]').click();
-  await page.evaluate((d) => window.__mgTest.setDomande(d), [BLOCCANTE]);
-  expect(await page.evaluate(() => window.__mgTest.sceltaApertura({ comeAvvio: true }))).toBeNull();
-  await expect(page.locator('.mg-sezione[data-sezione="routine"]')).toHaveClass(/mg-sezione--active/);
-  await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
 });
 
 test('il titolo di una domanda è testo, mai codice; un guasto si dice e si riprova', async ({ openTab }) => {
@@ -84,7 +71,7 @@ test('il titolo di una domanda è testo, mai codice; un guasto si dice e si ripr
   await page.evaluate(() => window.__mgTest.setDomande([{
     id: 'D-3', numero: 3, stato: 'aperta', priorita: 'quando_puoi', titolo: '<img src=x onerror="window.__xss=1">', creataIl: Date.now(),
   }]));
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const riga = page.locator('#mgDomandeLista .mg-domanda');
   await expect(riga).toContainText('<img src=x');
   await expect(riga.locator('img')).toHaveCount(0);
@@ -93,7 +80,7 @@ test('il titolo di una domanda è testo, mai codice; un guasto si dice e si ripr
   await page.evaluate(() => window.__mgTest.setDomande(null, { errore: 'rete giù' }));
   await expect(page.locator('#mgDomandeStato')).toContainText('Non riesco a leggere le domande: rete giù');
   await expect(page.locator('#mgDomandeRiprova')).toBeVisible();
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('');
+  await conto(page, 'domande').toBe('');
 });
 
 // ── Fase 2: la domanda intera e le risposte ───────────────────────────────
@@ -128,7 +115,7 @@ const COMPLETA = domanda(7, {
 async function apriDomande(page, lista, riferimenti = RIF) {
   await apri(page);
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, riferimenti]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -218,7 +205,7 @@ test('rispondere: un’opzione manda la scelta, le parole mandano il testo, «Di
   await expect(page.locator('#mgDomandaDettaglio .mg-dq-msg')).toHaveText('Mandata.');
   expect(await page.evaluate(() => window.__domande)).toEqual([{ type: 'domanda_rispondi', id: 'D-7', scelta: 0 }]);
   // La domanda risposta lascia «Da rispondere» ma resta a schermo col suo esito.
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"] .mg-dq-azione')).toHaveCount(0);
 
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-8"]').click();
@@ -231,7 +218,7 @@ test('rispondere: un’opzione manda la scelta, le parole mandano il testo, «Di
   await dq.locator('button', { hasText: 'Rispondi' }).click();
   await expect(dq.locator('.mg-dq-msg')).toHaveText('Mandata: la prende un agente.');
   expect((await page.evaluate(() => window.__domande)).at(-1)).toEqual({ type: 'domanda_rispondi', id: 'D-8', testo: 'Facciamolo la settimana prossima' });
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (1)');
+  await conto(page, 'domande-lavoro').toBe('1');
 });
 
 test('applica il consiglio sulla scelta: prima l’elenco delle etichette, le una-per-una restano fuori, poi una chiamata', async ({ openTab }) => {
@@ -327,7 +314,7 @@ const GESTITA = domanda(12, {
 test('una risposta gestita da un agente: chiarimento e resoconto nella conversazione, il principio sotto l’esito, in chiaro e in scuro', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriDomande(page, [GESTITA]);
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-12"]');
   await expect(dq.locator('.mg-dq-principio')).toContainText('Principio');
@@ -348,25 +335,25 @@ test('una risposta gestita da un agente: chiarimento e resoconto nella conversaz
   await dq.screenshot({ path: 'tests/.shots/manage-domande-principio-scuro.png' });
 });
 
-// #1790: appena nata la domanda la smista un agente. Non è da rispondere e non apre Gestione da bloccante, ma si vede
+// #1790: appena nata la domanda la smista un agente. Non è da rispondere e non conta come bloccante, ma si vede
 // nella sua scheda (#1791), e chi la apre legge cosa sta succedendo; una smistata come guasto dice com'è finita.
 test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata come guasto lo dice in archivio', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const nata = domanda(20, { stato: 'in_smistamento', priorita: 'bloccante', titolo: 'Bordo caldo o freddo?' });
   const guasto = domanda(21, { stato: 'chiusa', titolo: 'Il clone del server è respinto', esito: { ok: true, smistata: 'guasto' } });
   await apriDomande(page, [nata, guasto, IMPORTANTE]);
-  expect(await page.evaluate(() => window.__mgTest.sceltaApertura())).not.toMatchObject({ motivo: 'bloccante' });
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-smistamento"]')).toHaveText('In smistamento (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (0)');
-  await page.locator('.mg-tab[data-tab="domande-smistamento"]').click();
+  await conto(page, 'domande').toBe('1');
+  await urgente(page).toBe(false);
+  await conto(page, 'domande-smistamento').toBe('1');
+  await conto(page, 'domande-lavoro').toBe('0');
+  await apriScheda(page, 'domande-smistamento');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-20"]');
   await expect(dq.locator('.mg-dq-esito')).toHaveText('La sta smistando un agente: ti arriva riscritta, o si chiude da sola se è un guasto, se ripete una domanda ancora aperta, se una decisione già presa la copre o se non è una scelta che spetta a te. Se rispondi adesso, vale la tua risposta.');
   // L'owner non aspetta lo smistamento (#2702): la casella c'è.
   await expect(dq.locator('.mg-dq-testo')).toHaveCount(1);
   await dq.screenshot({ path: 'tests/.shots/manage-domande-smistamento.png' });
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"] .mg-dq-esito')).toHaveText('Era un guasto: l’ha preso un feedback del difetto, e il lavoro fermo lo aspetta.');
 });
@@ -379,8 +366,8 @@ test('una domanda passata al manutentore non è da rispondere, e in archivio dic
     conversazione: [{ autore: { tipo: 'biglietto', ruolo: 'smistamento', fiducia: 'fidato' }, ora: ora - 500, tipo: 'esito', testo: 'Non è una scelta tua: la decide il manutentore, che risponde con una nota sul lavoro.' }],
   });
   await apriDomande(page, [passata, IMPORTANTE]);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await conto(page, 'domande').toBe('1');
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-24"]').click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-24"]');
   await expect(dq.locator('.mg-dq-esito')).toHaveText('Non toccava a te: l’ha presa il manutentore.');
@@ -394,8 +381,8 @@ test('una domanda chiusa come doppione dice di quale e il collegamento apre quel
   const doppia = domanda(22, { stato: 'chiusa', titolo: 'Tenere Haiku o passare a Kimi?', esito: { ok: true, smistata: 'doppione', doppioneDi: 'D-8' } });
   const senzaNumero = domanda(23, { stato: 'chiusa', titolo: 'Stessa scelta', esito: { ok: true, smistata: 'doppione' } });
   await apriDomande(page, [doppia, senzaNumero, IMPORTANTE]);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1)');
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await conto(page, 'domande').toBe('1');
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-23"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-23"] .mg-dq-esito')).toHaveText('Chiedeva la stessa scelta di un’altra domanda: rispondi lì.');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-22"]').click();

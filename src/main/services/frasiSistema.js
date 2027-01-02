@@ -209,6 +209,7 @@ function spiega(errore, { cosa, piattaforma = process.platform, nome = '', elenc
       frase: nome ? `Nessuna rete conosciuta o in vista si chiama «${nome}».`
         : pieno ? 'Non si sa quale delle reti conosciute si intende.' : 'Il computer non conosce nessuna rete Wi-Fi.',
     },
+    'storico-perso': { frase: 'Quello storico non si può più rimettere: Filo è stato riaperto dopo la cancellazione.' },
     ambiguo: { frase: nome ? `Più di un nome somiglia a «${nome}»: quale?` : 'Più di un nome è possibile: quale?' },
     occupato: { frase: 'Il sistema sta ancora eseguendo il comando di prima.' },
     'non-supportato': { frase: 'Su questo sistema Filo non sa ancora comandarlo.' },
@@ -316,7 +317,12 @@ function perModello(o) {
     return o.rinominato ? `Nella home ora si chiama come chiesto (il nome vero resta sotto):\n${busta([nome, o.rinominato])}`
       : `Nella home torna il nome scelto da Filo:\n${busta([nome])}`;
   }
-  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password.\n${busta([nome])}`;
+  if (o.dimenticata) return `Rete dimenticata: per ricollegarsi servirà di nuovo la password. Cancellato anche lo storico di come va.\n${busta([nome])}`;
+  if (typeof o.storicoCancellato === 'number') {
+    const detto = o.storicoCancellato ? 'Storico cancellato: Filo ricomincia a misurare da zero.' : 'Non c\'era nessuno storico da cancellare.';
+    return nome ? `${detto}\n${busta([nome])}` : detto;
+  }
+  if (typeof o.evitata === 'boolean') return `${o.evitata ? 'Filo non passerà mai da solo a questa rete; a mano ci si collega come prima' : 'Filo può di nuovo passare da solo a questa rete'}:\n${busta([nome])}`;
   if (o.gia) return `Era già così, niente da cambiare:\n${busta([nome])}`;
   if (o.cosa === 'bluetooth') {
     if (o.collegato === null) return `Collegamento chiesto, ma Windows non l'ha ancora confermato: lo vedi nella home fra poco.${acceso}\n${busta([nome])}`;

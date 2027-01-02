@@ -90,9 +90,12 @@ function probabilita(storia, voce, inVista, ora) {
 }
 
 // L'icona finché il modello non ha scelto, o se non può: solo quello che il nome dice da sé.
+const DA_TELEFONO = /iphone|ipad|android|galaxy|samsung|pixel|redmi|xiaomi|oneplus|huawei|motorola|realme|xperia|zenfone|hotspot|tethering|telefono|cellulare|phone\b|\b(oppo|honor|nokia|infinix|tecno)\b/i;
+// Marche che sono anche altro («poco», un operatore che si chiama Vivo): col modello accanto.
+const DA_MODELLO = /\b(poco[\s_-]?[xmfc]|moto[\s_-]?[gez]|vivo[\s_-]?[vxyt]|mi[\s_-]?(a|note|max|mix)?|sm-[a-z])[\s_-]?\d/i;
 function iconaDaNome(ssid) {
   const s = String(ssid || '');
-  if (/iphone|android|galaxy|pixel|redmi|xiaomi|oneplus|huawei|motorola|hotspot|tethering|\bxperia\b/i.test(s)) return 'hotspot';
+  if (DA_TELEFONO.test(s) || DA_MODELLO.test(s)) return 'hotspot';
   if (/frecciarossa|italo|trenitalia|\btreno\b|train|on.?board|airport|aeroporto|flight|\bbus\b|flixbus|ferrovie|autogrill/i.test(s)) return 'viaggio';
   if (/guest|ospiti|free|public|pubblic|hotel|caf[eè]|\bbar\b|starbucks|mcdonald|biblioteca|library|comune|piazza/i.test(s)) return 'pubblico';
   return 'altro';
@@ -202,7 +205,7 @@ async function carica() {
     caricamento = (async () => {
       let a = null;
       try { a = await globalThis.SN_STORAGE.getRaw(CHIAVE, null); } catch (_) {}
-      archivio = a && typeof a === 'object' ? { reti: { ...(a.reti || {}) }, letta: a.letta === true } : { reti: {}, letta: false };
+      archivio = a && typeof a === 'object' ? { reti: { ...(a.reti || {}) }, letta: a.letta === true, ...(a.viste === true ? { viste: true } : {}) } : { reti: {}, letta: false };
       return archivio;
     })();
   }
@@ -240,6 +243,7 @@ async function elencoLetto({ reti = [], scansione = null, acceso = null, ora = D
   await carica();
   const scan = pulisciScansione(scansione);
   ultimo = { reti: (Array.isArray(reti) ? reti : []).map((r) => ({ ...r })), scansione: scan, acceso };
+  if (scan && !archivio.viste) { archivio.viste = true; salva(); }
   for (const s of scan || []) if (archivio.reti[s.ssid] && !archivio.reti[s.ssid].vista) archivio.reti[s.ssid].vista = ora;
   nomina();
 }
@@ -266,7 +270,10 @@ async function collegataLetta(nome, ora = Date.now()) {
 async function decora({ reti, scansione, acceso = null, ora = Date.now() } = {}) {
   await carica();
   const [s, storia] = await Promise.all([impostazioni(), V.storiaReti()]);
-  return componi(reti, scansione, { storia, voci: archivio.reti, nomiUtente: nomiDi(s), ora, acceso });
+  const r = componi(reti, scansione, { storia, voci: archivio.reti, nomiUtente: nomiDi(s), ora, acceso });
+  // #4309 — come va ogni rete: un guasto lì non toglie l'elenco.
+  try { r.elenco = await require('./reteMiglioreHome').arricchisci(r.elenco, { escluse: (s && s.wifiEscluse) || {} }); } catch (e) { console.warn('[Filo] reti senza storico:', e && e.message ? e.message : e); }
+  return r;
 }
 
 // Il nome mostrato di una rete sola, com'è nell'elenco: quello dell'utente, del modello, o il suo.
@@ -278,8 +285,11 @@ async function mostratoDi(nome) {
   return (n && n.mostrato) || nome;
 }
 
-// Su Windows leggere le reti vuole la posizione: la home le legge prima del clic solo se una lettura è già riuscita.
-async function lettaPrima() { await carica(); return archivio.letta === true; }
+// Su Windows leggere le reti può far chiedere la posizione: la home le legge prima del clic solo se una lettura è già
+// riuscita, o se Windows non ha niente da chiedere.
+async function lettaPrima() { await carica(); return archivio.letta === true || require('./reteSonde').posizioneLibera(); }
+// #4309 — il sistema ha già detto almeno una volta quali reti ci sono intorno.
+async function viste() { await carica(); return archivio.viste === true; }
 async function segnaLetta() {
   await carica();
   if (archivio.letta) return;
@@ -367,7 +377,7 @@ const _perProve = {
   nomina: async () => { await inCorso; return nomina(); },
 };
 
-const api = { elencoLetto, collegataLetta, decora, mostratoDi, lettaPrima, segnaLetta, usaModello, _perProve };
+const api = { elencoLetto, collegataLetta, decora, mostratoDi, lettaPrima, segnaLetta, viste, avvisa, usaModello, _perProve };
 globalThis.SN_RETI_WIFI = api;
 
 module.exports = {

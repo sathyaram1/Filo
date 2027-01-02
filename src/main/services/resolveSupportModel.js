@@ -22,6 +22,7 @@ const SLOT_DEFAULTS = {
 // ereditare, e senza questa partirebbero spente finché l'owner non le imposta (#1118). Una stringa vuota le spegne.
 const OWNER_SLOT_DEFAULTS = Object.freeze({
   manageSearchClassifier: 'typesafe/jev-1.13',
+  get manageGiudizio() { return (globalThis.SN_CONST && globalThis.SN_CONST.GIUDIZIO_GESTIONE_PARTENZA) || ''; },
 });
 
 /**

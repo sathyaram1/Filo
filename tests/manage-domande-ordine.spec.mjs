@@ -1,6 +1,7 @@
 // #2976: le domande si riordinano come i feedback, dal ⇅ o col tasto destro sulla testa della lista, in ogni scheda;
 // la scelta si ricorda e «Ordine predefinito» rimette priorità e gruppi. Il main è finto.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const ora = Date.now();
@@ -26,7 +27,7 @@ async function apri(page) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate((d) => window.__mgTest.setDomande(d), DOMANDE);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 const righe = (page) => page.locator('#mgDomandeLista .mg-domanda').evaluateAll((ls) => ls.map((l) => l.dataset.id));
@@ -90,7 +91,7 @@ test('il ⇅ riordina le domande da rispondere per numero, priorità e tipo, e l
 test('l’ordine vale anche in archivio e si ricorda alla riapertura della Gestione', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   // Predefinito in archivio: dalla più recente.
   await expect.poll(() => righe(page)).toEqual(['D-2', 'D-20']);
   await scegli(page, 'Per numero (recenti prima)');
@@ -104,7 +105,7 @@ test('l’ordine vale anche in archivio e si ricorda alla riapertura della Gesti
   await page.reload();
   await apri(page);
   await expect(page.locator('#mgDomandeSortBtn')).toHaveClass(/mg-sort-btn--active/);
-  await page.locator('.mg-tab[data-tab="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect.poll(() => righe(page)).toEqual(['D-3', 'D-5', 'D-10', 'D-12']);
   await page.evaluate(() => document.documentElement.setAttribute('data-sn-theme', 'dark'));
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/manage-domande-ordine-scuro.png' });

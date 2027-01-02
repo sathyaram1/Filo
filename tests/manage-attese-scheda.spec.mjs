@@ -2,6 +2,7 @@
 // Un lavoro fermo sull'owner (fusione, controllo di sicurezza, decisione) sta in Aspettano, non nei Ricevuti (#2199.7).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
@@ -45,7 +46,7 @@ test('aspetta un lavoro fermo sull’owner: la riga dice «in Aspettano», e la 
   await page.locator('#mgAttese').screenshot({ path: 'tests/.shots/manage-attese-scheda.png' }).catch(() => {});
 
   // La scheda nominata è quella dove l'owner lo trova davvero.
-  await page.locator('.mg-tab[data-tab="waiting"]').click();
+  await apriScheda(page, 'waiting');
   await expect(page.locator('.mg-item[data-id="f12"]')).toBeVisible();
   await expect(page.locator('.mg-item[data-id="f13"]')).toBeVisible();
 });

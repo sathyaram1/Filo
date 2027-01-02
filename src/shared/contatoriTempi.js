@@ -39,11 +39,11 @@
 
   // ── Gli elementi: zona.elemento, scritti dal codice ──────────────────────────────────────────────────────────
   // Copie degli elenchi del codice (la sentinella le confronta): le icone di SN_DISPOSIZIONE_ICONE.ICONE e le schede
-  // di Gestione di manage.html.
+  // di Gestione (il catalogo `gestione` di pannelliApp.js). Un'app scritta a parole non è nell'elenco: conta come «altro».
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'registra', 'screenshotCrop', 'transcribe', 'share',
     'saveForLater', 'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'incognito',
     'openOptions', 'home', 'editorApp', 'feedbackApp', 'tastiera']);
-  const SCHEDE_GESTIONE = Object.freeze(['domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
+  const SCHEDE_GESTIONE = Object.freeze(['cerca', 'priorita', 'oggi', 'fusioni', 'aggiornato', 'domande', 'domande-smistamento', 'domande-lavoro', 'domande-automatiche',
     'domande-archivio', 'inbox', 'waiting', 'queue', 'resolved', 'archived', 'fbstats', 'stats', 'automation', 'compiti',
     'ricorrenti', 'crediti', 'log', 'utenti', 'contatori', 'predefiniti', 'partenze']);
   const con = (zona, nomi) => nomi.map((n) => `${zona}.${n}`);
@@ -69,7 +69,7 @@
     menu: Object.freeze([['[data-sn-icon-id]', 'icone', 'snIconId']]),
     avvisi: Object.freeze([['[data-azione]', 'avviso', 'azione']]),
     newtab: Object.freeze([['#input', 'chat.campo'], ['#sendBtn', 'chat.invia']]),
-    manage: Object.freeze([['.mg-tab[data-tab]', 'schede', 'tab']]),
+    manage: Object.freeze([['.gp-app[data-id]', 'schede', 'id'], ['.gp-voce[data-id]', 'schede', 'id']]),
   });
   const NOME_RE = /^[a-z][a-z0-9_]{0,30}\.[A-Za-z0-9_-]{1,40}$/;
 

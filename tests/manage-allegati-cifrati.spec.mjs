@@ -1,6 +1,7 @@
 // #1337: le caselle di risposta di Gestione caricano davvero (cifrato), solo la rete del deposito è finta; con la
 // cifratura che si rompe a metà la frase nomina i file mancanti e quelli già attaccati (#602.1).
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -20,7 +21,6 @@ async function depositoFinto(page) {
 }
 
 async function apriRombo(page) {
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   await page.locator('.mg-item', { hasText: '#805' }).click();
   await expect(page.locator('#mgSideRispostaText')).toBeVisible();
@@ -42,7 +42,7 @@ test('risposta nella conversazione e alle Domande: una schermata e un log si all
   // Primo byte = versione del formato cifrato: nel deposito non sale niente in chiaro.
   expect(await page.evaluate(() => window.__caricati)).toEqual([1, 1]);
 
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-52"]');
   await dq.locator('.mg-dq-file').setInputFiles([{ name: 'schermata.png', mimeType: 'image/png', buffer: PNG }]);
   await expect(dq.locator('.mg-dq-allegato')).toHaveText([/Immagine 1/]);

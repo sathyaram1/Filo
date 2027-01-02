@@ -16,6 +16,7 @@
     wifiNomi: (v) => window.SN_SISTEMA.nomiDati(v),
     bluetoothAccesiPer: (v) => window.SN_CONST.accesiPerDispositivo(v),
     avvisiCentroZittiti: (v) => window.SN_SISTEMA.nomiDati(v),
+    wifiEscluse: (v) => window.SN_SISTEMA.nomiDati(v),
   };
 
   // Il nome vero di un indirizzo lo dice l'elenco degli abbinati, letto solo se serve; senza, resta l'indirizzo.
@@ -123,8 +124,27 @@
     });
   }
 
+  // Le reti a cui Filo non passa da solo (#4309): si aggiungono dall'app Wi-Fi, qui si vedono e si tolgono.
+  let escluse = null;
+  function disegnaEscluse(dati) {
+    const box = $('wifiEscluse');
+    if (!box) return;
+    escluse = LETTO.wifiEscluse(dati);
+    const reti = Object.keys(escluse);
+    $('retiEscluse').hidden = !reti.length;
+    righeConCrocetta(box, reti, {
+      vuoto: '', chiave: 'rete', testo: (k) => (escluse[k] === k ? k : `${escluse[k]} · ${k}`), aria: (t) => `Filo può passare di nuovo a ${t}`, titolo: 'Filo può passarci di nuovo',
+      togli: (k) => {
+        const dopo = { ...escluse };
+        delete dopo[k];
+        salva('wifiEscluse', dopo);
+      },
+    });
+  }
+
   const DISEGNA = {
     avvisiCentroZittiti: disegnaZittiti,
+    wifiEscluse: disegnaEscluse,
     bluetoothPreferiti: disegnaPreferitiBt,
     bluetoothNomi: (v) => disegnaNomi('bluetoothNomi', v),
     wifiNomi: (v) => disegnaNomi('wifiNomi', v),
@@ -139,7 +159,7 @@
 
   const salvati = {
     bluetoothPreferiti: () => preferitiBt || [], bluetoothNomi: () => nomiDati.bluetoothNomi || {}, wifiNomi: () => nomiDati.wifiNomi || {},
-    bluetoothAccesiPer: () => accesiBt || {}, avvisiCentroZittiti: () => zittiti || {},
+    bluetoothAccesiPer: () => accesiBt || {}, avvisiCentroZittiti: () => zittiti || {}, wifiEscluse: () => escluse || {},
   };
   // Le impostazioni cambiate altrove (la home, la chat): si ridisegna solo l'elenco che è cambiato.
   function aggiorna(settings, { tutto = false } = {}) {

@@ -181,8 +181,14 @@
     // che decide anche chi ha scritto ogni turno. Solo pagine `filo://`, solo il proprietario.
     DOMANDE_ELENCO: 'domande_elenco',       // { dopo?:<ms>, tutte?:bool } → { ok, domande:[…], riferimenti:{}, adesso } | { ok:false, error }
     DOMANDA_MOSTRA: 'domanda_mostra',       // { id:'D-n' } → { ok, domanda, riferimenti } | { ok:false, error }
-    DOMANDA_RISPONDI: 'domanda_rispondi',   // { id, scelta?:<indice>, testo? } → { ok, domanda, esito } | { ok:false, error }
-    DOMANDE_CONSIGLIO: 'domande_consiglio', // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore? }] } (esito come DOMANDA_RISPONDI) | { ok:false, error }
+    DOMANDA_RISPONDI: 'domanda_rispondi',   // { id, scelta?:<indice>, testo? } → { ok, domanda, esito } | { ok, inAttesa:true } (server in manutenzione, #2825: parte da sola) | { ok:false, error }
+    // { ripresa?:'D-n', ritira?:'D-n' } → { ok, voci:[{ id, testo, scelta?, consiglio?, errore? }], ritirata? } (con `errore` il server
+    // l'ha rifiutata: `ripresa` la toglie; `ritira` toglie una che aspetta, e `ritirata` dice se era ancora qui)
+    DOMANDE_IN_ATTESA: 'domande_in_attesa',
+    DOMANDA_ATTESA_FINITA: 'domanda_attesa_finita', // broadcast { id, ok, testo, errore? } | { id, ritirata:true } alle pagine di Filo: una risposta in attesa è partita, è stata rifiutata o ritirata
+    // { ids:['D-n'…] } → { ok, esiti:[{ id, ok, etichetta?, esito?, nota?, errore?, inAttesa? }] } (esito come DOMANDA_RISPONDI; inAttesa: parte
+    // da sola a manutenzione finita) | { ok:false, error }
+    DOMANDE_CONSIGLIO: 'domande_consiglio',
     DOMANDA_ARCHIVIA: 'domanda_archivia',   // { id } → { ok, domanda } (chiusa senza azioni) | { ok:false, error }
     DOMANDA_RIAPRI: 'domanda_riapri',       // { id } → { ok, domanda } (un'archiviata senza azioni o una risposta automatica) | { ok:false, error }
     DOMANDA_ANNULLA: 'domanda_annulla',     // { id } → { ok, domanda } (una risposta registrata da una sessione: riaperta, feedback com'erano prima) | { ok:false, error }
@@ -240,6 +246,13 @@
     //   GET { nome } → { ok, openToAll, letto } · SET { nome, openToAll } → { ok, openToAll } | { ok:false, error }.
     IN_PAUSA_GET: 'in_pausa_get',
     IN_PAUSA_SET: 'in_pausa_set',
+    // Le app di Gestione scritte da un modello (#4302, SOLO owner, solo da filo://manage). `op` e cosa torna: il gestore,
+    //   src/main/services/handlers/gestione/app.js. Il codice dell'app non arriva mai alla pagina.
+    GESTIONE_APP: 'gestione_app',
+    // Broadcast main → pagine di Filo: un'app è cambiata, o i suoi conti. Senza dati: chi ascolta richiede l'elenco.
+    GESTIONE_APP_CAMBIATA: 'gestione_app_cambiata',
+    // Broadcast main → pagine di Filo: { id } apri questa app di Gestione (dalla chat).
+    GESTIONE_APP_APRI: 'gestione_app_apri',
     // Broadcast main → pagine di Filo: { scheda } dopo un'impostazione di Gestione cambiata dalla chat (#2249).
     GESTIONE_CAMBIATA: 'gestione_cambiata',
     // Le versioni di Filo ritirate (#2120, SOLO owner, solo da Filo).

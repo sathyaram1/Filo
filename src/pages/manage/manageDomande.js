@@ -118,6 +118,12 @@
   const fontiChieste = new Map();
   const avvisi = new Map();
   const inCorso = new Set();
+  const inAttesa = window.SN_MG_DOMANDE_IN_ATTESA.crea({
+    chiedi, avvisi, allegati, scriviBozza,
+    bozza: (id) => bozze.get(id) || '',
+    partita: (id) => { if (aperta && aperta.ids.includes(id)) tieni = id; carica(); },
+    ridisegna: () => cambia(),
+  });
   let conferma = null;
   const ascoltatori = [];
   const dip = { apriFeedback: null, descriviFeedback: null, apriScheda: null, apriBozza: null, soloNonFidate: null, impostaSoloNonFidate: null };
@@ -951,7 +957,8 @@
 
   function conversazione(d) {
     const turni = Array.isArray(d.conversazione) ? d.conversazione : [];
-    if (!turni.length) return null;
+    const attesa = inAttesa.turno(d.id, window.SN_MG_ALLEGATI.testoConAllegati);
+    if (!turni.length && !attesa) return null;
     const ol = el('ol', 'mg-dq-turni');
     for (const t of turni) {
       const li = el('li', 'mg-dq-turno');
@@ -978,6 +985,7 @@
       if (t.testo) li.appendChild(tipoAutore === 'owner' ? window.SN_MG_ALLEGATI.testoConAllegati(t.testo) : md(t.testo));
       ol.appendChild(li);
     }
+    if (attesa) ol.appendChild(attesa);
     return sezione('mg-dq-conv', 'Conversazione', ol);
   }
 
@@ -1023,7 +1031,7 @@
     if (fidabile(d)) tasto('Segna fidata', 'fidata', 'sn-btn-secondary', TITOLO_SEGNA_FIDATA);
     else if (sfidabile(d)) tasto('Togli fiducia', 'sfidata', 'sn-btn-secondary', TITOLO_TOGLI_FIDUCIA);
     box.appendChild(tasti);
-    const a = avvisi.get(d.id);
+    const a = avvisi.get(d.id) || inAttesa.avviso(d.id);
     const msg = el('p', `mg-dq-msg${a && a.tipo ? ` mg-dq-msg--${a.tipo}` : ''}`, a ? a.testo : '');
     msg.setAttribute('role', 'status');
     box.appendChild(msg);
@@ -1099,7 +1107,7 @@
     const fonti = ds.map((d) => principioUsato(d)).filter(Boolean).map((id) => { const f = trova(id); return f ? [id, f.principio, f.principioContestato] : [id]; });
     const firma = JSON.stringify([ds.map((d) => [d.id, d.stato, d.modificataIl, d.fiducia, d.fidabile, d.fidataDallOwner, d.motivoNonFidata, d.esito, d.titolo, d.illeggibile, d.smistamento,
       d.principioContestato, ...(d.opzioni || []).map((o) => etichettaDi(o)), firmaLegami(d), assorbiteDi(d), lavoroFermo(d),
-      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originaleAperto(d)]), [...inCorso], [...avvisi], stato.lette, fonti,
+      allegati.di(d.id).map((a) => a.url), allegati.caricando(d.id), originaleAperto(d), inAttesa.avviso(d.id), inAttesa.voce(d.id)]), [...inCorso], [...avvisi], stato.lette, fonti,
       parolaSalvata()]);
     if (firma === firmaDettaglio) return;
     firmaDettaglio = firma;
@@ -1175,12 +1183,17 @@
     if (esiti) {
       // Una ripresa che non ha spostato il lavoro sta a parte, come nella risposta singola (#1790.1).
       const accodata = (e) => !!(e.ok && e.esito && e.esito.accodata);
-      const ok = esiti.filter((e) => e.ok && !accodata(e));
+      const ok = esiti.filter((e) => e.ok && !accodata(e) && !e.inAttesa);
+      const attese = esiti.filter((e) => e.ok && e.inAttesa);
       const acc = esiti.filter(accodata);
       const ko = esiti.filter((e) => !e.ok);
       const conNota = (e) => [e.etichetta, e.nota].filter(Boolean).join('. ');
       if (ok.length) box.appendChild(el('p', 'mg-dom-conferma-ok', `Applicato a ${ok.length === 1 ? 'una domanda' : `${ok.length} domande`}:`));
       if (ok.length) box.appendChild(elenco(ok.map((e) => ({ id: e.id, testo: conNota(e) }))));
+      if (attese.length) {
+        box.appendChild(el('p', 'mg-dom-conferma-fuori', `Il server è in manutenzione: ${attese.length === 1 ? 'questo parte da solo' : 'questi partono da soli'} appena torna.`));
+        box.appendChild(elenco(attese.map((e) => ({ id: e.id, testo: e.etichetta }))));
+      }
       if (acc.length) box.appendChild(el('p', 'mg-dom-conferma-fuori', `Decisione accodata per ${acc.length === 1 ? 'una domanda' : `${acc.length} domande`}, il lavoro resta dov'è:`));
       if (acc.length) box.appendChild(elenco(acc.map((e) => ({ id: e.id, testo: e.nota || [e.etichetta, e.esito.chiedeFiducia ? 'il lavoro è nei Ricevuti, parte quando lo segni fidato' : `non era fermo: è ${statoDetto(e.esito.statoLavoro)}, la decisione resta accodata`].filter(Boolean).join(', ') }))));
       if (ko.length) box.appendChild(el('p', 'mg-dom-conferma-err', `Non applicato a ${ko.length === 1 ? 'una domanda' : `${ko.length} domande`}:`));
@@ -1217,6 +1230,7 @@
     const ids = conferma.voci.map((v) => v.id);
     const r = await chiedi({ type: T.consiglio, ids });
     conferma.inviando = false;
+    const attese = (r.ok && r.esiti || []).filter((e) => e.inAttesa).map((e) => e.id);
     if (r.ok && Array.isArray(r.esiti)) {
       const etichette = new Map(conferma.voci.map((v) => [v.id, v.etichetta]));
       conferma.esiti = r.esiti.map((e) => Object.assign({}, e, { etichetta: e.etichetta || etichette.get(e.id) || '' }));
@@ -1225,7 +1239,8 @@
       conferma.errore = `Non riuscito: ${r.error || 'nessuna risposta'}`;
     }
     disegnaConferma();
-    carica();
+    // Rileggere l'elenco a server in manutenzione darebbe solo un errore.
+    if (attese.length) await inAttesa.aspetta(...attese); else carica();
     cambia();
   }
 
@@ -1420,20 +1435,25 @@
     const r = await manda(id, req, 'Invio…');
     if (!r) return;
     if (r.ok) { scriviBozza(id, ''); allegati.svuota(id); }
+    // Il server è in manutenzione: rileggere l'elenco adesso darebbe solo un errore.
+    if (r.inAttesa) { await inAttesa.aspetta(id); tieni = id; cambia(); return; }
+    if (r.ok) inAttesa.togli(id);
     const d = r.domanda || trova(id);
     dopo(id, r, d && d.stato === 'in_lavorazione' ? 'Mandata: la prende un agente.' : 'Mandata.');
   }
 
   async function consiglioUna(id) {
-    // Col testo scritto il consiglio è una scelta come le altre: le parole partono con lei.
+    // Col testo scritto, o già in attesa, il consiglio è una scelta come le altre: le parole partono con lei.
     const d = trova(id);
-    if (((bozze.get(id) || '').trim() || allegati.di(id).length) && d && d.consiglio) return rispondi(id, d.consiglio.opzione);
+    if (((bozze.get(id) || '').trim() || allegati.di(id).length || (inAttesa.voce(id) || {}).testo) && d && d.consiglio) return rispondi(id, d.consiglio.opzione);
     if (inCorso.has(id)) return;
     inCorso.add(id);
     avvisi.set(id, { testo: 'Applico il consiglio…', tipo: '' });
     disegnaDettaglio();
     const r = await chiedi({ type: T.consiglio, ids: [id] });
     const e = r.ok && Array.isArray(r.esiti) ? r.esiti.find((x) => x.id === id) : null;
+    if (e && e.inAttesa) { inCorso.delete(id); await inAttesa.aspetta(id); tieni = id; cambia(); return; }
+    if (e && e.ok) inAttesa.togli(id);
     let fine;
     if (!r.ok) fine = r;
     else if (!e) fine = { ok: false, error: 'il server non ha detto com’è andata' };
@@ -1769,6 +1789,7 @@
       const prima = !!(bozze.get(ta.dataset.id) || '').trim();
       scriviBozza(ta.dataset.id, ta.value);
       if (avvisi.has(ta.dataset.id) && avvisi.get(ta.dataset.id).tipo === 'err') avvisi.delete(ta.dataset.id);
+      inAttesa.togli(ta.dataset.id, { soloErrore: true });
       // Il titolo dei pulsanti delle opzioni dice se il testo parte con la scelta.
       if (pieno !== prima) {
         const art = ta.closest('.mg-dq');
@@ -1796,6 +1817,7 @@
       if (fai === 'testo') rispondi(id);
       else if (fai === 'proposta') rispondi(id, undefined, ACCETTO);
       else if (fai === 'consiglio') consiglioUna(id);
+      else if (fai === 'ritira') inAttesa.ritira(id);
       else if (fai === 'discuti') discuti(id);
       else if (fai === 'chiudi') archivia(id, false);
       else if (fai === 'riapri') archivia(id, true);

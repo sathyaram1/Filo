@@ -150,6 +150,22 @@
       },
       describeDone: () => 'Lette le impostazioni di Gestione',
     },
+    // #4302 — le app di Gestione: niente che non si annulli, e niente che tocchi un feedback.
+    APP_GESTIONE: {
+      costo: (a) => (['elenco', 'apri'].includes(String((a && a.operazione) || '').toLowerCase()) ? 0 : 1),
+      describe: (a) => {
+        const op = String((a && a.operazione) || '').toLowerCase();
+        const cosa = String((a && (op === 'nuova' ? a.richiesta : a.app)) || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+        const testo = { elenco: 'Leggere le app di Gestione', annulla: 'Annullare l\'ultimo cambio alle app di Gestione', nuova: 'Scrivere un\'app di Gestione', togli: 'Togliere un\'app di Gestione', apri: 'Aprire un\'app di Gestione' }[op] || 'Cambiare un\'app di Gestione';
+        return cosa ? [`${testo}: `, cit(cosa)] : testo;
+      },
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const nome = o.nome ? ` «${o.nome}»` : '';
+        if (o.gia) return `In Gestione c'è già${nome}`;
+        return { elenco: 'Lette le app di Gestione', annulla: 'Annullato l\'ultimo cambio alle app di Gestione', nuova: `Scritta l'app di Gestione${nome}`, togli: `Tolta da Gestione l'app${nome}`, rimetti: `Rimessa in Gestione l'app${nome}`, apri: `Aperta in Gestione l'app${nome}` }[o.operazione] || `Cambiata l'app di Gestione${nome}`;
+      },
+    },
     // #2249 — cambia come gira Filo per tutti, coi poteri dell'owner. `_gestione` (valore di adesso, valore nuovo, se
     // toglie un controllo) lo scrive il main prima del gate, mai il modello.
     IMPOSTA_GESTIONE: {

@@ -82,5 +82,8 @@ html.gp-con-elenco.pd-griglia .pd-pannello { box-shadow: none; }
 .gp-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 .gp-voce-segno { color: var(--sn-accent); visibility: hidden; }
 .gp-dentro .gp-voce-segno { visibility: visible; }
+.gp-voce-conto { flex: 0 0 auto; color: var(--sn-muted); font-variant-numeric: tabular-nums; }
+.gp-voce-conto:empty { display: none; }
+div.gp-apre { cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { .gp-app, .gp-tasto, .gp-voce, .gp-torna, .gp-angolo, html.pd-griglia .pd-pannello { transition: none; } }

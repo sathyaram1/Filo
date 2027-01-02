@@ -621,7 +621,7 @@ function registerIpcHandlers() {
           code: err.code || 'UNKNOWN',
           status: Number(err && err.status) || 0,
           provider: (err && err.provider) || '',
-          userMessage: (err && typeof err.userMessage === 'string') ? err.userMessage : '',
+          userMessage: (err && typeof err.userMessage === 'string' && err.userMessage) || globalThis.SN_CHAT_ERRORS.diagnosiDiRete(err),
           keyRefused: rifiutoDellaChiave(err),
           ...dettagliDelTetto(err),
           ...(err && err.motivo ? { motivo: String(err.motivo) } : {}),

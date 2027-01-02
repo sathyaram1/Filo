@@ -2512,10 +2512,11 @@
   // Gli esiti già pagati, per domanda (#1097.5): un campo lasciato e ripreso, o un annulla che torna a un testo già
   // controllato, non ripagano. Le domande in viaggio si aspettano invece di rifarle.
   // `ripeti`: la risposta di prima era illeggibile (correttoreRegole.senzaRighe), e non va riletta né qui né nella cache
-  // del main.
+  // del main. `anticipata`: la chiede l'apertura del menu, non un clic; conta come chiesta, ma dove il livello di privacy
+  // chiede prima aspetta (#1589.9).
   const esiti = new Map();
   const domandeInViaggio = new Map();
-  function chiedi(action, payload, { suRichiesta = false, giorno = '', ripeti = false } = {}) {
+  function chiedi(action, payload, { suRichiesta = false, anticipata = false, giorno = '', ripeti = false } = {}) {
     const chiave = `${action}\u0000${giorno}\u0000${JSON.stringify({ ...payload, campo: undefined, sopra: undefined })}`;
     if (esiti.has(chiave) && !ripeti) {
       const r = esiti.get(chiave);
@@ -2523,15 +2524,19 @@
       esiti.set(chiave, r);
       return Promise.resolve(r);
     }
-    let p = ripeti ? null : domandeInViaggio.get(chiave);
+    const chiesta = suRichiesta && !anticipata;
+    const viaggia = ripeti ? null : domandeInViaggio.get(chiave);
+    // Il clic non si accoda a una domanda partita da sola: quella può tornare indietro senza essere partita.
+    let p = viaggia && (viaggia.chiesta || !chiesta) ? viaggia.p : null;
     if (!p) {
       p = Promise.resolve(chrome.runtime.sendMessage({
         type: MSG.AI_REQUEST, action, payload,
         // Senza il tasto destro è un lavoro automatico: l'uso lo conta il menu che mostra la correzione (#969).
         ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true }),
+        ...(anticipata ? { anticipata: true } : {}),
         ...(ripeti ? { riprova: true } : {}),
       })).then((res) => {
-        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) {
+        if (res && res.code === 'CHIEDI_PRIMA' && !chiesta) {
           const nuovo = !chiedeQui;
           chiedeQui = res.motivo || 'sempre';
           // Da qui gli anni della pagina non contano più per le date: il segno del codice torna dove serve.
@@ -2544,8 +2549,8 @@
         }
         return res;
       });
-      domandeInViaggio.set(chiave, p);
-      const via = () => { if (domandeInViaggio.get(chiave) === p) domandeInViaggio.delete(chiave); };
+      domandeInViaggio.set(chiave, { p, chiesta });
+      const via = () => { if (domandeInViaggio.get(chiave)?.p === p) domandeInViaggio.delete(chiave); };
       p.then(via, via);
     }
     return p;
@@ -2594,7 +2599,17 @@
     return ancora && ancora.ok && typeof ancora.text === 'string' ? ancora : res;
   }
 
-  async function controlloRapido(state, { suRichiesta = false, ignoraScrittura = false } = {}) {
+  // Com'è finita una domanda al modello: non è partita perché aspetta un clic, ha risposto, o non è riuscita. Una risposta
+  // che non si legge nemmeno ripetuta non dice che la parola va bene.
+  const ASPETTANO = new Set(['CHIEDI_PRIMA', 'ANTICIPO_SOSPESO']);
+  function esitoDi(res) {
+    if (res && res.ok && typeof res.text === 'string') return R().senzaRighe(res.text) ? 'fallito' : 'fatto';
+    return res && ASPETTANO.has(res.code) ? 'aspetta' : 'fallito';
+  }
+  // Dove aprire il menu non manda niente al modello: lì il menu offre «Controlla».
+  const aspettaIlClic = () => Boolean(chiedeQui && modelloErrori());
+
+  async function controlloRapido(state, { suRichiesta = false, anticipata = false, ignoraScrittura = false } = {}) {
     if (!modelloErrori() || !state.el || !state.el.isConnected) return;
     if (document.hidden && !suRichiesta) { state.rimandati.add('rapido'); return; }
     const Rg = R();
@@ -2602,12 +2617,13 @@
     const d = testoDaControllare(state.el);
     if (d.testo.trim().length < 2) return;
     const riaperta = riapertaIn(state, 'rapido', d);
-    if (tornaAGiudicato(state, 'rapido', d, { esatto: !!riaperta })) { state.riaperte.rapido = null; return; }
+    // Un testo già giudicato è un controllo finito, per chi lo ha chiesto con un clic.
+    if (tornaAGiudicato(state, 'rapido', d, { esatto: !!riaperta })) { state.riaperte.rapido = null; return 'fatto'; }
     const scrive = ignoraScrittura ? null : inScritturaNelTesto(state, d);
     const regione = Rg.conRiaperta(Rg.regioneNuova(state.baseRapido, d.testo), riaperta, d.testo);
     state.restaParola = !!(scrive && regione && scrive.start < regione.end && scrive.end > regione.start);
     const g = Rg.daGiudicare(state.baseRapido, d.testo, { inScrittura: scrive, regione });
-    if (!g) return;
+    if (!g) return 'fatto';
     const baseDiPrima = state.baseRapido;
     state.baseRapido = g.base;
     state.riaperte.rapido = null;
@@ -2629,22 +2645,26 @@
     state.inViaggio.push(viaggio);
     let res = null;
     try {
-      res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta });
+      viaggio.risposta = chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta, anticipata });
+      res = await viaggio.risposta;
     } catch (err) {
       console.warn('[SN] correttore, controllo rapido:', err);
     } finally {
       state.inViaggio = state.inViaggio.filter((v) => v !== viaggio);
     }
     seguiIlTesto(state);
-    if (viaggio.perso) { riapri(state, 'rapido', viaggio); return; }
-    if (!res || !res.ok || typeof res.text !== 'string') {
+    if (viaggio.perso) { riapri(state, 'rapido', viaggio); return 'fallito'; }
+    const esito = esitoDi(res);
+    // Illeggibile da un controllo che parte da solo: si prosegue come senza errori, o a ogni giro ripagherebbe lo stesso pezzo.
+    if (esito !== 'fatto' && (suRichiesta || !(res && res.ok))) {
       // Il pezzo torna da giudicare al prossimo giro, se nel frattempo non ne è partito un altro.
       if (state.inviatiRapido === numero) state.baseRapido = baseDiPrima;
       if (res && !res.ok) console.warn('[SN] correttore, controllo rapido:', res.code, res.error);
-      return;
+      return esito;
     }
     if (res.model) state.modelloRapido = String(res.model);
     applicaRisposta(state, res.text, { fonte: 'rapido', viaggio });
+    return 'fatto';
   }
 
   async function controlloRagionato(state, { fineFrase = false, suRichiesta = false } = {}) {
@@ -2697,7 +2717,8 @@
     let res = null;
     try {
       // Le date relative cambiano a mezzanotte: il giorno è parte della domanda.
-      res = await chiediERipeti(ACTIONS.SPELLCHECK_CONTEXT, payload, { giorno: new Date().toDateString(), suRichiesta });
+      viaggio.risposta = chiediERipeti(ACTIONS.SPELLCHECK_CONTEXT, payload, { giorno: new Date().toDateString(), suRichiesta });
+      res = await viaggio.risposta;
     } catch (err) {
       console.warn('[SN] correttore, controllo ragionato:', err);
     } finally {
@@ -3190,12 +3211,16 @@
   }
 
   // Un candidato ancora da giudicare sotto il tasto destro: il controllo rapido parte adesso, e il menu aperto si
-  // aggiorna quando risponde (seguiSegno). Dice se un controllo era già in volo ('in_volo') o parte ora ('partito').
-  function giudicaOra(el, segno) {
+  // aggiorna quando risponde (seguiSegno). `anticipata`: lo chiede il menu aprendosi, non un clic. Torna lo stato adesso
+  // ('in_volo', 'partito', 'aspetta') e la promessa di com'è finita ('fatto', 'fallito', 'aspetta'), o false.
+  function giudicaOra(el, segno, { anticipata = false } = {}) {
     const state = el && monitored.get(el);
     if (!state || !segno || !segno.dubbio || segno.segno !== 'errore' || !modelloErrori()) return false;
+    if (anticipata && chiedeQui) return { stato: 'aspetta', esito: Promise.resolve('aspetta') };
     const k = R().chiaveVerdetto(segno);
-    if (state.inViaggio.some((v) => v.start < segno.end && v.end > segno.start)) return 'in_volo';
+    // Chi clicca vuole il giudizio sulla parola, che dà solo il controllo rapido.
+    const inVolo = state.inViaggio.find((v) => v.risposta && (anticipata || v.id[0] === 'r') && v.start < segno.end && v.end > segno.start);
+    if (inVolo) return { stato: 'in_volo', esito: inVolo.risposta.then(esitoDi, () => 'fallito') };
     state.richiesti.add(k);
     // Fuori dalla base, così il pezzo torna nuovo anche se era già stato mandato; ciò che era da giudicare resta.
     const d = testoDaControllare(el);
@@ -3207,8 +3232,7 @@
       const fino = r ? Math.max(b, r.end) : b;
       state.baseRapido = d.testo.slice(0, da) + d.testo.slice(fino);
     }
-    controlloRapido(state, { suRichiesta: true, ignoraScrittura: true });
-    return 'partito';
+    return { stato: 'partito', esito: controlloRapido(state, { suRichiesta: true, anticipata, ignoraScrittura: true }).then((e) => e || 'fallito') };
   }
 
   // `subito`: un giro anche appena montato, dopo il disegno, per il segno cambiato fra la foto del menu e l'apertura.
@@ -3299,9 +3323,10 @@
   }
 
   // Il controllo rapido chiesto col tasto destro su una parola di una casella di una riga: { errore, correzione, motivo }
-  // per quella parola, o null se il controllo non ha risposto.
-  async function controlloSuRichiesta(el, wordCtx) {
+  // per quella parola, null se il controllo non ha risposto, { aspetta } se per partire vuole un clic.
+  async function controlloSuRichiesta(el, wordCtx, { anticipata = false } = {}) {
     if (!modelloErrori() || !el || !wordCtx) return null;
+    if (anticipata && chiedeQui) return { aspetta: true };
     const testo = campoDiTesto(el) ? String(el.value || '') : getEditableText(el);
     if (testo.slice(wordCtx.start, wordCtx.end) !== wordCtx.word) return null;
     const payload = {
@@ -3310,8 +3335,9 @@
       lingua: linguaDelPezzo(testo, wordCtx.start, wordCtx.end),
     };
     let res;
-    try { res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta: true }); } catch (_) { return null; }
-    if (!res || !res.ok || typeof res.text !== 'string') return null;
+    try { res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta: true, anticipata }); } catch (_) { return null; }
+    const esito = esitoDi(res);
+    if (esito !== 'fatto') return esito === 'aspetta' ? { aspetta: true } : null;
     const { segni } = R().segniDaRisposta(res.text, testo, { fonte: 'rapido', nuovo: { start: wordCtx.start, end: wordCtx.end } });
     const trovato = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
     const e = trovato && nellaSuaLingua(el)(trovato);
@@ -4217,6 +4243,7 @@
     cercaDiNuovo,
     valoreSotto,
     controlloSuRichiesta,
+    aspettaIlClic,
     chiedePrima,
     controllaOra,
     proposteDelBrowser,

@@ -158,7 +158,7 @@ const CONTROLLI_FUORI = {
   pzCerca: 'cerca fra le partenze, che la chat cambia con impostazioni(per_tutti): tests/unit/partenzeChat.test.mjs',
 };
 // Le schede dove i campi filtrano, cercano, rispondono o creano, e non tengono un valore di Filo.
-const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori'];
+const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori', 'app'];
 
 function controlliDi(html) {
   const out = new Map();
@@ -217,6 +217,7 @@ const CANALI_FUORI = {
   UPDATE_SETTINGS: 'le misure del «Prova», una preferenza di questo computer',
   PARTENZE_CAMBIA: 'la chat ha la sua azione, PARTENZA_PER_TUTTI, che passa dalla stessa scrittura',
   PARTENZE_ANNULLA: 'l\'annullo del registro della pagina: in chat si dice il valore di prima',
+  GESTIONE_APP: 'la chat ha la sua azione, APP_GESTIONE, che passa dallo stesso gestore',
   MANUTENTORE_INDICAZIONI_SCARTA: 'butta un\'indicazione del manutentore', MANUTENTORE_TACCUINO_RIMETTI: 'rimette una pagina del taccuino',
 };
 // Il lavoro sui feedback, sulle domande e sui compiti: cambia un oggetto dell'elenco, non un'impostazione.

@@ -184,6 +184,14 @@ test('una scheda che non trova il sito perché Internet non arriva lo dice, e lo
   await expect(errore.locator('#err-host')).toContainText('pagina-di-prova.invalid');
   await errore.screenshot({ path: 'tests/.shots/2988.1-scheda-senza-internet.png' }).catch(() => {});
 
+  // #4309 — Filo sta per passare a un'altra rete: la pagina già aperta lo dice, e smette se non cambia più.
+  const cambia = (si) => app.evaluate((_e, v) => { globalThis.SN_RETE_MIGLIORE_MAIN = { regia: () => ({ staPerCambiare: () => v }) }; }, si);
+  await cambia(true);
+  await expect(errore.locator('#err-hint')).toContainText('Filo sta passando a un’altra', { timeout: 15_000 });
+  await errore.screenshot({ path: 'tests/.shots/4309-scheda-cambia-rete.png' }).catch(() => {});
+  await cambia(false);
+  await expect(errore.locator('#err-hint')).toContainText('controlla il router', { timeout: 15_000 });
+
   // Internet torna: la scheda riprova da sola, e un nome inventato adesso è un nome che non esiste.
   await dnsDelMain(app, 'su');
   await expect(errore.locator('#err-title')).toHaveText('Impossibile trovare questo sito', { timeout: 15_000 });

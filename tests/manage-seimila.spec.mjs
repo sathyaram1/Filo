@@ -149,7 +149,7 @@ test('6.000 feedback: apertura, disegno, giro dal vivo e scorrimento di Risolti 
     mkdirSync('tests/.shots', { recursive: true });
     await page.screenshot({ path: 'tests/.shots/manage-seimila-risolti.png' });
 
-    await page.evaluate(() => document.getElementById('mgSearchToggle').click());
+    await page.evaluate(() => window.__mgTest.setTab('cerca'));
     const fermi = [];
     for (const q of ['scheda menu', 'finché casella', parolaInFondo(1234)]) {
       // eslint-disable-next-line no-await-in-loop

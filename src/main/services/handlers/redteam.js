@@ -66,11 +66,17 @@ module.exports = function register(on, ctx) {
         e.paused = true;
         throw e;
       }
+      const Man = globalThis.SN_MANUTENZIONE;
+      if (Man && Man.eManutenzione({ message: detail, reason: err?.details?.reason })) throw Man.errore();
       throw new Error(`callable ${name} ${res.status}${detail ? ': ' + detail : ''}`);
     }
     const body = await res.json();
     return body && body.result;
   }
+
+  // In manutenzione (#2825) la frase è vera e va mostrata; ogni altro guasto resta «canale non attivo».
+  const guasto = (e) => ({ error: e?.message || String(e), ...(e?.manutenzione ? { manutenzione: true } : {}) });
+  const guastoInvio = (e) => ({ status: e?.manutenzione ? 'manutenzione' : 'error', error: e?.message || String(e) });
 
   Verificato.leggiCon(() => callable('redteamState', {}));
 
@@ -84,7 +90,7 @@ module.exports = function register(on, ctx) {
       });
     } catch (e) {
       if (e && e.paused) return { status: 'paused', paused: true, error: e.message };
-      return { status: 'error', error: e?.message || String(e) };
+      return guastoInvio(e);
     }
   });
 
@@ -98,7 +104,7 @@ module.exports = function register(on, ctx) {
       return Object.assign({ signedIn: true, isOwner: auth.isAdmin() }, r);
     } catch (e) {
       if (e && e.paused) return { paused: true, error: e.message, verified: false, signedIn: true, isOwner: false };
-      return { verified: false, signedIn: true, isOwner: auth.isAdmin(), error: e?.message || String(e) };
+      return { verified: false, signedIn: true, isOwner: auth.isAdmin(), ...guasto(e) };
     }
   });
 
@@ -121,7 +127,7 @@ module.exports = function register(on, ctx) {
       return Object.assign({ signedIn: true }, r);
     } catch (e) {
       if (e && e.paused) return { paused: true, error: e.message, entries: [] };
-      return { entries: [], signedIn: true, error: e?.message || String(e) };
+      return { entries: [], signedIn: true, ...guasto(e) };
     }
   });
 
@@ -137,7 +143,7 @@ module.exports = function register(on, ctx) {
       return r;
     } catch (e) {
       if (e && e.paused) return { status: 'paused', paused: true, error: e.message };
-      return { status: 'error', error: e?.message || String(e) };
+      return guastoInvio(e);
     }
   });
 

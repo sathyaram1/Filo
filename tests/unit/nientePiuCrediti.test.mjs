@@ -21,7 +21,7 @@ const FUORI = new Set([
 ]);
 const DELLE_ROUTINE = [
   'Il server dice che questo account non può toccare i crediti: serve quello del proprietario.',
-  'Crediti', // la linguetta della Gestione
+  'Crediti', // l'app della Gestione
 ];
 // I nomi con cui chi gestisce Filo può ancora chiedere il tetto tolto, e la risposta che gli dice cosa vale adesso.
 const DEL_TETTO_TOLTO = [
@@ -31,7 +31,7 @@ const DEL_TETTO_TOLTO = [
 const ECCEZIONI = {
   'src/main/services/erroriChiamate.js': DELLE_ROUTINE,
   'src/shared/impostazioniGestione.js': [...DELLE_ROUTINE, ...DEL_TETTO_TOLTO],
-  'src/pages/manage/manage.html': DELLE_ROUTINE,
+  'src/shared/pannelliApp.js': DELLE_ROUTINE,
 };
 
 // Il vecchio conto detto con altre parole. Restano il conto in banca dell'utente e quello della sua chiave OpenRouter.
@@ -80,7 +80,7 @@ test('il controllo vede una scritta coi crediti e lascia stare i nomi interni', 
   assert.equal(vede('f(`Ti restano ${n} crediti`)'), 1);
   assert.equal(vede("f('Crediti')"), 1);
   assert.equal(vede("f('crediti', 'mg-crediti'); // i crediti di Filo"), 0);
-  assert.equal(vede("q('.mg-tab[data-tab=\"crediti\"] span')"), 0);
+  assert.equal(vede("q('.gp-app[data-id=\"crediti\"] span')"), 0);
   assert.equal(scritteHtml('<!-- i crediti --><p title="I tuoi crediti">Uso</p>').filter((t) => CREDITI.test(t)).length, 1);
 });
 

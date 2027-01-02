@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chiavi, sigillatore } from './helpers/busteFinte.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const URL = 'filo://manage/manage.html';
@@ -88,8 +89,6 @@ async function spia(app, page) {
   });
 }
 
-const testoScheda = async (page, tab) => (await page.locator(`.mg-tab[data-tab="${tab}"]`).innerText()).trim().replace(/\s+/g, ' ');
-
 test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si leggono e le schede si dividono', async ({ app, openTab }) => {
   test.skip(conChiaveDiSviluppo, 'su questo computer c’è la chiave dello sviluppo: non è la Filo installata');
   test.setTimeout(120_000);
@@ -110,7 +109,7 @@ test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si 
   const avviso = page.locator('#mgNoSections');
   await expect(avviso).toBeVisible();
   await expect(avviso).toContainText('manca la chiave privata dei feedback');
-  for (const tab of ['inbox', 'queue', 'archived']) await expect(page.locator(`.mg-tab[data-tab="${tab}"]`)).toBeHidden();
+  for (const tab of ['inbox', 'queue', 'archived']) expect(await contoScheda(page, tab), tab).toBe('');
   mkdirSync('tests/.shots', { recursive: true });
   await page.screenshot({ path: 'tests/.shots/manage-chiave-avviso.png' });
 
@@ -135,9 +134,9 @@ test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si 
   await expect(avviso).toBeHidden({ timeout: 20_000 });
   const ms = Date.now() - t0;
   test.info().annotations.push({ type: 'misura', description: `chiave caricata e lista riletta in ${ms} ms` });
-  expect(await testoScheda(page, 'inbox')).toBe('Ricevuti (2)');
-  expect(await testoScheda(page, 'queue')).toBe('Fila (6)');
-  expect(await testoScheda(page, 'archived')).toBe('Archiviati (6)');
+  await expect.poll(() => contoScheda(page, 'inbox')).toBe('2');
+  await expect.poll(() => contoScheda(page, 'queue')).toBe('6');
+  await expect.poll(() => contoScheda(page, 'archived')).toBe('6');
   await page.screenshot({ path: 'tests/.shots/manage-chiave-caricata.png' });
 
   // 5. La chiave sta solo cifrata nel suo file: non in storage.json, non in nessun messaggio verso la pagina.

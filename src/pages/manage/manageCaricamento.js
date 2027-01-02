@@ -8,7 +8,7 @@
     const {
       liveSources, mgListLoading, mgList, mgListEmpty, LIVE, aggiornaSeguiti, live, sendToMain, caricaLocali,
       setManageMsg, reindexByClient, domandeRileggonoLista, ridisegnaListaAlSuoPosto, renderList, closeDetailIfGone,
-      ridisegnaRispettandoLaBozza,
+      ridisegnaRispettandoLaBozza, aggiornaSegnoFerma,
     } = pagina;
 
     // ── Caricamento dati ──────────────────────────────────────────────────────
@@ -30,9 +30,31 @@
       });
     }
 
+    // Prima la copia che sta sul PC (#4302), se arriva prima della lettura vera: i numeri e le liste ci sono subito, e
+    // restano anche se la rete non c'è. → vero se l'ha disegnata.
+    async function mostraCopia(vera) {
+      let arrivata = false;
+      vera.then(() => { arrivata = true; }, () => {});
+      const c = await Promise.resolve().then(() => liveSources.copia()).catch(() => null);
+      if (arrivata || !c || !Array.isArray(c.rows) || pagina.testDataInjected || pagina.dataLoaded) return false;
+      pagina.allFeedbacks = c.rows;
+      pagina.dataLoaded = true;
+      pagina.loadFailed = false;
+      live.segnaCopia(Date.parse(c.readTime) || 0);
+      reindexByClient();
+      domandeRileggonoLista();
+      renderList();
+      return true;
+    }
+
+    let letture = 0;
     async function loadData() {
+      letture += 1;
+      try { await leggiEDisegna(); } finally { letture -= 1; aggiornaSegnoFerma(); }
+    }
+    async function leggiEDisegna() {
       // Una ricarica (Ri-valuta, riprova) lascia lista e dettaglio dove sono finché arrivano i dati nuovi (#1332).
-      const ricarica = pagina.dataLoaded && !pagina.loadFailed;
+      let ricarica = pagina.dataLoaded && !pagina.loadFailed;
       if (!ricarica) {
         mgListLoading.textContent = 'Caricamento…';
         mgListLoading.hidden = false;
@@ -56,7 +78,9 @@
         // parte all'apertura (init) e qui la si aspetta soltanto.
         const pending = pagina.firstListPromise;
         pagina.firstListPromise = null;
-        const letti = await (pending || leggiTutti());
+        const vera = Promise.resolve(pending || leggiTutti());
+        if (!ricarica && await mostraCopia(vera)) ricarica = true;
+        const letti = await vera;
         const fresh = letti.rows;
         if (!pagina.testDataInjected) caricoIncompleto = !letti.complete;
         // Nel frattempo uno spec ha iniettato dati finti? Quelli vincono: la
@@ -108,6 +132,7 @@
 
     return {
       leggiTutti, loadData, ridisegnaDettaglioAperto,
+      get inLettura() { return letture > 0; },
       get caricoIncompleto() { return caricoIncompleto; },
       set caricoIncompleto(v) { caricoIncompleto = v; },
     };

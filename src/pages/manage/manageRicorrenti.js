@@ -831,9 +831,7 @@
   }
 
   function apriCompito(compitoId) {
-    const scheda = document.querySelector('.mg-tab[data-tab="compiti"]');
-    if (!scheda || !window.__mgCompiti || !window.__mgCompiti.mostra) { avvisa('La scheda dei compiti non è in questa pagina.'); return; }
-    scheda.click();
+    window.SN_MANAGE_SCHEDA.apri('compiti');
     window.__mgCompiti.mostra(compitoId);
   }
 
@@ -872,7 +870,7 @@
     if (cambia) disegna();
   }, true);
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (stato.conferma || stato.confermaAmbito)) { stato.conferma = ''; stato.confermaAmbito = ''; disegna(); }
+    if (e.key === 'Escape' && (stato.conferma || stato.confermaAmbito)) { e.preventDefault(); stato.conferma = ''; stato.confermaAmbito = ''; disegna(); }
   });
   root.addEventListener('contextmenu', (e) => {
     const menu = window.SN_MANAGE_MENU;
@@ -902,7 +900,7 @@
   });
   el.apri.addEventListener('click', () => (stato.modifica.has(NUOVO) ? chiudiModulo(NUOVO, false) : apriModulo(NUOVO)));
 
-  const attiva = () => !!document.querySelector('.mg-tab[data-tab="ricorrenti"].mg-tab--active');
+  const attiva = () => window.SN_MANAGE_SCHEDA.attiva() === 'ricorrenti';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'ricorrenti') { stato.avviso = ''; carica(); } });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });

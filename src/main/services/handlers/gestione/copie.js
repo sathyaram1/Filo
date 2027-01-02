@@ -16,6 +16,10 @@ const fileGestione = (nome) => {
 // Senza un portachiavi vero restano in memoria. Le schede no: sono già pubbliche.
 const LISTA = 'gestione-lista.json';
 const CHIARO = 'gestione-chiaro.json';
+// I risultati delle app (#4302): dentro possono esserci titoli di feedback, quindi valgono le stesse regole.
+const RISULTATI = 'gestione-app-risultati.json';
+// I giudizi comprati: solo id e nomi di categoria. Restano anche senza l'owner, o si ripagherebbero a ogni accesso.
+const GIUDIZI = 'gestione-giudizi.json';
 const portachiavi = {
   disponibile: () => auth.isAdmin() && portachiaviVero(require('electron').safeStorage),
   custodisci: (chiave) => require('electron').safeStorage.encryptString(chiave.toString('base64')).toString('base64'),
@@ -24,7 +28,7 @@ const portachiavi = {
 
 /** All'avvio, dopo la sessione: senza l'owner le copie non restano, e con lui se ne va quella in chiaro di prima. */
 function copieAllAvvio() {
-  for (const nome of [LISTA, CHIARO]) {
+  for (const nome of [LISTA, CHIARO, RISULTATI]) {
     const f = fileGestione(nome);
     if (!f) continue;
     if (auth.isAdmin()) togliSeInChiaro(f);
@@ -110,13 +114,22 @@ module.exports = function creaCopie() {
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
   const Chiaro = require('../../chiaroGestione');
   const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi(CHIARO, { portachiavi }) });
+  const risultatiApp = discoDi(RISULTATI, { portachiavi });
+  const giudiziApp = discoDi(GIUDIZI, {});
+
+  /** Quanti feedback sono sul computer e quanto spazio occupano: { n, byte }. */
+  async function misura() {
+    const { stat } = require('node:fs/promises');
+    const pesi = await Promise.all([LISTA, CHIARO, RISULTATI, GIUDIZI].map((f) => stat(fileGestione(f)).then((s) => s.size, () => 0)));
+    return { n: listaInMano.quante(), byte: pesi.reduce((a, b) => a + b, 0) };
+  }
 
   // La sessione che finisce o cambia account, da qualunque porta, si porta via le copie. L'accesso e il ripristino no: le
   // copie di prima sono sue, e un guasto di rete non chiude la sessione.
   let chiEra = auth.getProfile?.()?.email || '';
   auth.suAccount?.(() => {
     const chi = auth.getProfile()?.email || '';
-    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); }
+    if (chiEra && chi !== chiEra) { listaInMano.dimentica(); chiaroInMano.dimentica(); require('../../appGestione').attuale()?.dimentica(); }
     chiEra = chi;
   });
   if (process.env.NODE_ENV === 'test') globalThis.__filoChiaroGestione = chiaroInMano;
@@ -125,10 +138,12 @@ module.exports = function creaCopie() {
     return chiaroInMano.decifra(rows, { chi: emailOwner(), campi, priv: await getPrivateKey(), progresso, ricorda });
   }
   // Due Gestioni aperte insieme ricevono le stesse righe da `listaInMano.carica`: le buste si aprono una volta.
+  // Righe diverse (la copia e la lettura vera, all'apertura) sono quasi le stesse buste: la seconda aspetta la prima e ne
+  // trova il chiaro già in mano.
   let chiaroInVolo = null;
   function listaInChiaro(rows, { campi, complete, progresso }) {
     if (chiaroInVolo && chiaroInVolo.rows === rows) return chiaroInVolo.promessa;
-    const promessa = inChiaro(rows, { campi, progresso }).then((out) => {
+    const promessa = aspettaChiaroInVolo().then(() => inChiaro(rows, { campi, progresso })).then((out) => {
       if (complete) chiaroInMano.pota(rows.map((r) => r && r._id).filter(Boolean));
       return out;
     });
@@ -138,6 +153,6 @@ module.exports = function creaCopie() {
   }
   const aspettaChiaroInVolo = async () => { if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {}); };
 
-  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, versioniDiTutti, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo };
+  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, versioniDiTutti, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo, risultatiApp, giudiziApp, misura };
 };
 module.exports.copieAllAvvio = copieAllAvvio;

@@ -81,7 +81,8 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
     };
   }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await apriScheda(page, 'ricorrenti');
+  // Ricaricata, Gestione è già qui e ha letto prima che il main finto ci fosse: riaprirla rilegge.
+  await page.evaluate(() => window.__mgTest.setTab('ricorrenti'));
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
 }
 
@@ -103,9 +104,8 @@ async function fotoAmbiti(page, path) {
 const riga = (page, id) => page.locator(`.mg-rc-riga[data-id="${id}"]`);
 const inviati = (page, tipo) => page.evaluate((t) => window.__rc.inviati.filter((m) => m.type === t), tipo);
 
-test('la scheda sta fra le Routine: cadenza, ambito, urgenza, modello, prossima, attesa, istanza; testi come testo', async ({ openTab }) => {
+test('ogni compito ricorrente dice il suo: cadenza, ambito, urgenza, modello, prossima, attesa, istanza; testi come testo', async ({ openTab }) => {
   const page = await apri(openTab);
-  await expect(page.locator('.mg-tab[data-tab="ricorrenti"]')).toHaveText('Compiti ricorrenti');
   await expect(page.locator('.mg-rc-riga')).toHaveCount(2);
   const r = riga(page, 'rev-domande');
   await expect(r.locator('.mg-cp-nome')).toHaveText('Revisione delle domande');

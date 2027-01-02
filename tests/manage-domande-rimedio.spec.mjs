@@ -1,6 +1,7 @@
 // #2982: una domanda aperta non fidata dice perché in una riga e si segna fidata da aperta; il rimedio elenca quelle
 // abbassate solo dal guasto della fiducia e le segna fidate con un gesto, con l'elenco davanti.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
@@ -48,7 +49,7 @@ async function serverFinto(app, { voci = VOCI } = {}) {
 async function apriDomande(app, openTab) {
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   return page;
 }
 

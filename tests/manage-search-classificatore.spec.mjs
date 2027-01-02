@@ -111,7 +111,7 @@ async function preparaOwner(app, { supportDoc, rispostaDecisioni = 'ok', openWei
 
 async function cerca(page, testo, n) {
   await page.evaluate((fbs) => window.__mgTest.setData(fbs), feedbacks(n));
-  await page.click('#mgSearchToggle');
+  await apriScheda(page, 'cerca');
   await page.fill('#mgSearchInput', testo);
   await page.press('#mgSearchInput', 'Enter');
 }
@@ -295,7 +295,7 @@ test('una ricerca nuova ferma il giro di quella prima, e chiudere la ricerca fer
   await page.evaluate((fbs) => window.__mgTest.setData(fbs), tanti);
   const perRicerca = (q) => app.evaluate((_e, x) => globalThis.__g1118.decisioni.filter((b) => b.state && b.state.ricerca === x).length, q);
 
-  await page.click('#mgSearchToggle');
+  await apriScheda(page, 'cerca');
   await page.fill('#mgSearchInput', 'prima ricerca');
   await page.press('#mgSearchInput', 'Enter');
   await expect(page.locator('#mgSearchProgress')).toBeVisible();

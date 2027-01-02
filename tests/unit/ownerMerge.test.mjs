@@ -189,7 +189,8 @@ describe('cosa legge l’owner', () => {
     const orfane = pannello.indexOf('id="mgMergeApprovalsOrphans"');
     assert.ok(orfane > 0, 'le richieste senza pratica non stanno più in Automazioni: va cambiato DOVE_SI_APPROVA');
     assert.ok(orfane < pannello.indexOf('mg-auto-main'), 'non sono più in cima alla scheda');
-    assert.match(html, /data-tab="automation"[^>]*>Automazioni</);
+    const pannelli = readFileSync(join(RADICE, 'src', 'shared', 'pannelliApp.js'), 'utf8');
+    assert.match(pannelli, /\bautomation\b[^\n]*'Automazioni'/);
     assert.equal(DOVE_SI_APPROVA, 'Gestione → Automazioni');
   });
 

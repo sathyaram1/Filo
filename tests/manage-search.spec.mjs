@@ -3,7 +3,7 @@
 //
 // Assert di COMPORTAMENTO (asserisce il SUCCESSO della feature, non l'assenza di
 // un errore — vedi CLAUDE.md):
-//   - la lente c'è nella barra delle schede e apre il campo di ricerca;
+//   - aprire «Cerca» mostra il campo di ricerca già a fuoco;
 //   - con il modello stubbato, una ricerca mostra i feedback ORDINATI per
 //     pertinenza, presi da QUALUNQUE scheda (inbox/risolti/archiviati), e il
 //     click su un risultato apre la conversazione giusta;
@@ -12,6 +12,7 @@
 //   - la "x" e il tasto Esc chiudono la ricerca e riportano alla lista.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -37,19 +38,13 @@ const FBS = [
   },
 ];
 
-test('la lente esiste nella barra delle schede e apre il campo di ricerca', async ({ openTab }) => {
+test('aprire «Cerca» mostra il campo di ricerca e lo mette a fuoco', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest);
 
-  const toggle = page.locator('#mgSearchToggle');
-  await expect(toggle).toBeVisible();
-  // Icona lente iniettata (SVG nel tema, non un glifo emoji).
-  await expect(toggle.locator('svg')).toHaveCount(1);
-
-  // La barra parte nascosta; il click la apre e mette a fuoco il campo.
   await expect(page.locator('#mgSearchBar')).toBeHidden();
-  await toggle.click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await expect(page.locator('#mgSearchInput')).toBeFocused();
 });
@@ -79,7 +74,7 @@ test('ricerca semantica: risultati ordinati per pertinenza da QUALUNQUE scheda; 
   await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, FBS);
 
   // Apri la ricerca e cerca "a senso" (parole diverse da quelle del feedback).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await page.locator('#mgSearchInput').fill('quando chiedevo di unire le voci in una sola icona');
   await page.locator('#mgSearchInput').press('Enter');
 
@@ -124,7 +119,7 @@ test('ripiego per parole quando il modello non è disponibile: trova comunque il
 
   await page.evaluate((fbs) => { window.__mgTest.setAdmin(true); window.__mgTest.setData(fbs); }, FBS);
 
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   // Parola contenuta letteralmente nel feedback dei Risolti: il ripiego per
   // parole deve pescarlo pur essendo su un'altra scheda.
   await page.locator('#mgSearchInput').fill('audio schede');
@@ -148,7 +143,7 @@ test('la "x" e il tasto Esc chiudono la ricerca e riportano alla lista della sch
   await expect(page.locator('.mg-item').first()).toHaveAttribute('data-id', 'fb-x');
 
   // Apri ricerca → chiudi con la "x": torna la lista dei Ricevuti.
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await page.locator('#mgSearchClose').click();
   await expect(page.locator('#mgSearchBar')).toBeHidden();
@@ -157,7 +152,7 @@ test('la "x" e il tasto Esc chiudono la ricerca e riportano alla lista della sch
   await expect(page.locator('.mg-item').first()).toHaveAttribute('data-id', 'fb-x');
 
   // Riapri e chiudi con Esc (focus nel campo).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   await page.locator('#mgSearchInput').press('Escape');
   await expect(page.locator('#mgSearchBar')).toBeHidden();
