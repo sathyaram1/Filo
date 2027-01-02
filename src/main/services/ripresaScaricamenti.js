@@ -174,13 +174,15 @@ module.exports = function creaRiprese(D) {
     if (causa) { ferma(rec, causa, { manca }); return; }
     if (rec.state === 'pending') { rec.endedAt = null; racconta(rec); return; }
     if (!candidati(rec).length) { ferma(rec, 'modulo'); return; }
+    if (inPausa) { pausa(rec); return; }
     const v = stato ? R.verdettoStato(stato) : { motivo: 'rete' };
-    // Il sito ha rifiutato un «Ri-scarica» o un «Salva file», che Chromium fa senza dire da dove si arriva: si rifà
-    // subito presentando la pagina (#1886.1). Di questi lo stato non arriva sempre: basta che non sia sceso niente.
+    // Il sito ha rifiutato un «Salva file», che Chromium fa senza dire da dove si arriva: si rifà subito presentando la
+    // pagina (#1886.1). Lo stato non arriva sempre: basta che non sia sceso niente.
     if (rec._rifatto && (stato || !rec.receivedBytes) && v.motivo !== 'occupato') { rec.state = 'progressing'; tenta(rec, { manuale: true }); return; }
     if (!D.daSoli()) ferma(rec, '', { nota: PrimoClic.percheRifiutato(stato) });
     else if (v.causa) ferma(rec, v.causa);
-    else aspetta(rec, v.motivo);
+    else if (stato) aspetta(rec, v.motivo);
+    else { azzera(rec); rec.state = 'progressing'; sveglia(); racconta(rec); tenta(rec, { caduta: true }); }
   }
   // Un «Salva immagine come…» o un video in streaming caduto: il suo pezzo, se c'è, è già in `_r`.
   function adotta(rec, { stato = 0, nota = '', causa = '' } = {}) {
