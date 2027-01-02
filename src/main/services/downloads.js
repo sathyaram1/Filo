@@ -1564,7 +1564,7 @@ function salvaDalMenu(wc, url, { scope = '', nome = '', referer }) {
 }
 
 async function riscaricaFile(rec, scope) {
-  const { errore, ses, indirizzo, conPagina } = await rifacimento(rec, '');
+  const { errore, ses, indirizzo, conPagina } = await rifacimento(rec);
   if (errore) return { ok: false, error: errore, ...elenco(scope) };
   if (conPagina) return { ok: true, ...elenco(scope) };
   const togli = accodaCopia(scope, indirizzo, rec);
