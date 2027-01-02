@@ -198,6 +198,7 @@
       // Non riuscito: la riga si apre, e si vede quali voci sono rimaste.
       if (da.length) voce('undo', 'Annulla tutto', async () => { const e = await tutti(da).catch(() => null); if (!e || !(e.ok || e.rinuncia)) apri(r, true); });
     }
+    if (x ? inAttesa(x) : v.voci.some(inAttesa)) out.push(global.SN_SOSPESI.voceVediTutte(n || r));
     voce('question', 'Perché', () => perche(x ? [x] : v.voci));
     return [...out, ...vociSpegni(x ? [x] : v.voci)];
   }
