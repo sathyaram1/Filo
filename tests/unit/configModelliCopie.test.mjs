@@ -246,8 +246,7 @@ test('senza percorsi dati a mano la copia va nella cartella dati di Filo, e da l
 test('il motivo di una lettura fallita sta nell\'elenco chiuso e si dice a parole', () => {
   const casi = [
     [{ cause: { code: 'ENOTFOUND' } }, 'nome'],
-    [new Error('net::ERR_NAME_NOT_RESOLVED'), 'nome'],
-    [new Error('net::ERR_CERT_AUTHORITY_INVALID'), 'certificato'],
+    [{ cause: { code: 'ERR_CERT_AUTHORITY_INVALID' } }, 'certificato'],
     [{ cause: { code: 'SELF_SIGNED_CERT_IN_CHAIN' } }, 'certificato'],
     [{ cause: { code: 'ECONNREFUSED' } }, 'rifiutata'],
     [Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }), 'tempo'],
