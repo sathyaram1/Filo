@@ -1512,7 +1512,20 @@ function ripiegaSullaPagina(rec) {
   return true;
 }
 
-// Sincrona per video e clip, che ripartono subito; una promessa per un file, che prima sceglie da dove uscire.
+// Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
+// voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
+// Una clip (#3076) si ritaglia dal video coi suoi tempi: riscaricare l'indirizzo darebbe la pagina del sito.
+function rifaiVideo(rec) {
+  const rifai = rec.via === 'clip' ? (rec.clip && rifaiClip) : rifaiStreaming;
+  if (!rifai || !require('../../shared/azioniScaricamento').rifacibile(rec)) return false;
+  rifai({
+    id: rec.state === 'completed' ? '' : rec.id, url: rec.url, filename: rec.filename, scope: scopeOf(rec), posto: (rec._r && rec._r.posto) || '',
+    sessione: rec._sessione || null, paese: rec.paese || null, ...(rec.clip ? { clip: rec.clip } : {}), ...(rec._perConto ? { perConto: rec._perConto } : {}),
+  });
+  return true;
+}
+
+// Riparte dal pezzo già sceso, se il sito lo permette (ripresaScaricamenti.js).
 function riprova(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco', ...elenco(scope) };
