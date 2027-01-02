@@ -1312,19 +1312,20 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     },
     // La rete è caduta: la voce resta viva e riparte da sola (#4307). `posto`: dove l'utente ha già scelto di salvare.
     // Un'immagine o un filmato lasciano il pezzo sceso; un video in streaming si rifà, e riprende da sé se può.
-    attende({ pezzo = '', posto = '', etag = '', lastModified = '', totale = 0 } = {}) {
+    attende({ posto = '', stato = 0 } = {}) {
       if (rec._final) return false;
       rec._final = true;
+      rec._aMano = false;
       liveManual.delete(rec.id);
       rec._sblocca(false);
-      const r = Riprese.dati(rec);
       if (posto) {
+        Riprese.dati(rec).posto = posto;
         Object.assign(rec, { savePath: posto, filename: path.basename(posto), exe: marca(() => ESE().eEseguibile(posto), rec.exe) });
-        rec._consensoSito = rec._consenso ? marca(() => ESE().sito(rec._servito), '') : '';
       }
-      Object.assign(r, { posto: posto || r.posto || '', etag, lastModified, totale: rec.via ? 0 : totale });
+      if (rec._consenso) rec._consensoSito = marca(() => ESE().sito(rec._servito), '');
+      // Da qui la riga la segue la finestra: si mette in pausa come le altre, e dice lei com'è finita.
       if (!rec.via) { rec.canPause = true; rec._annuncia = true; }
-      Riprese.adotta(rec, pezzo);
+      Riprese.adotta(rec, stato);
       return true;
     },
     // `perche`: la frase che resta sulla riga chiusa, per chi non ha visto l'avviso.
