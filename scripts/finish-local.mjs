@@ -225,8 +225,8 @@ function cartellaMossa(sha) {
   return ora !== sha ? `la cartella si è mossa durante i controlli (adesso ${git(['rev-parse', '--abbrev-ref', 'HEAD']).out || 'staccata'} ${ora.slice(0, 8)})` : '';
 }
 
-function testoCheckPassato(branch, sha, mossa) {
-  return `\n✓ Controlli passati (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
+function testoCheckPassato(branch, sha, mossa, solo = null) {
+  return `\n✓ ${solo ? `Passati gli unit${solo.length ? ` e ${solo.length} spec` : ''}` : 'Controlli passati'} (--check: non chiedo la fusione) su ${branch} ${sha.slice(0, 8)}.${mossa ? ` Valgono per quel commit: ${mossa}.` : ''}`;
 }
 
 /** Scarica main su origin/main: i controlli fondevano e sceglievano gli spec su un main vecchio senza dirlo (#2237.3). */
