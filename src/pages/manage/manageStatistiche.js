@@ -728,7 +728,7 @@
     // Si ricorda la RIGA, non il nodo: il nodo dopo il ridisegno non esiste più.
     const FS_ANCORE = [
       'data-fs-open', 'data-fs-range', 'data-fs-creator', 'data-fs-tile',
-      'data-fs-esito', 'data-and-arrivo', 'data-group', 'data-fs-bar', 'data-fs-id',
+      'data-fs-esito', 'data-and-apre', 'data-and-lettura', 'data-and-pct','data-group', 'data-fs-bar', 'data-fs-id',
     ];
     function fsFuocoOra() {
       const el = document.activeElement;
