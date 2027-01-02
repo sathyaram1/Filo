@@ -129,9 +129,9 @@ let alLavoro = [];
 // Cosa si perde in Filo: la voce che passa da sé e quella che no sono due motivi diversi.
 const conPerse = (f, perse) => ({ ...f, perse, filo: perse.some((p) => p.passa), testi: perse.some((p) => !p.passa) });
 // `ultimo`: un attimo prima di riavviare si chiede anche al modello e con la domanda che le pagine sentono. `perElenco`: lo
-// leggerà l'utente prima del sì.
-async function leggi({ conTurno = true, ultimo = false, perElenco = false } = {}) {
-  const [f, perse] = await Promise.all([_dip.stato(), _dip.perse({ conTurno, ultimo, elenco: perElenco, svelto: !ultimo })]);
+// leggerà l'utente prima del sì. `gia`: cosa si perde, quando è già stato chiesto.
+async function leggi({ turno = null, ultimo = false, perElenco = false, gia = null } = {}) {
+  const [f, perse] = await Promise.all([_dip.stato(), gia || _dip.perse({ turno, ultimo, elenco: perElenco, svelto: !ultimo })]);
   if (!f) return null;
   const ora = _dip.adesso();
   const l = R().alLavoro(misura, f.misura);
