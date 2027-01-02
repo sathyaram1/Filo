@@ -281,6 +281,28 @@ const CS_WLAN_COMANDI = String.raw`
       return e;
     }
 
+    // #4309 — ogni profilo salvato, { nome, XML senza la chiave }: dice com'è protetto il collegamento che userà.
+    public static List<string[]> Salvati() {
+      List<string[]> out = new List<string[]>();
+      IntPtr h;
+      int negoziata;
+      if (WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h) != 0) return out;
+      try {
+        int c;
+        foreach (Guid id in Interfacce(h, out c)) {
+          foreach (string nome in Profili(h, id, out c)) {
+            Guid scelta = id;
+            IntPtr xml;
+            int opzioni = 0;
+            bool letto = WlanGetProfile(h, ref scelta, nome, IntPtr.Zero, out xml, ref opzioni, IntPtr.Zero) == 0;
+            out.Add(new string[] { nome, letto ? Marshal.PtrToStringUni(xml) : "" });
+            if (letto) WlanFreeMemory(xml);
+          }
+        }
+      } finally { WlanCloseHandle(h, IntPtr.Zero); }
+      return out;
+    }
+
     // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
     public static EsitoWlan Dimentica(string profilo) {
       EsitoWlan e = new EsitoWlan();
