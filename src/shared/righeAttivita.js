@@ -81,6 +81,10 @@
     };
     return unisci(l.map(una).filter((p) => p[0] !== ''), '; ').flat();
   }
+  function rigaDeiCambi(a, senza, coda = '') {
+    const f = pezziCambi(a);
+    return f.length || coda ? aPezzi([...(f.length ? f : [senza]), coda]) : { text: senza };
+  }
   const ACTIVITY_ROWS = {
     TIMER: (a) => {
       const sec = Number(a.seconds || a.secondi || 0);
