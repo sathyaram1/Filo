@@ -537,7 +537,7 @@
       tr.classList.add('mg-ct-riga--apribile');
       tr.tabIndex = 0;
       tr.setAttribute('aria-expanded', 'false');
-      tr.title = 'Clic per l’andamento nel tempo';
+      tr.title = conDettaglio ? 'Clic per il dettaglio' : 'Clic per l’andamento nel tempo';
       tr.addEventListener('click', apriChiudi);
       tr.addEventListener('keydown', (ev) => {
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); apriChiudi(); }
