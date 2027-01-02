@@ -199,7 +199,7 @@ test('in Gestione le due schede funzionano come le pagine di prima: i numeri si 
   await expect(page.locator('#saveStatus')).not.toBeEmpty();
   await expect(page.locator('#saveStatus')).not.toHaveClass(/sn-error/);
 
-  // La barra delle sezioni, chiaro e scuro.
+  // Le due app, chiaro e scuro.
   mkdirSync(SHOTS, { recursive: true });
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => window.SN_PAGE_BOOTSTRAP.applyTheme(t), tema);
