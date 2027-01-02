@@ -185,7 +185,7 @@ test('un’app che conta una lista di Gestione dà il numero della lista, anche 
   const perGruppo = 'function calcola(f) { const n = {}; for (const r of f) n[r.gruppo] = (n[r.gruppo] || 0) + 1; return { tabella: { colonne: ["g", "n"], righe: Object.keys(n).sort().map((g) => ({ celle: [g, n[g]] })) } }; }';
   const tutti = [
     fb(1), fb(2, { status: 'unlabeled' }), fb(3, { status: 'aligned', branch: 'worker/x' }), fb(4, { status: 'done', resolvedInVersion: '9.9.9' }),
-    fb(5, { status: 'done', resolvedInVersion: '1.0.0' }), fb(6, { status: 'archived' }), fb(7), fb(8, { unitoIn: 'f9' }), fb(9, { unisce: [{ id: 'f8', num: '8' }] }),
+    fb(5, { status: 'done', resolvedInVersion: '1.0.0' }), fb(6, { status: 'archived' }), fb(7), fb(8, { status: 'archived', unitoIn: 'f9' }), fb(9, { unisce: [{ id: 'f8', num: '8' }] }),
   ];
   const vuote = { pending: [], failed: [], recent: [] };
   const ambiente = { releasedVersion: '2.0.0', fusioni: { ...vuote, pending: [{ id: 'r', feedbackId: 'f7' }] }, fusioniLette: true, locali: null, lavoriServer: true };
