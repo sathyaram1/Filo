@@ -41,6 +41,10 @@
     decisione: { prompt: 3800, completion: 0 },
     // Il guardiano: le sue istruzioni più la conversazione, e poche righe di ragionamento.
     guardiano: { prompt: 2600, completion: 250 },
+    // Un'app di Gestione: le istruzioni, e un modello che ragiona prima di scrivere qualche decina di righe.
+    app: { prompt: 2500, completion: 4000 },
+    // Un feedback da classificare: il suo testo, e il nome di una categoria.
+    giudizio: { prompt: 2000, completion: 15 },
   });
 
   const U = (s, p) => ({ s, p });
