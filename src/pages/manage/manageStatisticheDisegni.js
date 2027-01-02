@@ -119,14 +119,13 @@
           ? `${fsContoInFrase('senzaData', 1, 'Una segnalazione')} ${esc('non ha una data d\'arrivo leggibile: resta fuori da ogni finestra, «Tutto» compreso.')}`
           : `${fsContoInFrase('senzaData', sd, fsNum(sd))} ${esc('segnalazioni non hanno una data d\'arrivo leggibile: restano fuori da ogni finestra, «Tutto» compreso.')}`);
       }
-      // Il mittente viaggia cifrato come lo stato. Senza la chiave privata non si
-      // legge, e la ripartizione per mittente (una delle cose chieste) non può
-      // essere completa: si dice, invece di attribuirli tutti a una persona.
+      // Senza classe scritta e col mittente assente o cifrato (chiave privata mancante) l'autore non si sa: si dice,
+      // invece di lasciar credere che siano tutte routine.
       const mi = stat.ricevuti.mittentiIgnoti;
       if (mi > 0) {
         righe.push(mi === 1
-          ? `Di ${fsContoInFrase('mittentiIgnoti', 1, 'una segnalazione')} ${esc('non si è potuto leggere il mittente: serve la chiave dell\'owner su questo computer. Nel filtro per creatore non c\'è.')}`
-          : `Di ${fsContoInFrase('mittentiIgnoti', mi, fsNum(mi))} ${esc('segnalazioni non si è potuto leggere il mittente: serve la chiave dell\'owner su questo computer. Nel filtro per creatore non ci sono.')}`);
+          ? `Di ${fsContoInFrase('mittentiIgnoti', 1, 'una segnalazione')} ${esc('non si sa chi l\'ha aperta: è contata fra le Routine.')}`
+          : `Di ${fsContoInFrase('mittentiIgnoti', mi, fsNum(mi))} ${esc('segnalazioni non si sa chi le ha aperte: sono contate fra le Routine.')}`);
       }
       mgFsNota.innerHTML = righe.join(' ');
       mgFsNota.hidden = righe.length === 0;
