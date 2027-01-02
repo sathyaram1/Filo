@@ -72,6 +72,12 @@ test('il lato scelto si tiene quando il menu cresce, e sopra il fondo resta atta
   assert.equal(dopo.top + 400, prima.top + base.visH);
 });
 
+test('il lato vicino è troppo basso per la spiegazione che sta arrivando: il menu va al puntatore (#4316)', () => {
+  const sel = { x: 100, y: 240, w: 600, h: 15 * RIGA };
+  assert.equal(accanto({ ...base, x: 250, y: 250, sel }).lato, 'sopra');
+  assert.equal(accanto({ ...base, x: 250, y: 250, sel, serve: 350 }), null);
+});
+
 test('vicino al bordo destro il menu rientra, e la riga del nome al passaggio ha il suo posto sopra il menu', () => {
   const sel = { x: 700, y: 300, w: 290, h: RIGA };
   const p = accanto({ ...base, x: 980, y: 310, sel, sopraIlMenu: 24 });
