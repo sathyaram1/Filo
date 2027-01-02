@@ -600,6 +600,8 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../schedaPortaPassword').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}
+  try { require('../avvisoRiavvio').seguiTema(merged); } catch (_) {}
+  if (partial && partial.riavvioPc) require('./riavvioPc').cambiata();
   try { globalThis.SN_AVVISI_CENTRO_MAIN?.seguiImpostazioni(merged, partial); } catch (_) {}
   try { require('../barraIndirizzo').seguiTema(merged); } catch (_) {}
   broadcastToTabs({ type: MSG.SETTINGS_UPDATED, settings: merged, ...(ripristino ? { ripristino: true } : {}) });

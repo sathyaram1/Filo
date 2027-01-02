@@ -949,7 +949,7 @@ module.exports = function register(on, ctx) {
   }));
 
   on(MSG.FILO_GET_NOTIFICATIONS, soloFilo(async () => ({
-    ok: true, notifications: require('../../updater').conStatoAggiornamento(await FiloMem.listNotifications()),
+    ok: true, notifications: require('../riavvioPc').conStato(require('../../updater').conStatoAggiornamento(await FiloMem.listNotifications())),
   })));
   on(MSG.FILO_INSTALLA_AGGIORNAMENTO, soloFilo(async () => require('../../updater').installaAggiornamento()));
   on(MSG.FILO_ANNULLA_AGGIORNAMENTO, soloFilo(async () => require('../../updater').annullaInstallazione()));

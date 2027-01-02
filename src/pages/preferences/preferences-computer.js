@@ -7,6 +7,7 @@
 
   let $ = null;
   let persist = null;
+  let salvaERiscrivi = null;
 
   function opzioniOreAggiornamenti() {
     const sel = $('aggiornamentiOgniOre');
@@ -54,6 +55,9 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth($('bluetoothSondaggio').value);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth($('bluetoothSondaggioFuori').value);
       case 'bluetoothAccesi': return sceltaAccesi($('bluetoothAccesi').value);
+      case 'riavvioPc.acceso': return $('riavvioAcceso').checked;
+      case 'riavvioPc.minuti': return window.SN_RIAVVIO_PC.normalizza({ minuti: parseFloat($('riavvioMinuti').value) }).minuti;
+      case 'riavvioPc.soloAvviso': return $('riavvioSoloAvviso').checked;
       case 'batteriaSuggerimenti': return $('batteriaSuggerimenti').checked;
       default: return undefined;
     }
@@ -76,6 +80,8 @@
       case 'bluetoothSondaggio': return sondaggioBluetooth(s.bluetoothSondaggio);
       case 'bluetoothSondaggioFuori': return sondaggioBluetooth(s.bluetoothSondaggioFuori);
       case 'bluetoothAccesi': return sceltaAccesi(s.bluetoothAccesi);
+      case 'riavvioPc.acceso': case 'riavvioPc.minuti': case 'riavvioPc.soloAvviso':
+        return window.SN_RIAVVIO_PC.normalizza(s.riavvioPc)[k.split('.')[1]];
       case 'batteriaSuggerimenti': return s.batteriaSuggerimenti !== false;
       default: return undefined;
     }
@@ -104,6 +110,16 @@
     if (vuole('bluetoothSondaggioFuori')) $('bluetoothSondaggioFuori').value = sondaggioBluetooth(settings.bluetoothSondaggioFuori);
     if (vuole('bluetoothAccesi')) $('bluetoothAccesi').value = sceltaAccesi(settings.bluetoothAccesi);
     if (vuole('batteriaSuggerimenti')) $('batteriaSuggerimenti').checked = settings.batteriaSuggerimenti !== false;
+    const riavvio = window.SN_RIAVVIO_PC.normalizza(settings.riavvioPc);
+    if (vuole('riavvioPc.acceso')) $('riavvioAcceso').checked = riavvio.acceso;
+    if (vuole('riavvioPc.minuti')) $('riavvioMinuti').value = String(riavvio.minuti);
+    if (vuole('riavvioPc.soloAvviso')) $('riavvioSoloAvviso').checked = riavvio.soloAvviso;
+    spegniRiavvio();
+  }
+
+  // A funzione spenta i minuti e «Avvisami soltanto» non cambiano niente.
+  function spegniRiavvio() {
+    for (const id of ['riavvioMinuti', 'riavvioSoloAvviso']) $(id).disabled = !$('riavvioAcceso').checked;
   }
 
   function preparaTendine() {
@@ -131,10 +147,13 @@
     $('aggiornamentiInstalla').addEventListener('change', persist);
     $('aggiornamentiOgniOre').addEventListener('change', persist);
     $('aggiornamentiCanale').addEventListener('change', persist);
+    $('riavvioAcceso').addEventListener('change', () => { spegniRiavvio(); persist(); });
+    $('riavvioSoloAvviso').addEventListener('change', persist);
+    salvaERiscrivi(['riavvioMinuti']);
   }
 
   window.SN_PREF_COMPUTER = {
-    init(deps) { ({ $, persist } = deps); },
+    init(deps) { ({ $, persist, salvaERiscrivi } = deps); },
     opzioniOreAggiornamenti, preparaTendine, valoreDelCampo, valoreSalvato, riempi, ascolta,
   };
 })();

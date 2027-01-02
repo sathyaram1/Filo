@@ -8,6 +8,7 @@ const path = require('node:path');
 const os = require('node:os');
 const { execFile } = require('node:child_process');
 const { intero, elencoPs, jsonDi } = require('./uscitaScript');
+const { CS_VISTA } = require('./riavvioPc/sistema');
 
 const MODALITA = ['risparmio', 'bilanciata', 'prestazioni'];
 
@@ -55,7 +56,7 @@ namespace FiloEnergia {
 }
 `;
 
-// Le finestre che l'utente vede come sue, dalla prima davanti. Senza titolo, o di un'altra finestra, non lo sono.
+// Le finestre che l'utente vede come sue, dalla prima davanti: quali, lo dice la regola del riavvio.
 // Esci è la domanda che Windows fa a un programma prima di un aggiornamento: chi non può risponde di no, e resta.
 const CS_FINESTRE = String.raw`using System;
 using System.Collections.Generic;
@@ -63,10 +64,7 @@ using System.Runtime.InteropServices;
 namespace FiloFinestre {
   public static class Finestre {
     delegate bool Visita(IntPtr h, IntPtr p);
-    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
-    [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-    [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, uint cosa);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextLength(IntPtr h);
+${CS_VISTA}    [DllImport("user32.dll")] static extern bool EnumWindows(Visita v, IntPtr p);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern IntPtr SendMessageTimeout(IntPtr h, uint m, IntPtr w, IntPtr l, uint come, uint ms, out IntPtr esito);
@@ -76,7 +74,7 @@ namespace FiloFinestre {
         uint pid;
         GetWindowThreadProcessId(h, out pid);
         if (processi != null && Array.IndexOf(processi, (int)pid) < 0) return true;
-        if (!viste || (IsWindowVisible(h) && GetWindow(h, 4) == IntPtr.Zero && GetWindowTextLength(h) > 0)) trovate.Add(h);
+        if (!viste || Vista(h)) trovate.Add(h);
         return true;
       }, IntPtr.Zero);
       return trovate;

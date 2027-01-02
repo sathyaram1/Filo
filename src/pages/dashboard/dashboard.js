@@ -144,6 +144,7 @@ const percorsiImmagini = new Map();
 //   SN_DASH_VOLUME      l'app Volume della colonna: uscite, chi suona, microfono (#2406)
 //   SN_DASH_ASCOLTO     la carta «In ascolto»: l'audio del lettore, comandato da qui (#3492)
 //   SN_DASH_POSTA       le carte della posta letta in sottofondo: il conto, gli avvisi, le proposte (#535)
+//   SN_DASH_RIAVVIO     la carta e la riga del riavvio di Windows (#4308)
 //   SN_DASH_SUGGERIMENTI  la carta «Filo ti suggerisce»: le voci, e il sito che ognuna apre (#3783)
 //   SN_DASH_TASTIERA  un campo solo che prende la battitura, e il doppio tocco di una lettera (#2372)
 //
@@ -430,6 +431,10 @@ const Ascolto = self.SN_DASH_ASCOLTO;
 Ascolto.init({ send, avviso: Carte.avviso, disegna: Carte.disegna, volume: () => Sistema.apri('volume') });
 const Posta = self.SN_DASH_POSTA;
 Posta.init({ send, avviso: Carte.avviso, disegna: Carte.disegna });
+const Riavvio = self.SN_DASH_RIAVVIO;
+Riavvio.init({ send, errore: Carte.avvisoErrore, apri: Carte.apri, disegna: Carte.disegna, aggiorna: () => refreshLive() });
+const casellaAlSicuro = self.SN_CASELLE.crea();
+casellaAlSicuro.registra('casella', diCasella);
 const Suggerimenti = self.SN_DASH_SUGGERIMENTI;
 Suggerimenti.init({
   onSuggestionClick: (s, vicino, posizione) => onSuggestionClick(s, vicino, posizione),
@@ -1024,6 +1029,7 @@ if (ACCANTO) avviaAccanto();
   else if (!ACCANTO) Accoglienza.refreshOnboardingNotice().catch(() => {});
   // Prima dei seguiti e di chi aspetta l'avvio: da qui in poi la home sa se Filo sta ancora lavorando.
   if (!onbState) await riagganciaTurno().catch((e) => console.warn('[Filo] turno della pagina di prima', e));
+  await riprendiCasella().catch((e) => console.warn('[Filo] frase a metà', e));
   fineAvvio();
   if (ACCANTO) { fineRicompenseAvvio(); return; }
   richiestaDellAvviso(!!onbState).catch((e) => console.warn('[Filo] richiesta dall\'avviso', e));

@@ -38,7 +38,7 @@ async function windowsFinto(app, { lento = 250, corrente = { batteria: true, col
           { id: 'b-1', uid: 'b', rev: 1, classe: 'Firmware', sistema: true, versione: '1.5.0', data: Date.now() - 20 * GIORNO, hw: '', adesso: null },
         ],
       }),
-      dettagli: async (p) => p, corrente: async () => g.corrente, riavvia: async () => { g.riavvii += 1; return true; }, avviato: () => 0, sveglio: () => () => {},
+      dettagli: async (p) => p, corrente: async () => g.corrente, riavvia: async () => { g.riavvii += 1; return { ok: true }; }, avviato: () => 0, sveglio: () => () => {},
       poteri: async () => {
         g.permessi += 1;
         if (g.rifiuta) return { ok: false, causa: 'rifiutato' };

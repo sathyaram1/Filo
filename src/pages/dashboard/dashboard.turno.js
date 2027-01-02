@@ -55,6 +55,7 @@ const START_LABELS = {
   MODIFICA_SVEGLIA: 'Sposto una sveglia…',
   COMPITO_RICORRENTE: 'Scrivo un compito ricorrente…',
   SALUTE_COMPUTER: 'Guardo il computer…',
+  RIAVVIO_PC: 'Guardo cosa è aperto…',
   NAVIGA: 'Apro una pagina…',
   SALVA_APPUNTO: 'Salvo un appunto…',
   IMPOSTA_PREFERENZA: 'Cambio un\'impostazione…',

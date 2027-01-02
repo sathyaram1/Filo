@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const { impedimento } = require(join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
+const { impedimento, impedimenti } = require(join(ROOT, 'src', 'main', 'impedimentiAggiornamento.js'));
 
 const ORA = Date.parse('2027-01-01T20:00:00Z');
 const tra = (min) => new Date(ORA + min * 60 * 1000).toISOString();
@@ -20,20 +20,19 @@ function finestra(extra = {}, schede = {}) {
   return {
     isVisible: () => true, isFullScreen: () => false,
     _filoTabs: {
-      tabs: [SCHEDA], schedaCheSuona: () => null, schedaInRipresa: () => null, schedaConAiutoAperto: () => null, schedaConMessaggioAMeta: async () => false,
-      schedaCheNonSiRiapre: async () => null, schedaCheEsce: () => null,
-      schedaConTestoDaPerdere: async () => null, schedaCheAvvisa: async () => null, ...schede,
+      tabs: [SCHEDA], ...Object.fromEntries(['schedeCheSuonano', 'schedeInRipresa', 'schedeConAiutoAperto', 'schedeConMessaggioAMeta',
+        'schedeCheNonSiRiaprono', 'schedeCheEscono', 'schedeConTestoDaPerdere', 'schedeCheAvvisano'].map((d) => [d, () => []])), ...schede,
     },
     ...extra,
   };
 }
 const TRANQUILLO = {
-  ora: () => ORA, finestre: () => [finestra()], modelli: () => false, lavoro: () => null, riflette: () => false, microfono: () => false,
+  ora: () => ORA, finestre: () => [finestra()], modelli: () => false, modelliAdesso: () => false, lavoro: () => null, turni: () => false, compiti: () => false, riflette: () => false, microfono: () => false,
   registra: () => false, scaricamenti: () => false, caricamenti: () => false, permessi: () => false, conferma: () => false,
   rimasti: async () => false, timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
 };
 const con = (x, opzioni = { ultimo: true }) => impedimento({ ...TRANQUILLO, ...x }, opzioni);
-const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => SCHEDA })] });
+const nella = (domanda) => ({ finestre: () => [finestra({}, { [domanda]: () => [SCHEDA] })] });
 
 test('niente da perdere: l\'aggiornamento può partire', async () => {
   assert.equal(await con({}), null);
@@ -64,7 +63,7 @@ for (const [cosa, codice, fonti] of [
 
 test('il finto «stai per chiudere» arriva alle pagine solo un attimo prima di chiudersi', async () => {
   let sentito = 0;
-  const pagine = { finestre: () => [finestra({}, { schedaCheAvvisa: async () => { sentito++; return null; } })] };
+  const pagine = { finestre: () => [finestra({}, { schedeCheAvvisano: () => { sentito++; return []; } })] };
   await con(pagine, {});
   assert.equal(sentito, 0);
   await con(pagine);
@@ -79,6 +78,20 @@ test('la domanda al modello per sapere se chiudersi non conta come un lavoro in 
 });
 
 test('il motivo porta alla scheda che ferma, e una domanda che si rompe ferma anche lei', async () => {
-  assert.deepEqual((await con(nella('schedaConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
+  assert.deepEqual((await con(nella('schedeConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
   assert.equal((await con({ scaricamenti: () => { throw new Error('rotto'); } }))?.codice, 'scaricamento', 'nel dubbio Filo si chiudeva');
+});
+
+test('chi riavvia il computer le sente tutte, non solo la prima; dalla chat la risposta in corso non conta, gli altri lavori sì', async () => {
+  const altra = { id: 8, title: 'Disegno', url: 'https://disegno.it' };
+  const fonti = {
+    ...TRANQUILLO, turni: () => true, modelli: () => true, modelliAdesso: () => true, rimasti: async () => true,
+    caricamenti: () => { throw new Error('rotto'); },
+    finestre: () => [finestra({}, { schedeConTestoDaPerdere: () => [SCHEDA, altra] }), finestra({ _filoIncognito: true }, { schedeConTestoDaPerdere: () => [SCHEDA] })],
+  };
+  const righe = async (o) => (await impedimenti(fonti, o)).map((v) => v.riga);
+  const resto = ['Un comando avviato da Filo gira ancora: si interrompe', 'Non riesco a capire se in Filo perderesti qualcosa',
+    'Ciò che hai scritto o fatto in «Modulo PA» non torna', 'Ciò che hai scritto o fatto in «Disegno» non torna'];
+  assert.deepEqual(await righe({}), ['Filo sta facendo un lavoro: si interrompe', ...resto]);
+  assert.deepEqual(await righe({ conTurno: false }), resto);
 });

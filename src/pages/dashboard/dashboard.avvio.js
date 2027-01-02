@@ -560,6 +560,7 @@ async function richiestaDellAvviso(inAccoglienza) {
 // La home pronta (#1128) arriva davanti con quello che gli annunci le hanno portato: rilegge solo ciò che una home
 // nuova chiede aprendosi e che nessun annuncio porta.
 function allaComparsa() {
+  riprendiCasella().catch(() => {});
   richiestaDellAvviso(Accoglienza.isActive()).catch(() => {});
   if (Accoglienza.isActive()) Accoglienza.riprendiAllaComparsa().catch(() => {});
   else {

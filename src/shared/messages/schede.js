@@ -124,6 +124,9 @@
     // Una pagina filo:// ha caselle scritte e non ancora spedite (SN_CASELLE): chiudere la sua scheda aspetta che spedisca.
     // Con `motivo: 'foto'` è la copia di una foto modificata che si sta ancora scrivendo.
     CASELLE_IN_SOSPESO: 'caselle_in_sospeso',        // { inSospeso, motivo? } → { ok }
+    // La casella della home, che la sessione tiene con la sua scheda (#4308); solo filo://. { casella: { piena, intera?,
+    // testo?, daFuori?, daModello?, pezzi? } } → { ok }; { leggi: true } → { ok, casella | null }
+    CASA_CASELLA: 'casa_casella',
     // Incolla di Filo: gli appunti li legge il main, la pagina non riceve il permesso (#586); da fuori Filo solo lo
     // strato dei riquadri (#1056).
     APPUNTI_DI_FILO: 'appunti_di_filo',              // { campo, forma? } → { ok, testo, html, immagine (data URL) }: la forma di quel campo (#2557, SN_FORME)
