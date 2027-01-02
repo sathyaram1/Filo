@@ -1261,10 +1261,12 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
   const rispondi = (si) => {
     if (!si) { requestCancel(); return; }
     rec._consenso = true;
+    rec._consensoSito = marca(() => ESE().sito(servitoDi(rec)), '');
     rec.state = 'progressing';
     persist();
     broadcast('progress', rec);
-    rec._sblocca(true);  };
+    rec._sblocca(true);
+  };
   liveManual.set(id, { cancel: requestCancel, rispondi });
   persist();
   broadcast('start', rec);
