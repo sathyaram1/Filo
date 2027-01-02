@@ -150,6 +150,19 @@ test('ogni vista è un’app, e una chiesta a parole resta dov’è e si aggiorn
     await page.locator('#panel-app .ga-quota', { hasText: 'interfaccia' }).click();
     await expect(page.locator('#mgList .mg-item-motivo').first()).toHaveText('interfaccia');
 
+    // Un feedback che non si riesce a classificare non toglie la risposta dalla griglia, e l'app aperta lo dice.
+    const parlano = await page.evaluate(() => window.__mgTest.scritte().find((a) => a.nome === 'Di cosa parlano').id);
+    await app.evaluate((_e, nome) => {
+      const ora = new Date().toISOString();
+      globalThis.__guasto = true;
+      globalThis.__docs.push({ ...globalThis.__docs[globalThis.__docs.length - 1], _id: 'nuovo2', seq: 5001, name: nome, createdAt: ora, updatedAt: ora, _updateTime: ora });
+    }, dati.cifra('Arrivato dopo'));
+    await page.evaluate(() => window.__mgTest.pollNow());
+    await cella(page, parlano).click({ position: { x: 20, y: 12 } });
+    await expect(page.locator('#panel-app .ga-stato')).toContainText('servizio fermo', { timeout: 20_000 });
+    await expect(page.locator('#panel-app .ga-stato').getByRole('button', { name: 'Riprendi' })).toBeVisible();
+    await expect(cella(page, parlano)).toContainText('interfaccia');
+
     await page.screenshot({ path: 'tests/.shots/manage-griglia.png' });
     await app.evaluate(() => globalThis.__filoChiaroGestione.scritto());
     await page.waitForTimeout(1500);
