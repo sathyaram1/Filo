@@ -546,5 +546,5 @@ html.ed-dal-campo-entra .pd-linguetta,
 html.ed-dal-campo-entra > .sn-sidebar > * { transition: opacity calc(200ms * var(--sn-motion, 1)) ease-out; }
 html.ed-dal-campo .ed-docbar,
 html.ed-dal-campo .ed-topbar,
-html.ed-dal-campo .pd-striscia,
+html.ed-dal-campo .pd-linguetta,
 html.ed-dal-campo > .sn-sidebar > * { opacity: 0; }
