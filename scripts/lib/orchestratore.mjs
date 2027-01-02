@@ -41,6 +41,7 @@ export const INCORPORATI_DAL_SERVER = Object.freeze([
   'src/shared/feedbackAttese.js', 'src/shared/schede.js', 'src/shared/prioritaTre.js', 'src/shared/novitaFusione.js',
   'src/shared/consegna.js', 'src/shared/elenchiFusione.js', 'src/shared/rigaVersioni.js', 'src/shared/fusionePropria.js',
   'src/shared/regolePubblicate.js', 'src/shared/spesaGiudici.js', 'src/shared/librerie.js', 'src/shared/manutenzioneRegole.js',
+  'src/shared/contatoriLettura.js',
 ]);
 
 const TRANSITORIO = /usciteSegreti|2FA|EBUSY|Process failed to launch|0xC0000142|ETIMEDOUT|ECONNRESET|fetch failed|socket hang up|timed? ?out|overloaded|rate.?limit|\b529\b|\b503\b/i;
