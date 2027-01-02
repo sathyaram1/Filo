@@ -90,7 +90,7 @@ function verdettoPagina({ inizio = '', chiesto = '', arrivato = '', stessoSito =
   // Solo in http un wi-fi pubblico può rispondere al posto del sito.
   if (c && a && c.protocol === 'http:' && !stessoSito(c.href, a.href)) return { motivo: 'rete' };
   if (/<input[^>]+type\s*=\s*["']?password/i.test(inizio)) return { causa: 'accesso' };
-  if (c && a && c.origin + c.pathname !== a.origin + a.pathname) return { causa: 'accesso' };
+  if (c && a && c.origin + c.pathname !== a.origin + a.pathname && (DI_INGRESSO.test(a.pathname) || DI_INGRESSO.test(`.${a.hostname}`))) return { causa: 'accesso' };
   return { causa: 'modulo' };
 }
 
