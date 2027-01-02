@@ -54,9 +54,8 @@ test('la risposta della chiave owner-non-fidato si distingue da quella data qui,
   await riapriComeIlServer(app);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (3)');
+  await apriScheda(page, 'domande-archivio');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('3');
 
   // In riga, senza aprire: chi ha risposto fuori da qui. Quella data qui non ha il segno.
   await expect(riga(page, 'D-60').locator('.mg-domanda-sotto')).toHaveText('risposta da «filo-ricerca»');
