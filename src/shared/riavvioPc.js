@@ -140,21 +140,27 @@
   const senzaEst = (n) => n.replace(/\.[^.\\/]{1,8}$/, '');
   // Uno script aperto per leggerlo, riaperto, potrebbe partire: dal doppio clic di Windows o da un interprete.
   const siRiapre = (p) => !global.SN_ESEGUIBILI.eEseguibile(nomeFile(p));
+  // I documenti di Office si aprono col loro programma, e solo i suoi con lui: «Conti - Excel» non è Conti.pdf.
+  const DI_OFFICE = { excel: /^(xl\w+|csv|ods)$/, winword: /^(do[ct]\w?|rtf|odt)$/, powerpnt: /^(pp\w+|pot\w?|odp)$/ };
+  const estensione = (p) => piatto(nomeFile(p)).split('.').pop();
+  function suoDi(exe, p) {
+    const sue = DI_OFFICE[senzaEst(piatto(nomeFile(exe)))];
+    return sue ? sue.test(estensione(p)) : !Object.values(DI_OFFICE).some((x) => x.test(estensione(p)));
+  }
   /**
-   * Il file aperto in una finestra, dal suo titolo («*Conti.xlsx - Excel») e dai documenti recenti di Windows (i più
-   * nuovi prima). '' se non si riconosce: il programma torna senza documento, e l'elenco lo dice.
+   * Il file aperto in una finestra di `exe`, dal suo titolo («*Conti.xlsx - Excel») e dai documenti recenti di Windows (i
+   * più nuovi prima). '' se non si riconosce: il programma torna senza documento, e l'elenco lo dice.
    */
-  function documentoDi(titolo, recenti) {
+  function documentoDi(titolo, recenti, exe = '') {
     const pezzi = String(titolo || '').split(/\s+[-–—|]\s+/).map((x) => piatto(x).replace(/^[*●•]\s*|\s*[*●•]$/g, '')).filter(Boolean);
     const interi = piatto(titolo).replace(/^[*●•]\s*/, '');
-    for (const p of Array.isArray(recenti) ? recenti : []) {
-      const n = piatto(nomeFile(p));
-      if (!n || !/\.[^.]{1,8}$/.test(n) || !siRiapre(p)) continue;
-      // Un nome con « - » dentro non sta in un pezzo solo.
-      if (pezzi.includes(n) || interi.startsWith(`${n} - `)) return p;
-      if (senzaEst(n).length > 2 && pezzi[0] === senzaEst(n) && pezzi.length > 1) return p;
-    }
-    return '';
+    const noti = (Array.isArray(recenti) ? recenti : []).map((p) => ({ p, n: piatto(nomeFile(p)) })).filter(({ p, n }) => /.\.[^.]{1,8}$/.test(n) && siRiapre(p));
+    // Un nome con « - » dentro non sta in un pezzo solo.
+    const intero = noti.find(({ n }) => pezzi.includes(n) || interi.startsWith(`${n} - `));
+    if (intero) return intero.p;
+    // Windows di partenza nasconde le estensioni: dal solo nome si sceglie fra i tipi di quel programma, e nel dubbio niente.
+    const omonimi = noti.filter(({ p, n }) => senzaEst(n).length > 2 && pezzi[0] === senzaEst(n) && pezzi.length > 1 && suoDi(exe, p));
+    return new Set(omonimi.map(({ p }) => estensione(p))).size === 1 ? omonimi[0].p : '';
   }
 
   const chiaveDi = (w) => piatto(w.app || w.exe || w.nome || w.titolo);
