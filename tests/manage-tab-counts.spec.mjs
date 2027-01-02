@@ -243,10 +243,10 @@ test('#495/#676 — niente "+" da un tetto che non c\'è; "+" e spiegazione se l
 
   // Più dei vecchi 500, letti tutti: i numeri sono totali.
   await carica(undefined);
-  await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19})`);
-  await expect(tab(page, 'queue')).toHaveText('Fila (1)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0)');
-  await expect(tab(page, 'inbox')).not.toHaveAttribute('title', /./);
+  await conto(page, 'inbox').toBe(String(CAP + 19));
+  await conto(page, 'queue').toBe('1');
+  await conto(page, 'archived').toBe('0');
+  expect(await titolo(page, 'inbox')).toBe('');
 
   // Lettura interrotta dal freno: gli stessi numeri smettono di affermare un totale.
   await carica({ incompleto: true });
