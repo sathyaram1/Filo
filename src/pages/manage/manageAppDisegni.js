@@ -182,7 +182,7 @@
       if (!numero && r && r.elenco) return cella({ numero: cifra(r.elenco.length), nome });
       return cella({ numero, nome, icona });
     }
-    const spazio = h === 1 ? 2 : 6;
+    const spazio = h === 1 ? 2 : 4;
     let dentro = null;
     if (voci.length) dentro = r.grafico.tipo === 'quote' ? quote(voci, { quante: spazio, piccolo: h === 1 }) : colonne(voci, { piccolo: true, linea: r.grafico.tipo === 'linea' });
     else if (r && r.tabella && h > 1) dentro = tabella(r.tabella, { quante: 4 });
