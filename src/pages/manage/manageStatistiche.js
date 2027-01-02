@@ -98,8 +98,10 @@
       const da = FS_DATA_OK.test(String(salvata.da || '')) ? String(salvata.da) : '';
       const a  = FS_DATA_OK.test(String(salvata.a  || '')) ? String(salvata.a)  : '';
       fsCustom = { da, a };
-      if (Array.isArray(salvata.creatori) && FS) {
-        fsCreators = salvata.creatori.filter((k) => FS.CREATORI.indexOf(k) >= 0);
+      // Un filtro salvato con le voci di prima delle tre origini (#4389) si butta intero: tenerne metà nasconderebbe il
+      // resto senza dirlo.
+      if (Array.isArray(salvata.creatori) && salvata.creatori.every((k) => ORIGINI.some((o) => o.key === k))) {
+        fsCreators = salvata.creatori.slice();
       }
     }
 
