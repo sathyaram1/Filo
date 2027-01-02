@@ -427,4 +427,4 @@ async function apriFuori(percorso) {
   return electron().shell.openPath(percorso);
 }
 
-module.exports = { CHIAVE, stato, scegli, daParole, proponi, apriFuori, cambiato, eFilo, raccogli, esitoScelta, predefinitiLinux, prova };
+module.exports = { CHIAVE, stato, scegli, annulla, daParole, proponi, apriFuori, cambiato, eFilo, raccogli, esitoScelta, altriLinux, predefinitiLinux, prova };
