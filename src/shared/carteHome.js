@@ -595,10 +595,14 @@
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x)) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
+    // Le due mosse su tutta la disposizione dicono anche quali voci del computer vanno nascoste (`spente`), partendo da
+    // quelle che lo sono adesso: le applica chi tiene l'impostazione. Senza quel dato l'impostazione non si tocca.
+    const adesso = conSpente(m);
+    const conVoci = (esito, vanno) => (adesso.spente && vanno && !uguali(adesso.spente, vanno) ? { ...esito, cambiato: true, spente: vanno } : esito);
     // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
     if (tipo === 'ripristina') {
       daDire = true;
-      return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
+      return conVoci(fine({ ...diSerie(prima), daParte: diPartenza(prima, adesso.spente) ? prima.daParte : { ...prima, ...adesso } }), []);
     }
     // Rimette la disposizione messa da parte, o `layout`, quella di un attimo prima («Annulla»). Quella che c'era si mette
     // da parte a sua volta, se era dell'utente. Un collegamento eliminato nel frattempo non torna.
