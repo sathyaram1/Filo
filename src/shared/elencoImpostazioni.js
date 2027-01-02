@@ -129,7 +129,7 @@
       'pannelloDestro.attesaMs': numero('Millisecondi sul bordo prima che il pannello si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
       'pannelloDestro.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che il pannello si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
       'pannelloDestro.striscia': siNo('Vicino al bordo destro esce un pezzo di carta: un clic, o il mouse fermo lì, apre il pannello.'),
-      'pannelloDestro.cartellino': siNo('Un cartellino col filo ti mostra dove sta il pannello finché non lo apri una volta, per ogni tipo di contenuto. Riacceso, riparte per tutti.'),
+      'pannelloDestro.cartellino': siNo('Un cartellino mostra dove sta il pannello, finché non lo apri una volta. Riacceso, riparte.'),
       'pannelloDestro.sporge': numero('Pixel di carta che escono dal bordo quando il mouse è vicino.', limiti(C.PANNELLO_DESTRO_LIMITI.sporge)),
       'pannelloDestro.da': numero('A che punto della larghezza della finestra deve arrivare il mouse perché la carta cominci a uscire, in percento.', limiti(C.PANNELLO_DESTRO_LIMITI.da), 5),
       'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina. La barra delle foto ha il suo lucchetto, a parte.'),
