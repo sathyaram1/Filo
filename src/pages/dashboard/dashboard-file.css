@@ -315,6 +315,7 @@
 .file-proposta button { padding: 3px 9px; border: none; border-radius: 8px; background: transparent; color: var(--dash-accent); font: inherit; font-size: 13px; cursor: pointer; }
 .file-proposta button:hover, .file-proposta button:focus-visible { background: var(--dash-line); outline: none; }
 .dash[data-file="scheda"] > .dash-input-wrap { grid-column: 2; grid-row: 4; width: auto; max-width: none; margin: 4px 14px 14px; }
+.dash[data-file="scheda"] .dash-input { padding-left: 10px; padding-right: 4px; font-size: 14px; }
 
 @container dash-pagina (max-width: 1050px) {
   .file-app.scheda > .file-posti { flex-basis: 140px; }
