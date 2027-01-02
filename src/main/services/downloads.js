@@ -1108,6 +1108,7 @@ function finalizeManual(rec, state, savePath) {
     try { rec.exe = ESE().eEseguibile(rec.filename); } catch (_) {}
   }
   const marca = state === 'completed' ? marcaDi(rec) : Promise.resolve(false);
+  Riprese.finito(rec);
   rec.state = state;
   persist();
   broadcast(state === 'completed' ? 'done' : 'error', rec);
