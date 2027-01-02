@@ -276,7 +276,7 @@
     // ── la griglia di app, per chi ne ha una ─────────────────────────────────
     function creaGriglia() {
       return global.SN_GRIGLIA_PANNELLO.crea({
-        pannello, app, menu: opts.menu,
+        pannello, app, menu: opts.menu, elenco: opts.elenco,
         definizione: (id) => definiti[id] || null,
         mossa: (m) => api.mossa(m),
         bloccato,
