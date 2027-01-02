@@ -157,6 +157,60 @@
       + '</div>';
   }
 
+  const LETTURE = [
+    { key: 'arrivati', label: 'Arrivati', spiega: 'arrivati nel periodo' },
+    { key: 'aperti', label: 'Aperti', spiega: 'aperti a fine periodo' },
+  ];
+  function interruttore() {
+    return `<span class="mg-and-letture" role="group" aria-label="Quali feedback conta il grafico">${LETTURE.map((l) => `<button type="button" class="mg-chip${l.key === lettura ? ' mg-chip--on' : ''}"`
+      + ` data-and-lettura="${l.key}" aria-pressed="${l.key === lettura}" title="${l.spiega}">${l.label}</button>`).join('')}</span>`;
+  }
+
+  // La barra degli aperti: divisa nei giorni a fila accesa (#3115.1). La fotografia ha i conti e non i nomi, quindi le
+  // due parti non si aprono.
+  function graficoAperti(giorni, fotoDi, vuoto) {
+    const cols = A.colonne(giorni, A.APERTI, (g) => A.apertiDi(fotoDi(g)));
+    const ha = (k) => cols.some((c) => c.voci && c.voci.some((v) => v.key === k && v.n));
+    const spiega = {
+      fila: 'I lavori che il manutentore ha messo in ordine: le routine li prendono da lì',
+      fuori: 'Nessuno li ha ancora messi in fila: le routine non li prendono da soli',
+    };
+    const divisi = giorni.some((g) => { const x = A.apertiDi(fotoDi(g)); return x && x.fila != null; });
+    const voci = A.APERTI.filter((v) => v.key !== 'interi' || ha('interi'))
+      .map((v) => ({ key: v.key, label: v.key === 'interi' ? 'A fila spenta' : v.label, spiega: spiega[v.key] }));
+    return grafico({
+      id: 'aperti', titolo: 'Aperti', elenco: A.APERTI, cols, vuoto, legendaVoci: divisi ? voci : [],
+      hover: (g, c) => {
+        const x = fotoDi(g);
+        const d = A.apertiDi(x);
+        const righe = [`Aperti: ${num(c.totale)}`];
+        if (d.fila != null) righe.push(`Nella fila: ${num(d.fila)}`, `Fuori dalla fila: ${num(d.fuori)}`);
+        else righe.push(x.fila.accesa ? 'La divisione fra dentro e fuori dalla fila quel giorno non è disponibile' : 'La fila era spenta');
+        if (x.aperti.illeggibili) righe.push(`${num(x.aperti.illeggibili)} non si leggono`);
+        return righe.join('\n');
+      },
+    });
+  }
+
+  function graficoPriorita(feedbacks, giorni, creatori) {
+    const V = A.PRIORITA_VOCI;
+    const per = A.prioritaIds(feedbacks, giorni, lettura, creatori);
+    const p = giorni.length ? giorni[0].split('-').map(Number) : null;
+    const ieri = p ? A.giornoDi(new Date(p[0], p[1] - 1, p[2] - 1)) : '';
+    const primaDi = A.prioritaIds(feedbacks, p ? [ieri] : [], lettura, creatori);
+    const posto = new Map(giorni.map((g, i) => [g, i]));
+    const quanti = (x) => { const o = {}; for (const v of V) o[v.key] = (x && x[v.key] ? x[v.key].length : 0); return o; };
+    const aperti = lettura === 'aperti';
+    return grafico({
+      id: 'priorita', titolo: 'Per priorità', nota: 'Con la priorità che hanno adesso: quella di allora non si conserva',
+      elenco: V, chip: 'quote', percentuali: pct.quote, comandi: interruttore(), zero: 'Nessun feedback',
+      apribile: aperti ? ['aperta', 'aperte'] : ['arrivata', 'arrivate'], finora: A.giornoDi(Date.now()),
+      cols: A.colonne(giorni, V, (g) => quanti(per[g])),
+      prima: (g, k) => { const i = posto.get(g); return quanti(i ? per[giorni[i - 1]] : primaDi[ieri])[k]; },
+      extra: (g, c) => (c.totale ? `${aperti ? 'Aperti a fine giornata' : 'Arrivati'}: ${num(c.totale)}` : ''),
+    });
+  }
+
   function render() {
     if (!ultimi || !grafici) return;
     const t0 = performance.now();
