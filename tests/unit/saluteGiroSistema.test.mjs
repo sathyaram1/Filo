@@ -71,9 +71,11 @@ Salute.imposta({
 const messaggi = async () => (await Chats.list()).flatMap((x) => x.messages).filter((m) => m.spontaneo && m.salute);
 const finoA = async (fn) => { for (let n = 0; n < 300; n++) { const r = await fn(); if (r) return r; await new Promise((r2) => setTimeout(r2, 10)); } throw new Error('non è arrivato'); };
 const ultimo = (tipo) => finoA(async () => (await messaggi()).filter((m) => m.salute.tipo === tipo).pop());
+// Il messaggio di quella proposta: su una macchina lenta l'ultimo arrivato può essere di una prima, anche di un'altra prova.
+const messaggioDi = (r) => finoA(async () => (await messaggi()).find((m) => m.salute.id === r.id));
 async function giro(o = { chiesto: true }) {
   const r = await Salute.proponi(o);
-  const m = await ultimo('proposta');
+  const m = await messaggioDi(r);
   await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(r.id);
   assert.equal(s.ok, true, s.error);
@@ -211,7 +213,7 @@ test('chi chiede del computer ha subito una risposta coi dati dell\'ultima volta
 
 test('un sì dato il giorno dopo senza risposta da Windows Update fa ciò che c\'era scritto', async () => {
   const r = await Salute.proponi({ chiesto: true });
-  await ultimo('proposta');
+  await messaggioDi(r);
   await new Promise((x) => setTimeout(x, 20));
   c.adesso += 2 * GIORNO;
   c.offerte = { ...offerte(), windows: null, driver: null };
@@ -255,8 +257,7 @@ test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente
   // «Non propormelo più» spegne il BIOS, non la salute del computer.
   Salute._azzera();
   await Disco.remove(['filo_salute']);
-  await Salute.proponi({ chiesto: true, gruppo: 'bios' });
-  const m2 = await ultimo('bios');
+  const m2 = await messaggioDi(await Salute.proponi({ chiesto: true, gruppo: 'bios' }));
   await Salute.rifiuta(m2.salute.id, { sempre: true });
   const { salute } = await St.getSettings();
   assert.deepEqual([salute.bios, salute.acceso], [false, true]);
@@ -265,13 +266,12 @@ test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente
 test('chiedere una cosa sola non butta via il BIOS che aspetta né ciò che è rimandato a stasera: ne esce solo ciò che intanto è fatto', async () => {
   const bios = { id: 'b-1', uid: 'b', rev: 1, classe: 'Firmware', sistema: true, versione: '1.5.0', data: ORA - 20 * GIORNO, hw: '', adesso: null };
   computer({ offerte: offerte({ driver: [bios, ...offerte().driver] }) });
-  await Salute.proponi({ chiesto: true, gruppo: 'bios' });
-  const delBios = await ultimo('bios');
+  const delBios = await messaggioDi(await Salute.proponi({ chiesto: true, gruppo: 'bios' }));
   const sera = await Salute.proponi({ chiesto: true });
-  await ultimo('proposta');
+  await messaggioDi(sera);
   assert.equal((await Salute.rimanda(180)).ok, true);
   const opera = await Salute.proponi({ chiesto: true, nome: 'Opera' });
-  await finoA(async () => (await messaggi()).some((m) => m.salute.id === opera.id));
+  await messaggioDi(opera);
   await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(opera.id);
   assert.equal(s.ok, true, s.error);
@@ -354,9 +354,9 @@ test('in chat: «togli Opera», «non toccare i driver», «fallo stasera»', as
   await chiedi({ operazione: 'lascia', gruppo: 'driver' });
   assert.equal((await St.getSettings()).salute.driver, false, 'vale anche per le volte dopo');
   assert.equal((await chiedi({ operazione: 'guarda' })).output.installa, 1);
-  await ultimo('proposta');
-  await new Promise((x) => setTimeout(x, 20));
-  const prima = (await messaggi()).length;
+  // I messaggi si scrivono dopo la risposta: uno in ritardo verrebbe contato come quello rimandato.
+  await finoA(async () => (await messaggi()).length === 3);
+  const prima = 3;
   assert.equal((await chiedi({ operazione: 'rimanda', minuti: 180 })).executed, true);
   await Salute.controlla();
   assert.equal((await messaggi()).length, prima);
