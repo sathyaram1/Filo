@@ -292,7 +292,9 @@
     if (v.risposta === 'si') return { via: true };
     if (v.risposta === 'no') return { via: true, no: v.no || 'Questo comando non lo lancio.' };
     const Ui = global.SN_CONFIRM_UI;
-    const opts = { title: 'Filo chiede conferma', text: '', parti: Array.isArray(v.parti) ? v.parti : [], avviso: typeof v.avviso === 'string' ? v.avviso : '' };
+    const opts = global.SN_CONFERMA_AZIONE.perComando({
+      title: 'Filo chiede conferma', text: '', parti: Array.isArray(v.parti) ? v.parti : [], avviso: typeof v.avviso === 'string' ? v.avviso : '', guardiano: typeof v.guardiano === 'string' ? v.guardiano : '',
+    });
     const ok = Ui ? await (v.digita ? Ui.confirmTyped(opts) : Ui.confirm(opts)) : window.confirm(command);
     if (!ok) { try { window.filo?.shellAnnulla?.(v.gettone); } catch (_) {} return { via: false }; }
     return { via: true, gettone: v.gettone };
