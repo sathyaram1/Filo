@@ -148,7 +148,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
   async function cartellaDelPezzo(rec) {
     const p = rec._quarantena ? '' : (rec._r && rec._r.pezzo) || '';
     try {
-      if (p && fs.existsSync(p)) { electron().shell.showItemInFolder(p); return { ok: true }; }
+      if (p && fs.existsSync(p)) { await require('./cartelle/apri').mostra(p); return { ok: true }; }
       return await apriCartella(rec._quarantena || !rec.savePath ? undefined : path.dirname(rec.savePath));
     } catch (_) { return { ok: false, error: 'Non è stato possibile aprire la cartella' }; }
   }
