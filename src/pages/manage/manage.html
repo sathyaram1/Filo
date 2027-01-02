@@ -870,8 +870,8 @@
     .mg-and-seg[data-voce="p0"] { background: var(--mg-prio-0); }
     /* «Senza priorità» non è il gradino sotto lo 0: righe invece di un colore, e staccata dalle altre. */
     .mg-and-seg[data-voce="senza"] {
-      background: repeating-linear-gradient(135deg, var(--sn-muted) 0 1px, transparent 1px 4px);
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sn-muted) 45%, transparent);
+      background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sn-muted) 45%, transparent) 0 1px, transparent 1px 5px);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sn-muted) 35%, transparent);
     }
     .mg-and-pila .mg-and-seg + .mg-and-seg[data-voce="senza"] { margin-top: 3px; }
     .mg-and-seg[data-voce="fila"] { background: var(--sn-accent); }
