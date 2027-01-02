@@ -507,6 +507,8 @@ test('#4502 dentro un modulo, su un link e in una scritta lunga il guardiano pes
     await expect.poll(() => s.ricevuti.map((r) => r.url.split('?')[0]), { timeout: 10_000 }).toEqual(['/evento']);
     const conferma = await premi('/piano-conferma');
     expect(conferma.needsConfirm, 'una scritta che conferma chiede anche se il guardiano la dice innocua').toBeTruthy();
+    await livelloAutonomia(app, 'conservativo');
+    expect((await premi('/notizie')).executed, 'il titolo di una notizia si apre anche a Prudente').toBe(true);
   } finally {
     await tetto(0);
     await livelloAutonomia(app, 'default');
