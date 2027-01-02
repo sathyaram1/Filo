@@ -444,7 +444,7 @@
     const h = document.createElement('h3');
     h.textContent = def.titolo;
     sez.appendChild(h);
-    const righe = def.righe(somme) || [];
+    const righe = righeDi(def);
     if (!righe.length) {
       const p = document.createElement('p');
       p.className = 'mg-ct-vuoto';
