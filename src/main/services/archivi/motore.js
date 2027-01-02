@@ -145,6 +145,8 @@ async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sol
     instantiateWasm: (importi, fatto) => { WebAssembly.instantiate(wasm, importi).then((i) => fatto(i, wasm)); return {}; },
   });
   const { FS } = M;
+  nonTerminale(FS.getStream(1));
+  nonTerminale(FS.getStream(2));
   let radice = null;
   FS.mkdir('/a');
   const tipo = fileSystem(FS, { sorgenti, esce, limite, avanza });
