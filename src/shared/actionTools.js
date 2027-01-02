@@ -464,8 +464,8 @@
     },
     RIAVVIO_PC: {
       via: ['computer', 'riavvio'], risultato: true,
-      description: 'riavviare il PC (Windows), mai dal terminale. riavvia: mette nella home l\'elenco di ciò che si chiude, e il sì si dà lì; quando: non prima di fra minuti («stanotte»), se il PC è libero; ricorda: lo ripropone fra minuti, o stasera; annulla; perche: aspetta un riavvio? perché non è ancora stato fatto?',
-      properties: { operazione: S({ enum: ['riavvia', 'quando', 'ricorda', 'annulla', 'perche'] }), minuti: I() }, required: ['operazione'],
+      description: 'riavviare il PC (Windows), mai dal terminale. riavvia: mette nella home l\'elenco di ciò che si chiude, e il sì si dà lì; quando: non prima di fra minuti («stanotte»), se il PC è libero; ricorda: lo ripropone fra minuti, o stasera; annulla («stanotte no»): ferma anche il riavvio da solo fino a domattina, o per minuti («fino a venerdì»); riprendi: toglie quel fermo; perche: aspetta un riavvio? perché non è ancora stato fatto?',
+      properties: { operazione: S({ enum: ['riavvia', 'quando', 'ricorda', 'annulla', 'riprendi', 'perche'] }), minuti: I() }, required: ['operazione'],
     },
     ORDINA_DESKTOP: {
       via: ['computer', 'ordina_desktop'],
