@@ -247,24 +247,17 @@
       if (x && x.fermi && x.fermi.tutti.medianaOre != null) punti.push({ i, v: x.fermi.tutti.medianaOre });
     });
     const senzaFoto = 'Nessuna fotografia in questa finestra: il server ne scatta una al giorno, e prima della prima non ci sono barre.';
-    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno degli arrivi.
-    const attivo = document.activeElement;
-    const fuoco = attivo && root.contains(attivo) && attivo.dataset ? attivo.dataset.andArrivo || '' : '';
+    // Il ridisegno (il giro di ogni minuto, l'arrivo delle fotografie) non porta via il fuoco da un giorno o da un tasto.
+    const attivo = root.contains(document.activeElement) ? document.activeElement : null;
+    const qui = attivo && attivo.closest('[data-and]');
+    const tasto = attivo && ['and-apre', 'and-pct', 'and-lettura'].map((a) => `data-${a}`).find((a) => attivo.hasAttribute(a));
+    const fuoco = qui && tasto ? `[data-and="${qui.dataset.and}"] [${tasto}="${attivo.getAttribute(tasto)}"]` : '';
     grafici.innerHTML = [
+      graficoAperti(giorni, fotoDi, senzaFoto),
+      graficoPriorita(feedbacks, giorni, creatori),
       grafico({
-        id: 'priorita', titolo: 'Aperti, per priorità', elenco: A.PRIORITA, chip: true, percentuali: pct.priorita, vuoto: senzaFoto,
-        cols: A.colonne(giorni, A.PRIORITA, (g) => { const x = fotoDi(g); return x && x.aperti ? x.aperti.perPriorita : null; }),
-        extra: (g, c) => {
-          const x = fotoDi(g);
-          const parti = [`Aperti: ${num(c.totale + ((x && x.aperti && x.aperti.illeggibili) || 0))}`];
-          if (x && x.aperti && x.aperti.illeggibili) parti.push(`${num(x.aperti.illeggibili)} senza priorità leggibile`);
-          if (x && x.fila.accesa) parti.push(`nella fila del manutentore: ${num(x.fila.inFila)}`);
-          return parti.join(' · ');
-        },
-      }),
-      grafico({
-        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
-        cols: A.colonne(giorni, ORIGINI,(g) => arr[g] || null),
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: ORIGINI, chip: 'arrivi', percentuali: pct.arrivi, apribile: ['arrivata', 'arrivate'],
+        cols: A.colonne(giorni, ORIGINI, (g) => arr[g] || null),
         extra: (g, c) => `Arrivati: ${num(c.totale)}`,
       }),
       grafico({
