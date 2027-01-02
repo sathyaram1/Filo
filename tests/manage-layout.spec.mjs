@@ -140,13 +140,9 @@ test('larghezze salvate più grandi della finestra non fanno sparire il dettagli
   expect(geom.list).toBeLessThan(geom.grid);
 });
 
-// #498: «espandi le aree, fai partire le sezioni un poco più in alto». La barra
-// delle schede partiva a 40px dal bordo e le tre aree finivano con un'altezza
-// scritta a mano (`calc(100vh - 180px)`): senza il banner di sola lettura
-// restavano quasi cento pixel vuoti in fondo, col banner la pagina scrollava
-// di altrettanto. La misura ora la fa il layout, quindi vale in tutti e due i
-// casi — ed è questo che il test guarda.
-test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', async ({ openTab }) => {
+// #498: un'altezza scritta a mano lascerebbe un vuoto in fondo senza il banner di sola lettura, e farebbe scorrere la
+// pagina col banner. La misura la fa il layout, quindi deve valere in tutti e due i casi.
+test('le aree partono in alto e arrivano in fondo alla finestra', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#mgReviewGrid')).toBeVisible();
