@@ -124,7 +124,7 @@ function parti(file) {
 }
 
 async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sola lettura'); }, limite = 0, avanza = null, elenco = null }) {
-  const Crea = require('7z-wasm');
+  const Crea = require('filo-7-zip');
   const wasm = await compilato();
   const righe = [];
   const errori = [];
