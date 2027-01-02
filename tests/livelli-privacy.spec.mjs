@@ -518,7 +518,7 @@ test('una password nella pagina non arriva al modello a nessun livello, nemmeno 
         const n = globalThis.__chiamate.push(JSON.stringify(messages)) - 1;
         const base = { model: attempts[0].model, provider: attempts[0].provider, usage: {}, reasoningDetails: [] };
         if (n === 0) {
-          const m = /(\d+)\. (?:\[FOCUS\] )?Area personale/.exec(messages.map((x) => String(x.content || '')).join('\n'));
+          const m = /(\d+)\. (?:\([^)]*\) )?(?:\[FOCUS\] )?Area personale/.exec(messages.map((x) => String(x.content || '')).join('\n'));
           const call = { id: 'c0', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ scheda: m ? Number(m[1]) : 0 }) };
           try { onToolCall && onToolCall({ id: call.id, name: call.name }); } catch (_) {}
           return { ...base, text: '', toolCalls: [call], finishReason: 'tool_calls' };
