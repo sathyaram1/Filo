@@ -993,7 +993,7 @@ service cloud.firestore {
         'feedback-title', 'manage-search', 'manage-search-classify', 'provider-test', 'feedback-l0', 'feedback-l0-immagini', 'bluetooth-device', 'wifi-network',
         'image-gen', 'categoria-siti', 'categoria-pagina', 'chat-pura', 'scacchissimi', 'filo-chat-corsia',
         'prefetch-link-judge', 'commenti-riassunto', 'riflessione', 'page-tab-judge', 'compito-ricorrente', 'battery-advice',
-        'photo-data', 'photo-edit', 'posta', 'guardiano', 'salute-computer', 'gestione-app', 'gestione-giudizio'
+        'photo-data', 'photo-edit', 'posta', 'guardiano', 'guardiano-script', 'salute-computer', 'gestione-app', 'gestione-giudizio'
       ];
     }
     function chiuse(m, chiavi, tetto, valori) {
