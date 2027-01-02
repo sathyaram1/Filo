@@ -416,6 +416,8 @@ const SEGNO_DAI_TASTI = {
     'SALUTE_COMPUTER',
     // #3072 — dalla Gestione lascia la riga nel registro delle partenze.
     'PARTENZA_PER_TUTTI',
+    // #4486 — dall'app File passano da cartelle/operazioni.js, che registra lo stesso cambio.
+    'SPOSTA_FILE', 'CREA_CARTELLA',
     // #534 — dalle Preferenze lo stato è l'elenco stesso (filo_fiducia).
     'SEGNA_FIDATO', 'TOGLI_FIDATO'],
   // I tasti della finestra, l'icona Traduci della pagina, il pannello degli strumenti delle app e «Vai a questo punto
