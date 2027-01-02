@@ -180,7 +180,7 @@
       const primaRotta = c.prima.some((v) => (fatti(c.nome, v) || {}).vulnerabile === true);
       if (f.vulnerabile !== false && !primaRotta) return no('vulnerabile', di, c.nome);
       const corregge = primaRotta && f.vulnerabile === false;
-      if (!corregge && !matura(f.quando, adesso)) return no('troppo_giovane', di);
+      if (!corregge && !matura(f.quando, adesso)) return no('troppo_giovane', di, c.nome);
     }
     return { ok: true, cambiate };
   }
