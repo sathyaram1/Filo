@@ -225,7 +225,7 @@ function percorsoPreso(p, tranne = null) {
 }
 
 // Non si sovrascrive in silenzio uno scaricamento omonimo: «file.pdf» → «file (2).pdf».
-function uniquePath(dir, filename) {
+function uniquePath(dir, filename, tranne = null) {
   const ext = path.extname(filename);
   const base = path.basename(filename, ext);
   let candidate = path.join(dir, filename);
