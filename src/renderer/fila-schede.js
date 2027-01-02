@@ -295,20 +295,57 @@
 
     // Il main rispedisce un'icona solo quando cambia (`faviconUguale`): le altre si riprendono dall'ultimo snapshot.
     // Solo byte già scaricati dal main con la sessione della scheda: un indirizzo qui girerebbe nella sessione della barra (#1083).
-    const iconeNote = new Map(); // id → { dato, giro }
+    // `dato`: l'icona del sito; `mostra`: quella disegnata sulla scheda, che cambia `giro`; `sito` e `tavolozze`: gli aspetti
+    // che l'icona ha avuto restando sullo stesso sito.
+    const iconeNote = new Map(); // id → { dato, mostra, giro, sito, tavolozze }
+    const sitoDi = (url) => { try { return new URL(url).host; } catch (_) { return ''; } };
     function conIcone(snap) {
       if (!snap || !Array.isArray(snap.tabs)) return snap;
-      const vive = new Map();
+      const vivi = new Set();
       for (const t of snap.tabs) {
         const id = String(t.id);
-        const prima = iconeNote.get(id);
-        if (t.faviconUguale) t.favicon = prima ? prima.dato : '';
-        const dato = /^data:image\//.test(t.favicon || '') ? t.favicon : '';
-        vive.set(id, prima && prima.dato === dato ? prima : { dato, giro: (prima ? prima.giro : 0) + 1 });
+        vivi.add(id);
+        let nota = iconeNote.get(id);
+        if (!nota) { nota = { dato: '', mostra: '', giro: 0, sito: '', tavolozze: [] }; iconeNote.set(id, nota); }
+        if (t.faviconUguale) t.favicon = nota.dato;
+        nota.dato = /^data:image\//.test(t.favicon || '') ? t.favicon : '';
+        const sito = sitoDi(t.url || '');
+        if (nota.sito !== sito) { nota.sito = sito; nota.tavolozze = []; }
       }
-      iconeNote.clear();
-      for (const [id, nota] of vive) iconeNote.set(id, nota);
+      for (const id of [...iconeNote.keys()]) if (!vivi.has(id)) iconeNote.delete(id);
       return snap;
+    }
+    // I colori di un'icona, letti una volta per icona: il fondo della sua scheda si sceglie perché lei si veda.
+    const TAVOLOZZE_MAX = 4;
+    const LATO_LETTURA = 16;
+    const coloriLetti = new Map(); // dato → tavolozza, null mentre si legge
+    function leggiColori(nota) {
+      const dato = nota.mostra;
+      const aggiungi = (colori) => {
+        if (!colori.length || nota.tavolozze.includes(colori)) return false;
+        nota.tavolozze = [...nota.tavolozze, colori].slice(-TAVOLOZZE_MAX);
+        return true;
+      };
+      const letti = coloriLetti.get(dato);
+      if (letti) { aggiungi(letti); return; }
+      if (letti === null) return;
+      if (coloriLetti.size > 300) coloriLetti.clear();
+      coloriLetti.set(dato, null);
+      const img = new Image();
+      img.onload = () => {
+        let colori = [];
+        try {
+          const tela = document.createElement('canvas');
+          tela.width = tela.height = LATO_LETTURA;
+          const ctx = tela.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, LATO_LETTURA, LATO_LETTURA);
+          colori = TabColor.tavolozza(ctx.getImageData(0, 0, LATO_LETTURA, LATO_LETTURA).data);
+        } catch (_) {}
+        coloriLetti.set(dato, colori);
+        render();
+      };
+      img.onerror = () => { coloriLetti.set(dato, []); };
+      img.src = dato;
     }
     let firmaMisura = '';
     let attivaInVista = null;
