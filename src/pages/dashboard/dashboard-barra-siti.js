@@ -64,12 +64,18 @@
     d.send({ type: MSG.OPEN_URL, url: v.url, via: 'barra_siti' }).then((r) => { if (r && r.aperto === false && r.frase) avviso(r.frase); });
   }
 
-  // L'icona salvata, o quella del sito appena trovata (che resta col collegamento), o la lettera del nome.
+  // L'icona salvata, o quella del sito appena trovata (che resta col collegamento), o l'iniziale. Una pagina di Filo e un
+  // sito senza icona si presentano come nella barra delle schede (#4472); la lettera del nome resta ai programmi.
+  const Aspetto = () => global.SN_ASPETTO_SCHEDE;
+  const diFilo = (v) => v.tipo === 'sito' && /^filo:/i.test(v.url);
+  const inizialeDi = (url) => Aspetto().icona({ url, senzaIcona: true }, Aspetto().daPagina());
   function iconaIn(v, posto) {
     posto.textContent = '';
     posto.dataset.per = v.id;
     const lettera = () => {
       posto.textContent = '';
+      const riquadro = v.tipo === 'sito' ? inizialeDi(v.url) : '';
+      if (riquadro) { metti(riquadro); return; }
       posto.appendChild(el('span', 'dash-collegamento-lettera', (v.nome.trim().charAt(0) || '·').toUpperCase()));
     };
     const metti = (src) => {
