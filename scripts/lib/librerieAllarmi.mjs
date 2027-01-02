@@ -25,8 +25,11 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
       testo: `Oggi nessuno ha guardato tutte le librerie di Filo: un passo del controllo si è fermato. Finché non torna, un difetto di sicurezza noto può restare in Filo senza che nessuno lo dica.\n\nEsecuzione: ${corsa?.url || ''}\n\nDa fare: leggere il registro del lavoro rosso e correggere la causa. Se era un servizio che non rispondeva e la corsa di oggi è verde, chiudere.`,
     };
   }
-  const chi = nome === 'indirette' ? 'le librerie indirette' : nome;
+  const gruppo = nome === 'indirette';
   const da = prima.length ? ` (oggi ${prima.join(', ')})` : '';
+  const quale = gruppo ? `le librerie indirette${versione && ` (${versione})`}` : `${nome}${versione && ` ${versione}`}${da}`;
+  // Il titolo è ciò che il manutentore legge quando sceglie la priorità: un difetto noto sta lì, non solo nel testo.
+  const titolo = (verbo) => (avvisi.length ? `Difetto di sicurezza in ${nome}: l'aggiornamento ${verbo}` : `L'aggiornamento ${gruppo ? 'delle librerie indirette' : `di ${nome}`} ${verbo}`);
   const rotta = avvisi.length ? `La versione di oggi ha un difetto di sicurezza noto: ${avvisi.map((a) => (a.startsWith('CVE-') ? `https://nvd.nist.gov/vuln/detail/${a}` : `https://github.com/advisories/${a}`)).join(' ')}` : '';
   const applica = nome === 'filo-7-zip' ? 'scrivere la versione nuova in package.json e alzare la revisione in `scripts/7-zip/costruisci.sh`: la spinta fa partire la costruzione, e il registro della corsa dice l\'indirizzo da mettere' : `\`node scripts/release-librerie.mjs prepara ${nome} ${tipo} --scrivi\` scrive l'aggiornamento in package.json e nel lock, poi \`npm ci\``;
   // Davanti a un avviso `ferme` da solo non conta: la versione col difetto verrebbe riproposta.
