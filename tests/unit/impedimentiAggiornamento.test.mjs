@@ -78,6 +78,20 @@ test('la domanda al modello per sapere se chiudersi non conta come un lavoro in 
 });
 
 test('il motivo porta alla scheda che ferma, e una domanda che si rompe ferma anche lei', async () => {
-  assert.deepEqual((await con(nella('schedaConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
+  assert.deepEqual((await con(nella('schedeConTestoDaPerdere'))).scheda, { id: 7, titolo: 'Modulo PA' });
   assert.equal((await con({ scaricamenti: () => { throw new Error('rotto'); } }))?.codice, 'scaricamento', 'nel dubbio Filo si chiudeva');
+});
+
+test('chi riavvia il computer le sente tutte, non solo la prima; dalla chat la risposta in corso non conta, gli altri lavori sì', async () => {
+  const altra = { id: 8, title: 'Disegno', url: 'https://disegno.it' };
+  const fonti = {
+    ...TRANQUILLO, turni: () => true, modelli: () => true, modelliAdesso: () => true, rimasti: async () => true,
+    caricamenti: () => { throw new Error('rotto'); },
+    finestre: () => [finestra({}, { schedeConTestoDaPerdere: () => [SCHEDA, altra] }), finestra({ _filoIncognito: true }, { schedeConTestoDaPerdere: () => [SCHEDA] })],
+  };
+  const righe = async (o) => (await impedimenti(fonti, o)).map((v) => v.riga);
+  const resto = ['Un comando avviato da Filo gira ancora: si interrompe', 'Non riesco a capire se in Filo perderesti qualcosa',
+    'Ciò che hai scritto o fatto in «Modulo PA» non torna', 'Ciò che hai scritto o fatto in «Disegno» non torna'];
+  assert.deepEqual(await righe({}), ['Filo sta facendo un lavoro: si interrompe', ...resto]);
+  assert.deepEqual(await righe({ conTurno: false }), resto);
 });
