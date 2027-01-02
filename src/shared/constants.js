@@ -1302,20 +1302,26 @@
     return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
   }
 
-  // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
+  // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più la carta sul bordo e il lucchetto.
+  // Meno di 8 px non si mirano, più di 36 coprirebbero il contenuto; sotto il 40% la carta uscirebbe col mouse al centro.
+  const PANNELLO_DESTRO_LIMITI = Object.freeze({ attesaMs: BARRA_LATERALE_LIMITI.attesaMs, uscitaMs: BARRA_LATERALE_LIMITI.uscitaMs, sporge: [8, 36], da: [40, 95] });
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
     const d = DEFAULT_SETTINGS.pannelloDestro;
-    const ms = (k) => {
+    const num = (k) => {
       const n = Math.round(Number(o[k]));
-      const [min, max] = BARRA_LATERALE_LIMITI[k];
+      const [min, max] = PANNELLO_DESTRO_LIMITI[k];
       return Number.isFinite(n) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, n)) : d[k];
     };
     return {
       spinta: o.spinta !== false,
-      attesaMs: ms('attesaMs'),
-      uscitaMs: ms('uscitaMs'),
+      attesaMs: num('attesaMs'),
+      uscitaMs: num('uscitaMs'),
       striscia: o.striscia !== false,
+      // Chi ha tolto la carta non vuole segni sul bordo: nemmeno l'invito.
+      cartellino: o.cartellino !== false && o.striscia !== false,
+      sporge: num('sporge'),
+      da: num('da'),
       bloccato: o.bloccato === true,
     };
   }
