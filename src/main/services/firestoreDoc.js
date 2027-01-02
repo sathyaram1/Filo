@@ -54,7 +54,7 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null, 
   const esito = await chiedi(url, headers);
   if (!esito.res) return { risposto: false, doc: null, motivo: esito.motivo };
   const { res } = esito;
-  const via = esito.viaSistema ? { viaSistema: true, motivoNode: esito.motivoNode } : {};
+  const via = viaSistema(res) ? { viaSistema: true } : {};
   // A database cancellato, o nato vuoto e non ancora riempito, manca ogni documento: «non c'è» non è una scelta
   // dell'owner (#2825.1), e chi ha una copia se la tiene.
   if (res.status === 404) {
