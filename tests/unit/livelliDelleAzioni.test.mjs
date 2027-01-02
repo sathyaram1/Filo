@@ -35,6 +35,7 @@ const CASI = [
   { operazione: 'elimina' },
   { operazione: 'sistema' },
   { operazione: 'guarda' },
+  { operazione: 'elenco' },
   { _daSola: true },
   { cosa: 'fotogramma' },
 ];
