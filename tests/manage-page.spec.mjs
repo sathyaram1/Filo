@@ -12,7 +12,7 @@
 //   - un feedback in `clarify` mostra il box risposta dell'owner sotto Ricevuti.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
