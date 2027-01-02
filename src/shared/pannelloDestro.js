@@ -155,7 +155,7 @@
     function posa() {
       const barra = barraDiScorrimento();
       const a = aiutoADestra();
-      // Ridotto alla casella l'Aiuto non occupa la colonna: striscia e pannello stanno sul bordo, sopra la casella (#1433.2).
+      // Ridotto alla casella l'Aiuto non occupa la colonna: linguetta e pannello stanno sul bordo, sopra la casella (#1433.2).
       ridotto = a.ridotto;
       const aiuto = ridotto ? 0 : a.largo;
       accanto = Math.max(0, aiuto - barra);
