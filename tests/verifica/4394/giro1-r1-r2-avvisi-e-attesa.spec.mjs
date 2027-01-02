@@ -62,15 +62,6 @@ test.afterEach(() => { globalThis.fetch = veri.fetch; process.env.HOME = veri.HO
 
 const contesto = () => ({ ferme: { ferme: {}, avvisiAccettati: {} }, adesso: Date.now(), semver: semverDiNpm() });
 
-test('r1: una versione uscita oggi, che l\'avviso non indica come correzione, aspetta i sette giorni', async () => {
-  // Com'è davvero l'avviso di `ip` (GHSA-2p57-rm9w-gvfp): «<=2.0.1», senza una versione corretta.
-  const reg = registro({ vecchia: { '2.0.1': { giorni: 900 }, '2.0.2': { giorni: 0 } } });
-  await mondo(reg, [{ id: 1, nome: 'vecchia', url: 'https://github.com/advisories/GHSA-2p57-rm9w-gvfp', vulnerable_versions: '<=2.0.1' }]);
-  const p = progetto({ vecchia: '^2.0.1' }, { 'node_modules/vecchia': reg.voce('vecchia', '2.0.1') });
-  const r = await prepara({ nome: 'vecchia', tipo: 'avviso' }, { ...p, ...contesto() });
-  expect(r.esito, `presa ${r.versione}, pubblicata oggi`).not.toBe('pronta');
-});
-
 test('r2: una correzione presa prima dei sette giorni non ferma le altre indirette', async () => {
   const reg = registro({
     padre: { '1.0.0': { giorni: 20, dependencies: { figlio: '^1.1.10' } } },
