@@ -550,10 +550,19 @@ async function rimedia(id, scope = '', win = null) {
   const url = paginaRimedio(rec);
   const tm = (win && win._filoTabs) || (finestraDi(null, rec) || {})._filoTabs;
   if (!url || !tm) return { ok: false, error: 'Non so da quale pagina arrivava questo file', ...elenco(scope) };
-  const scheda = tm.openTab(url, { activate: true, ...(rec.paese ? { paese: rec.paese } : {}) });
+  if (rec.paese) {
+    // La scheda va instradata prima di aprire la pagina: nessuna richiesta esce dalla connessione normale.
+    const vuota = tm.openTab('filo://newtab/', { activate: true });
+    const r = await tm.setTabProxy(vuota, rec.paese.country, { tier: rec.paese.tier, conseguenza: true });
+    if (!r || !r.ok) { tm.closeTab(vuota); return { ok: false, error: PROXY_ASSENTE_TEXT, ...elenco(scope) }; }
+    const sua = tm.tabs.find((t) => t.id === vuota);
+    rec._sessione = (sua && sua.view.webContents.session) || rec._sessione;
+    tm.navigate(vuota, url);
+  } else tm.openTab(url, { activate: true });
   Riprese.guardaAccesso(rec);
-  return { ok: !!scheda };
+  return { ok: true };
 }
+const PROXY_ASSENTE_TEXT = 'Questo file arrivava da un altro paese, e adesso quella connessione non c’è: la pagina non l’ho aperta, per non mostrare al sito la tua';
 
 // #2390 — la carta della home che racconta lo stesso scaricamento: lì la home fa notare lei invece dell'avviso.
 function cartaDi(rec) {
