@@ -15,15 +15,19 @@ import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi, stratoConMenu, davanti } from './helpers/menuContestuale.mjs';
+import { grigliaDiPrima } from './helpers/tastiHome.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = join(ROOT, 'tests', '.shots');
 
+// Le carte sotto la griglia le ha chi aveva già sistemato la home (#4310).
 async function home(app) {
+  const ricarica = await grigliaDiPrima(app);
   const scadenza = Date.now() + 15_000;
   while (Date.now() < scadenza) {
     const w = app.windows().find((x) => { try { return x.url().startsWith('filo://newtab'); } catch (_) { return false; } });
     if (w) {
+      if (ricarica) await w.reload();
       await w.waitForLoadState('domcontentloaded');
       await expect(w.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });
       return w;
@@ -197,12 +201,12 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     await page.locator('#tieni .dash-carta[data-tipo="mazzi"]').click({ button: 'right' });
     await menuDi(page).scegli('Togli dalla home');
     await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
-    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"][data-tolta="1"]');
+    const icona = page.locator('#altro .dash-altro-griglia.vista .dash-altro-app[data-id="mazzi"]');
     await expect(icona).toBeVisible();
 
     // Dal suo tasto destro si rimettono, in fondo.
     await icona.click({ button: 'right' });
-    await menuDi(page).scegli('Rimetti nella home');
+    await menuDi(page).scegli('Rimetti sotto la griglia');
     await expect.poll(() => ordineDestra(page)).toEqual(['editor', 'suggerimenti', 'rapide', ...resto, 'mazzi']);
 
     // E si ritolgono, e l'Editor va in fondo: dopo il riavvio è tutto com'era.
@@ -215,7 +219,7 @@ test('trascino i Mazzi sopra l’Editor e si scambiano; tolti finiscono fra le a
     app = await lancia();
     page = await home(app);
     expect(await ordineDestra(page)).toEqual(['suggerimenti', 'editor', 'rapide', ...resto]);
-    await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+    await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
 
     // Trascinata dalla griglia nella colonna, torna dove la lascio.
     await page.locator('#altro .dash-altro-app[data-id="mazzi"]').dragTo(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]'), { targetPosition: { x: 60, y: 6 } });
@@ -243,6 +247,7 @@ test('«Filo ti suggerisce» è una carta sola e si toglie; senza chiave la prim
   await expect(page.locator('#tieni .dash-carta[data-tipo="suggerimenti"]')).toHaveCount(0);
   await fuoriVista(page);
   await expect(page.locator('#altro .dash-altro-app[data-id="suggerimenti"]')).toBeVisible();
+  await page.keyboard.press('Escape');
 
   await prima.locator('.dash-carta-az.principale').click();
   await finestraCon(app, 'filo://credits/credits.html');
@@ -277,7 +282,7 @@ test('hover e tasto destro su ogni carta; la stessa mossa si chiede a Filo a par
   await expect(page.locator('.dash-bubble-filo', { hasText: 'Tolta' })).toBeVisible({ timeout: 10_000 });
   await expect(page.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(0);
   await fuoriVista(page);
-  await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+  await expect(page.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
 });
 
 test('foto della home a carte, chiara e scura, ferma, col menu e in conversazione', async ({ app }) => {
@@ -565,7 +570,7 @@ test('chiesta a parole col solo nome, la carta di sinistra si trova: la richiest
   // Le istruzioni generali mandano anche le carte di sinistra allo strumento delle carte. La riga la scrive il catalogo
   // (carteHome.mappa): si prova il senso (carte, avvisi compresi, che si tolgono), non la frase.
   const istruzioni = String((await app.evaluate(() => globalThis.__letti[0][0].content)) || '');
-  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*la × la toglie/);
+  expect(istruzioni).toMatch(/a sinistra le carte\b[^\n]*avvisi[^\n]*× → via/);
   expect(istruzioni).not.toMatch(/si tolgono togliendo la cosa/);
   // La riga di attività nomina la carta tolta davvero, non l'Editor che ha «documento» fra i suoi nomi.
   await page.getByText('Ha sistemato 2 carte della home').click();
@@ -710,9 +715,9 @@ test('la carta dei Crediti tolta va in «altro» e si rimette da sola: la destra
   await menuDi(page).scegli(menuDi(page).locator('.sn-menu-griglia .sn-menu-row-btn[aria-label^="Togli"]').first());
   await expect(crediti).toHaveCount(0);
 
-  const inAltro = page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'Uso di Filo' });
-  await expect(inAltro).toHaveCount(1);
+  const inAltro = page.locator('#altroFuori .dash-altro-app', { hasText: 'Uso di Filo' });
   await fuoriVista(page);
+  await expect(inAltro).toHaveCount(1);
   await inAltro.click({ button: 'right' });
   await expect.poll(() => menuDi(page).scritte()).toEqual(['Apri Uso di Filo', 'Rimetti nella home']);
   await menuDi(page).scegli('Rimetti');
@@ -745,7 +750,7 @@ test('uno scaricamento tolto dalla home torna chiesto a parole, e la disposizion
     await carta.locator('.dash-carta-togli').click();
     await expect(carta).toHaveCount(0);
     await fuoriVista(page);
-    await expect(page.locator('#altro .dash-altro-app[data-tolta="1"]', { hasText: 'bolletta-luce.bin' })).toBeVisible();
+    await expect(page.locator('#altroFuori .dash-altro-app', { hasText: 'bolletta-luce.bin' })).toBeVisible();
 
     await modelloFinto(app, [
       { strumenti: [{ id: 'c1', name: 'CARTA_HOME', arguments: '{"operazione":"rimetti","carta":"lo scaricamento della bolletta"}' }] },
@@ -772,10 +777,10 @@ test('una finestra incognito mostra le carte di destra come le ha disposte l’u
 
   const inc = await homeIncognito(app, shell, normale);
   await expect.poll(() => ordineDestra(inc)).toEqual(disposta);
-  await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"][data-tolta="1"]')).toBeVisible();
+  await expect(inc.locator('#altro .dash-altro-app[data-id="mazzi"]')).toBeVisible();
   // E quello che si muove lì resta lì.
   await inc.locator('#altro .dash-altro-app[data-id="mazzi"]').click({ button: 'right' });
-  await menuDi(await stratoConMenu(inc)).scegli('Rimetti nella home');
+  await menuDi(await stratoConMenu(inc)).scegli('Rimetti sotto la griglia');
   await expect(inc.locator('#tieni .dash-carta[data-tipo="mazzi"]')).toHaveCount(1);
   await normale.reload();
   await expect(normale.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 10_000 });

@@ -150,7 +150,11 @@ async function descriviCarte(layout) {
   const bacheca = aperti.bacheca ? null : CH.tasto('bacheca').titolo;
   const nome = (t) => (t === bacheca ? CH.SEGNALAZIONI.titolo : t);
   const vista = (l) => l.filter((t) => t !== mazzi).map(nome);
-  return { destra: vista(dove.destra), griglia: dove.griglia.map((t) => (t === mazzi ? null : t && nome(t))), altro: vista(dove.altro) };
+  const misure = Object.entries(dove.misure || {}).filter(([t]) => t !== mazzi);
+  return {
+    destra: vista(dove.destra), griglia: dove.griglia.map((t) => (t === mazzi ? null : t && nome(t))),
+    ...(misure.length ? { misure: Object.fromEntries(misure) } : {}), altro: vista(dove.altro),
+  };
 }
 
 // null se il nome non è di una carta di sinistra tolta: allora decide il resto di CARTA_HOME.

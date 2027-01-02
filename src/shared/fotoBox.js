@@ -31,8 +31,6 @@
     confronta: '<rect x="3" y="5" width="18" height="14" rx="1.500"/><path d="M12 3v18"/><path d="M12 6h8v12h-8z" fill="currentColor" stroke="none" opacity="0.45"/>',
     spostaPrima: '<path d="M11 6l-6 6 6 6M5 12h9M19 5v14"/>',
     spostaDopo: '<path d="M13 6l6 6-6 6M19 12h-9M5 5v14"/>',
-    piuGrande: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
-    piuPiccola: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
     peso: '<path d="M6 8h12l2.500 11.500a1 1 0 0 1-1 1.200H4.500a1 1 0 0 1-1-1.200z"/><path d="M9 8a3 3 0 1 1 6 0"/>',
     filtri: '<circle cx="9" cy="10" r="5.500"/><circle cx="15" cy="10" r="5.500"/><circle cx="12" cy="15" r="5.500"/>',
     spunta: '<path d="m5 12.500 4.500 4.500L19 7.500"/>',

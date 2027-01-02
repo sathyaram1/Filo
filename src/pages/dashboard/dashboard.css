@@ -412,31 +412,10 @@ body { container: dash-pagina / inline-size; }
 /* Ogni icona della griglia, disegno, foto o icona del sito, prende la stessa misura (#2865). */
 .dash-altro-app svg { width: var(--dash-app-icona); height: var(--dash-app-icona); }
 .dash-altro-nome { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dash-altro-rimetti {
-  position: absolute;
-  top: 2px;
-  right: 4px;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--dash-accent);
-  color: var(--dash-paper);
-  font-family: inherit;
-  font-size: 13px;
-  line-height: 18px;
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity calc(0.18s * var(--sn-motion, 1)) ease, transform calc(0.12s * var(--sn-motion, 1)) ease;
-}
-.dash-altro-cella:hover .dash-altro-rimetti,
-.dash-altro-cella:focus-within .dash-altro-rimetti { opacity: 1; }
-.dash-altro-rimetti:hover { transform: scale(1.1); }
 .dash-altro-app.presa { opacity: 0.4; }
 .dash-altro-app .account-avatar { display: block; width: var(--dash-app-icona); height: var(--dash-app-icona); border-radius: 50%; object-fit: cover; }
-/* Il «+» (#2372): fisso nell'ultimo posto, apre quelli fuori vista; il numero dice quanti sono. Aperto, ruota e
-   diventa la X che li chiude (#2780): nessuna riga in più per un'icona sola (#2786.1). */
+/* Il «+» (#2372): fisso nell'ultimo posto, apre l'elenco di tutte le app. Aperto, ruota e diventa la X che lo chiude
+   (#2780). L'elenco e le app grandi: dashboard-griglia.css. */
 .dash-altro-piu { color: var(--dash-ink-mute); }
 .dash-altro-piu[aria-expanded="true"] { background: var(--dash-line); color: var(--dash-ink); }
 .dash-altro-piu[aria-expanded="true"] .dash-carta-ico { transform: rotate(45deg); }
@@ -446,8 +425,6 @@ body { container: dash-pagina / inline-size; }
 @keyframes dash-piu-chiude { from { transform: rotate(45deg); } to { transform: rotate(0deg); } }
 @media (prefers-reduced-motion: reduce) { .dash-altro-piu.gira .dash-carta-ico { animation: none; } }
 .dash-altro-piu.bersaglio { background: var(--dash-line-strong); color: var(--dash-accent); }
-.dash-altro-fuori { margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--dash-line); }
-.dash-altro-vuoto { padding: 6px 4px; font-size: 11.5px; color: var(--dash-ink-mute); }
 
 /* Menu del tasto destro sulle carte: stesse voci, stessa animazione al passaggio del puntatore. */
 .dash-menu {
@@ -1550,9 +1527,16 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .sn-refine-done:hover { opacity: 0.85; }
 .sn-refine-cancel:hover { background: var(--dash-ink); color: var(--dash-paper); }
 
-.dash-right {
+.dash-destra {
   grid-column: 3;
   grid-row: 1 / -1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dash-right {
+  flex: 1 1 auto;
   /* Più su della sinistra: la griglia sta verso l'angolo (#2865). */
   padding-top: 6px;
   display: flex;
@@ -2379,7 +2363,7 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-accanto body { border-left: 1px solid var(--sn-border); box-sizing: border-box; }
 .dash-accanto .dash { grid-template-columns: minmax(0, 1fr); column-gap: 0; padding: 8px 12px 12px; }
 .dash-accanto .dash-left,
-.dash-accanto .dash-right { display: none; }
+.dash-accanto .dash-destra { display: none; }
 .dash-accanto .dash-center,
 .dash-accanto .dash-input-wrap { grid-column: 1; }
 .dash-accanto-chiudi {

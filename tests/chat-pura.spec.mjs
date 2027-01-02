@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, CONFIRM_HOST } from './helpers/confirm.mjs';
 import { htmlNegliAppunti } from './helpers/cronologiaAppunti.mjs';
+import { grigliaDiPrima } from './helpers/tastiHome.mjs';
 
 const CHAT_PURA = 'filo://chatpura/chatpura.html';
 const CATALOGO = [
@@ -282,6 +283,7 @@ test('la carta della home elenca le conversazioni, una voce apre quella e «Nuov
   test.setTimeout(60_000);
   await configura(app);
   const id = await conversazioneCon(app, 'Filosofia del tempo', 'Che cos\'è il tempo?', 'Una misura del cambiamento.');
+  await grigliaDiPrima(app);
   const home = await openTab('filo://newtab/');
   const carta = home.locator('.dash-carta', { hasText: 'Chat pura' });
   await expect(carta).toBeVisible({ timeout: 10_000 });

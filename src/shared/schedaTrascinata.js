@@ -127,6 +127,7 @@
     const scheda = S ? S.normalizza(msg.scheda) : null;
     // Una scheda che non è un sito la prende solo chi decide da sé (`ogniScheda`), con la stessa pulizia dei gettoni.
     const grezza = scheda || !S ? null : S.ripulita(msg.scheda);
+    if (msg.fase === 'sopra' && Number.isFinite(x)) for (const c of chats) if (c.sopra) c.sopra(x);
     const b = msg.fase === 'esci' || !(scheda || grezza) || !Number.isFinite(x) || !Number.isFinite(y) ? null : bersaglio(doc, x, y, !!scheda);
     const fr = b || msg.fase === 'esci' || !scheda || !Number.isFinite(x) || !Number.isFinite(y) ? null : riquadroSotto(doc, x, y);
     if (riquadroOra && riquadroOra !== fr) { inoltra(doc, riquadroOra, 'esci', 0, 0); riquadroOra = null; }
@@ -162,10 +163,10 @@
 
   // `area`: l'elemento che prende il rilascio (il campo della chat o il suo modulo); `prendi(scheda, { x, y })` lo
   // riceve, col punto del rilascio. `ogniScheda`: riceve anche le schede che non sono un sito (le app della home
-  // accettano le pagine di Filo, #1803.1).
-  function registraChat(area, prendi, { ogniScheda = false } = {}) {
+  // accettano le pagine di Filo, #1803.1). `sopra(x)`: la scheda passa sulla pagina, per chi deve ancora comparire.
+  function registraChat(area, prendi, { ogniScheda = false, sopra = null } = {}) {
     if (!area || typeof prendi !== 'function') return () => {};
-    const voce = { area, prendi, ogniScheda: !!ogniScheda };
+    const voce = { area, prendi, ogniScheda: !!ogniScheda, sopra };
     chats.add(voce);
     ascolta();
     return () => chats.delete(voce);

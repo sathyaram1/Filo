@@ -3,6 +3,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PARTENZA = {
@@ -57,7 +58,7 @@ test.afterEach(async ({ app }) => {
 
 test('la carta ha Bluetooth, Wi-Fi e muto; premere Bluetooth spegne il computer finto e la voce della griglia lo segue', async ({ app }) => {
   await computerFinto(app);
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   for (const [cosa, nome] of [['bluetooth', 'Bluetooth'], ['wifi', 'Wi-Fi'], ['muto', 'Muto']]) {
     await expect(pastiglia(page, cosa)).toHaveText(nome, { timeout: 10_000 });
     const t = await pastiglia(page, cosa).getAttribute('title');
@@ -86,7 +87,7 @@ test('la carta ha Bluetooth, Wi-Fi e muto; premere Bluetooth spegne il computer 
 
 test('il riquadro della voce e la carta sono lo stesso interruttore: acceso da una parte, si vede dall\'altra; tasto destro come gli altri', async ({ app }) => {
   await computerFinto(app);
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   await expect(pastiglia(page, 'bluetooth')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   // Dal riquadro della voce (la strada che già c'era) si spegne: la carta lo sa.
   await voce(page, 'bluetooth').click({ button: 'right' });
@@ -104,7 +105,7 @@ test('il riquadro della voce e la carta sono lo stesso interruttore: acceso da u
 
 test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', async ({ app }) => {
   await computerFinto(app, { negato: 'accesso-DeniedByUser' });
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   await pastiglia(page, 'wifi').click();
   await expect(page.getByText('Windows non lascia a Filo accendere e spegnere le radio.', { exact: false }).first()).toBeVisible({ timeout: 5_000 });
@@ -125,7 +126,7 @@ test('un comando rifiutato dal sistema lo dice e lascia lo stato com\'era', asyn
 // suo riquadro (collegati al Wi-Fi: acceso), e un clic solo lo spegne.
 test('dopo una pausa, collegati al Wi-Fi: l\'interruttore è acceso come la voce e un clic lo spegne', async ({ app }) => {
   await computerFinto(app, { elenchiFermi: true });
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   await expect(pastiglia(page, 'wifi')).toHaveAttribute('aria-pressed', 'true', { timeout: 10_000 });
   // Il lettore ha dormito: la lettura che riparte tarda, e lo stato di prima della pausa ha le radio da rileggere.
   await app.evaluate(() => {
@@ -150,7 +151,7 @@ test('dopo una pausa, collegati al Wi-Fi: l\'interruttore è acceso come la voce
 for (const tema of ['light', 'dark']) {
   test(`aspetto della carta con i tre interruttori, tema ${tema === 'dark' ? 'scuro' : 'chiaro'}`, async ({ app }) => {
     await computerFinto(app);
-    const page = await home(app);
+    const page = await conLeCarteSotto(app, await home(app));
     await page.evaluate((t) => chrome.runtime.sendMessage({ type: self.SN_MSG.MSG.UPDATE_SETTINGS, settings: { theme: t } }), tema);
     await expect(pastiglia(page, 'muto')).toBeVisible({ timeout: 10_000 });
     await pastiglia(page, 'bluetooth').click();

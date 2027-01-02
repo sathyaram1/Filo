@@ -9,6 +9,12 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.80', date: '2027-01-02',
+      features: [
+        { testo: 'Le app della home riempiono la colonna, e quelle che hanno altro da dire si ingrandiscono dall\'angolo: l\'ora, i documenti, il volume. Il «+» le mostra tutte: un clic le usa, trascinarle le tiene. Se avevi già sistemato la griglia la ritrovi com\'era. Dal lucchetto in fondo le app si nascondono e la chat si allarga: tornano portando il mouse sul bordo destro.', segnalazione: 4310, apri: 'filo://newtab/' },
+      ],
+    },
+    {
       version: '0.3.79', date: '2027-01-01',
       features: [
         { testo: 'Filo guarda come sta il computer e, se il disco è quasi pieno o troppi programmi partono all\'accensione, te lo dice in due frasi: premi «Sistema tutto» e ci pensa lui. Foto e documenti non li tocca, i file che toglie dagli scaricati di solito li tiene da parte 30 giorni, e «Annulla» li rimette. Se li elimina subito per farti spazio, te lo dice prima. Puoi anche chiederglielo: «fammi spazio».', segnalazione: 4268, apri: 'filo://preferences/preferences.html#sec-salute' },

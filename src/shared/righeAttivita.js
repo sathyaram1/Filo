@@ -501,13 +501,15 @@
         voce = !!(def && !tasto && !C.carta(id));
       }
       const op = String(a.operazione || '').toLowerCase();
+      const MISURA = { ingrandisci: 'App ingrandita', riduci: 'App rimpicciolita' };
+      if (op === 'annulla') return { text: 'Home com\'era prima dell\'ultima mossa' };
       // Un collegamento dell'utente (#2711): il nome glielo dà l'esito.
       if (o.collegamento && !o.error) {
-        const fatto = { togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
+        const fatto = { ...MISURA, togli: 'Messo nel «+»', rimetti: 'Rimesso in vista', aggiungi: 'Rimesso in vista', sposta: 'Spostato fra le app della home' }[op] || 'App della home';
         return aPezzi([fatto, ' · ', suo(corto(o.collegamento))]);
       }
       // Un tasto della griglia (#2372) tolto va nel «+»; una voce del computer (#2781) si nasconde.
-      const cosa = (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
+      const cosa = MISURA[op] || (tasto ?{ togli: 'Tasto messo nel «+»', rimetti: 'Tasto rimesso in vista', aggiungi: 'Tasto rimesso in vista', sposta: 'Tasto spostato' }
         : voce ? { togli: 'Voce nascosta', rimetti: 'Voce rimessa in vista', aggiungi: 'Voce rimessa in vista', sposta: 'Voce spostata' }
           : { togli: 'Carta tolta', rimetti: 'Carta rimessa', aggiungi: 'Carta rimessa', sposta: 'Carta spostata' })[op];
       if (op === 'ripristina') return { text: 'Carte della home alla disposizione di partenza' };
@@ -676,6 +678,9 @@
       const P = global.SN_PANNELLI_APP;
       const op = String(a.operazione || '').toLowerCase();
       const nome = P ? P.nomeDetto(a.elemento, (a._output && a._output.app) || a.app) : '';
+      const diHome = ((a._output && a._output.app) || a.app) === 'home' && { apri: 'App della home in vista', chiudi: 'App della home chiuse', blocca: 'App della home sempre in vista', sblocca: 'App della home nascoste' }[op];
+      if (diHome && a._output && a._output.aperta) return { text: `Aperta l'app · ${a._output.aperta}` };
+      if (diHome) return { text: `${diHome}${a._output && a._output.giaCosi ? ' · già così' : ''}` };
       // La mossa non ha cambiato niente: raccontarla come fatta manderebbe a cercare un cambio che non c'è.
       if (a._output && a._output.giaCosi) return { text: op === 'annulla' ? 'Pannello degli strumenti: niente da annullare' : `Pannello degli strumenti già così${nome ? ` · ${nome}` : ''}` };
       const testo = {

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/cursori.css" />
   <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="dashboard-griglia.css" />
   <link rel="stylesheet" href="filo-attesa.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
   <link rel="stylesheet" href="dashboard-wifi.css" />
@@ -138,6 +139,7 @@
       </div>
     </section>
 
+    <div class="dash-destra" id="destra">
     <aside class="dash-right" id="right" aria-label="Quello che tieni">
       <!-- La ricerca nel filo (#869, #2372): aperta dal suo tasto, prende la colonna (dashboard-cerca.js). -->
       <div class="dash-cerca" id="cercaFilo" hidden></div>
@@ -153,6 +155,9 @@
       <section class="dash-altro" id="altro" aria-label="App"></section>
       <div class="dash-carte" id="tieni"></div>
     </aside>
+      <!-- Il lucchetto della barra delle app (#4310), lo stesso della barra della foto (dashboard-barra-app.js). -->
+      <div class="dash-destra-piede"><button type="button" class="gp-tasto gp-lucchetto" id="lucchettoApp"></button></div>
+    </div>
 
     <form class="dash-input-wrap" id="inputForm" autocomplete="off" data-filo-sopra-avvisi="spinge">
       <div class="dash-dir" id="dashDir" hidden></div>
@@ -230,6 +235,8 @@
   <script src="dashboard-ascolto.js"></script>
   <script src="dashboard-posta.js"></script>
   <script src="dashboard-carte-suggerimenti.js"></script>
+  <script src="dashboard-griglia.js"></script>
+  <script src="dashboard-barra-app.js"></script>
   <script src="dashboard-carte.js"></script>
   <script src="dashboard-editor-campo.js"></script>
   <script src="filo://shared/indirizziTrascinati.js"></script>

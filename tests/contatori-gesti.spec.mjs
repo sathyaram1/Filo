@@ -11,6 +11,7 @@ import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { menuDi, superficieDelMenu } from './helpers/menuContestuale.mjs';
 import { neiRiquadri, paginaDellAiuto } from './helpers/riquadri.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots';
 
@@ -148,8 +149,8 @@ test('«Altro…» della barra laterale conta le aperture e l’icona scelta lì
 test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal main, il ripristino; il riquadro di sistema', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
-  const editor = home.locator('#tieni .dash-carta[data-chiave="editor"]');
+  const home = await conLeCarteSotto(app, await homeDi(app));
+  const editor = home.locator('#right .dash-carta[data-chiave="editor"]');
   await expect(editor).toBeVisible({ timeout: 10_000 });
   await editor.click({ button: 'right' });
   await expect(menuDi(home).principale).toBeVisible();
@@ -180,7 +181,7 @@ test('le carte della home: l’uso per colonna e gesto, le mosse scritte dal mai
 test('i trascinamenti nella home: da dove a dove e se è servito, e quelli lasciati nel vuoto; mai cosa portano', async ({ app, shell }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
+  const home = await conLeCarteSotto(app, await homeDi(app));
   await expect(home.locator('#tieni .dash-carta[data-chiave="mazzi"]')).toBeVisible({ timeout: 10_000 });
   // Gli eventi di trascinamento della pagina, con lo stesso DataTransfer dal prendere al lasciare.
   await home.evaluate(() => {
@@ -291,7 +292,7 @@ test('un’immagine dal disco lasciata su un sito, sulla casella dell’Aiuto o 
 
 test('un clic su una pastiglia delle Impostazioni rapide è un uso della carta', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const home = await homeDi(app);
+  const home = await conLeCarteSotto(app, await homeDi(app));
   const carta = home.locator('.dash-carta[data-chiave="rapide"]');
   const pastiglia = carta.locator('.dash-pastiglia').first();
   await expect(pastiglia).toBeVisible({ timeout: 10_000 });

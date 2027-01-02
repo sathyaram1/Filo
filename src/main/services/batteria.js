@@ -641,13 +641,19 @@ async function risolvi(richiesta, { computer: vero } = {}) {
   return v ? { nome: v.nome, chiave: v.chiave } : { esito };
 }
 
-// La durata per lo stato che la chat riceve a ogni messaggio: senza misure e senza attese.
-function durataPerChat() {
+// La durata senza misure e senza attese: per lo stato che la chat riceve a ogni messaggio, e per la batteria della home.
+function durataNota() {
   if (!archivio) { carica().catch(() => {}); return null; }
-  const ora = adesso();
-  const d = B.durata(archivio.storia, ora);
-  if (!d || !d.minuti) return null;
-  return `${B.fraseDurata(d, ora)} (circa ${B.durataAParole(d.minuti)}, stima di Filo)`;
+  const d = B.durata(archivio.storia, adesso());
+  return d && d.minuti ? d : null;
+}
+function durataPerChat() {
+  const d = durataNota();
+  return d && `${B.fraseDurata(d, adesso())} (circa ${B.durataAParole(d.minuti)}, stima di Filo)`;
+}
+function durataPerHome() {
+  const d = durataNota();
+  return d && { tipo: d.tipo, testo: B.durataAParole(d.minuti, { breve: true }) };
 }
 
 // L'esito per il modello della chat. Nomi di programmi e titoli di schede li scrivono altri: in busta.
@@ -685,7 +691,7 @@ const _perProve = {
 };
 let modelloVero;
 
-const api = { livelloLetto, comanda, risolvi, durataPerChat, perModello, usaModello, _perProve };
+const api = { livelloLetto, comanda, risolvi, durataPerChat, durataPerHome, perModello, usaModello, _perProve };
 globalThis.SN_BATTERIA_MAIN = api;
 
 module.exports = { ...api, LIMITI, partiDiFilo, letturaFilo, mosse, messaggiConsiglio, leggiConsiglio, normalizza, frasi };

@@ -205,7 +205,8 @@ async function runTurnAndContinue(args) {
   segna();
   if (r && r._chiusura) r._chiusura.then(segna).catch(() => {});
   aggiornaTasto();
-  inputEl.focus();
+  // Un campo in cui si sta già scrivendo (la ricerca aperta a parole, la password di una rete) si tiene il cursore.
+  if (!self.SN_CAMPO_TESTO.campoDiTesto(document.activeElement)) inputEl.focus();
 
   // #524 — l'intervista di benvenuto si è appena chiusa: il main sta
   // compattando quello che ha imparato e generando la prima home. Lo diciamo

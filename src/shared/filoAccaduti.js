@@ -203,6 +203,10 @@
   const testo = (s) => (typeof s === 'string' ? s.trim() : '');
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
+  // In chat la stessa mossa ha un nome suo: senza, il segno direbbe «misura» a chi rilegge. Il verso lo dice `passo`, anche
+  // quando è l'angolo a scegliere la misura.
+  const OPERAZIONE_CARTA = (x) => (x.tipo === 'misura' ? { operazione: Number(x.passo) < 0 ? 'riduci' : 'ingrandisci' }
+    : x.tipo === 'annulla' ? { operazione: 'annulla' } : {});
   const GESTI = {
     filo_installa_aggiornamento: {
       azione: () => ({ type: 'INSTALLA_AGGIORNAMENTO' }),
@@ -254,7 +258,7 @@
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
     // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
     carte_home_modifica: {
-      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME' } : null),
+      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME', ...OPERAZIONE_CARTA(m.mossa) } : null),
       riuscita: riuscito,
     },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.

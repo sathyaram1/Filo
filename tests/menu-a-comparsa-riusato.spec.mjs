@@ -59,10 +59,11 @@ async function apriEMisura(app, pagina, clic, testo, arg = null) {
   return { ms, ...(await infoMenu(app)) };
 }
 
-// I comandi della shell sono tasti di «altro» (#2372): Impostazioni in vista, il Profilo nel «+».
+// I comandi della shell stanno nell'elenco di tutte le app, dal «+» (#4310).
 const clicSullaHome = (comando) => {
+  document.querySelector('#altroPiu').click();
   const t = Date.now();
-  document.querySelector(`#altro .dash-altro-app[data-id="${comando === 'account' ? 'profilo' : 'impostazioni'}"]`).click();
+  document.querySelector(`#altroFuori .dash-altro-app[data-id="${comando === 'account' ? 'profilo' : 'impostazioni'}"]`).click();
   return t;
 };
 
@@ -78,7 +79,7 @@ const tastoDestroSullaScheda = () => {
 
 async function homeAperta(openTab) {
   const home = await openTab('filo://newtab/');
-  await home.waitForSelector('#altro .dash-altro-app[data-id="impostazioni"]', { timeout: 8000, state: 'attached' });
+  await home.waitForSelector('#altroPiu', { timeout: 8000, state: 'attached' });
   return home;
 }
 
