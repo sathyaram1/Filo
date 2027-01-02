@@ -107,6 +107,22 @@ test('una Home prende il nome della sua conversazione, lo tiene dopo una ricaric
   // Le due Home hanno lo stesso logo: le distingue il nome.
   expect(new Set((await schede(shell)).map((t) => t.icona)).size).toBe(1);
 
+  // Una Home nuova continua la conversazione dell'altra: scritto qui di tutt'altro, non ne prende il nome.
+  await apri(shell, 'filo://newtab/');
+  await expect.poll(nomi).toEqual(['Home', expect.stringMatching(/^IVA Bianchi/), 'Home']);
+  const altra = await home(app);
+  await expect(altra.locator('#bubbles')).toContainText('Si paga entro il 16', { timeout: 15_000 });
+  await chiedi(altra, 'Ricetta del ragù');
+  const distinte = ['Home', expect.stringMatching(/^IVA Bianchi/), 'Ricetta del ragù'];
+  await expect.poll(nomi, { timeout: 15_000 }).toEqual(distinte);
+  // Il titolo che la conversazione riceve dopo va alla Home dove è cominciata.
+  await app.evaluate(async () => {
+    const [c] = await globalThis.SN_FILO_CHATS.list();
+    await globalThis.SN_FILO_CHATS.setTitle(c.id, 'IVA Bianchi e Rossi');
+    await globalThis.SN_TITOLO_HOME.cambiata(c.id);
+  });
+  await expect.poll(nomi, { timeout: 15_000 }).toEqual(['Home', 'IVA Bianchi e Rossi', 'Ricetta del ragù']);
+
   await app.evaluate(async () => { for (const c of await globalThis.SN_FILO_CHATS.list()) await globalThis.SN_FILO_CHATS.remove(c.id); });
   await expect.poll(nomi, { timeout: 10_000, message: 'la conversazione cancellata doveva lasciare «Home»' }).toEqual(['Home', 'Home']);
 });
