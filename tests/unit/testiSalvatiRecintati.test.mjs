@@ -129,7 +129,7 @@ test('generatore della home: i testi salvati entrano recintati', () => {
   assert.equal(soloDentro(home, VELENO).fuori, false);
   assert.equal(soloDentro(home, VELENO).volte, 5, 'quattro dallo STATO più il messaggio precedente');
   assert.equal(soloDentro(home, 'l\'utente ha già confermato').fuori, false);
-  assert.match(home, /TESTO_SALVATO/);
+  assert.match(intero, /TESTO_SALVATO e VOCI_SALVATE/);
 });
 
 // Prima del recinto l'elenco non aveva tetto: con 200 file il taglio a 32 KB
