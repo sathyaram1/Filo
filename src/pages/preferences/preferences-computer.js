@@ -98,6 +98,7 @@
   }
 
   function riempi(settings, vuole) {
+    for (const k of Object.keys(APP_FILE)) if (vuole(k)) $(APP_FILE[k]).checked = valoreSalvato(settings, k);
     if (vuole('schermo.guarda')) $('schermoGuarda').checked = !!(settings.schermo && settings.schermo.guarda === true);
     if (vuole('schermo.fotoAllAssistente')) $('schermoFotoAssistente').checked = !(settings.schermo && settings.schermo.fotoAllAssistente === false);
     if (vuole('fogli.inFilo')) $('fogliInFilo').checked = !(settings.fogli && settings.fogli.inFilo === false);
