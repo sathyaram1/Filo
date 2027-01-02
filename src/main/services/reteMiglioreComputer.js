@@ -111,7 +111,8 @@ function computerVero() {
     },
     carica: () => globalThis.SN_STORAGE.getRaw(CHIAVE, null),
     salva: (d) => globalThis.SN_STORAGE.setRaw(CHIAVE, d),
-    cambiato: () => { rileggi(); Reti().avvisa(); },
+    // L'app Wi-Fi aperta vede la rete nuova: l'elenco si rilegge, non si ridisegna quello di prima.
+    async cambiato() { rileggi(); await this.elenco(); Reti().avvisa(); },
     fraseCambiata: () => Reti().avvisa(),
   };
 }
