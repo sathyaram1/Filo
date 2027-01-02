@@ -185,5 +185,8 @@
     return { ok: true, cambiate };
   }
 
-  global.SN_LIBRERIE = { GIORNI_ATTESA, FILE, REGISTRO, SETTE_ZIP, URL_SETTE_ZIP, NOME, VERSIONE, copie, confronta, soloVersioni, matura, giudica };
+  global.SN_LIBRERIE = {
+    GIORNI_ATTESA, FILE, REGISTRO, SETTE_ZIP, URL_SETTE_ZIP, copie, confronta, soloVersioni, matura, idAvviso, avvisi,
+    fattiSetteZip, raccogli, giudica,
+  };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
