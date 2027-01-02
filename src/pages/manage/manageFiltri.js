@@ -1,5 +1,5 @@
-// I filtri della lista nella pagina Gestione: per origine, per livello, «solo non fidate», preferiti e bloccati confermati. Tocca il
-// DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-ricevuti-livelli.spec.mjs.
+// I filtri della lista nella pagina Gestione: per origine, per livello, «solo non fidate», preferiti e bloccati
+// confermati. Tocca il DOM solo dentro init(pagina), che manage.js chiama. Prove: tests/manage-ricevuti-livelli.spec.mjs.
 
 (function () {
   'use strict';
