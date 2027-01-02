@@ -77,7 +77,7 @@ test('il proxy del computer è la sola uscita: la risposta del modello arriva a 
       const inizio = Date.now();
       const pezzi = [];
       const r = await P.streamComplete({
-        apiKey: 'sk-finta', model: 'alfa/uno', messages: [{ role: 'user', content: 'ciao' }],
+        apiKey: 'sk-finta', model: 'deepseek/deepseek-v4-flash', messages: [{ role: 'user', content: 'ciao' }],
         onDelta: (t) => pezzi.push({ t, ms: Date.now() - inizio }),
       });
       return { testo: r.text, pezzi, modelli: (await P.listModels('sk-finta')).map((m) => m.id) };
