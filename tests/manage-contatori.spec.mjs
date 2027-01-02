@@ -43,6 +43,32 @@ async function mainFinto(app, { interruzioni = false } = {}) {
       docs.push(doc(i, `${giorno(1)}T10`, (o) => { C.registraAzione(o, 'reload', { visto: 100, fine: 100 }); C.registraErroreVisto(o, 'crash:scheda:oom'); }));
       docs.push(doc(i, `${giorno(3)}T15`, (o) => C.registraAzione(o, 'new-tab', { visto: 300, fine: 1500 })));
     }
+    const G = globalThis.SN_CONTATORI_GUARDIANO;
+    const delGuardiano = [];
+    globalThis.__ctGuastoGuardiano = false;
+    if (interruzioni) {
+      const volte = (n, fai) => { for (let k = 0; k < n; k++) fai(); };
+      const giornata = (i, chiave, app, righe) => {
+        const ora = C.oraVuota();
+        for (const [cosa, tipo, voce, n, costo = '2'] of righe) {
+          const info = { livello: 'default', costo, origine: 'chat', risposta: 'chiede' };
+          volte(n, () => (cosa === 'conferma' ? C.registraConferma(ora, tipo, { ...info, esito: voce }) : G.registra(ora, cosa, tipo, info, voce)));
+        }
+        const base = { pseudonimo: pseudo(i), chiave, app, os: 'linux', dati: ora };
+        docs.push(C.documento(base));
+        if (!G.senzaDati(G.documento(base))) delGuardiano.push(G.documento(base));
+      };
+      for (let i = 20; i < 28; i++) {
+        giornata(i, `${giorno(1)}T11`, '0.2.300', [
+          ['conferma', 'LEGGI_PAGINA', 'automatica', 12, '0'], ['conferma', 'SALVA_LEZIONE', 'automatica', 4],
+          ['conferma', 'ELIMINA_FILE', 'approvata', 1], ['conferma', 'CLICCA', 'approvata', 1, '3'], ['conferma', 'CLICCA', 'rifiutata', 1, '3'],
+          ['giudizi', 'SALVA_LEZIONE', 'passa', 3], ['giudizi', 'SALVA_LEZIONE', 'blocca', 1], ['dopo_blocco', 'SALVA_LEZIONE', 'si', i < 26 ? 1 : 0],
+          ['attesa', 'SALVA_LEZIONE', G.VOCI.attesa[2], 4], ['giudizi', 'ELIMINA_FILE', 'passa', 5], ['giudizi', 'ELIMINA_FILE', 'blocca', 1],
+          ['ignote', 'CLICCA', 'portata', 2, '2'], ['ignote', 'CLICCA', 'portata', 1, '3'], ['ignote', 'CLICCA', 'si', 1, '3'],
+        ]);
+        giornata(i, `${giorno(8)}T11`, '0.2.299', [['conferma', 'ELIMINA_FILE', 'automatica', 6], ['conferma', 'ELIMINA_FILE', 'approvata', 6]]);
+      }
+    }
     const valoreFs = (v) => {
       if (typeof v === 'string') return { stringValue: v };
       if (typeof v === 'number') return { integerValue: String(v) };
