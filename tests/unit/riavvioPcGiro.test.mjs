@@ -315,6 +315,17 @@ test('un foglio salvato mentre Excel si chiude torna; finché manca una cartella
   assert.match((await rigaDopo()).frase, /È tutto come prima/);
 });
 
+test('con le estensioni nascoste un programma torna col suo documento, non con l’omonimo più recente; nel dubbio senza', () => {
+  const R = globalThis.SN_RIAVVIO_PC;
+  const di = (nome, titolo, recenti) => R.programmi([finestra(nome, { titolo })], recenti)[0].documenti;
+  const conti = ['C:\\Conti.pdf', 'C:\\Conti.xlsx'];
+  assert.deepEqual(di('EXCEL', 'Conti - Excel', conti), ['C:\\Conti.xlsx']);
+  assert.deepEqual(di('Acrobat', 'Conti - Adobe Acrobat', conti), ['C:\\Conti.pdf']);
+  assert.deepEqual(di('WINWORD', 'Conti - Word', conti), []);
+  assert.deepEqual(di('mspaint', 'Nonna - Paint', ['C:\\Nonna.mp4', 'C:\\Nonna.png']), []);
+  assert.deepEqual(di('Acrobat', 'Conti.xlsx - Anteprima', conti), ['C:\\Conti.xlsx'], 'il nome intero basta');
+});
+
 test('un’app dello Store riparte col suo documento', async () => {
   await Sistema.riapri({ exe: 'C:\\Program Files\\WindowsApps\\Paint\\mspaint.exe', app: 'Microsoft.Paint_8wekyb3d8bbwe!App', documenti: ['C:\\Foto\\nonna.png'] });
   assert.deepEqual(aperti, ['C:\\Foto\\nonna.png']);
