@@ -503,7 +503,9 @@ async function azioneCartaHome(action, { sender, chatId }) {
   if (op === 'annulla') {
     const esito = await require('../carteHome').annulla();
     if (esito.cambiato) annunciaCarteHome(esito.layout, sender);
-    return { executed: !esito.errore, kept: false, output: { ...(esito.errore ? { error: esito.errore } : {}), ...await descriviCarte(esito.layout) } };
+    return { executed: !esito.errore, kept: false, output: {
+      ...(esito.errore ? { error: esito.errore } : {}), ...('bloccato' in esito ? { bloccato: esito.bloccato } : {}), ...await descriviCarte(esito.layout),
+    } };
   }
   if (!tipo) return { executed: false, kept: false, output: { error: 'operazione sconosciuta' } };
   // Le parole del verso sono una tabella sola per la griglia, le carte di destra e quelle di sinistra.
