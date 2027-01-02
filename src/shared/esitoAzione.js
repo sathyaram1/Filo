@@ -488,7 +488,7 @@
   }
   // I tipi che all'OK agiscono solo su ciò che è stato mostrato (un elenco, o la cartella di un comando): una conferma
   // salvata senza (prima di #1685.8 e #3783) non ridà il bottone.
-  const SENZA_ELENCO_NON_AGISCE = { ESEGUI_COMANDO: '_cwd', RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
+  const SENZA_ELENCO_NON_AGISCE = { ESEGUI_COMANDO: '_cwd', RINOMINA_FILE: '_proposte', ELIMINA_FILE: '_file', SPOSTA_FILE: '_file', CREA_CARTELLA: '_verso', CHIUDI_SCHEDE: '_targetIds', DIMENTICA: '_righe', CORREGGI_MEMORIA: '_righe', TOGLI_APPUNTI: '_appunti', RIMETTI_APPUNTI: '_appunti' };
   function azioneDi(x, { mostrati = false } = {}) {
     const out = {};
     for (const [k, v] of Object.entries(x || {})) {
