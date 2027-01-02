@@ -136,7 +136,7 @@
     const r = await chiedi(MSG().CARTELLE_DETTAGLI, { percorsi: percorsi(voci) });
     if (!sotto.isConnected) return;
     if (!r || !r.ok) { scrivi([...righe.filter((x) => x[0] !== 'Peso'), ['Peso', '–']]); return; }
-    const contati = r.cartelle || voci.some((v) => v.c) ? [`${r.file.toLocaleString('it')} file`, r.cartelle ? `${r.cartelle.toLocaleString('it')} cartelle` : ''].filter(Boolean).join(', ') : '';
+    const contati = r.cartelle || voci.some((v) => v.c) ? [`${cifra(r.file)} file`, r.cartelle ? (r.cartelle === 1 ? '1 cartella' : `${cifra(r.cartelle)} cartelle`) : ''].filter(Boolean).join(', ') : '';
     scrivi([
       ...(una ? [['Tipo', A().nomeDelTipo(una)]] : []),
       ['Peso', `${r.parziale ? 'almeno ' : ''}${A().peso(r.peso)}`],
