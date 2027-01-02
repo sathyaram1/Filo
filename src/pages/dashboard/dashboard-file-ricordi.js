@@ -16,10 +16,9 @@
   }
   function salva() { try { localStorage.setItem(CHIAVE, JSON.stringify(dati)); } catch (_) {} }
 
-  // Due home aperte scrivono la stessa memoria: si rilegge prima di scrivere.
-  global.addEventListener('storage', (e) => { if (e.key === CHIAVE) dati = null; });
-
   global.SN_DASH_FILE_RICORDI = {
+    // Due home aperte scrivono la stessa memoria: si rilegge prima di scrivere.
+    init() { global.addEventListener('storage', (e) => { if (e.key === CHIAVE) dati = null; }); },
     di: (p) => (leggi().cartelle.find((x) => x[0] === p) || [])[1] || null,
     scrivi(p, cosa) {
       if (!p) return;
