@@ -2643,7 +2643,8 @@
     state.inViaggio.push(viaggio);
     let res = null;
     try {
-      res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta });
+      viaggio.risposta = chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta, anticipata });
+      res = await viaggio.risposta;
     } catch (err) {
       console.warn('[SN] correttore, controllo rapido:', err);
     } finally {
