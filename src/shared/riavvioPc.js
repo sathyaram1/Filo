@@ -80,8 +80,11 @@
   }
 
   // Manca solo il tempo: il computer resta sveglio fino ai minuti scelti, o la sospensione arriverebbe prima. Oltre no: un
-  // programma che lavora sempre lo terrebbe acceso ogni notte.
-  const mancaSoloTempo = (m) => m.includes('usato') && m.every((k) => k === 'usato' || k === 'lavora');
+  // programma che lavora sempre lo terrebbe acceso ogni notte. `aOra`: l'utente ha detto un'ora, e si aspetta anche quella.
+  const mancaSoloTempo = (m, aOra = false) => {
+    const tempo = aOra ? ['usato', 'rimandato'] : ['usato'];
+    return m.some((k) => tempo.includes(k)) && m.every((k) => tempo.includes(k) || k === 'lavora');
+  };
 
   // Cosa succede dopo «Più tardi». Con questi motivi non riavvia mai da solo: prometterlo sarebbe falso.
   const MAI = ['bios', 'ripetuto', 'solo_avviso'];
