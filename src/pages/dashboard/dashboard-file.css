@@ -263,7 +263,7 @@
 
 /* ── A tutta scheda: posti, elenco, e il lato col documento sopra la barra ── */
 .dash[data-file="scheda"] {
-  --file-lato: clamp(320px, 31%, 760px);
+  --file-lato: clamp(320px, 34.4%, 760px);
   grid-template-columns: minmax(0, 1fr) var(--file-lato);
   grid-template-rows: minmax(0, 1fr) auto auto auto;
   column-gap: 0;
