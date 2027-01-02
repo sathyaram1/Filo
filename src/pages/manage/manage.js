@@ -115,7 +115,7 @@
     mgAlignedBar, mgDetailEmpty, mgDetail, mgForme, mgClasse, mgWorkState, mgSide, mgSideBody, mgOwnerBar, mgActions,
     mgActionsRow, mgSegnoConferma, mgUserNote, mgManage, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro,
     FORME_SVG, TAB_LABELS, CHIAVE, FB, MR, ATT, TH, DOMANDE, DOMANDE_TABS, FILA, FIDUCIA_SEGNA,
-    schedaPerSezione, attesiFuori, filaConPosti,
+    attesiFuori, filaConPosti,
     esc, cssSel, formatDate, formatDateTime, sendToMain, apriFeedbackDi, descriviFeedbackDi, domandeRileggonoLista,
     sezioniAttendibili, statoLeggibile, nuovoPassaggio, feedbackConId, trovaAtteso, opzSezioni,
     get FUSIONI() { return FUSIONI; },
