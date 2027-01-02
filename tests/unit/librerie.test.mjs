@@ -51,7 +51,7 @@ test('con un avviso si va subito alla versione corretta, non all\'ultima', () =>
 
   // `uno` chiede `due` a un intervallo che la corretta non soddisfa: la riceve con una deroga.
   const prima = progetto('^1.0.0', { uno: voce('uno', '1.0.0', { dependencies: { due: '~1.0.0' } }), due: voce('due', '1.0.0') });
-  const dopo = correggi(prima, 'due', { rotte: ['1.0.0'], schedaDi: scheda, avvisi: [{ vulnerable_versions: '<1.1.0' }], semver });
+  const dopo = correggi(prima, 'due', { rotte: ['1.0.0'], schedaDi: scheda, avvisi: [{ vulnerable_versions: '<1.1.0' }], corrette: ['1.1.0'], adesso: ADESSO, semver });
   assert.equal(dopo.lock.packages['node_modules/due'].version, '1.1.0');
   assert.deepEqual(dopo.pkg.overrides, { 'due@~1.0.0': '^1.1.0' });
   assert.equal(giudica(prima, dopo, { 'due@1.0.0': { rotta: true }, 'due@1.1.0': { giorni: 0 } }).ok, true, 'uscita oggi, ma corregge');
