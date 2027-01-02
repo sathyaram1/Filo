@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      filaConPosti, FILA, MR, AUTHOR_RANK, authorKindOf, senderKeyOf, closeSortMenu, renderList, apriMenu,
+      filaConPosti, FILA, MR, senderKeyOf, closeSortMenu, renderList, apriMenu,
     } = pagina;
 
     const SORT_MODE_KEY = 'filo_manage_sort';
