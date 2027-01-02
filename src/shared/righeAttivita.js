@@ -400,6 +400,14 @@
     RINOMINA_FILE: (a) => ({ text: testoRinominati(a._output) }),
     ELIMINA_FILE: (a) => aPezzi(pezziEliminati(a._output)),
     RIMETTI_FILE: (a) => aPezzi(pezziRimessi(a._output)),
+    APRI_CARTELLA: (a) => aPezzi(['Aperta la cartella ', fra((a._output || {}).nome) || '']),
+    CREA_CARTELLA: (a) => (a._output && a._output.gia ? { text: 'La cartella c\'era già' } : rigaDeiCambi(a, 'Creata una cartella')),
+    SPOSTA_FILE: (a) => {
+      const o = a._output || {};
+      if (o.gia) return { text: 'I file erano già in quella cartella' };
+      const no = Array.isArray(o.falliti) ? o.falliti.length : 0;
+      return rigaDeiCambi(a, o.copia ? 'Copiati dei file' : 'Spostati dei file', no ? ` · ${no === 1 ? 'uno non è riuscito' : `${no} non sono riusciti`}` : '');
+    },
     // Le azioni che non lasciano niente da cliccare in chat: prima sparivano
     // del tutto, e l'utente non sapeva dove fosse finito il suo appunto.
     SALVA_APPUNTO: (a) => {
