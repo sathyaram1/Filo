@@ -94,11 +94,10 @@ test('con una riga che manda fuori un file non parte: una riga dice quale, il su
   expect(existsSync(s.segno)).toBe(false);
   expect((await chat(app)).pop()).toContain('Alla riga 3 manda le tue foto a un sito.');
   expect((await chat(app)).pop()).not.toContain('verificato, sicuro');
-  const attivita = page.locator('.dash-activity').first();
-  if (!(await page.locator('.dash-nome-file').isVisible())) await attivita.locator('button, summary, [role="button"]').first().click();
+  await page.locator('.dash-activity-head').first().click();
   const nome = page.locator('.dash-nome-file');
   await expect(nome).toBeVisible();
-  await expect(page.locator('#bubbles')).toContainText('Non ho avviato');
+  await expect(page.locator('#bubbles')).toContainText('Non ho avviato rinomina.js: alla riga 3 manda le tue foto a un sito.');
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
     await page.screenshot({ path: `tests/.shots/script-fermato-${tema}.png` });
