@@ -113,7 +113,10 @@ async function mostra(v, dove) {
   mio.inVista = v;
   mio.dove = dove;
   if (!v.esempio) {
-    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v), nomiDi: R().nomiDi(v) });
+    // #4309 — il perché è storico della rete: al modello arriva solo se l'utente lo chiede, e qui c'è dove leggerlo.
+    const daSola = v.tipo === 'cambiata' && reteDaSola();
+    const perche = daSola && daSola.haAppenaCambiato() ? ' (l\'ha cambiata Filo da solo: il perché si legge con computer(stato), cosa: rete)' : '';
+    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v) + perche, nomiDi: R().nomiDi(v) });
     if (mio.ultimi.length > ULTIMI_MAX) mio.ultimi.shift();
   }
   const p = Finestra.mostra(d, dove.bounds, { altezza: (v.cfg || cfg).altezza, fermo: ferma });
