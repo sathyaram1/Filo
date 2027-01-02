@@ -1124,7 +1124,7 @@
     // Un avviso volato ha il menu che aveva nell'angolo; in più solo quello che ogni carta della home sa fare.
     if (c.menu) return [...c.menu, null, { etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) }];
     const voci = [];
-    if (c.principale) voci.push({ ...c.principale, fai: () => c.principale.fai() });
+    if (c.principale && !c.principale.spento) voci.push({ ...c.principale, fai: () => c.principale.fai() });
     if (c.secondaria) voci.push({ ...c.secondaria, fai: () => c.secondaria.fai() });
     for (const v of c.altreVoci || []) voci.push(v);
     if (voci.length) voci.push(null);
