@@ -159,6 +159,8 @@ async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sol
     else { codice = 2; errori.push(String((e && e.message) || e)); }
   }
   process.exitCode = uscita;
+  fuori.finisci();
+  male.finisci();
   const chiudi = (n) => {
     if (n.fd != null) { try { fs.closeSync(n.fd); } catch (_) {} }
     for (const f of n.figli ? n.figli.values() : []) chiudi(f);
