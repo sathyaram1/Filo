@@ -68,7 +68,9 @@ function crea({
   const versioneDi = (a, n = a.attiva) => a.versioni[n] || null;
   const giudizioUsato = (a) => { const v = versioneDi(a, a.inArrivo != null ? a.inArrivo : a.attiva); return v && v.giudizio; };
   const salvaApp = () => archivio.scrivi(JSON.parse(JSON.stringify(stato)));
-  const salvaEsiti = (ids) => risultati.salva({ testa: {}, righe: esiti, cambiate: ids });
+  // Ogni versione ha il suo nome: cambiata a parole l'app può contare un'altra cosa, e tornando indietro torna anche lui.
+  const attiva = (a, n) => { a.attiva = n; a.nome = a.versioni[n].nome || a.nome; };
+  const salvaEsiti = (ids) => risultati.salva({ testa: sfondo ? { sfondo } : {}, righe: esiti, cambiate: ids });
   const salvaVoti = (chiavi) => giudizi.salva({ testa: { speso }, righe: voti, cambiate: chiavi });
 
   // ── i conti ──
