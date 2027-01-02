@@ -429,7 +429,7 @@
           const title = E.neutralizza(grezzo, { unaRiga: true });
           // Il titolo di una pagina di Filo lo scrive Filo; ogni altro (anche about:blank, blob:, data:) lo sceglie un sito.
           if (t.title && !/^filo:/i.test(String(t.url || '').trim())) daSiti.push(title);
-          elenco.push(`${i + 1}. ${focus}${title}${rel}`);
+          elenco.push(`${i + 1}. ${focus}${rel}${title}`);
         });
         const bloccateOltre = state.tabs.slice(quante).filter((t) => t.bloccata).length;
         if (state.tabs.length > quante) elenco.push(`...altre ${state.tabs.length - quante} tab${bloccateOltre ? `, ${bloccateOltre} bloccate` : ''}`);
