@@ -288,6 +288,7 @@
 .file-app.scheda > .file-mezzo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .file-app.scheda .file-testa { padding: 12px 14px 8px 8px; gap: 6px; }
 .file-app.scheda .file-elenco { padding: 2px 10px 20px; }
+.file-app.scheda .file-ordine { padding-right: 30px; }
 .file-app.scheda .file-riga { grid-template-columns: 24px minmax(0, 1fr) 96px 72px; }
 .file-app.scheda .file-data, .file-app.scheda .file-peso { display: block; }
 .file-app.scheda .file-trovati { padding: 3px 20px 9px; }
