@@ -9,6 +9,8 @@ import { lancio } from './helpers/appCondivisa.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
 import { MB, corpoACaso, impronta, serverCheCade } from './helpers/serverCheCade.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
+import { menuDi } from './helpers/menuContestuale.mjs';
 import { fornitoreConPassword, impostaFornitore, apriDallaFrancia } from './helpers/fileDaUnPaese.mjs';
 
 // Filo che si riapre sullo stesso profilo, chiuso bene o ammazzato.
