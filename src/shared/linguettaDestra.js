@@ -113,7 +113,7 @@
     const fermaOrologi = () => { orologi.forEach(clearTimeout); orologi = []; };
     function nascondi() {
       fermaOrologi();
-      inInvito = false;
+      inInvito = '';
       tag.verso = 0;
       tira = 0;
       carta.verso = riposo();
