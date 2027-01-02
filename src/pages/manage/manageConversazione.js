@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, authorMetaOf, statoLeggibile, opzSezioni,
+      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, origineTesto, autoreTesto, statoLeggibile, opzSezioni,
       formatDate, riprovaDettaglio, fiduciaSegnoHtml,
     } = pagina;
 
