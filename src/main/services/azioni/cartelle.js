@@ -34,9 +34,7 @@ async function cartellaDetta(v, sender, extra = {}) {
 
 // ── Aprire ──
 
-async function azioneApriCartella(action, { sender, assistente }) {
-  // L'assistente sopra una pagina vive nel DOM del sito: dei file del computer non gli si fa vedere niente.
-  if (assistente) return fermo({ error: 'dall\'assistente di una pagina le cartelle non si aprono: chiedilo nella chat di Filo' });
+async function azioneApriCartella(action, { sender }) {
   const { r, no } = await cartellaDetta(action.cartella ?? action.percorso ?? action.path, sender);
   if (no) return no;
   const ok = await require('../cartelle/apri').cartella(r.p, winOf(sender));
