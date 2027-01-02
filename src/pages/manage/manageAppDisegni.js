@@ -170,7 +170,7 @@
   }
   function disegnoPiccolo(r, { nome, misura, icona }) {
     const [w, h] = misura.split('x').map(Number);
-    const numero = r && r.numero ? conUnita(r.numero.valore, r.numero.unita) : '';
+    const numero = r && r.numero ? conUnita(r.numero.valore, r.numero.unita) : !r && !icona ? '—' : '';
     const voci = (r && r.grafico && r.grafico.voci) || [];
     if (w * h === 1) {
       if (!numero && voci.length && r.grafico.tipo !== 'quote') return conGrafico(nome, colonne(voci.slice(-7), { piccolo: true, linea: r.grafico.tipo === 'linea' }));
