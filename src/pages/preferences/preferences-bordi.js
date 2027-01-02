@@ -90,8 +90,11 @@
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });
     }
-    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloBloccato']) $(id).addEventListener('change', persist);
-    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs']]) {
+    for (const id of ['pannelloSpinta', 'pannelloStriscia', 'pannelloCartellino', 'pannelloBloccato']) $(id).addEventListener('change', persist);
+    $('pannelloStriscia').addEventListener('change', righeCarta);
+    limitiDelCampo('pannelloSporge', window.SN_CONST.PANNELLO_DESTRO_LIMITI.sporge);
+    limitiDelCampo('pannelloDa', window.SN_CONST.PANNELLO_DESTRO_LIMITI.da);
+    for (const [id, campo] of [['pannelloAttesa', 'attesaMs'], ['pannelloUscita', 'uscitaMs'], ['pannelloSporge', 'sporge'], ['pannelloDa', 'da']]) {
       $(id).addEventListener('change', persist);
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniPannelloDestro({ [campo]: $(id).value })[campo]); });
     }
