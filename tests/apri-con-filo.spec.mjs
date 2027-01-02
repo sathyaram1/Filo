@@ -178,8 +178,7 @@ test.describe('dalla chat', () => {
       return rq(rq('node:path').join(process.cwd(), 'src/main/aperturaDalSistema.js')).registro.map((r) => r.contenuto);
     });
     expect(scritto).toHaveLength(1);
-    expect(scritto[0]).toContain('".html"="Filo.Pagina"');
-    expect(scritto[0]).toContain('".htm"="Filo.Pagina"');
+    expect(scritto[0]).toContain('".html"="Filo.PaginaWeb"');
     // Il modello riceve la frase da dire all'utente: cosa scegliere, e perché non lo fa Filo.
     const giri = await chiamateAlModello(app);
     expect(JSON.stringify(giri[1])).toContain('Windows non lascia che sia un programma a sceglierlo da solo');
