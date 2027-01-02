@@ -312,14 +312,34 @@ function conChiusi(adesso) {
   const chiavi = new Set(ora.map((g) => g.chiave));
   return vivo.chiuso ? [...ora, ...vivo.programmi.filter((g) => !chiavi.has(g.chiave))] : ora;
 }
-/** Legge cosa c'è da chiudere e cosa si perde adesso. `nuovo`: c'è qualcosa che l'elenco non aveva ancora mostrato. */
-async function guarda(mia) {
-  passa({ fase: 'legge', nome: '', causa: '', cambiato: false });
-  const [f, rit] = await Promise.all([leggi({ conTurno: vivo.da !== 'chat', ultimo: true, perElenco: true }), _dip.ritorno()]);
+/**
+ * Legge cosa c'è da chiudere e cosa si perde adesso. `nuovo`: c'è qualcosa che l'elenco non aveva ancora mostrato. Chi lavora
+ * si vede solo fra due letture: se la prima è di troppo tempo fa se ne fa un'altra, e intanto (`mostra`) l'elenco c'è già.
+ */
+async function guarda(mia, { mostra = false } = {}) {
+  passa({ fase: 'legge', nome: '', causa: '', cambiato: false, guardo: false });
+  const fresca = _dip.adesso() - misuraA <= MISURA_VALE_MS;
+  const [f, rit] = await Promise.all([leggi({ turno: vivo.turno, ultimo: true, perElenco: true }), _dip.ritorno()]);
   if (mia !== corsa) return no('Fermato.');
-  if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
+  if (!f || !f.finestre) return illeggibile();
   if (f.aspetta && !st.aspettaDa) { st.aspettaDa = _dip.adesso(); st.quali = f.quali; await salva(); }
-  const aperti = R().programmi(f.finestre, rit.recenti, alLavoro).map((g) => (_dip.riprende(g) ? { ...g, senza: 0 } : g));
+  if (!fresca) {
+    vivo.guardo = true;
+    if (mostra) { const g = await componi(mia, f, rit); if (!g.ok) return g; if (g.righe.length) vivo.fase = 'elenco'; }
+    _dip.annuncia();
+    await _dip.pausa(SECONDA_LETTURA_MS);
+    if (mia !== corsa) return no('Fermato.');
+    const poi = await leggi({ gia: f.perse });
+    if (mia !== corsa) return no('Fermato.');
+    if (!poi || !poi.finestre) return illeggibile();
+    vivo.guardo = false;
+    return componi(mia, poi, rit);
+  }
+  return componi(mia, f, rit);
+}
+const illeggibile = () => { passa({ fase: 'ferma', causa: 'lettura', guardo: false }); return no(frase()); };
+async function componi(mia, f, rit) {
+  const aperti = R().programmi(f.finestre, rit.recenti, alLavoro).map((g) => (_dip.riprende(g) ? R().comeBrowser(g) : g));
   const righe = await righeDi(f, aperti, rit);
   if (mia !== corsa) return no('Fermato.');
   const cose = [...righe.filter((r) => r.rischio).map((r) => r.testo), ...aperti.flatMap((g) => g.finestre)];
