@@ -279,6 +279,7 @@
       if (n === prima) { prima = n.nextSibling; continue; }
       elenco.insertBefore(n, prima);
     }
+    iconeDelGruppo(r);
   }
   function disegnaGruppo(r, g) {
     r._gruppo = g;
