@@ -214,6 +214,8 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
   if (tipo === 'indirette') return indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati });
 
   const base = { nome, prima: [...new Set(L.copie(lock).filter((c) => c.nome === nome).map((c) => c.versione))], versione: '', avvisi: [], dettaglio: '' };
+  const avvisiDi = async (s) => ((await leggi(`${L.REGISTRO}-/npm/v1/security/advisories/bulk`, { [nome]: Object.keys(s.versions).filter((v) => semver.valid(v)) }))[nome] || [])
+    .filter((a) => !accettati.includes(L.idAvviso(a)));
   let chiesto = null;
   let comando = ['install'];
   if (nome === L.SETTE_ZIP) {
