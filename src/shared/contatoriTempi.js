@@ -69,7 +69,7 @@
     menu: Object.freeze([['[data-sn-icon-id]', 'icone', 'snIconId']]),
     avvisi: Object.freeze([['[data-azione]', 'avviso', 'azione']]),
     newtab: Object.freeze([['#input', 'chat.campo'], ['#sendBtn', 'chat.invia']]),
-    manage: Object.freeze([['.mg-tab[data-tab]', 'schede', 'tab']]),
+    manage: Object.freeze([['.gp-app[data-id]', 'schede', 'id'], ['.gp-voce[data-id]', 'schede', 'id']]),
   });
   const NOME_RE = /^[a-z][a-z0-9_]{0,30}\.[A-Za-z0-9_-]{1,40}$/;
 
