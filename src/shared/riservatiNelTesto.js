@@ -790,6 +790,8 @@ function primaDelNome(testo) {
     const nudo = pulito(m[1]);
     if (nudo.length < 4) continue;
     const virgolette = APRE_VIRGOLETTA.test(m[1]);
+    // «Qual è la password?» fra virgolette è una domanda, non «Qual» come password: la virgoletta non chiude il valore.
+    if (virgolette && !/[»”“"'’]/u.test(m[1].slice(1)) && NON_UN_VALORE.test(v)) continue;
     // Dopo una virgola o un punto il verbo apre spesso un'altra frase («dopo il 2024, è la password che…»).
     if (!virgolette && /[.,;:…]$/u.test(m[1]) && !formaDiPassword(nudo)) continue;
     const testa = prima.slice(0, m.index + m[0].indexOf(m[1]));
