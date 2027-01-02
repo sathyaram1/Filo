@@ -1523,6 +1523,39 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Il guardiano in un'ora dei contatori (#4508): per tipo di azione, livello e costo, i suoi giudizi e l'attesa in fasce,
+    // cosa succede dopo un blocco (altra strada, sì, no), le azioni che il codice non riconosce col costo a cui il guardiano
+    // le ha portate, e gli script. Mai la richiesta, un indirizzo, un ricordo, un comando, un file o il motivo del blocco: del
+    // tipo sta qui la forma, come per le conferme dell'ora, perché l'elenco chiuso cresce e lo tiene l'app. Stesso id
+    // dell'ora, stesse regole delle strade. Sentinella: tests/unit/firestoreRulesContatoriGuardiano.test.mjs.
+    match /contatori-guardiano/{docId} {
+      function conti(m, chiavi, tettoChiavi, tetto) {
+        return m is map && m.keys().join('#').size() <= tettoChiavi && m.keys().join('#').matches(chiavi)
+          && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
+      }
+      function contatoriGuardiano(d) {
+        return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'giudizi', 'attesa', 'dopo_blocco', 'ignote', 'script'])
+          && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'giudizi', 'attesa', 'dopo_blocco', 'ignote', 'script'])
+          && d.v == 1
+          && d.pseudonimo is string && d.pseudonimo.matches('^[0-9a-f]{20}$')
+          && d.giorno is string && d.giorno.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+          && d.mese is string && d.mese.matches('^20[0-9]{2}-[01][0-9]$')
+          && d.giorno.matches(d.mese + '-[0-3][0-9]')
+          && d.ora is string && d.ora.matches('^([01][0-9]|2[0-3])$')
+          && docId == d.pseudonimo + '_' + d.giorno + '_' + d.ora
+          && d.app is string && d.app.matches('^[0-9]{1,4}[.][0-9]{1,4}[.][0-9]{1,6}$')
+          && d.os in ['win', 'mac', 'linux', 'altro']
+          && conti(d.giudizi, '^([A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](passa|blocca|muto)(#[A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](passa|blocca|muto))*)?$', 40000, 5000)
+          && conti(d.attesa, '^([A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](ms500|s1|s2|s5|s10|s30|oltre)(#[A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](ms500|s1|s2|s5|s10|s30|oltre))*)?$', 40000, 5000)
+          && conti(d.dopo_blocco, '^([A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](altra_strada|si|no)(#[A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](altra_strada|si|no))*)?$', 40000, 5000)
+          && conti(d.ignote, '^([A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](2|3|4|altro)[:](portata|si|no)(#[A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](2|3|4|altro)[:](portata|si|no))*)?$', 40000, 5000)
+          && conti(d.script, '^([A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](passato|bloccato_da_chi_legge|bloccato_dall_altro|non_leggibile)(#[A-Z][A-Z0-9_]{0,39}[:](conservativo|default|automatico|yolo|altro)[:](0|1|2|3|4|altro)[:](passato|bloccato_da_chi_legge|bloccato_dall_altro|non_leggibile))*)?$', 40000, 5000);
+      }
+      allow get, list: if isAdmin();
+      allow create: if request.auth != null && contatoriGuardiano(request.resource.data) && aperto();
+      allow update, delete: if false;
+    }
+
     // I tempi di risposta di un'ora dei contatori (#3181): per ogni gesto in una superficie di Filo (clic, tasto destro,
     // tasto, trascinamento rilasciato) il tempo fino al fotogramma dopo, per elemento (pagina.zona.elemento dal codice, o
     // pagina.altro), e le attese fra più viste (pagina interna aperta, menu e riquadri, scheda nuova, cambio di scheda con
