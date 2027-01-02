@@ -48,6 +48,9 @@
     return global.SN_NUMERI.byte(n);
   }
 
+  // Dentro una frase gli zeri in coda disturbano: «3,2 GB», «11 GB».
+  const tondo = (n) => peso(n).replace(/(,\d*?)0+(?=\s)/, '$1').replace(/,(?=\s)/, '');
+
   // Null se il totale non si sa (il server non lo dice): la barra resta indeterminata.
   function percentuale(r) {
     if (!r || !(r.totalBytes > 0)) return null;
