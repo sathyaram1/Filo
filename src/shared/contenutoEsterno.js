@@ -763,7 +763,7 @@
     percorsoInFrase,
     contieneMarcatura,
     nomeDiMarcatura,
-    iniziDelleVoci,
+    vociDi,
     promemoria,
     LIMITI: { MAX_CHARS },
     RIGA_TAGLIO,
