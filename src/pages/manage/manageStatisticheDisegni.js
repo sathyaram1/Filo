@@ -230,7 +230,7 @@
           + ` data-fs-bar="${esc(v.key)}"${gruppo ? ` data-fs-bargroup="${esc(gruppo)}"` : ''}`
           + (apribile ? ` type="button" title="${esc(`Mostra le ${v.n === 1 ? 'segnalazione contata' : 'segnalazioni contate'}`)}"` : '')
           + '>'
-          + `<span class="mg-bar-label" title="${esc(v.label)}">${esc(v.label)}</span>`
+          + `<span class="mg-bar-label" title="${esc(v.dettaglio || v.label)}">${esc(v.label)}</span>`
           + `<span class="mg-bar-track"><span class="mg-bar-fill" style="width:${Math.round((v.n / max) * 100)}%"></span></span>`
           + `<span class="mg-bar-n">${esc(fsNum(v.n))}</span></${tag}></li>`;
       }).join('') + '</ul>';
