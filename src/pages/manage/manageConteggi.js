@@ -10,6 +10,7 @@
     const {
       CHIAVE, FB, mgListHead, MR, arrivate, LIST_TABS, DOMANDE, DOMANDE_TABS, FUSIONI,
       sezioniAttendibili, aggiornaAvvisoSezioni, aggiornaSegnoFerma, updateLivelliFiltro, opzSezioni, sezioneDi,
+      contiCambiati,
     } = pagina;
 
     // Dato non arrivato → nessun numero; al tetto della lettura diventano «(24+)», minimi e non totali.
