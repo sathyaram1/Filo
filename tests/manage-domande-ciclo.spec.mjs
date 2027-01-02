@@ -37,7 +37,7 @@ const IN_LAVORO = domanda(53, { stato: 'in_lavorazione', titolo: 'Già presa' })
 
 async function apriDomande(page) {
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -270,7 +270,7 @@ test('«non riscritta», «Testo originale» in cima senza scorrere, niente puls
     domanda(60, { titolo: 'Uscita com’era', smistamento: 'fallito', notePerAgenti: 'Note di chi chiedeva.' }),
     domanda(61, { titolo: 'Riscritta per te', contesto: lunga, notePerAgenti: 'Il testo vero di chi chiedeva, intero.', smistamento: 'fatto', riscrittaDaFidato: true }),
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
 
   await riga(page, 'D-60').click();
   await expect(dq(page, 'D-60').locator('.mg-dq-meta .mg-dq-segno')).toHaveText('non riscritta');
@@ -330,7 +330,7 @@ test('una domanda riscritta da un non fidato mostra da sola, sotto ogni opzione,
     domanda(84, { ...scambiata, titolo: 'Fatta da un non fidato', perIlLavoro: originali, fiduciaLavoro: 'non_fidato' }),
     domanda(85, { ...scambiata, titolo: 'Segnata fidata dall’owner', perIlLavoro: originali, fiducia: 'fidato' }),
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const righe = (id) => dq(page, id).locator('.mg-dq-opzione .mg-dq-chi-lavora');
   const scatta = async (nome) => {
     await page.locator('#panel-domande').screenshot({ path: `tests/.shots/manage-domande-chi-lavora-${nome}.png` });
@@ -412,7 +412,7 @@ test('una rilettura con arrivi e chiusure sopra: la riga sotto il puntatore rest
   await page.evaluate(() => window.__mgTest.whenReady());
   const base = tante(100, 30);
   await page.evaluate((l) => window.__mgTest.setDomande(l, {}), base);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const bersaglio = riga(page, 'D-103');
   await expect(bersaglio).toBeVisible();
   await bersaglio.evaluate((el) => { el.__stesso = true; });
@@ -449,7 +449,7 @@ test('lista corta: arrivi e chiusure sopra non spostano la riga sotto il puntato
   await page.evaluate(() => window.__mgTest.whenReady());
   const base = tante(100, 3);
   await page.evaluate((l) => window.__mgTest.setDomande(l, {}), base);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const primaY = (await riga(page, 'D-100').boundingBox()).y;
   const bersaglio = riga(page, 'D-102');
   const box = await bersaglio.boundingBox();
@@ -635,7 +635,7 @@ test('ogni casella di risposta di Gestione prende immagini e file incollati o tr
   });
 
   // Sezione Domande: incollata e trascinata; un tipo attivo si rifiuta col messaggio della lista unica.
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const d = dq(page, 'D-52');
   const ta = d.locator('.mg-dq-testo');
   await consegnaFile(ta, 'incolla', 'schermata.png', 'image/png', PNG);
@@ -721,7 +721,7 @@ test('a finestra stretta le pastiglie col numero non coprono il nome della sched
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[
     ...tante(300, 12, { fiducia: 'non_fidato' }), domanda(320, { stato: 'in_smistamento' }), AUTOMATICA, FONTE,
   ], RIFERIMENTI]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator('#mgDomandeTutte').check();
   const geo = await page.evaluate(() => {
     const r = (el) => el.getBoundingClientRect();
