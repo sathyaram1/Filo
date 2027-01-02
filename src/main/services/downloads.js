@@ -1922,21 +1922,29 @@ function cancel(id, scope = '') {
     return { ok: true };
   }
   const item = liveItems.get(id);
-  if (item) { try { item.cancel(); } catch (_) {} }
+  if (item) { try { item.cancel(); } catch (_) {} return { ok: true }; }
   const manual = liveManual.get(id);
-  if (manual) { try { manual.cancel(); } catch (_) {} }
+  if (manual) { try { manual.cancel(); } catch (_) {} return { ok: true }; }
+  if (rec.state === 'pending') return confirmDownload(id, false, scope);
+  if (nonFinito(rec) || (rec.state === 'interrupted' && (rec.causa || Riprese.conPezzo(rec)))) Riprese.annulla(rec);
   return { ok: true };
 }
 function pause(id, scope = '') {
-  if (!recordIn(id, scope)) return { ok: true };
+  const rec = recordIn(id, scope);
+  if (!rec) return { ok: true };
   const item = liveItems.get(id);
-  if (item && !item.isPaused()) { try { item.pause(); } catch (_) {} }
+  // Caduto, e Chromium sta ancora provando a riprenderlo: lì la sua pausa non prende.
+  if (item && rec._resumeTimer) { rec._passa(); Riprese.pausa(rec); return { ok: true }; }
+  if (item) { if (!item.isPaused()) { try { item.pause(); } catch (_) {} } return { ok: true }; }
+  if (!liveManual.has(id) && (rec.state === 'waiting' || rec.state === 'progressing')) Riprese.pausa(rec);
   return { ok: true };
 }
 function resume(id, scope = '') {
-  if (!recordIn(id, scope)) return { ok: true };
+  const rec = recordIn(id, scope);
+  if (!rec) return { ok: true };
   const item = liveItems.get(id);
-  if (item && item.canResume()) { try { item.resume(); } catch (_) {} }
+  if (item) { if (item.canResume()) { try { item.resume(); } catch (_) {} } return { ok: true }; }
+  if (rec.state === 'paused' && !liveManual.has(id)) Riprese.riparti(rec);
   return { ok: true };
 }
 
