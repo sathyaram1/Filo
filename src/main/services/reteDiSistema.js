@@ -86,7 +86,7 @@ function corpoRileggibile(b) {
 
 /**
  * Il fetch che prova le due reti. Col proxy del computer acceso comincia dal sistema: la strada diretta lì di solito
- * resta appesa, e chi chiama ha già smesso di aspettare. Se cadono tutte e due vale l'errore di Node, che chi chiama sa leggere.
+ * resta appesa, e chi chiama ha già smesso di aspettare. Se cadono tutte e due vale l'errore di Node.
  * `sistema()` rende il fetch del sistema, o null se non c'è.
  */
 function conLeDueReti(nodeFetch, { sistema = fetchDiSistema, diretto = (h) => sitoDiretto(h, ATTESA_PROXY_MS) } = {}) {
