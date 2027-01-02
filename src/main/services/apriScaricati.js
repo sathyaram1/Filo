@@ -140,6 +140,16 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
     return ultimo && provenienza(ultimo);
   }
 
+  // Di un file che non è ancora intero si mostra il pezzo, o la cartella dove arriverà: non è «sparito».
+  async function cartellaDelPezzo(rec) {
+    const p = rec._quarantena ? '' : (rec._r && rec._r.pezzo) || '';
+    try {
+      if (p && fs.existsSync(p)) { electron().shell.showItemInFolder(p); return { ok: true }; }
+      const msg = await electron().shell.openPath(rec._quarantena || !rec.savePath ? downloadsDir() : path.dirname(rec.savePath));
+      return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
+    } catch (_) { return { ok: false, error: 'Non è stato possibile aprire la cartella' }; }
+  }
+
   function openFolder(id, scope = '', opts = {}) {
     const rec = recordIn(id, scope);
     if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco' };
