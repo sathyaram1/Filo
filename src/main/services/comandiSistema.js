@@ -1243,6 +1243,19 @@ async function segnaNomeRete(rete, nome) {
   await require('./handlers').applySettingsUpdate({ wifiNomi: dopo });
 }
 
+// #4309 — il cambio deciso da Filo: in fila coi comandi dell'utente, e solo se intanto lui non ha scelto un'altra rete.
+// Lo script è lo stesso di un clic; non passa dalla chat e non conta come una scelta a mano.
+const ferma = () => !computerFinto && process.env.NODE_ENV === 'test';
+function passaARete(rete, vale = () => true) {
+  return inFila(async () => {
+    if (ferma() || !vale()) return { ok: false };
+    const r = await computer().wifiCollega({ rete: rete.nome, uuid: rete.id });
+    annunciaCambio({});
+    return r;
+  });
+}
+const retiAConsumo = async () => (ferma() ? null : Wifi.interpretaConsumo(await eseguiScript('wifi-consumo', {}), process.platform));
+
 const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
 const wifi = (q) => Wifi.wifi(q, { computer, fallito, radio, radioLetta, annunciaCambio, statoLetto, scegliDispositivo, segnaNome: segnaNomeRete });
 
