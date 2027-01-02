@@ -18,6 +18,7 @@ export const TETTO_SPINTE_CHIAMATA = 500;
 export const TETTO_COMMIT_CHIAMATA = 20000;
 export const CODA = 'filo-spinte';
 const TURNO = '.turno';
+const FINESTRA = '.finestra';
 // Un invio morto a metà non tiene la coda per sempre.
 const TURNO_SCADUTO_MS = 2 * 60 * 1000;
 export const ATTESA_TURNO_MS = 20000;
