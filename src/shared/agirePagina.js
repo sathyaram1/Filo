@@ -335,9 +335,9 @@
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
-      return esito('invio', DA_SCRITTI);
+      return esito('invio', 'dati scritti da Filo');
     }
-    return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
+    return !pulsante || portaAltrove(x) || (!delicato(scritta, x) && cambiaVista(scritta, x)) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
 
   // Ciò per cui vale il sì a un clic (#3783): cosa fa, cosa c'è scritto e in quale pagina. La query cambia da sola. La usano
