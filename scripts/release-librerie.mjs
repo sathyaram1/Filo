@@ -7,7 +7,8 @@ import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { commitSuRamo, chiedi, github } from './lib/commitGithub.mjs';
-import { elenco, L, prepara, semverDiNpm, testoPkg } from './lib/librerie.mjs';
+import { elenco, L, leggi, prepara, semverDiNpm } from './lib/librerie.mjs';
+import { avvisiAndroid } from './lib/librerieAndroid.mjs';
 import { allarmi, giudizioCorsa } from './lib/librerieAllarmi.mjs';
 import { parolaDellaCostruzione, spedisciAllarme } from './build-alarm.mjs';
 
