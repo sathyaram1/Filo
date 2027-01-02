@@ -66,8 +66,8 @@ test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo 
   await page.evaluate((r) => { window.__pending = [r]; }, richiesta('fb515'));
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
   await expect(scheda(page, 'fb515')).toHaveCount(0);
-  await expect(tab(page, 'waiting')).toContainText('(1)');
-  await expect(tab(page, 'waiting')).toHaveClass(/mg-tab--arrivi/);
+  await conto(page, 'waiting').toBe('1');
+  await expect.poll(() => page.evaluate(() => !!(window.__mgTest.conto('waiting') || {}).arrivi)).toBe(true);
 
   // Approvata e fusa: la richiesta sparisce e la pratica torna dove la mette lo stato.
   await page.evaluate(() => { window.__pending = []; });
