@@ -77,7 +77,9 @@ function nomeDi(action) {
 // La riga in chat di un blocco: «Non ho avviato rinomina.py: alla riga 42 manda le tue foto a un sito.»
 function rigaDelBlocco(action, motivo) {
   const nome = nomeDi(action);
-  return nome ? ['Non ho avviato ', { citazione: nome, nuda: true }, ': ', { citazione: motivo, nuda: true }] : null;
+  const letto = di(action);
+  // `file`: il nome nella riga apre il codice letto, senza eseguirlo.
+  return nome ? { riga: ['Non ho avviato ', { citazione: nome, nuda: true }, ': ', { citazione: motivo, nuda: true }], file: (letto.file[0] || letto.mancano[0]).percorso } : null;
 }
 
 // I due giudizi in uno. `e`: il primo guardiano, che del codice non sa niente.
