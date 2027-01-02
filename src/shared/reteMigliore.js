@@ -275,7 +275,7 @@
     .map((c) => velocitaNota(sto.reti[c.nome], ora) || 0));
 
   // La rete migliore fra quelle in vista, o null. `ferme`: nome → fino a quando non riprovarla.
-  function scegli(elenco, { attuale, v, sto, ora, escluse, consumo, ferme = {}, lasciate = {} }) {
+  function scegli(elenco, { attuale, v, sto, ora, ferme = {}, lasciate = {}, ...divieti }) {
     const qui = elenco.find((x) => x.nome === attuale) || { nome: attuale };
     const suo = v.senzaInternet || v.senzaNomi ? 0 : (num(qui.segnale) === null ? 20 : Math.min(qui.segnale, 80) * 0.75) + (v.debole ? -10 : 0);
     const mia = velocitaNota(sto.reti[attuale], ora);
