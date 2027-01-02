@@ -163,6 +163,7 @@
     // Righe col nome loro: il ricordo ripescato da solo, la lezione scritta dopo il turno, l'elenco letto prima di ritirare.
     RICORDO_FILO: 'history',
     ELENCO_SEGNALAZIONI: 'feedback',
+    ELENCO_SOSPESI: 'checklist',
     LEZIONE_IMPARATA: 'memory',
   };
 
