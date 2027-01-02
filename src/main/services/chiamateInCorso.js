@@ -7,13 +7,8 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 // Fra una chiamata e la successiva dello stesso lavoro (un clic in pagina, un comando) passano secondi.
 const PAUSA_FRA_DUE_MS = 60 * 1000;
 
-let aperte = 0;
+const aperte = new Set(); // { lavoro }: l'id del lavoro che l'ha fatta, o null
 let ultimaFine = -Infinity;
-
-function fine() {
-  aperte = Math.max(0, aperte - 1);
-  ultimaFine = Date.now();
-}
 
 // Le domande che Filo fa per sapere se può chiudersi non sono un lavoro.
 const senzaConto = new AsyncLocalStorage();
