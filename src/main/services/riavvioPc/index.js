@@ -589,23 +589,27 @@ async function dopoIlRiavvio() {
 }
 const comeCartella = (d) => ({ chiave: d, nome: `la cartella ${R().nomeFile(d) || d}`, cartella: d });
 const tornato = (g) => (g.cartella ? { testo: R().nomeFile(g.cartella) || g.cartella, coda: 'cartella', titolo: g.cartella } : { testo: g.nome, coda: R().codaDi({ ...g, browser: false }), titolo: g.documenti.join('\n') });
-// Quelli senza finestra dopo un minuto; null se non si riesce a guardare.
+// Dopo un minuto: `mancano` quelli senza finestra, `meno` i browser con meno finestre di prima. null se non si riesce a
+// guardare. Chi si è visto una volta è tornato, anche se l'utente intanto lo chiude.
 async function chiManca(programmi) {
-  let mancano = programmi;
+  const viste = new Map();
+  const qui = (g) => viste.get(g.chiave) || 0;
   const fine = _dip.adesso() + RITORNO_MS;
-  while (mancano.length) {
+  while (programmi.length) {
     const { finestre } = await _dip.finestre();
     if (!finestre) return null;
-    const ci = chiavi(finestre);
-    mancano = mancano.filter((g) => !ci.has(g.chiave));
-    if (!mancano.length || _dip.adesso() >= fine) break;
+    for (const g of R().programmi(finestre, [])) viste.set(g.chiave, Math.max(viste.get(g.chiave) || 0, g.finestre.length));
+    if (programmi.every((g) => qui(g) >= Math.max(1, (g.quante || 1) - (g.incognito || 0))) || _dip.adesso() >= fine) break;
     await _dip.pausa(PASSO_LUNGO_MS);
   }
-  return mancano;
+  return {
+    mancano: programmi.filter((g) => !qui(g)),
+    meno: programmi.filter((g) => qui(g) && qui(g) < g.quante).map((g) => ({ nome: g.nome, tornate: qui(g), prima: g.quante, incognito: g.incognito })),
+  };
 }
 const testoRiga = () => R().testoFatto({ ...st.riga, mancano: st.riga.mancano.map((g) => g.nome) }, _dip.adesso());
 // La notifica salvata entra nel contesto del modello: i nomi dei programmi, che li sceglie chi li ha fatti, restano sulla carta.
-const testoSalvato = () => R().testoFatto({ ...st.riga, mancano: st.riga.mancano.length ? [st.riga.mancano.every((g) => g.cartella) ? 'qualche cartella' : 'qualche programma'] : [] }, _dip.adesso());
+const testoSalvato = () => R().testoFatto({ ...st.riga, meno: (st.riga.meno || []).map((b) => ({ ...b, nome: 'Un browser' })), mancano: st.riga.mancano.length ? [st.riga.mancano.every((g) => g.cartella) ? 'qualche cartella' : 'qualche programma'] : [] }, _dip.adesso());
 /** «Riprova» sulla riga: riapre chi non era tornato. */
 async function riprova() {
   await carica();
