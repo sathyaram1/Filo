@@ -266,11 +266,11 @@
   const OPZIONE = /^(radio|menuitemradio)$/;
   function portaAltrove(x) {
     if (x.campo || x.scarica || x.vista === 'lettore' || x.vista === 'ancora') return true;
-    if (norma(x.tag) === 'a') {
-      const a = uri(x.href);
-      if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
-    }
-    if (delicato(x)) return false;
+    if (norma(x.tag) !== 'a') return false;
+    const a = uri(x.href);
+    return linkAltraPagina({ ...x, gestore: false }) || (!!a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)));
+  }
+  function cambiaVista(scritta, x) {
     if (x.espande || x.apreMenu) return true;
     const ruolo = norma(x.ruolo);
     if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
