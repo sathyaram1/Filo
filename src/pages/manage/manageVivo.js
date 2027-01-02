@@ -25,6 +25,8 @@
       // dietro di sé tutti i tasti che scrivono sulla conversazione.
       getDettagli: (ids) => FB.getMany(ids, { timeoutMs: 20000 }),
       leggiTutti: () => FB.listAllPaged({ fields: FB.CAMPI_LISTA, lista: true }),
+      // La lista com'era all'ultima lettura, dal disco e senza rete (#4302): null se sul PC non c'è.
+      copia: () => FB.listaDallaCopia({ fields: FB.CAMPI_LISTA }),
     };
     const live = window.SN_FEEDBACK_LIVE_PAGINA.crea({
       nome: 'manage',
