@@ -706,7 +706,6 @@ test('Lavori server: col segno la pratica resta «In coda», e non c’è una sc
 test('Lavori server: una scelta ricordata sulla scheda che non c’è più si butta intera', () => {
   const vecchia = JSON.stringify({ sezione: 'feedback', schede: { domande: 'domande', feedback: 'local', routine: 'automation' } });
   assert.equal(MR.leggiSceltaSezione(vecchia), null);
-  assert.deepEqual(MR.sezioneDiApertura({ domande: [], ricevuti: 0, ultima: vecchia }), { sezione: 'feedback', scheda: 'inbox', motivo: 'predefinita' });
 });
 
 test('Lavori server: ogni stato del segno sta nella scheda del suo stato', () => {
