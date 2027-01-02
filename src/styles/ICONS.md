@@ -257,7 +257,7 @@ self.SN_ICONS_UTIL = { isSvgIcon, wrap, moto, COPPIE }; // moto(chiave): 'ferma'
 | `musica` | Due note legate: un file audio |
 | `codice` | Parentesi angolari con la barra: un file di codice |
 | `pdf` | Il ricciolo che tutti associano al PDF: un file PDF |
-| `filmato` | Riquadro col triangolo: un file video |
+| `filmato` | Ciak del cinema: un file video |
 | `foglioVuoto` | Foglio con l'angolo piegato, senza niente scritto: un file di tipo sconosciuto |
 
 ### Icone delle azioni dell'agente
