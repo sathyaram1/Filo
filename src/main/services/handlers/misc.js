@@ -98,7 +98,7 @@ function passeggero(e) {
   const detto = String((e && e.message) || '');
   if (e && e.cause && e.cause.code === 'ENOSPC') return { causa: 'spazio' };
   const stato = Number((/^HTTP (\d+)$/.exec(detto) || [])[1]) || 0;
-  if (stato) return stato >= 500 || stato === 429 ? { stato } : null;
+  if (stato) return ['rete', 'sito', 'occupato'].includes(require('../ripresaRegole').verdettoStato(stato).motivo) ? { stato } : null;
   return /^(download interrotto|timeout|richiesta fallita)$|net::|^dns-/.test(detto) ? {} : null;
 }
 
