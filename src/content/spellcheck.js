@@ -2533,9 +2533,10 @@
         type: MSG.AI_REQUEST, action, payload,
         // Senza il tasto destro è un lavoro automatico: l'uso lo conta il menu che mostra la correzione (#969).
         ...(suRichiesta ? { suRichiesta: true } : { parteDiUnUso: true }),
+        ...(anticipata ? { anticipata: true } : {}),
         ...(ripeti ? { riprova: true } : {}),
       })).then((res) => {
-        if (res && res.code === 'CHIEDI_PRIMA' && !suRichiesta) {
+        if (res && res.code === 'CHIEDI_PRIMA' && !chiesta) {
           const nuovo = !chiedeQui;
           chiedeQui = res.motivo || 'sempre';
           // Da qui gli anni della pagina non contano più per le date: il segno del codice torna dove serve.
