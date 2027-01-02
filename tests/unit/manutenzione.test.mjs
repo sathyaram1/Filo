@@ -55,10 +55,6 @@ beforeEach(() => {
     }
     if (u.includes('firebasestorage')) { viste.upload += 1; return j(200, { name: 'feedback/x', downloadTokens: 'tok' }); }
     if (modo === 'senza-db') return j(404, SENZA_DB);
-    if (u.includes('/counters/')) {
-      if (opts.method === 'PATCH') { if (modo === 'manutenzione') return j(403, 'PERMISSION_DENIED'); viste.numeri += 1; return j(200, {}); }
-      return j(200, { fields: { value: { integerValue: '2900' } }, updateTime: '2026-12-24T00:00:00Z' });
-    }
     if (u.includes(':commit')) {
       viste.create.push(JSON.parse(opts.body).writes[0].update.fields);
       return modo === 'manutenzione' || modo === 'permesso' ? j(403, 'PERMISSION_DENIED') : j(200, { writeResults: [{}] });
