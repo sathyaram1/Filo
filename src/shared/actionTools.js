@@ -276,7 +276,7 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome).',
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome; download_status: a che punto è, e cosa aspetta).',
       properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link','home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
