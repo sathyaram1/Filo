@@ -364,8 +364,18 @@ module.exports = function register(on, ctx) {
     }
     if (askTimer) { clearTimeout(askTimer); askTimer = null; }
 
+    const attesa = downloadError && !file && !(entry && entry.cancelled()) ? passeggero(downloadError) : null;
     // Mai arrivati agli header: nessuna voce aperta, nessun file da ripulire.
-    if (!entry) return { ok: false, error: downloadError?.message || 'download fallito' };
+    if (!entry && !attesa) return { ok: false, error: downloadError?.message || 'download fallito' };
+    // #4307 — la riga aspetta la rete e finisce da sola, nel posto che l'utente sceglie adesso o ha già scelto.
+    if (attesa) {
+      if (!entry) apriVoce();
+      const scelta = await ensureDest();
+      if (entry.cancelled() || !scelta || !scelta.filePath) { if (!entry.cancelled()) entry.fail(); await dropPart(); return { ok: false, cancelled: true }; }
+      if (await entry.permesso(path.basename(scelta.filePath))) entry.attende({ posto: scelta.filePath, ...attesa });
+      else await dropPart();
+      return { ok: false, annunciato: true };
+    }
     entry.trasferito();
     const esito = (r) => ({ ...r, annunciato: entry.annunciato() });
 
