@@ -128,7 +128,7 @@ module.exports = function register(on, ctx) {
     if (op === 'mostra') {
       const p = FotoFile.percorsoDaMostrare(id);
       if (!p) return { ok: false };
-      try { require('electron').shell.showItemInFolder(p); return { ok: true }; } catch (_) { return { ok: false }; }
+      try { await require('../cartelle/apri').mostra(p, sender && sender.win); return { ok: true }; } catch (_) { return { ok: false }; }
     }
     return { ok: false, error: 'op' };
   }));
