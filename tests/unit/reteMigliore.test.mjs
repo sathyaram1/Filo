@@ -163,7 +163,6 @@ test('una rete scelta a mano resta finché risponde, anche dopo un riavvio; quel
   await d.passa(90);
   assert.deepEqual(d.cambi, [], 'Casa l\'ha appena lasciata l\'utente');
   d.vista.push(voce('Studio', 70));
-  d.reti.Studio = BUONA;
   await d.passa(150);
   assert.deepEqual(d.cambi, ['Studio']);
 });
