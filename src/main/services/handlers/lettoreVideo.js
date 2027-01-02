@@ -50,7 +50,7 @@ module.exports = function register(on, ctx) {
       return { ok: true };
     }
     if (op === 'chiedi') return Lettore.chiedi(a, msg.testo, msg.stato);
-    if (op === 'cartella') { if (a.percorso) require('electron').shell.showItemInFolder(a.percorso); return { ok: !!a.percorso }; }
+    if (op === 'cartella') { if (a.percorso) await require('../cartelle/apri').mostra(a.percorso, a.win); return { ok: !!a.percorso }; }
     if (op === 'fuori') {
       const err = a.percorso ? await require('electron').shell.openPath(a.percorso) : 'web';
       if (a.percorso) { try { require('../accaduti').fileAperto({ percorso: a.percorso }, { ok: !err }, { incognito: a.incognito }); } catch (_) {} }
