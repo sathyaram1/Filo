@@ -209,7 +209,7 @@ export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero
     if (esiti.unit === 'rossi') {
       try { righeUnit = esiti.esiti.filter((p) => p.unit).flatMap((p) => registroUnit(registroDi(p))); } catch (_) { righeUnit = []; }
     }
-    return { ...esiti, righeUnit, nota, minuti: (ora() - partita) / 60_000 };
+    return { ...esiti, verdi: specVerdi(esiti.esiti), righeUnit, nota, minuti: (ora() - partita) / 60_000 };
   };
   return { id, parti, url: `https://github.com/${repo}/actions/runs/${id}`, attendi, chiudi };
 }
