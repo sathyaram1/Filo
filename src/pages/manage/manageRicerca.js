@@ -174,7 +174,7 @@
         item.className = 'mg-item mg-item--result';
         item.dataset.id = fb._id;
         item.innerHTML = `
-        ${authorIconHtml(fb)}
+        ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         <span class="mg-item-title">${esc(title)}</span>
         ${fiduciaSegnoHtml(fb)}
