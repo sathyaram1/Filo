@@ -194,7 +194,7 @@ test('scritto a mano: col sì il file sostituito passa dal cestino, e con un nom
   expect(await cestinati(app), 'il testo di prima è passato dal cestino del sistema').toEqual([{ p: vecchio, testo: 'la tesi intera' }]);
 });
 
-test('scritto a mano: il codice di un progetto arrivato da fuori vuole la parola, e dopo l\'autore è fidato', async ({ app }) => {
+test('scritto a mano: il codice di un progetto arrivato da fuori, se nessuno l\'ha potuto leggere, chiede e dice perché', async ({ app }) => {
   const dir = cartellaTemporanea('filo-1313-mano-fiducia-');
   const progetto = path.join(dir, 'progetto');
   mkdirSync(progetto);
