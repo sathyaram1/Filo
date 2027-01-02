@@ -2330,9 +2330,11 @@
       return SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, corr, { expectedSegment: wordCtx.word });
     };
     let nota = '';
+    // Il perché del modello, dopo un clic su «Controlla»: la correzione può essere quella che il dizionario proponeva già.
+    let motivo = null;
     const riga = (corr, alts) => ({
       hidden: !corr && !nota, label: corr || '', loading: false,
-      ...(nota ? { perche: notaDelControllo(nota, wordCtx.word) } : {}),
+      ...(nota ? { perche: notaDelControllo(nota, wordCtx.word) } : motivo ? { perche: motivo } : {}),
       onClick: corr ? () => applyAt(corr) : null,
       subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || [], true, esito),
     });
