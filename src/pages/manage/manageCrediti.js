@@ -280,5 +280,5 @@
   window.__mgCrediti = { carica, salva, resetta };
   rifletti();
   // Aperta direttamente sui Crediti (scheda ricordata), la scheda può essersi mostrata prima di questo file.
-  if (document.querySelector('.mg-tab[data-tab="crediti"].mg-tab--active')) carica();
+  if (window.SN_MANAGE_SCHEDA.attiva() === 'crediti') carica();
 })();
