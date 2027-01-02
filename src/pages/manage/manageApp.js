@@ -46,7 +46,7 @@
     // ── com'è fatta ogni app ──
     const definizioni = {};
     const aperta = (id) => S.attiva() === id;
-    const senzaRete = () => !navigator.onLine || live.ferma();
+    const senzaRete = () => !navigator.onLine || (!pagina.inLettura && live.ferma());
     const lettoAlle = () => (pagina.dataLoaded && live.okAt() ? ` · letto alle ${D.quando(live.okAt())}` : '');
     function usa(id) {
       const g = griglia();
