@@ -229,11 +229,12 @@ function creaRegia(pc) {
     elenco.volo = Promise.resolve().then(() => pc.elenco()).catch(() => null).then((l) => { elenco = { ora: ora(), reti: Array.isArray(l) ? l : elenco.reti, volo: null }; });
     return elenco.volo;
   }
-  function leggiConsumo(t) {
-    if (consumo.volo || t - consumo.ora < CONSUMO_MS) return consumo.volo;
-    consumo.volo = Promise.resolve().then(() => pc.consumo()).catch(() => null).then((l) => { consumo = { ora: ora(), nomi: Array.isArray(l) ? l : null, volo: null }; });
-    return consumo.volo;
+  function leggiProfili(t) {
+    if (profili.volo || t - profili.ora < PROFILI_MS) return profili.volo;
+    profili.volo = Promise.resolve().then(() => pc.profili()).catch(() => null).then((l) => { profili = { ora: ora(), reti: l || null, volo: null }; });
+    return profili.volo;
   }
+  const deiProfili = () => ({ consumo: profili.reti ? profili.reti.consumo : [], protette: profili.reti ? profili.reti.protette : null });
 
   // ── Il cambio, la prova, il ritorno ──
 
