@@ -479,7 +479,7 @@
     uscita: `${alternative(nomi(FASCE_USCITA))}[|]${alternative(FINI)}`, ripieghi: `${alternative(TENTATIVI)}[|](si|no)`,
     spesa: alternative(RESTI.spesa), adattamenti: alternative(RESTI.adattamenti),
   });
-  const FORME_MODELLI = Object.freeze(Object.fromEntries(MISURE_MODELLI.map((c) => [c, forma(`${MOD}[|]${RESTI_FORMA[c]}[|]${N}`)])));
+  const FORME_MODELLI = Object.freeze(Object.fromEntries(MISURE_MODELLI.map((c) => [c, formaModello(RESTI_FORMA[c])])));
   const CHIAMATE_FORMA = `^${N}(,${N}){4}$`;
   // Il sistema (#1466) esce in UN campo, una stringa «misura.voce[.sotto]|n;…» con le sole voci diverse da zero: le
   // regole hanno un tetto di mille espressioni a richiesta, e tredici mappe in più ci passerebbero sopra. Ogni
