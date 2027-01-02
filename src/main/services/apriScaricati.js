@@ -185,6 +185,6 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
     } catch (e) { return { ok: false, error: e?.message || 'apertura cartella fallita' }; }
   }
 
-  return { openFile, openFolder, provenienzaDi };
+  return { openFile, openFolder, apriCartella, provenienzaDi };
 };
 module.exports.MISSING_TEXT = MISSING_TEXT;
