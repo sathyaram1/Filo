@@ -53,6 +53,7 @@
     n.mezzo = el('div', 'file-mezzo');
     n.testa = el('div', 'file-testa');
     n.indietro = bottone('file-indietro', 'back', 'Indietro', () => indietro());
+    n.indietro.hidden = true;
     n.strada = el('nav', 'file-strada');
     n.strada.setAttribute('aria-label', 'Percorso');
     n.vista = bottone('file-vista', '', '', () => cambiaVista());
