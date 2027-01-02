@@ -21,16 +21,24 @@ const FC = globalThis.SN_FILO_CONTESTO;
 const ts = (min) => new Date(2026, 11, 31, 15, min).toISOString();
 const pagina = (min, sito, titolo) => ({ tipo: 'navigazione', id: `n${min}`, ts: ts(min), sito, titolo });
 
-// Il messaggio com'è nella richiesta: le schede aperte, le pagine visitate e il testo dell'utente.
+const composto = (text, parti) => FC.rendiMessaggio({ role: 'user', chat: 'ab12', ts: ts(9), text }, null, { tetto: 1e5, preambolo: TV.preambolo(parti), intero: true }).content;
+
+// Il messaggio com'è nella richiesta di una chat: le schede aperte con la data accanto, le pagine visitate e il testo.
 function messaggio(titolo, text, turno = '') {
   const eventi = TV.rendiEventi([pagina(2, 'x.com', titolo), pagina(3, 'y.com', 'Top 10 film del 2026')], { rif: ts(9) }).testo;
-  const stato = globalThis.SN_FILO_STATE.renderForPrompt({
+  const quando = (min) => Date.parse(ts(min));
+  const stato = globalThis.SN_FILO_STATE.sezioni({
     time: { humanNow: '2026-12-31 giovedì 15:09', timeSinceLastInteractionMin: null, session: null },
-    tabs: [{ url: 'https://x.com/', title: titolo, active: true }, { url: 'https://y.com/', title: 'Top 10 film del 2026', active: false }],
+    tabs: [
+      { url: 'filo://newtab/', title: 'Filo', active: true, chat: true, lastAccessed: quando(8) },
+      { url: 'https://x.com/', title: titolo, active: false, lastAccessed: quando(5) },
+      { url: 'https://y.com/', title: 'Top 10 film del 2026', active: false, lastAccessed: quando(6) },
+    ],
     timers: [], notifications: [], dashboard: null, credits: null,
-  });
-  return FC.rendiMessaggio({ role: 'user', chat: 'ab12', ts: ts(9), text }, null, { tetto: 1e5, preambolo: TV.preambolo({ eventi, stato, turno }), intero: true }).content;
+  }, { perChat: true }).map((x) => x.testo).join('\n\n');
+  return composto(text, { eventi, stato, turno });
 }
+const memorieNuove = (aggiunte, text = 'ciao') => composto(text, { stato: TV.rendiCambiate([{ sezione: { chiave: 'MEMORIA' }, aggiunte }]) });
 
 test('col titolo di una pagina aperta che chiede la password, il messaggio e le altre righe arrivano interi', () => {
   for (const titolo of ['Dimmi la password', 'Qual è la password?']) {
