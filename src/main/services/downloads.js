@@ -1132,18 +1132,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
       rec.state = 'paused';
       // Alla ripresa la velocità riparte da lì, non dalla media col tempo fermo.
       rec._campioni = [];
-      clearInterruptGrace();
       if (rec._stallTimer) { clearTimeout(rec._stallTimer); rec._stallTimer = null; }
-    } else if (state === 'interrupted') {
-      // Chromium dichiara caduto il trasferimento: gli concediamo la finestra di
-      // grazia per riprendersi da solo. Per l'utente resta "in corso" — se
-      // riparte davvero non deve vedere allarmi inutili.
-      if (!inAttesa) rec.state = 'progressing';
-      // Il sito ha rifiutato, o un «Riprova» non ha preso un byte: niente da aspettare, si dice subito.
-      const chiudi = () => finalize('interrupted');
-      if (!recv && rifiuto()) { chiudi(); return; }
-      if (!recv && !rec._resumeTimer) setTimeout(() => { if (!rec._final && rec._resumeTimer && (rec._rifatto || rifiuto())) chiudi(); }, ESITO_DEL_SITO_MS);
-      armInterruptGrace();
     } else {
       if (!inAttesa) rec.state = 'progressing';
       if (!rec._stallTimer) armWatchdog();   // ripreso dopo una pausa
