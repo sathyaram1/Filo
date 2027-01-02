@@ -37,8 +37,8 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const conversazioni = (await ContestoFilo.messaggiDelFilo().catch(() => []))
     .filter((m) => m.esterno !== RACCONTO || riserbo.vale(m.ts))
     // Prima del taglio delle righe lunghe: un nome tagliato a metà non si riconosce più.
-    .map((m) => ({ ...m, text: riserbo.nascondi(m.text) }));
-  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni, titolo: riserbo.titolo, dashboard: riserbo.cache });
+    .map((m) => ({ ...m, text: nascondi(m.text) }));
+  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni, titolo: riserbo.titolo, nascondi, dashboard: riserbo.cache });
   // #379.5 — i "file" dell'editor (appunti inclusi: sono file come gli altri)
   // entrano nel contesto come riassunti, non come testo integrale. Sostituisce
   // la vecchia iniezione degli appunti dall'archivio (silo ormai vuoto dopo la
