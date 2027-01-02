@@ -570,7 +570,7 @@
   });
   el.altri.addEventListener('click', piuVecchi);
 
-  const attiva = () => !!document.querySelector('.mg-tab[data-tab="compiti"].mg-tab--active');
+  const attiva = () => window.SN_MANAGE_SCHEDA.attiva() === 'compiti';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'compiti') { stato.avviso = ''; carica(); } });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
