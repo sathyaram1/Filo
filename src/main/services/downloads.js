@@ -142,6 +142,15 @@ function windowsOf(scope) {
 }
 const nelLettore = (rec, opz) => require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(null, rec), opz).catch(() => false);
 
+const Riprese = require('./ripresaScaricamenti')({
+  records, liveItems, scopeOf, daSoli: () => riprendiDaSoli, uniquePath, downloadsDir, quarantineDir, safeName, persist, broadcast, campiona,
+  inQuarantena: (p) => require('./dentroCartella').dentro(percorsoQuarantena(), p, { stretto: true }),
+  ferma: (rec, causa, manca) => rec._passa({ causa, manca }),
+  avvisaFermo, contaFine, contaNonRiuscito, chiedeConferma, cliccatoDi, chiediNellaFinestra, sessioneDi, rifai: rifaiVideo,
+  nomeChiesto: (rec) => nomeChiesto(rec),
+  arrivato: (rec) => consegna(rec, rec._r.pezzo),
+});
+
 let loaded = false;
 
 function electron() {
