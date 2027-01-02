@@ -83,7 +83,7 @@
       dettaglio: elenco.map((t) => `- ${t}`),
       ...(elenco.length ? { apri: gira } : {}),
       altreVoci: [SPEGNI],
-      filo: s.frase, ...(s.mancano.length || s.meno ?{ esterno: 'riavvio' } : {}),
+      filo: s.frase, ...(s.mancano.length || s.meno ? { esterno: 'riavvio' } : {}),
     };
   }
 
