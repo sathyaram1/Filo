@@ -91,7 +91,7 @@ test('col microfono in uso una rete lenta resta; se per 6 secondi tace tutto si 
   c.reti.Casa = LENTA;
   await c.passa(180);
   assert.deepEqual(c.cambi, []);
-  assert.match(c.regia.perLaHome('Casa').frase, /Non cambio mentre sei in chiamata/);
+  assert.match(c.regia.perLaHome('Casa').frase, /Non cambio mentre usi il microfono/);
   c.reti.Casa = MORTA;
   const prima = c.ora;
   while (!c.cambi.length && c.ora - prima < 30_000) await c.passa(1);
