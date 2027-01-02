@@ -76,7 +76,8 @@ test('un programma lasciato in sottofondo non tiene fermo l\'esito', { skip: WIN
 test('l\'errore in fondo a un\'uscita lunga arriva al modello, e si vede quanto manca', async () => {
   const errore = 'ERRORE FINALE: manca la libreria zeta';
   const riga = 'riga di compilazione '.repeat(50);
-  const stampa = `for (let i = 0; i < ${Math.ceil((T.MAX_OUTPUT_CHARS * 1.5) / riga.length)}; i++) console.log(${JSON.stringify(riga)}); console.log(${JSON.stringify(errore)}); process.exitCode = 3`;
+  // Testi fra accenti gravi: PowerShell 5.1 toglie le virgolette doppie dagli argomenti di un programma.
+  const stampa = `for (let i = 0; i < ${Math.ceil((T.MAX_OUTPUT_CHARS * 1.5) / riga.length)}; i++) console.log(\`${riga}\`); console.log(\`${errore}\`); process.exitCode = 3`;
   const comando = `"${process.execPath}" -e '${stampa}'`;
   const out = await T.runCommand(WIN ? `& ${comando}` : comando, { cwd: tmpdir(), trackCwd: true, timeoutMs: TETTO_ATTESA_MS });
   assert.equal(out.code, 3, out.stderr.slice(0, 300));
