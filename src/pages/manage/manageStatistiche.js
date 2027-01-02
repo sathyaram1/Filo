@@ -870,6 +870,7 @@
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || fsMenu) return;
         if (!mgFsDrill || mgFsDrill.hidden || !fsPannelloAperto()) return;
+        e.preventDefault(); // senza, lo stesso Esc tornerebbe anche all'app di prima
         fsChiudiDrill();
       }, true);
 
