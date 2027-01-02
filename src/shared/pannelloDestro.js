@@ -477,15 +477,9 @@
     function scriviOpzioni(parziale) {
       return manda({ type: MSG().UPDATE_SETTINGS, settings: { pannelloDestro: parziale } });
     }
-    function vociStriscia() {
-      return [
-        ospite() ? { etichetta: 'Tieni le app in vista', fa: () => opts.tieni() } : { etichetta: 'Apri il pannello degli strumenti', fa: () => apri('clic') },
-        ...vociBordo(),
-      ];
-    }
     function vociBordo() {
       return [
-        { etichetta: opzioni.striscia ? 'Nascondi la striscia sul bordo' : 'Mostra la striscia sul bordo', fa: () => scriviOpzioni({ striscia: !opzioni.striscia }) },
+        { etichetta: opzioni.striscia ? 'Nascondi il bordo di carta' : 'Mostra il bordo di carta', fa: () => scriviOpzioni({ striscia: !opzioni.striscia }) },
         { etichetta: opzioni.spinta ? 'Non aprirlo spingendo sul bordo' : 'Aprilo spingendo sul bordo', fa: () => scriviOpzioni({ spinta: !opzioni.spinta }) },
         { etichetta: 'Regola il pannello…', fa: preferenze },
       ];
