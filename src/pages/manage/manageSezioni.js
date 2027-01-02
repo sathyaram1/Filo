@@ -73,6 +73,7 @@
         if (pagina.currentTab === 'cerca') openSearch({ fuoco: !indietro });
         else renderList();
       }
+      if (fraDomande) openSearch({ fuoco: !indietro, fraDomande: true });
       aggiornaAvvisoSezioni();
       updateSezioniCounts();
       if (DOMANDE && !elenco && DOMANDE_TABS.includes(tab)) DOMANDE.mostra(tab);
