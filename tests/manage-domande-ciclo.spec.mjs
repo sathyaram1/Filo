@@ -144,7 +144,7 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await s.locator('.mg-dq-tasti button', { hasText: 'Archivia' }).click();
   await expect(s.locator('.mg-dq-msg')).toHaveText('Archiviata.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_archivia', id: 'D-51' });
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (0)');
+  await conto(page, 'domande-smistamento').toBe('0');
 
   // Risposte automatiche: in riga la scelta applicata e il principio citato; aperta, il principio da leggere.
   await apriScheda(page, 'domande-automatiche');
