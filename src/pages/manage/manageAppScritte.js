@@ -280,7 +280,7 @@
     esito.setAttribute('role', 'status');
     const campo = nodo('div', 'ga-campo');
     campo.append(domanda, tastoInvia('Fanne un’app'));
-    testa.append(campo, esito);
+    testaNuova.append(campo, esito);
     let scrivendo = false;
     testa.addEventListener('submit', (e) => { e.preventDefault(); nuovaApp(domanda.value, false); });
     domanda.addEventListener('input', () => { if (!scrivendo) esito.replaceChildren(); });
