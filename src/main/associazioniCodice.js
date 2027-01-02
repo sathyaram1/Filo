@@ -161,7 +161,10 @@ function piano(piattaforma, acceso, ctx) {
   return { passi: [] };
 }
 
-function esegui(file, args) {
+// Filo aperto col doppio clic su un file lavora nella cartella di quel file: su Windows nessun programma si avvia per nome.
+function esegui(nome, args) {
+  const file = programmaIntero(nome);
+  if (!file) return Promise.resolve({ ok: false, stdout: '', errore: `${nome} non trovato` });
   return new Promise((risolvi) => {
     try {
       execFile(file, args, { timeout: 15000, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
