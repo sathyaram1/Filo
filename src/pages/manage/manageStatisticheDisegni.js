@@ -73,11 +73,10 @@
       // Anche «Tutti» porta il suo numero, come ogni altra pasticca della barra:
       // era l'unica senza, e senza numero non aveva nemmeno niente da offrire col
       // tasto destro.
-      const tuttiN = FS.CREATORI.reduce((s, k) => s + (conti[k] || 0), 0)
-        + (conti[FS.CREATORE_ILLEGGIBILE] || 0);
-      mgFsCreators.innerHTML = '<span class="mg-fs-bar-label">Creatore</span>'
+      const tuttiN = MT.ORIGINI.reduce((s, o) => s + (conti[o.key] || 0), 0);
+      mgFsCreators.innerHTML = '<span class="mg-fs-bar-label">Origine</span>'
         + `<button type="button" class="mg-chip${tuttiOn ? ' mg-chip--on' : ''}" data-fs-creator="__tutti"`
-        + ` aria-pressed="${tuttiOn}" title="Tutti i mittenti, senza filtro">Tutti`
+        + ` aria-pressed="${tuttiOn}" title="Tutte le origini, senza filtro">Tutti`
         + `<span class="mg-chip-n">${esc(fsNum(tuttiN))}</span></button>` + voci;
     }
 
