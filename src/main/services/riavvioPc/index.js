@@ -279,7 +279,7 @@ function conChiusi(adesso) {
 /** Legge cosa c'è da chiudere e cosa si perde adesso. `nuovo`: c'è qualcosa che l'elenco non aveva ancora mostrato. */
 async function guarda(mia) {
   passa({ fase: 'legge', nome: '', causa: '', cambiato: false });
-  const [f, rit] = await Promise.all([leggi({ conTurno: vivo.da !== 'chat' }), _dip.ritorno()]);
+  const [f, rit] = await Promise.all([leggi({ conTurno: vivo.da !== 'chat', ultimo: true, perElenco: true }), _dip.ritorno()]);
   if (mia !== corsa) return no('Fermato.');
   if (!f || !f.finestre) { passa({ fase: 'ferma', causa: 'lettura' }); return no(frase()); }
   if (f.aspetta && !st.aspettaDa) { st.aspettaDa = _dip.adesso(); st.quali = f.quali; await salva(); }
