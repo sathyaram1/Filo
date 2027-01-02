@@ -32,7 +32,9 @@ Il giudizio sta in un posto solo, `src/shared/librerie.js`: lo usano lo script e
 
 **7-Zip.** Lo costruisce `.github/workflows/sette-zip.yml` da `scripts/7-zip`, dal codice ufficiale. Il pacchetto sta nel
 ramo `filo-7-zip` e package.json lo prende all'indirizzo del suo commit: non cancellare quel ramo. Cambiando la ricetta si
-alza `RICETTA`, e l'indirizzo nuovo lo stampa la corsa.
+alza `RICETTA`, e l'indirizzo nuovo lo stampa la corsa. Quel ramo lo può scrivere chiunque lavori nel repo: il server prende
+solo i byte costruiti da una corsa di main, riconosciuta anche da evento e workflow. Il solo nome del ramo non basta: una
+pull request con testa `main` ce l'ha, ma esegue i workflow del ramo di base.
 
 **Perché.** Una versione manomessa si scopre di solito in ore o giorni: prenderla subito porta codice ostile a tutti gli
 utenti. Dependabot e Renovate fondono da soli su main, dove scrive solo il server, e non fermano un'indiretta nuova.
