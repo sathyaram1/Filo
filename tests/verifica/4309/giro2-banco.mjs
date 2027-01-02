@@ -29,8 +29,7 @@ export function casa({ reti = { Casa: BUONA, Ufficio: BUONA }, vista = [voce('Ca
     ora: () => c.ora, presente: () => c.presente(), rete: () => ({ tipo: 'wifi', nome: c.attuale }), schede: () => ({ firma: c.attuale, vpn: false }),
     router: async () => dopo(adesso().router), trovaRouter: async () => ({ ip: '192.168.1.1', fisico: c.attuale }),
     internet: async (n) => Array.from({ length: n }, () => sonda(adesso())), nomi: async () => true,
-    traffico: async () => adesso().traffico ?? 0, microfono: async () => c.mic, inviati: async () => adesso().inviati ?? 0,
-    scaricoDaCapo: () => false, elenco: async () => c.vista.map((v) => ({ ...v, attiva: v.nome === c.attuale })), consumo: async () => [], portale: async () => null,
+    traffico: async () => adesso().traffico ?? 0, microfono: async () => c.mic,    scaricoDaCapo: () => false, elenco: async () => c.vista.map((v) => ({ ...v, attiva: v.nome === c.attuale })), consumo: async () => [], portale: async () => null,
     collega: async (nome) => { c.cambi.push(nome); c.attuale = nome; return { ok: true }; },
     impostazioni: async () => ({ cfg: globalThis.SN_RETE_MIGLIORE.normalizza({}), escluse: {} }), carica: async () => null, salva: async () => {}, cambiato: () => {},
   });
