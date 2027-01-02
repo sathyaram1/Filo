@@ -30,9 +30,10 @@ async function leggi() {
   const nomi = [];
   const g = d.guasto;
   if (d.inUso) {
-    righe.push(g ? `La rete in uso va male da ${g.daS} secondi. ${g.frase}.` : d.bene ? `La rete in uso adesso risponde${d.bene.ms !== null ? ` in ${Math.round(d.bene.ms)} millesimi di secondo` : ''}.` : 'La rete in uso non è ancora stata misurata.');
+    righe.push(g ? `La rete in uso va male da ${g.da}. ${g.frase}.` : d.bene ? `La rete in uso adesso risponde${d.bene.ms !== null ? ` in ${Math.round(d.bene.ms)} millesimi di secondo` : ''}.` : 'La rete in uso non è ancora stata misurata.');
   }
   righe.push(!d.possibile ? 'Su questo computer Filo non cambia rete da solo: il sistema non gli dice quali reti ci sono intorno.'
+    : d.attivo && d.daPermettere ? 'Filo non può ancora cambiare rete da solo: non ha mai letto quali reti ci sono intorno, e Windows può chiedere il permesso all\'utente. Basta aprire una volta l\'app Wi-Fi della home, o «Permetti» in Preferenze, Rete Wi-Fi.'
     : d.attivo ? 'Filo passa da solo a una rete conosciuta migliore quando quella in uso va male (Preferenze, «Passa da solo alla rete migliore»).'
       : 'Il cambio da solo è spento (Preferenze, «Passa da solo alla rete migliore»).');
   if (d.sceltaAMano) righe.push('Questa rete l\'ha scelta l\'utente: Filo non la cambia finché risponde.');
@@ -55,11 +56,13 @@ function senzaInternet() {
   const M = globalThis.SN_RETE_MIGLIORE_MAIN;
   const g = M && M.regia();
   const d = g && g.perLaChat([]);
-  if (!d || !d.guasto || !['linea', 'muta'].includes(d.guasto.motivo)) return '';
-  const causa = d.guasto.motivo === 'linea' ? 'Internet non arriva: il Wi-Fi funziona, è ferma la linea.' : 'la rete Wi-Fi non risponde più.';
+  const causa = d && d.guasto && { linea: 'Internet non arriva: il Wi-Fi funziona, è ferma la linea.', muta: 'la rete Wi-Fi non risponde più.',
+    nomi: 'i siti non si aprono: il Wi-Fi funziona, ma il router non trova i loro indirizzi.' }[d.guasto.adesso];
+  if (!causa) return '';
   const poi = g.staPerCambiare() ? ' Sto per passare a un\'altra rete: poi riprova.'
     : d.guasto.fermo === 'scelta' ? ' Questa rete l\'hai scelta tu: se ne hai un\'altra, cambiala dall\'app Wi-Fi della home.'
-      : d.attivo && d.guasto.fermo === 'nessuna' ? ' Qui non vedo un\'altra rete conosciuta che vada meglio.' : '';
+      : !d.attivo || d.guasto.fermo !== 'nessuna' ? '' : !d.vede ? ' Se ne hai un\'altra, cambiala dall\'app Wi-Fi della home.'
+        : ' Qui non vedo un\'altra rete conosciuta che vada meglio.';
   return causa + poi;
 }
 

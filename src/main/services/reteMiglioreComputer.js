@@ -42,7 +42,8 @@ function computerVero() {
   const rileggi = () => Sistema().letturaDiGuardia().catch(() => {});
   return {
     ora: () => Date.now(),
-    presente: () => Sistema().utenteCe() || inArrivo().length > 0,
+    // Chi guarda un film non tocca niente, ma la rete gli serve.
+    presente: () => Sistema().utenteCe() || inArrivo().length > 0 || schedeVive().some((wc) => wc.isCurrentlyAudible()),
     rete() {
       const s = Sistema().stato();
       return s && s.rete ? { ...s.rete, wifiSpento: !!(s.wifi && s.wifi.acceso === false) } : null;
@@ -60,6 +61,7 @@ function computerVero() {
       return ip ? { ip, fisico: await Sonde.fisico(ip) } : null;
     },
     internet: (n, da) => Sonde.internet(n, da),
+    nomi: () => Sonde.nomi(),
     async web() {
       try {
         await electron().net.fetch(Wifi().PROVA_PORTALE, { redirect: 'manual', cache: 'no-store', signal: AbortSignal.timeout(4000) });
@@ -92,9 +94,8 @@ function computerVero() {
       for (const id of fermi.keys()) if (!visti.has(id)) fermi.delete(id);
       return si;
     },
-    // Su Windows leggere le reti vuole il permesso della posizione: da solo Filo non lo chiede.
     async elenco() {
-      if (process.platform === 'win32' && !(await Reti().lettaPrima())) return null;
+      if (!(await possibile()) || (await daPermettere())) return null;
       const r = await Comandi().comanda({ cosa: 'wifi', elenca: true });
       return r && r.ok ? [...r.elenco, ...(r.nuove || [])] : null;
     },
@@ -158,9 +159,12 @@ function allUscita() {
   if (d) { try { require('../shim/storage').setSync({ [CHIAVE]: d }); } catch (_) {} }
 }
 
-// Il cambio da solo si offre dove il sistema dice le reti in vista: altrove resta lo storico.
-const possibile = async () => process.platform === 'win32' || Reti().viste();
+// Il cambio da solo si offre dove il sistema dice le reti in vista e quali sono a consumo (macOS no): altrove resta lo
+// storico.
+const possibile = async () => process.platform === 'win32' || (process.platform !== 'darwin' && Reti().viste());
+// Leggere le reti in vista farebbe chiedere a Windows il permesso della posizione: da solo Filo non lo chiede.
+const daPermettere = async () => process.platform === 'win32' && !(await Reti().lettaPrima());
 
-const api = { avvia, ferma, allUscita, possibile, regia: () => regia, senzaInternet: () => require('./reteMiglioreChat').senzaInternet(), CHIAVE };
+const api = { avvia, ferma, allUscita, possibile, daPermettere, regia: () => regia, senzaInternet: () => require('./reteMiglioreChat').senzaInternet(), CHIAVE };
 globalThis.SN_RETE_MIGLIORE_MAIN = api;
 module.exports = { ...api, computerVero };

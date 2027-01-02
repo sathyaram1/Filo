@@ -22,7 +22,7 @@ async function arricchisci(elenco, { escluse = {} } = {}) {
   return elenco.map((x) => {
     const out = { ...x };
     if (possibile) {
-      if (escluse[x.nome]) out.evitata = true;
+      if (R().ha(escluse, x.nome)) out.evitata = true;
       // Dove Filo non va comunque, la voce non avrebbe niente da togliere.
       if (out.evitata || !(g ? g.maiDaSola(x) : R().vietata(x, R().vuoto()))) out.siEvita = true;
     }
@@ -74,7 +74,7 @@ async function storico(q, { fallito, scegliDispositivo }) {
 /** «Non passare mai a questa rete da solo»: un'impostazione, quindi un cambio del filo col suo Annulla. */
 async function evita(rete, mostrato, si) {
   const prima = globalThis.SN_SISTEMA.nomiDati((await globalThis.SN_STORAGE.getSettings()).wifiEscluse);
-  if (!!prima[rete] === si) return;
+  if (R().ha(prima, rete) === si) return;
   const dopo = { ...prima };
   if (si) dopo[rete] = mostrato || rete; else delete dopo[rete];
   await require('./impostazioniEffettive').applySettingsUpdate({ wifiEscluse: dopo });
@@ -88,7 +88,7 @@ async function perLaChat(elenco) {
   const nomeDi = nomiIn([...(await nomiMostrati(g.conosciute())), ...elenco]);
   const inVista = elenco.filter((x) => x.gruppo !== 'lontani').map((x) => x.nome);
   const d = g.perLaChat([...new Set(inVista)], nomeDi);
-  return { ...d, possibile: await Main().possibile(), nomeDi };
+  return { ...d, possibile: await Main().possibile(), daPermettere: await Main().daPermettere(), nomeDi };
 }
 
 module.exports = { arricchisci, storico, evita, perLaChat };

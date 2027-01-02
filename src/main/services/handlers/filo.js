@@ -341,7 +341,7 @@ module.exports = function register(on, ctx) {
   on(MSG.BLUETOOTH_ACCESO, require('./origine').soloFilo(async (msg) => require('../bluetoothAccesi').azione(msg)));
   on(MSG.RETE_DA_SOLA, soloDaFilo(async () => {
     const M = globalThis.SN_RETE_MIGLIORE_MAIN || require('../reteMiglioreComputer');
-    return { ok: true, possibile: await M.possibile(), sta: !!(M.regia() && M.regia().staPerCambiare()) };
+    return { ok: true, possibile: await M.possibile(), daPermettere: await M.daPermettere() };
   }));
   // #4306 — gli avvisi al centro dello schermo.
   const Centro = require('../avvisiCentro');

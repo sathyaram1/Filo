@@ -4,6 +4,7 @@
 'use strict';
 
 const net = require('node:net');
+const dns = require('node:dns');
 const os = require('node:os');
 const fs = require('node:fs');
 const { execFile } = require('node:child_process');
@@ -12,6 +13,8 @@ const TEMPO_MS = 2000;
 // Indirizzi di aziende diverse, che rispondono da vicino ovunque: se tacciono tutti, è Internet che manca.
 const INTERNET = ['1.1.1.1', '8.8.8.8', '9.9.9.9'];
 const PORTE_ROUTER = [53, 80, 443];
+// I nomi degli stessi: una pagina si apre solo se il server dei nomi della rete li trova.
+const NOMI = ['one.one.one.one', 'dns.google', 'dns.quad9.net'];
 
 function esegui(file, args, ms = 4000) {
   return new Promise((ok) => {
@@ -33,6 +36,15 @@ function tocca(host, port, ms = TEMPO_MS) {
   });
 }
 const internet = (quanti = INTERNET.length, da = 0) => Promise.all(Array.from({ length: quanti }, (_, i) => tocca(INTERNET[(da + i) % INTERNET.length], 443)));
+
+// Il server dei nomi che usa il computer risponde, anche solo «non esiste». Uno nuovo a ogni domanda: la rete può essere
+// cambiata, e così non risponde la memoria del computer.
+let giroNomi = 0;
+async function nomi(server = null) {
+  const r = new dns.promises.Resolver({ timeout: TEMPO_MS, tries: 1 });
+  if (server) r.setServers(server);
+  try { await r.resolve4(NOMI[giroNomi++ % NOMI.length]); return true; } catch (e) { return ['ENOTFOUND', 'ENODATA'].includes(e && e.code); }
+}
 
 // La porta a cui il router ha già risposto basta da sola; senza, la prima risposta di una delle solite.
 async function router(ip, porta = null) {
@@ -117,9 +129,24 @@ function segnaleLinux(testo = leggi('/proc/net/wireless')) {
 
 // ── Il microfono ──
 
-// Ogni programma che sta registrando ha LastUsedTimeStop a zero. Uno finito di colpo ci resta: qui conta come chiamata,
-// che al massimo fa aspettare un cambio.
+// Ogni programma che sta registrando ha LastUsedTimeStop a zero. Uno finito di colpo ci resta per sempre: come prima di un
+// riavvio (riavvioPc/sistema.js, «ascolta»), vale solo se c'è ancora. Il suo percorso è il nome della chiave, coi «#».
 const MIC_WINDOWS = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone';
+function inAscolto(testo) {
+  const out = [];
+  for (const pezzo of testo.split(/^(?=HKEY_)/m)) {
+    const val = (k) => { const m = new RegExp(`${k}\\s+REG_QWORD\\s+0x([0-9a-f]+)`, 'i').exec(pezzo); return m ? m[1] : null; };
+    const inizio = val('LastUsedTimeStart');
+    if (/^0+$/.test(val('LastUsedTimeStop') || '') && inizio && !/^0+$/.test(inizio)) out.push(pezzo.split(/\r?\n/)[0].trim().split('\\').pop());
+  }
+  return out;
+}
+async function micWindows() {
+  const chi = inAscolto(await esegui('reg.exe', ['query', MIC_WINDOWS, '/s']));
+  if (!chi.length || chi.some((n) => !n.includes('#'))) return chi.length > 0;
+  const vivi = (await esegui('tasklist.exe', ['/fo', 'csv', '/nh'])).toLowerCase();
+  return chi.some((n) => vivi.includes(`"${n.split('#').pop().toLowerCase()}"`));
+}
 function micLinux() {
   try {
     for (const c of fs.readdirSync('/proc/asound')) {
@@ -133,8 +160,21 @@ function micLinux() {
 }
 async function microfono(piattaforma = process.platform) {
   if (piattaforma === 'linux') return micLinux();
-  if (piattaforma === 'win32') return /REG_QWORD\s+0x0\s*$/m.test(await esegui('reg.exe', ['query', MIC_WINDOWS, '/s', '/v', 'LastUsedTimeStop']));
+  if (piattaforma === 'win32') return micWindows();
   return /audio-in/.test(await esegui('/usr/bin/pmset', ['-g', 'assertions']));
+}
+
+// ── Il permesso della posizione ──
+
+// Windows la chiede a chi legge le reti in vista solo dalla 24H2, e solo se non è già permessa ai programmi.
+const SENZA_POSIZIONE_FINO_A = 26100;
+const POSIZIONE = ['HKLM', 'HKCU'].map((r) => `${r}\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location`);
+const permessa = (testo) => /^\s*Value\s+REG_SZ\s+Allow\s*$/im.test(testo);
+async function posizioneLibera(piattaforma = process.platform, versione = os.release()) {
+  if (piattaforma !== 'win32') return false;
+  if (Number(versione.split('.')[2]) < SENZA_POSIZIONE_FINO_A) return true;
+  const chiavi = [...POSIZIONE, `${POSIZIONE[1]}\\NonPackaged`];
+  return (await Promise.all(chiavi.map((k) => esegui('reg.exe', ['query', k, '/v', 'Value'])))).every(permessa);
 }
 
 // ── Le schede di rete, senza processi ──
@@ -148,6 +188,6 @@ function schede(interfacce = os.networkInterfaces()) {
 }
 
 module.exports = {
-  INTERNET, tocca, internet, router, trovaRouter, fisico, byteRicevuti, segnaleLinux, microfono, schede,
+  INTERNET, tocca, internet, nomi, inAscolto, permessa, posizioneLibera, router, trovaRouter, fisico, byteRicevuti, segnaleLinux, microfono, schede,
   daRouteLinux, daRoutePrint, daRouteMac, fisicoDa, daNetstat, daNetstatMac, daDevLinux,
 };

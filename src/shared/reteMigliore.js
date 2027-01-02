@@ -16,11 +16,16 @@
   const LENTA_MS = 400;
   const DEBOLE = 20;
   // Byte al secondo in arrivo: sopra il primo qualcosa risponde (una chiamata che va ne riceve di più), sopra il secondo
-  // la rete è lenta perché l'utente la sta usando.
+  // (8 Mbit/s) la rete è lenta perché l'utente la sta usando, qualunque essa sia.
   const ARRIVA = 4 * 1024;
-  const PIENA = 100 * 1024;
-  // Letture buone di fila perché un guasto si dica finito: una rete che va e viene resta guasta.
-  const BUONE_PER_GUARIRE = 3;
+  const PIENA = 1024 * 1024;
+  // Una rete così più veloce di quanto questa stia dando vale il cambio anche mentre la si usa.
+  const MOLTO_MEGLIO = 4;
+  // Il tempo andato male si consuma a metà velocità: un rallentamento isolato si dimentica, una rete che va e viene no.
+  const GUARISCE = 0.5;
+  // Fra due letture più lontane di così non si sa com'è andata.
+  const PASSO_MAX_MS = 15_000;
+  const ATTESA_MS = 30_000;
   const PROVA_MS = 20_000;
   const PROVA_MUTA_MS = 10_000;
   // Dopo un cambio andato peggio, e per la rete da cui ci si è spostati.
@@ -53,36 +58,56 @@
 
   const mediana = (l) => { const s = [...l].sort((a, b) => a - b); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
-  // `l`: { router: { ok, ms } | null (non si sa), internet: [{ ok, ms }], segnale, traffico (byte/s in arrivo) }.
-  function valuta(l, { solito = null } = {}) {
+  // L'utente la sta riempiendo: a più di metà della velocità che le si conosce, se qui non ce n'è una molto più svelta.
+  function riempita(b, vel, altrove) {
+    return b >= PIENA || (num(vel) !== null && b >= ARRIVA && b * 2 >= vel && !(altrove >= MOLTO_MEGLIO * b));
+  }
+
+  // `l`: { router: { ok, ms } | null (non si sa), internet: [{ ok, ms }], nomi (false: i nomi dei siti non si trovano),
+  // segnale, traffico (byte/s in arrivo) }. `vel`: la velocità nota della rete; `altrove`: la più alta nota fra le altre.
+  function valuta(l, { solito = null, vel = null, altrove = 0 } = {}) {
     const internet = Array.isArray(l.internet) ? l.internet : [];
     const buone = internet.filter((x) => x.ok);
     const arriva = (num(l.traffico) || 0) >= ARRIVA;
     const senzaInternet = internet.length > 0 && !buone.length && !arriva;
     const routerVivo = l.router ? l.router.ok === true : null;
     const ms = mediana(buone.map((x) => x.ms).filter((x) => num(x) !== null));
-    const piena = (num(l.traffico) || 0) >= PIENA;
+    const piena = riempita(num(l.traffico) || 0, vel, altrove);
+    const senzaNomi = l.nomi === false && !senzaInternet && !piena;
     const persa = !senzaInternet && !piena && internet.length > 1 && buone.length * 2 <= internet.length;
     const lenta = !senzaInternet && !piena && ms !== null && ms > Math.max(LENTA_MS, 3 * (num(solito) || 0));
     const debole = num(l.segnale) !== null && l.segnale < DEBOLE;
     return {
-      senzaInternet, routerVivo, muto: senzaInternet && routerVivo !== true, ms, persa, lenta, debole,
-      male: senzaInternet || persa || lenta || debole, misurata: internet.length > 0 || routerVivo === false,
-      persi: internet.length ? (internet.length - buone.length) / internet.length : 0, quante: internet.length,
+      senzaInternet, senzaNomi, routerVivo, muto: senzaInternet && routerVivo !== true, ms, persa, lenta, debole,
+      male: senzaInternet || senzaNomi || persa || lenta || debole, misurata: internet.length > 0 || routerVivo === false,
+      persi: senzaNomi ? 1 : internet.length ? (internet.length - buone.length) / internet.length : 0, quante: internet.length,
     };
   }
 
   // ── Da quanto va male ──
 
-  const nuovo = () => ({ maleDa: null, mutoDa: null, mortoDa: null, buone: 0, v: null, ultime: [] });
+  // `male`: il tempo andato male, che le letture buone consumano; finché ne resta, dura lo stesso guasto (`maleDa`).
+  const nuovo = () => ({ maleDa: null, mutoDa: null, mortoDa: null, male: 0, letta: null, buone: 0, si: 0, no: 0, v: null, ultime: [] });
+  const vieneEVa = (st) => st.maleDa !== null && st.si >= 2 && st.si * 5 >= st.no;
 
-  function segui(st, l, ora, opz) {
+  function segui(st, l, ora, { attesaMs = ATTESA_MS, ...opz } = {}) {
     const v = valuta(l, opz);
     if (!v.misurata) return v;
+    const passato = st.letta === null ? 0 : Math.min(PASSO_MAX_MS, Math.max(0, ora - st.letta));
+    st.male = st.v && st.v.male ? Math.min(attesaMs, st.male + passato) : Math.max(0, st.male - passato * GUARISCE);
+    st.letta = ora;
     st.v = v;
     st.ultime.push({ ora, persi: v.persi, ms: v.ms, male: v.male, senzaInternet: v.senzaInternet });
     while (st.ultime.length > 12 || (st.ultime.length && ora - st.ultime[0].ora > 90_000)) st.ultime.shift();
-    if (v.male) { st.buone = 0; if (st.maleDa === null) st.maleDa = ora; } else if (++st.buone >= BUONE_PER_GUARIRE) st.maleDa = null;
+    if (v.male) {
+      if (st.maleDa === null) Object.assign(st, { maleDa: ora, si: 0, no: 0 });
+      st.buone = 0;
+      st.no += 1;
+    } else {
+      st.buone += 1;
+      st.si += 1;
+      if (!st.male) st.maleDa = null;
+    }
     st.mutoDa = v.muto ? st.mutoDa ?? ora : null;
     st.mortoDa = v.senzaInternet ? st.mortoDa ?? ora : null;
     return v;
@@ -98,7 +123,23 @@
 
   // ── Lo storico: per rete, per ora del giorno ──
 
-  const vuoto = () => ({ reti: {}, cambi: [] });
+  // I nomi delle reti li sceglie chi le gestisce: senza prototipo «constructor» è un nome come gli altri.
+  const perNome = (o) => Object.assign(Object.create(null), o && typeof o === 'object' ? o : {});
+  const ha = (o, nome) => !!o && Object.hasOwn(o, nome) && !!o[nome];
+  const vuoto = () => ({ reti: perNome(), cambi: [] });
+  const oggetto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  /** Lo storico letto dal disco: una rete rovinata si perde da sola, senza fermare le altre. */
+  function ripreso(sto) {
+    const reti = Object.entries(oggetto(sto) && oggetto(sto.reti) ? sto.reti : {})
+      .filter(([, r]) => oggetto(r) && oggetto(r.ore) && Object.values(r.ore).every(oggetto) && Array.isArray(r.cadute) && (r.adesso == null || oggetto(r.adesso)));
+    return { reti: perNome(Object.fromEntries(reti)), cambi: oggetto(sto) && Array.isArray(sto.cambi) ? sto.cambi.filter(oggetto) : [] };
+  }
+  // Con lo storico spento delle reti si sa solo chi sono (il router, se è un telefono), non come sono andate.
+  function senzaStorico(sto) {
+    const out = vuoto();
+    for (const [n, { router, telefono, casuale }] of Object.entries(sto.reti)) out.reti[n] = { ore: {}, cadute: [], agg: 0, router, telefono, casuale };
+    return out;
+  }
   const secchio = () => ({ n: 0, persi: 0, ms: 0, msN: 0, vel: 0 });
   function rete(sto, nome) {
     if (!sto.reti[nome]) {
@@ -194,14 +235,18 @@
   const RETI_DI_TELEFONO = [/^172\.20\.10\./, /^192\.168\.4[39]\./, /^192\.168\.137\./];
   const routerDiTelefono = (ip) => RETI_DI_TELEFONO.some((r) => r.test(String(ip || '')));
 
+  // I telefoni recenti danno indirizzi a caso, ma anche l'indirizzo fisico lo inventano: il secondo bit del primo numero
+  // dice che non è di fabbrica. Certi router di casa fanno lo stesso, quindi vale solo dove niente dice casa o ufficio.
+  const fisicoACaso = (mac) => /^[0-9a-f][26ae]:/i.test(String(mac || ''));
+  const sembraTelefono = (c, r) => !!r && (r.telefono === true || (r.casuale === true && !['casa', 'ufficio'].includes(c.icona)));
+
   // Perché Filo non passa da solo a questa rete; '' se può. `c`: una voce dell'elenco di retiWifi.js.
   function vietata(c, sto, { escluse = {}, consumo = [] } = {}) {
-    const r = sto.reti[c.nome];
-    if (c.icona === 'hotspot' || (r && r.telefono)) return 'hotspot';
+    if (c.icona === 'hotspot' || sembraTelefono(c, sto.reti[c.nome])) return 'hotspot';
     if (c.aConsumo || consumo.includes(c.nome)) return 'consumo';
     if (c.nuova) return 'nuova';
     if (c.sicurezza === 'aperta') return 'aperta';
-    if (escluse[c.nome]) return 'esclusa';
+    if (ha(escluse, c.nome)) return 'esclusa';
     return '';
   }
 
@@ -214,39 +259,53 @@
     return Math.min(c.segnale, 80) * 0.75 + storia;
   }
 
+  // La velocità nota di una rete, in byte al secondo, o null.
+  function velocitaNota(r, ora) {
+    const s = solito(r, ora);
+    return (s && s.vel) || (r && r.adesso && r.adesso.vel) || null;
+  }
+  // Al più quanto un salto fra due giudizi dello storico: da sola non porta su una rete che prende male.
+  const perVelocita = (sua, mia) => (sua && mia ? Math.max(-18, Math.min(18, 6 * Math.log2(sua / mia))) : 0);
+
+  const eUnAltra = (c, attuale) => c.nome !== attuale && !c.attiva && c.gruppo !== 'lontani' && num(c.segnale) !== null && c.segnale >= SEGNALE_MINIMO;
+  /** La velocità più alta che si conosce fra le altre reti in vista a cui Filo può passare. */
+  const piuVeloce = (elenco, { attuale, sto, ora, escluse, consumo }) => Math.max(0, ...elenco.filter((c) => eUnAltra(c, attuale) && !vietata(c, sto, { escluse, consumo }))
+    .map((c) => velocitaNota(sto.reti[c.nome], ora) || 0));
+
   // La rete migliore fra quelle in vista, o null. `ferme`: nome → fino a quando non riprovarla.
   function scegli(elenco, { attuale, v, sto, ora, escluse, consumo, ferme = {}, lasciate = {} }) {
     const qui = elenco.find((x) => x.nome === attuale) || { nome: attuale };
-    const suo = v.senzaInternet ? 0 : (num(qui.segnale) === null ? 20 : Math.min(qui.segnale, 80) * 0.75) + (v.debole ? -10 : 0);
-    const buone = elenco.filter((c) => c.nome !== attuale && !c.attiva && c.gruppo !== 'lontani' && num(c.segnale) !== null && c.segnale >= SEGNALE_MINIMO
+    const suo = v.senzaInternet || v.senzaNomi ? 0 : (num(qui.segnale) === null ? 20 : Math.min(qui.segnale, 80) * 0.75) + (v.debole ? -10 : 0);
+    const mia = velocitaNota(sto.reti[attuale], ora);
+    const buone = elenco.filter((c) => eUnAltra(c, attuale)
       // Senza sapere com'è protetta potrebbe essere aperta.
       && c.sicurezza && !vietata(c, sto, { escluse, consumo }) && !(ferme[c.nome] > ora) && !(ora - lasciate[c.nome] < LASCIATA_MS)
-      && !(v.senzaInternet && v.routerVivo === true && stessoRouter(qui, c, sto)))
-      .map((c) => ({ c, voto: voto(c, sto, ora) })).sort((a, b) => b.voto - a.voto);
+      && !(((v.senzaInternet && v.routerVivo === true) || v.senzaNomi) && stessoRouter(qui, c, sto)))
+      .map((c) => ({ c, voto: voto(c, sto, ora) + perVelocita(velocitaNota(sto.reti[c.nome], ora), mia) })).sort((a, b) => b.voto - a.voto);
     return buone.length && buone[0].voto >= suo + MEGLIO_DI ? buone[0].c : null;
   }
 
   // ── La decisione ──
 
-  const motivoDi = (v) => (v.muto ? 'muta' : v.senzaInternet ? 'linea' : v.debole ? 'debole' : v.persa ? 'scatti' : 'lenta');
+  const motivoDi = (v) => (v.muto ? 'muta' : v.senzaInternet ? 'linea' : v.senzaNomi ? 'nomi' : v.debole ? 'debole' : v.persa ? 'scatti' : 'lenta');
 
-  // Cosa fare adesso: { cambia, motivo, daS } o { fermo } (perché no), null se va bene. `ctx`: { attuale, elenco, sto,
+  // Cosa fare adesso: { cambia, motivo, daS, dal } o { fermo } (perché no), null se va bene. `ctx`: { attuale, elenco, sto,
   // escluse, consumo, ferme, lasciate, sceltaAMano, inChiamata, scaricoDaCapo }.
   function decidi(st, ora, cfg, ctx) {
     const v = st.v;
     if (!v || !v.male || st.maleDa === null) return null;
-    const motivo = motivoDi(v);
+    const motivo = vieneEVa(st) ? 'viene' : motivoDi(v);
     const no = (fermo) => ({ fermo, motivo });
     let da = st.maleDa;
     if (ctx.inChiamata) {
       // Le sonde diverse dicono «fermo» solo insieme: un indirizzo che tace da solo non ferma una chiamata.
       if (st.mutoDa === null || ora - st.mutoDa < cfg.attesaChiamataS * 1000) return no('chiamata');
       da = st.mutoDa;
-    } else if (ora - st.maleDa < cfg.attesaS * 1000) return no('aspetta');
+    } else if (st.male < cfg.attesaS * 1000) return no('aspetta');
     if (ctx.sceltaAMano && (st.mortoDa === null || ora - st.mortoDa < (ctx.inChiamata ? 0 : cfg.attesaS * 1000))) return no('scelta');
     if (ctx.scaricoDaCapo) return no('scarico');
     const c = scegli(ctx.elenco || [], { ...ctx, v, ora });
-    return c ? { cambia: c, motivo, daS: Math.round((ora - da) / 1000) } : no('nessuna');
+    return c ? { cambia: c, motivo, daS: Math.round((ora - da) / 1000), dal: da } : no('nessuna');
   }
 
   // La rete nuova, misurata: 'tieni', 'torna' o null (ancora non si sa). `p`: { inizio, prima, letture }.
@@ -272,17 +331,25 @@
   const cadute = (n) => `${NUMERI[n] || n} ${n === 1 ? 'caduta' : 'cadute'}`;
   const maiuscola = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+  function durata(s) {
+    if (s < 90) return `${s} secondi`;
+    if (s < 90 * 60) return `${Math.round(s / 60)} minuti`;
+    const ore = Math.round(s / 3600);
+    return ore < 48 ? `${ore} ore` : `${Math.round(ore / 24)} giorni`;
+  }
+
   // Di chi è il guasto e perché non si cambia, mentre la rete in uso va male.
-  function fraseGuasto(d, { scollegata = false } = {}) {
+  function fraseGuasto(d) {
     if (!d) return '';
     if (d.motivo === 'linea') return 'Internet non arriva: il Wi-Fi funziona, è ferma la linea';
-    const cosa = { muta: 'Non risponde', debole: 'Segnale debole', scatti: 'Va a scatti', lenta: 'Lenta' }[d.motivo];
+    if (d.motivo === 'nomi') return 'I siti non si aprono: il Wi-Fi funziona, ma il router non trova i loro indirizzi';
+    const cosa = { muta: 'Non risponde', viene: 'Instabile', debole: 'Segnale debole', scatti: 'Va a scatti', lenta: 'Lenta' }[d.motivo];
     const perche = {
-      chiamata: 'Non cambio mentre sei in chiamata', scelta: 'Non cambio: l\'hai scelta tu', scarico: 'Non cambio: un download ricomincerebbe da zero',
+      chiamata: 'Non cambio mentre usi il microfono', scelta: 'Non cambio: l\'hai scelta tu', scarico: 'Non cambio: un download ricomincerebbe da zero',
     }[d.fermo];
     if (perche) return `${cosa}. ${perche}`;
     if (d.motivo === 'debole' && d.fermo === 'nessuna') return 'Segnale debole: avvicinati al router';
-    return scollegata ? '' : cosa;
+    return cosa;
   }
   const FRASI = { instabile: 'Instabile', peggio: 'Oggi più lenta del solito', lenta: 'Lenta' };
   const frase = (r, ora, opz) => FRASI[giudizio(r, ora, opz)] || '';
@@ -306,10 +373,11 @@
   }
 
   const MOTIVI = {
-    muta: (n, s) => `${n} non rispondeva da ${s} secondi`, linea: (n, s) => `da ${n} Internet non arrivava da ${s} secondi`,
-    debole: (n) => `il segnale di ${n} era troppo debole`, scatti: (n, s) => `${n} andava a scatti da ${s} secondi`, lenta: (n, s) => `${n} era lenta da ${s} secondi`,
+    muta: (n, da) => `${n} non rispondeva da ${da}`, linea: (n, da) => `da ${n} Internet non arrivava da ${da}`,
+    nomi: (n, da) => `con ${n} i siti non si aprivano da ${da}`, viene: (n, da) => `con ${n} Internet andava e veniva da ${da}`,
+    debole: (n) => `il segnale di ${n} era troppo debole`, scatti: (n, da) => `${n} andava a scatti da ${da}`, lenta: (n, da) => `${n} era lenta da ${da}`,
   };
-  const percheCambio = (c, nome) => (MOTIVI[c.motivo] || MOTIVI.lenta)(nome(c.da), c.daS);
+  const percheCambio = (c, nome) => (MOTIVI[c.motivo] || MOTIVI.lenta)(nome(c.da), durata(c.daS));
   function fraseCambio(c, nome) {
     const p = percheCambio(c, nome);
     return c.esito === 'tornata' ? `Provata ${nome(c.a)} perché ${p}: andava peggio, sono tornato indietro` : `Da ${nome(c.da)} a ${nome(c.a)}: ${p}`;
@@ -353,8 +421,8 @@
   }
 
   global.SN_RETE_MIGLIORE = {
-    LIMITI, LENTA_MS, ARRIVA, PROVA_MS, NON_RIPROVARE_MS, NON_TORNARE_MS, BASTANO, normalizza, valuta, nuovo, segui, riassunto, motivoDi, decidi, scegli, vietata,
-    stessoRouter, routerDiTelefono, esitoProva, vuoto, registra, registraVelocita, registraCaduta, registraCambio, solito, giudizio, rete,
+    LIMITI, LENTA_MS, NON_RIPROVARE_MS, NON_TORNARE_MS, normalizza, nuovo, segui, vieneEVa, riassunto, motivoDi, decidi, scegli, vietata, velocitaNota, piuVeloce,
+    routerDiTelefono, fisicoACaso, esitoProva, perNome, ha, ripreso, senzaStorico, vuoto, registra, registraVelocita, registraCaduta, registraCambio, solito, rete, durata,
     frase, fraseGuasto, numeri, percheCambio, fraseCambio, comeVa, velocitaDetta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

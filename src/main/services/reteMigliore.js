@@ -15,9 +15,12 @@ const MIC_MS = 60_000;
 const MIC_FITTO_MS = 10_000;
 const ELENCO_MS = 60_000;
 const CONSUMO_MS = 10 * 60_000;
-// Un cambio visto da fuori: dopo un risveglio, o con la rete di prima giù da un pezzo, l'ha scelto il sistema.
+// Le reti in vista a riposo, dove il segnale di quella in uso si sa solo da lì.
+const ELENCO_RIPOSO_MS = 2 * 60_000;
+// Un cambio visto da fuori: dopo un risveglio, o con la rete di prima già giù, l'ha scelto il sistema. Chi cambia a mano
+// resta senza rete pochi secondi.
 const RISVEGLIO_MS = 60_000;
-const GIU_DA_SOLA_MS = 20_000;
+const GIU_DA_SOLA_MS = 10_000;
 const CADUTA_MS = 5_000;
 const ASSESTA_MS = 5_000;
 const ASSESTA_PROVA_MS = 12_000;
@@ -27,12 +30,16 @@ const SALVA_OGNI_MS = 5 * 60_000;
 // Una raffica corta non dice la velocità: due finestre di fila, e da 250 KB al secondo in su.
 const RAFFICA = 250 * 1024;
 const MOTIVO_AVVISO_MS = 2 * 60_000;
+// Letture buone di fila perché la prossima caduta conti come un'altra.
+const BUONE_PER_RICADERE = 3;
+// L'indirizzo fisico del router può mancare appena collegati.
+const CERCA_ROUTER_MAX = 3;
 
 const stesso = (n) => n;
 
 /** `pc`: il computer, vero o finto. `passo()` si chiama quanto si vuole: fa qualcosa solo quando è ora. */
 function creaRegia(pc) {
-  const ferme = {};
+  const ferme = R().perNome();
   let dati = null;
   let caricamento = null;
   let sporco = false;
@@ -52,6 +59,10 @@ function creaRegia(pc) {
   let inCambio = false;
   let tornata = -Infinity;
   let ultimoCambio = null;
+  // I cambi fatti con lo storico spento: il perché si può chiedere, ma finisce con Filo.
+  let nonScritti = [];
+  // Almeno una volta i nomi dei siti si sono trovati: prima, non trovarli può dipendere da come si chiede.
+  let nomiTrovati = false;
   let raffica = 0;
   let occupato = false;
   let fraseVista = '';
@@ -64,9 +75,7 @@ function creaRegia(pc) {
     if (!caricamento) {
       caricamento = Promise.resolve().then(() => pc.carica()).catch(() => null).then((d) => {
         const v = d && typeof d === 'object' ? d : {};
-        const sto = v.sto && typeof v.sto === 'object' ? v.sto : {};
-        dati = { sto: { reti: { ...(sto.reti || {}) }, cambi: Array.isArray(sto.cambi) ? sto.cambi : [] },
-          scelta: typeof v.scelta === 'string' ? v.scelta : null, torna: v.torna || null, lasciate: { ...(v.lasciate || {}) } };
+        dati = { sto: R().ripreso(v.sto), scelta: typeof v.scelta === 'string' ? v.scelta : null, torna: v.torna || null, lasciate: R().perNome(v.lasciate) };
         return dati;
       });
     }
@@ -79,11 +88,14 @@ function creaRegia(pc) {
     try { await pc.salva(dati); } catch (_) { sporco = true; }
   }
   const segna = () => { sporco = true; };
+  // Ciò che pesa nella scelta: con lo storico spento, solo chi sono le reti.
+  const perScegliere = () => (imp.cfg.storico ? dati.sto : R().senzaStorico(dati.sto));
+  const daLeggere = () => (dati ? { reti: dati.sto.reti, cambi: [...dati.sto.cambi, ...nonScritti] } : R().vuoto());
 
   // ── La rete in uso ──
 
   function nuova(nome, firma, t) {
-    con = { nome, da: t, firma, st: R().nuovo(), router: null, routerVisto: false, cercato: false, sondaOk: false, web: false, fermo: null, caduta: false, regData: 0, segnale: null };
+    con = { nome, da: t, firma, st: R().nuovo(), router: null, routerVisto: false, cercato: 0, sondaOk: false, web: false, fermo: null, caduta: false, regData: 0, segnale: null };
     lettoRouter = 0;
     raffica = 0;
     prossimo = t;
@@ -114,7 +126,7 @@ function creaRegia(pc) {
     const firma = pc.schede().firma;
     if (con && firma !== con.firma && !prova) {
       con.firma = firma;
-      con.router = null; con.routerVisto = false; con.cercato = false; con.sondaOk = false; con.web = false;
+      con.router = null; con.routerVisto = false; con.cercato = 0; con.sondaOk = false; con.web = false;
       con.letta = t;
       if (pc.rileggi) pc.rileggi();
     }
@@ -125,7 +137,7 @@ function creaRegia(pc) {
     const nome = r && r.online !== false && r.tipo === 'wifi' ? r.nome || null : null;
     if (nome) {
       if (con && con.nome === nome) { persa = null; return; }
-      if (persa && persa.nome === nome && !con) { if (!persa.voluta && t - persa.da >= CADUTA_MS) segnaCaduta(persa, t); }
+      if (persa && !con && !persa.voluta && t - persa.da >= CADUTA_MS) segnaCaduta(persa, t);
       daFuori(nome, firma, t);
       persa = null;
       return;
@@ -154,16 +166,17 @@ function creaRegia(pc) {
     return l;
   }
   async function routerDi(c) {
-    if (!c.cercato) {
-      c.cercato = true;
+    if (c.cercato < CERCA_ROUTER_MAX) {
       const g = await pc.trovaRouter();
-      c.router = g && g.ip ? g : null;
-      if (c.router && imp.cfg.storico) {
+      c.cercato = g && g.fisico ? CERCA_ROUTER_MAX : c.cercato + 1;
+      c.router = g && g.ip ? g : c.router;
+      // Chi è la rete si tiene anche con lo storico spento: dice dove non andare, non com'è andata.
+      if (c.router) {
         const r = R().rete(dati.sto, c.nome);
-        if (g.fisico) r.router = g.fisico;
-        if (R().routerDiTelefono(g.ip)) r.telefono = true;
+        if (g.fisico) { r.router = g.fisico; r.casuale = R().fisicoACaso(g.fisico); }
+        if (R().routerDiTelefono(c.router.ip)) r.telefono = true;
+        segna();
       }
-      c.telefono = !!(c.router && R().routerDiTelefono(g.ip));
     }
     if (!c.router) return null;
     const r = await pc.router(c.router.ip);
@@ -172,15 +185,23 @@ function creaRegia(pc) {
     return r.ok || c.routerVisto ? r : null;
   }
 
+  // false se i nomi dei siti non si trovano, null se non si sa.
+  async function nomi() {
+    if (!pc.nomi) return null;
+    const si = (await pc.nomi()) || (await pc.nomi());
+    if (si) nomiTrovati = true;
+    return !si && nomiTrovati ? false : null;
+  }
+
   async function misura(c, t, fitto) {
     const conRouter = fitto || t - lettoRouter >= ROUTER_MS || mic.si;
-    const [router, primi, traffico] = await Promise.all([
-      conRouter ? routerDi(c) : null, internet(c, fitto ? 3 : 1), pc.traffico(fitto || mic.si)]);
-    const l = { router, internet: primi, traffico, segnale: pc.segnale ? pc.segnale() : null };
+    const [router, primi, traffico, siti] = await Promise.all([
+      conRouter ? routerDi(c) : null, internet(c, fitto ? 3 : 1), pc.traffico(fitto || mic.si), conRouter ? nomi() : null]);
+    const l = { router, internet: primi, traffico, nomi: siti, segnale: pc.segnale ? pc.segnale() : null };
     if (conRouter) lettoRouter = t;
     // Un indirizzo solo che tace non vuol dire niente: prima di dirlo si chiede agli altri, e al router.
     if (!fitto && sospetta(l)) [l.internet, l.router] = await Promise.all([internet(c, 3), conRouter ? router : routerDi(c)]);
-    if (pc.schede().vpn && !(l.router && !l.router.ok)) l.internet = [];
+    if (pc.schede().vpn) { l.nomi = null; if (!(l.router && !l.router.ok)) l.internet = []; }
     return l;
   }
 
@@ -191,7 +212,7 @@ function creaRegia(pc) {
     if (b >= RAFFICA && raffica >= RAFFICA) { R().registraVelocita(dati.sto, c.nome, Math.max(b, raffica), t); segna(); }
     raffica = b;
     if (c.st.mortoDa !== null && t - c.st.mortoDa >= CADUTA_MS) segnaCaduta(c, t);
-    else if (c.st.maleDa === null) c.caduta = false;
+    else if (c.st.buone >= BUONE_PER_RICADERE) c.caduta = false;
   }
 
   async function guardaMicrofono(t, fitto) {
@@ -215,7 +236,7 @@ function creaRegia(pc) {
   // ── Il cambio, la prova, il ritorno ──
 
   const contesto = () => ({
-    attuale: con.nome, elenco: elenco.reti || [], sto: dati.sto, escluse: imp.escluse, consumo: consumo.nomi || [], ferme, lasciate: dati.lasciate,
+    attuale: con.nome, elenco: elenco.reti || [], sto: perScegliere(), escluse: imp.escluse, consumo: consumo.nomi || [], ferme, lasciate: dati.lasciate,
     sceltaAMano: dati.scelta === con.nome, inChiamata: mic.si, scaricoDaCapo: pc.scaricoDaCapo() === true,
   });
 
@@ -236,13 +257,14 @@ function creaRegia(pc) {
 
   async function cambia(d) {
     const da = con.nome;
-    const prima = R().riassunto(con.st.ultime);
+    // Com'era da quando va male: i minuti buoni di prima farebbero tornare su una rete ormai ferma.
+    const prima = R().riassunto(con.st.ultime.filter((x) => x.ora >= d.dal));
     const c = { ora: ora(), da, a: d.cambia.nome, motivo: d.motivo, daS: d.daS };
     const scelta = dati.scelta === da;
     const esito = await passaA(c.a);
     if (esito === 'superato') return;
     ultimoCambio = c;
-    R().registraCambio(dati.sto, c);
+    if (imp.cfg.storico) R().registraCambio(dati.sto, c); else nonScritti = [...nonScritti, c].slice(-5);
     segna();
     if (esito === 'no') { await torna(c, scelta); return; }
     dati.torna = c;
@@ -268,7 +290,7 @@ function creaRegia(pc) {
 
   async function inProva(v, t) {
     const p = prova;
-    if (con.telefono) return torna(p.cambio, p.scelta);
+    if (R().vietata((elenco.reti || []).find((x) => x.nome === con.nome) || { nome: con.nome }, dati.sto) === 'hotspot') return torna(p.cambio, p.scelta);
     if (v.misurata) p.letture.push({ persi: v.persi, ms: v.ms, male: v.male, senzaInternet: v.senzaInternet });
     // Una pagina d'accesso davanti: senza rispondere a lei Internet non c'è, e Filo non apre schede da solo.
     if (p.portale === null && v.misurata && !v.senzaInternet) p.portale = !!(await pc.portale().catch(() => null));
@@ -281,7 +303,8 @@ function creaRegia(pc) {
 
   async function decidi(t) {
     const d = R().decidi(con.st, t, imp.cfg, contesto());
-    con.fermo = d && d.fermo ? d : null;
+    // Una rete che va e viene resta «instabile» anche nei momenti buoni, col suo perché.
+    con.fermo = d ? (d.fermo ? d : null) : R().vieneEVa(con.st) ? con.fermo : null;
     if (!d) return;
     if (d.fermo) {
       // Senza un'alternativa la si cerca quando serve davvero, non a ogni richiesta lenta.
@@ -317,14 +340,19 @@ function creaRegia(pc) {
       if (!via) await guardaMicrofono(t, fitto);
       const l = await misura(c, t, fitto);
       if (con !== c || inCambio) return;
-      const s = R().solito(dati.sto.reti[c.nome], t);
-      if (l.segnale === null && elenco.reti && t - elenco.ora < 2 * ELENCO_MS) { const v = elenco.reti.find((x) => x.nome === c.nome); if (v && typeof v.segnale === 'number') l.segnale = v.segnale; }
-      const v = R().segui(c.st, l, t, { solito: s ? s.ms : null });
+      const sto = perScegliere();
+      const s = R().solito(sto.reti[c.nome], t);
+      if (l.segnale === null && imp.cfg.attivo) prepara(t, ELENCO_RIPOSO_MS);
+      if (l.segnale === null && elenco.reti && t - elenco.ora < ELENCO_RIPOSO_MS + ELENCO_MS) { const v = elenco.reti.find((x) => x.nome === c.nome); if (v && typeof v.segnale === 'number') l.segnale = v.segnale; }
+      const v = R().segui(c.st, l, t, { attesaMs: imp.cfg.attesaS * 1000, solito: s ? s.ms : null, vel: R().velocitaNota(sto.reti[c.nome], t),
+        altrove: R().piuVeloce(elenco.reti || [], { attuale: c.nome, sto, ora: t, escluse: imp.escluse, consumo: consumo.nomi || [] }) });
       registra(c, v, l, t);
       if (prova) await inProva(v, t);
       else if (imp.cfg.attivo) await decidi(t);
       else c.fermo = c.st.maleDa !== null && v.male ? { fermo: 'spento', motivo: R().motivoDi(v) } : null;
-      prossimo = t + (prova || (con && con.st.maleDa !== null) ? FITTO_MS : mic.si ? CHIAMATA_MS : RIPOSO_MS);
+      // Un segnale debole che risponde ancora non si misura a raffica: può restare così per ore.
+      const soloDebole = v.debole && !v.senzaInternet && !v.senzaNomi && !v.persa && !v.lenta;
+      prossimo = t + (prova || (con && con.st.maleDa !== null && !soloDebole) ? FITTO_MS : mic.si ? CHIAMATA_MS : RIPOSO_MS);
       const f = con ? frasi(con.nome, t).frase : '';
       if (f !== fraseVista) { fraseVista = f; if (pc.fraseCambiata) pc.fraseCambiata(); }
       if (sporco && t - salvato >= SALVA_OGNI_MS) await salvaAdesso();
@@ -337,7 +365,10 @@ function creaRegia(pc) {
     if (!dati) return { frase: '', hover: '' };
     const r = dati.sto.reti[nome];
     const mia = con && con.nome === nome;
-    if (mia && con.fermo && con.st.maleDa !== null && t - con.st.maleDa >= FRASE_DOPO_MS) return { frase: R().fraseGuasto(con.fermo), hover: R().numeri(r, t) };
+    if (mia && con.st.maleDa !== null && t - con.st.maleDa >= FRASE_DOPO_MS) {
+      const f = R().vieneEVa(con.st) ? { ...con.fermo, motivo: 'viene' } : con.fermo;
+      if (f) return { frase: R().fraseGuasto(f), hover: R().numeri(r, t) };
+    }
     // Mentre va male senza che si sappia ancora perché, non si dice che va come al solito.
     const frase = imp.cfg.storico ? R().frase(r, t, { attiva: mia }) : '';
     return { frase, hover: frase ? R().numeri(r, t) : '' };
@@ -350,7 +381,7 @@ function creaRegia(pc) {
     return { ...frasi(nome, ora()), torna: c ? { nome: c.da, perche: perche.charAt(0).toUpperCase() + perche.slice(1) } : null };
   }
 
-  const comeVa = (nome, nomeDi = stesso) => R().comeVa(dati ? dati.sto : R().vuoto(), nome, ora(), nomeDi);
+  const comeVa = (nome, nomeDi = stesso) => R().comeVa(daLeggere(), nome, ora(), nomeDi);
 
   /** Per chi chiede in chat: com'è adesso la rete in uso, cosa ha fatto Filo e perché, come vanno le reti date. */
   function perLaChat(nomi, nomeDi = stesso) {
@@ -361,10 +392,11 @@ function creaRegia(pc) {
     };
     return {
       attivo: imp.cfg.attivo, inUso: con ? con.nome : null, inChiamata: mic.si, sceltaAMano: !!(con && dati && dati.scelta === con.nome),
-      guasto: con && con.fermo && con.st.maleDa !== null ? { ...con.fermo, daS: Math.round((t - con.st.maleDa) / 1000), frase: R().fraseGuasto(con.fermo) } : null,
-      bene: con && con.st.v && !con.st.v.male && con.st.maleDa === null ? { ms: con.st.v.ms } : null,
+      guasto: con && con.fermo && con.st.maleDa !== null ? { ...con.fermo, da: R().durata(Math.round((t - con.st.maleDa) / 1000)), frase: R().fraseGuasto(con.fermo), adesso: con.st.v.male ? R().motivoDi(con.st.v) : null } : null,
+      vede: !!elenco.reti,
+      bene: con && con.st.v && !con.st.v.male && !con.fermo ? { ms: con.st.v.ms } : null,
       reti: nomi.map(di), tornaA: dati && dati.torna ? dati.torna.da : null,
-      cambi: dati ? dati.sto.cambi.slice(-5).reverse().map((c) => ({ ora: c.ora, testo: R().fraseCambio(c, nomeDi) })) : [],
+      cambi: daLeggere().cambi.slice(-5).reverse().map((c) => ({ ora: c.ora, testo: R().fraseCambio(c, nomeDi) })),
     };
   }
 
@@ -390,7 +422,9 @@ function creaRegia(pc) {
     if (!dati) return null;
     const via = { nome, reti: {}, cambi: dati.sto.cambi, scelta: dati.scelta };
     for (const n of nome ? [nome] : Object.keys(dati.sto.reti)) if (dati.sto.reti[n]) { via.reti[n] = dati.sto.reti[n]; delete dati.sto.reti[n]; }
-    dati.sto.cambi = nome ? via.cambi.filter((c) => c.da !== nome && c.a !== nome) : [];
+    const altri = (c) => !!nome && c.da !== nome && c.a !== nome;
+    dati.sto.cambi = via.cambi.filter(altri);
+    nonScritti = nonScritti.filter(altri);
     segna();
     salvaAdesso();
     return via;
