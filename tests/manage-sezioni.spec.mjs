@@ -88,7 +88,8 @@ test('l’ultima app usata torna alla riapertura con la sua vista caricata; una 
     const orig = ipcMain._invokeHandlers.get('filo:message');
     ipcMain.removeHandler('filo:message');
     ipcMain.handle('filo:message', async (event, msg) => {
-      if (msg && msg.type === 'worker_log_get') globalThis.__letture += 1;
+      if (msg && msg.type === 'auth_status') return { ok: true, signedIn: true, isAdmin: true, profile: null };
+      if (msg && msg.type === 'worker_log_get') { globalThis.__letture += 1; return { ok: true, entries: [] }; }
       return orig(event, msg);
     });
   });
