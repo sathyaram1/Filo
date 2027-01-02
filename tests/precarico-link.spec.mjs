@@ -467,10 +467,13 @@ test('dopo «Metti nel carrello» il carrello già precaricato si butta e si ric
       if (preme === 'mano') await page.click('#metti');
       else {
         const fatta = await app.evaluate(async (_e, u) => {
-          await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'ELEMENTI_PAGINA', url: u }, {});
-          return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CLICCA', url: u, elemento: 2 }, { confirmed: true });
+          const esegui = globalThis.SN_EXECUTE_FILO_ACTION;
+          const clic = { type: 'CLICCA', url: u, elemento: 2 };
+          await esegui({ type: 'ELEMENTI_PAGINA', url: u }, {});
+          const prima = await esegui(clic, {});
+          return prima.executed ? prima : esegui(clic, { confirmed: true });
         }, url);
-        expect(fatta.executed, caso).toBe(true);
+        expect(fatta, caso).toMatchObject({ executed: true });
       }
       if (preme === 'mano') {
         await page.hover('#carrello');
