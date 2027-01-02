@@ -1363,9 +1363,9 @@ function attachSession(ses, { scope = '' } = {}) {
   } catch (_) {}
 }
 
-// Una finestra incognito si è chiusa: le sue voci spariscono con lei. Un
+// Una finestra incognito si è chiusa: le sue voci spariscono con lei, e i pezzi incompleti anche. Un
 // programma ancora in attesa non ha più nessuno che risponda, e la quarantena
-// si svuota; uno scaricamento in corso arriva in fondo senza più una riga.
+// si svuota; uno scaricamento lasciato finire arriva in fondo senza più una riga.
 function forgetScope(scope) {
   if (!scope) return;
   for (const [id, rec] of Array.from(records)) {
