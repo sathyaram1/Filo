@@ -124,8 +124,9 @@ function raccogli(ext, di) {
 /** Le righe di Preferenze. `chi` null: il sistema non ha risposto. */
 async function stato() {
   const di = await programmi(T().ESTENSIONI).catch(() => null);
-  const p = piattaforma();
-  return { ok: true, dalSistema: p === 'win32', righe: T().RIGHE.map((r) => ({ id: r.id, chi: di ? raccogli(r.ext, di) : null })) };
+  const dalSistema = piattaforma() === 'win32';
+  const nomi = (dalSistema && (await leggiSalvato()).nomi) || {};
+  return { ok: true, dalSistema, righe: T().RIGHE.map((r) => ({ id: r.id, chi: di ? raccogli(r.ext, di) : null, prima: nomi[r.id] || '' })) };
 }
 
 // ── La scelta ────────────────────────────────────────────────────────────────────────────────────────────────────────
