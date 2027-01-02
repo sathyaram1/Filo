@@ -93,58 +93,75 @@ class PrimaDiAggiornare {
       const risposte = await Promise.all(wc.mainFrame.framesInSubtree.filter(riquadroArrivato).map((f) => Promise.race([
         f.executeJavaScript(AVVISA, false).catch(() => false), attesa(2000, f === wc.mainFrame ? 'muta' : false),
       ])));
-      if (risposte.includes(true)) { this._avvisava = t.id; return t; }
-      if (risposte.includes('muta')) throw new Error(`la scheda ${t.id.slice(0, 6)} non risponde`);
+      if (risposte.includes(true)) { this._avvisava = this._avvisava || t.id; yield t; } else if (risposte.includes('muta')) throw new Error(`la scheda ${t.id.slice(0, 6)} non risponde`);
     }
-    return null;
   }
 
-  // La scheda che dal suo indirizzo non torna: la risposta a un invio, o una pagina che esiste solo nella memoria di Filo.
-  async schedaCheNonSiRiapre() {
+  // Le schede che dal loro indirizzo non tornano: la risposta a un invio, o una pagina che esiste solo nella memoria di Filo.
+  async* schedeCheNonSiRiaprono() {
     for (const t of this.tabs) {
       const wc = t.view && t.view.webContents;
       if (t.isInternal || t._rinviata || !vivo(wc)) continue;
       const url = wc.getURL();
-      if (Invii.natoDaUnInvio(wc.id, url) || /^(blob|data):/i.test(url)) return t;
-      if (url === 'about:blank' && await Promise.race([wc.executeJavaScript(SCRITTA_DAL_SITO, false).catch(() => false), attesa(2000, false)])) return t;
+      if (Invii.natoDaUnInvio(wc.id, url) || /^(blob|data):/i.test(url)
+        || (url === 'about:blank' && await Promise.race([wc.executeJavaScript(SCRITTA_DAL_SITO, false).catch(() => false), attesa(2000, false)]))) yield t;
     }
-    return null;
   }
 
   // In «Privacy massima» un sito non fidato dimentica l'accesso appena Filo si chiude.
-  schedaCheEsce() {
-    return this.tabs.find((t) => {
+  schedeCheEscono() {
+    return this.tabs.filter((t) => {
       const sito = !t.isInternal && !t._rinviata && Cookies.registrableOf(t.url);
       return !!sito && !Cookies.keepsSiteData(sito);
-    }) || null;
+    });
   }
 
-  // La scheda in cui si perderebbe del testo o una cosa fatta a mano, o null. Si chiede alle pagine adesso.
-  async schedaConTestoDaPerdere() {
-    for (const t of this.tabs) t._daInviare = new Map();
-    try {
-      await this._ricontrollaModuli({ testi: true });
-      const testo = this.tabs.find((t) => this._perderebbeTesto(t));
-      if (testo) return testo;
-      for (const t of this.tabs) if (!t._rinviata && vivo(t.view && t.view.webContents) && await LettorePdf.compilato(t.view.webContents)) return t;
-      for (const t of this.tabs) if (await this._perderebbeUnGesto(t)) return t;
-      return null;
-    } finally {
-      for (const t of this.tabs) t._daInviare = null;
+  // Le schede in cui si perderebbe del testo o una cosa fatta a mano. Si chiede alle pagine adesso. `tornano`: il testo
+  // che Filo sa rimettere al suo posto non conta. `svelto`: senza chiedere niente al modello.
+  async* schedeConTestoDaPerdere({ tornano = false, svelto = false } = {}) {
+    const restano = [];
+    for (const [t, risposte] of await this._testiDaInviare()) if (this._perderebbeTesto(t, risposte, tornano)) yield t; else restano.push([t, risposte]);
+    const altro = async (t, risposte) => (!t._rinviata && vivo(t.view && t.view.webContents) && await LettorePdf.compilato(t.view.webContents))
+      || this._perderebbeUnGesto(t, risposte, svelto);
+    // Insieme, perché ognuna può aspettare il modello. Chi si ferma alla prima non legge le altre, nemmeno se falliscono.
+    const chieste = restano.map(([t, risposte]) => [t, altro(t, risposte).then((perde) => ({ perde }), (e) => ({ e }))]);
+    for (const [t, chiesta] of chieste) {
+      const { perde, e } = await chiesta;
+      if (e) throw e;
+      if (perde) yield t;
     }
+  }
+
+  // Scheda → ciò che dicono le sue pagine, frame per frame. Una domanda per volta: l'aggiornamento e il riavvio che
+  // chiedono insieme si ruberebbero le risposte.
+  _testiDaInviare() {
+    const chiedi = async () => {
+      const schede = [...this.tabs];
+      for (const t of schede) t._daInviare = new Map();
+      try {
+        await this._ricontrollaModuli({ testi: true });
+        return new Map(schede.filter((t) => this.tabs.includes(t)).map((t) => [t, t._daInviare]));
+      } finally {
+        for (const t of schede) t._daInviare = null;
+      }
+    };
+    const mia = (this._domandaAiTesti || Promise.resolve()).then(chiedi);
+    this._domandaAiTesti = mia.catch(() => {});
+    return mia;
   }
 
   // Ciò che l'utente ha fatto in una pagina, testo a parte. Senza il modello Filo aspetta: che la pagina abbia mandato
   // qualcosa non dice cosa. Passano solo il testo che il sito ha ricevuto e ciò che è finito nell'indirizzo. A parità di
   // gesti la risposta resta quella: molte pagine mandano dati da sole, e a richiedere per ore basta un «no» sbagliato.
-  async _perderebbeUnGesto(tab) {
-    const pagine = [...(tab._daInviare || new Map()).values()].filter((r) => r.gesti.length);
+  async _perderebbeUnGesto(tab, risposte, svelto) {
+    const pagine = [...risposte.values()].filter((r) => r.gesti.length);
     const gesti = pagine.flatMap((r) => r.gesti);
     if (!gesti.length) return false;
     const wc = tab.view.webContents;
     const firma = JSON.stringify([tab.url, gesti]);
     let g = tab._giudizioRiapertura;
     if (!g || g.firma !== firma || g.scade < Date.now()) {
+      if (svelto) return false;
       const invii = Invii.dopo(wc.id, tab.url, Math.min(...gesti.map((x) => x.t)));
       const perde = await Giudizio.perderebbe({ url: tab.url, titolo: tab.title, gesti, invii, pagine });
       g = { firma, perde, scade: perde === null ? Date.now() + RICHIEDI_MS : Infinity };
