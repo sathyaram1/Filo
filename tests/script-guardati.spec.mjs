@@ -109,7 +109,7 @@ test('con una riga che manda fuori un file non parte: una riga dice quale, il su
   await expect(menuDi(page).voce('Mostra nella cartella')).toHaveCount(1);
   await page.keyboard.press('Escape');
   await nome.click();
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => t.url) : [])).join('\n')), { timeout: 15_000 }).toContain('rinomina.js');
+  await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().flatMap((w) => (w._filoTabs ? w._filoTabs.tabs.map((t) => t.url) : [])).join('\n')), { timeout: 15_000 }).toContain('filo://editor/codice.html');
   expect(existsSync(s.segno)).toBe(false);
 });
 
