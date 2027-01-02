@@ -248,6 +248,12 @@ function lascia(da) {
   if (!viva) { turno++; return; }
   if (viva.da === da && !viva.attesa) scarta('via');
 }
+// Dopo il clic sul suo link la pagina resta: una richiesta partita adesso è il sito che conta i clic.
+Scaduto.quandoScade((sito) => {
+  if (!viva) { turno++; return; }
+  if (viva.attesa || Date.now() - viva.cliccata < CLIC_MS) return;
+  if (Scaduto.sitoDi(viva.url) === sito) scarta('via');
+});
 function finestraChiusa(tm) {
   if (viva && viva.tm === tm) scarta('via');
 }
