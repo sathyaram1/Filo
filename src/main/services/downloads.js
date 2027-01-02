@@ -1316,14 +1316,18 @@ function riprendiCol(item, webContents, scope, ses) {
   const primo = catena[0] || url;
   if (copie.has(chiaveCopia(scope, primo)) || PrimoClic.metodoDi(ses, primo) !== 'GET' || !gestoDi(item, webContents)) return false;
   const rec = Riprese.giaChiesto(scope, [primo]);
-  if (!rec) return false;
-  Object.assign(rec, {
-    url, _primo: primo, _pagina: paginaDi(webContents) || rec._pagina, _apertaDa: apertaDa(webContents) || rec._apertaDa, _sessione: ses,
-    _presentata: PrimoClic.presentata(ses, catena.concat(url)), _partitoDavanti: true, ...paeseDaRicordare(ses),
-  });
-  if (!paeseDaRicordare(ses).paese) delete rec.paese;
-  Object.assign(Riprese.dati(rec), { metodo: PrimoClic.metodoDi(ses, url), metodoPrimo: 'GET' });
-  Riprese.riparti(rec);
+  // Da un altro paese è un'altra richiesta: quella ferma riprende solo dal suo.
+  const paese = (o) => (o && o.paese && o.paese.country) || '';
+  if (!rec || paese(rec) !== paese(paeseDaRicordare(ses))) return false;
+  if (liveItems.has(rec.id)) resume(rec.id, scope);
+  else {
+    Object.assign(rec, {
+      url, _primo: primo, _pagina: paginaDi(webContents) || rec._pagina, _apertaDa: apertaDa(webContents) || rec._apertaDa, _sessione: ses,
+      _presentata: PrimoClic.presentata(ses, catena.concat(url)), _partitoDavanti: true,
+    });
+    Object.assign(Riprese.dati(rec), { metodo: PrimoClic.metodoDi(ses, url), metodoPrimo: 'GET' });
+    Riprese.riparti(rec);
+  }
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain: catena, filename: rec.filename, exe: rec.exe }));
   annunciaPartenza(rec, webContents, 'Scaricamento ripreso');
   return true;
