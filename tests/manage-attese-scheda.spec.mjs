@@ -2,6 +2,7 @@
 // Un lavoro fermo sull'owner (fusione, controllo di sicurezza, decisione) sta in Aspettano, non nei Ricevuti (#2199.7).
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
