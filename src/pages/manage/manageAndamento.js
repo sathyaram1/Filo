@@ -138,7 +138,7 @@
       vociLegenda = elenco.concat([{ key: 'eta', label: `età mediana (punta ${ore(max)})`, linea: true }]);
     }
     const tasto = chip
-      ? `<button type="button" class="mg-chip${percentuali ? ' mg-chip--on' : ''}" data-and-pct="${esc(id)}" aria-pressed="${percentuali}"`
+      ? `<button type="button" class="mg-chip${percentuali ? ' mg-chip--on' : ''}" data-and-pct="${esc(chip)}" aria-pressed="${percentuali}"`
         + ` title="${percentuali ? 'Torna ai numeri' : 'Ogni barra a 100: solo le quote del giorno'}">percentuali</button>`
       : '';
     const primo = cols[0];
