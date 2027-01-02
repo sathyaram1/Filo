@@ -722,7 +722,7 @@ test('una voce che ha un posto salvato e che il computer non dice non lascia un 
   // Lo stesso per una voce che il computer diceva e poi smette di dire: l'adattatore staccato e poi riattaccato.
   const pieno = conTutte();
   const staccato = C.applica(pieno, { tipo: 'colloca', voci: ['ora', 'rete', 'volume', 'batteria'], assenti: ['bluetooth'] }).layout;
-  assert.deepEqual(C.vista(staccato).slice(8, 13), ['ora', 'rete', 'volume', 'batteria', null]);
+  assert.deepEqual(C.vista(staccato).slice(9, 14),['ora', 'rete', 'volume', 'batteria', null]);
   const riattaccato = C.applica(staccato, { tipo: 'colloca', voci: C.ID_SISTEMA, assenti: [] }).layout;
   assert.deepEqual(C.vista(riattaccato), pieno.griglia);
   // Tornano in un ordine qualunque, ognuna al suo posto; la mossa ripetuta non cambia niente.
