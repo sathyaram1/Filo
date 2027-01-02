@@ -120,7 +120,7 @@
       });
     }
 
-    return { mostraNelFiltro, impostaSoloNonFidate, aggiornaFiltroFiducia, updateLivelliFiltro };
+    return { mostraNelFiltro, impostaSoloNonFidate, aggiornaFiltroFiducia, aggiornaFiltroOrigini, updateLivelliFiltro };
   }
 
   window.SN_MANAGE_FILTRI = { init };
