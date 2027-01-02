@@ -50,8 +50,6 @@ test('bordi', async ({ app, openTab }) => {
   await page.waitForTimeout(300);
   await st('dopo esc');
   // Rispondere dalla ricerca.
-  await ap('domande');
-  await st('domande');
   await ap('cerca');
   await st('cerca');
   await inp.fill('pulsanti');
