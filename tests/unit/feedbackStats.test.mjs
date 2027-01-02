@@ -27,6 +27,7 @@ const SHARED = join(__dirname, '..', '..', 'src', 'shared');
 require(join(SHARED, 'feedbackThread.js'));
 require(join(SHARED, 'feedbackTransitions.js'));
 require(join(SHARED, 'feedbackStatus.js'));
+require(join(SHARED, 'mittenti.js'));
 require(join(SHARED, 'manageReview.js'));
 require(join(SHARED, 'feedbackStats.js'));
 
