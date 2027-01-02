@@ -60,29 +60,30 @@ export async function rossiDiSessione(file, sessione, { casa, radice = ROOT }) {
   return { fermo: null, soloInSessione: rossiCon.filter((n) => !rossiSenza.has(n)), dettaglio };
 }
 
-/** La prova su una fetta (da 1 a FETTE) dei file che leggono la sessione. */
-export function provaLaFetta(n) {
-  test(`lanciati da soli in una sessione con tutta la sua identità accesa, i file che la leggono sono verdi, parte ${n} di ${FETTE} (#1109.1)`, async () => {
-    const importano = readdirSync(UNIT).filter((f) => f.endsWith('.test.mjs') && !DI_QUI.test(f) && IMPORTA.test(readFileSync(join(UNIT, f), 'utf8')));
-    const file = [...new Set([...NOTI, ...importano])].filter((_, i) => i % FETTE === n - 1);
-    assert.ok(file.length, 'la fetta ha dei file');
-    const casa = cartellaTemporanea('filo-prove-da-sole-');
-    try {
-      // Un transcript con un consumo vero: è quello che finiva nei corpi confrontati e nelle cartelle di prova.
-      const sid = 'sessione-che-lancia-le-prove';
-      const transcript = join(casa, `${sid}.jsonl`);
-      const uso = { input_tokens: 12, output_tokens: 34, cache_read_input_tokens: 5600, cache_creation_input_tokens: 78 };
-      writeFileSync(transcript, `${JSON.stringify({ type: 'assistant', message: { id: 'msg_1', model: 'claude-opus-4-8', usage: uso } })}\n`, 'utf8');
-      const sessione = {
-        FILO_ROUTINE: '1', FILO_ROUTINE_ROLE: 'verifier', FILO_ROUTINE_TICKET: 'biglietto-della-sessione-vera',
-        FILO_TRANSCRIPT: transcript, FILO_SESSION_ID: sid, CLAUDE_PID: String(process.pid), CLAUDE_CODE_WORKER_EPOCH: '1',
-      };
-      assert.deepEqual(Object.keys(sessione).sort(), [...IDENTITA_SESSIONE].sort(), 'ogni voce dell\'identità della sessione è accesa');
-      const r = await rossiDiSessione(file.map((f) => join(UNIT, f)), sessione, { casa });
-      assert.equal(r.fermo, null, r.fermo);
-      assert.deepEqual(r.soloInSessione, [], r.soloInSessione.join('\n') || r.dettaglio);
-    } finally {
-      togliCartella(casa);
-    }
-  });
+/**
+ * La prova su una fetta (da 1 a FETTE) dei file che leggono la sessione. Il `test()` sta nel file della fetta: dichiarato
+ * qui, nel registro degli unit quel file risulterebbe senza esito, e un rosso altrove farebbe rifare la suite intera.
+ */
+export async function provaLaFetta(n) {
+  const importano = readdirSync(UNIT).filter((f) => f.endsWith('.test.mjs') && !DI_QUI.test(f) && IMPORTA.test(readFileSync(join(UNIT, f), 'utf8')));
+  const file = [...new Set([...NOTI, ...importano])].filter((_, i) => i % FETTE === n - 1);
+  assert.ok(file.length, 'la fetta ha dei file');
+  const casa = cartellaTemporanea('filo-prove-da-sole-');
+  try {
+    // Un transcript con un consumo vero: è quello che finiva nei corpi confrontati e nelle cartelle di prova.
+    const sid = 'sessione-che-lancia-le-prove';
+    const transcript = join(casa, `${sid}.jsonl`);
+    const uso = { input_tokens: 12, output_tokens: 34, cache_read_input_tokens: 5600, cache_creation_input_tokens: 78 };
+    writeFileSync(transcript, `${JSON.stringify({ type: 'assistant', message: { id: 'msg_1', model: 'claude-opus-4-8', usage: uso } })}\n`, 'utf8');
+    const sessione = {
+      FILO_ROUTINE: '1', FILO_ROUTINE_ROLE: 'verifier', FILO_ROUTINE_TICKET: 'biglietto-della-sessione-vera',
+      FILO_TRANSCRIPT: transcript, FILO_SESSION_ID: sid, CLAUDE_PID: String(process.pid), CLAUDE_CODE_WORKER_EPOCH: '1',
+    };
+    assert.deepEqual(Object.keys(sessione).sort(), [...IDENTITA_SESSIONE].sort(), 'ogni voce dell\'identità della sessione è accesa');
+    const r = await rossiDiSessione(file.map((f) => join(UNIT, f)), sessione, { casa });
+    assert.equal(r.fermo, null, r.fermo);
+    assert.deepEqual(r.soloInSessione, [], r.soloInSessione.join('\n') || r.dettaglio);
+  } finally {
+    togliCartella(casa);
+  }
 }
