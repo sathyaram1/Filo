@@ -287,7 +287,7 @@ const CS_WLAN_COMANDI = String.raw`
       List<string[]> profili = new List<string[]>();
       IntPtr h;
       int negoziata;
-      if (WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h) != 0) return out;
+      if (WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h) != 0) return profili;
       try {
         int c;
         foreach (Guid id in Interfacce(h, out c)) {
