@@ -48,7 +48,7 @@ test('la superata dice in quale domanda è stata assorbita e la apre; quella che
   await sez.locator('.mg-dq-legame[data-domanda="D-41"]').click();
   const assorbita = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-41"]');
   await expect(assorbita.locator('.mg-dq-esito')).toHaveText('Assorbita in D-40.');
-  await expect(page.locator('.mg-tab[data-tab="domande-archivio"]')).toHaveClass(/active/);
+  await expect.poll(() => schedaAperta(page)).toBe('domande-archivio');
   await assorbita.screenshot({ path: 'tests/.shots/manage-domande-assorbita.png' });
   await assorbita.locator('.mg-dq-esito .mg-dq-legame[data-domanda="D-40"]').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]')).toBeVisible();
