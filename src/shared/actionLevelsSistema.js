@@ -214,8 +214,10 @@
         if (r.elenca) return 'Leggere le reti Wi-Fi conosciute e quelle in vista';
         if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
-          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password.'];
+          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password. Si cancella anche lo storico di come va.'];
         }
+        if (r.cancellaStorico) return r.nome ? ['Cancellare lo storico di come va la rete ', cit(chi)] : 'Cancellare lo storico di come vanno tutte le reti Wi-Fi';
+        if (r.nome && r.evita != null) return r.evita ? ['Non passare mai da solo alla rete ', cit(chi)] : ['Poter passare da solo alla rete ', cit(chi)];
         if (r.nome) {
           return ['Collegare il computer alla rete Wi-Fi ', cit(chi), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
         }
