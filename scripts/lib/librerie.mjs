@@ -220,8 +220,9 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     const rotte = base.prima.filter((v) => note.some((a) => semver.satisfies(v, a.vulnerable_versions)));
     if (!rotte.length) return { ...base, esito: 'niente' };
     base.avvisi = note.filter((a) => rotte.some((v) => semver.satisfies(v, a.vulnerable_versions))).map(L.idAvviso);
-    chiesto = correggi({ pkg, lock }, nome, { rotte, schedaDi: s, avvisi: note, semver });
+    chiesto = correggi({ pkg, lock }, nome, { rotte, schedaDi: s, avvisi: note, corrette: await L.corrette(nome, base.avvisi, leggi), adesso, semver });
     if (!chiesto) return { ...base, esito: 'senza_correzione' };
+    if (chiesto.attesa) return { ...base, esito: 'attesa', dettaglio: chiesto.attesa };
   } else if (!diretta(pkg, nome)) {
     // Un'indiretta rimasta fuori dal gruppo perché porta una libreria nuova: la chiede chi ne ripara il lavoro.
     chiesto = { pkg, lock };
