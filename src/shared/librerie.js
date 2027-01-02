@@ -189,7 +189,7 @@
    * `improntaSetteZip(c)` → l'impronta dei byte all'indirizzo di 7-Zip, di cui nessun registro risponde. `indicate`: per
    * nome, le versioni corrette già note a chi chiama.
    */
-  async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [], indicate = {} } = {}) {
+  async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [], indicate = {}, adesso } = {}) {
     // Nome e versione finiscono in un indirizzo: un lock storto non si chiede a nessuno.
     const storta = cambiate.find((c) => !NOME.test(c.nome) || !VERSIONE.test(c.versione));
     if (storta) throw new Error(`nome o versione non validi nel lock: ${storta.nome.slice(0, 80)}`);
