@@ -7,7 +7,7 @@
   function init(pagina) {
     const {
       MR, FB, DOMANDE, esc, feedbackConId, trovaAtteso, opzSezioni, loadHitCap, apriFeedbackDi,
-      apriDomandaDelFeedback, apriMenu, setManageMsg,
+      apriDomandaDelFeedback, apriMenu, setManageMsg, ridisegnaRispettandoLaBozza,
     } = pagina;
     const M = window.SN_MITTENTI;
 
