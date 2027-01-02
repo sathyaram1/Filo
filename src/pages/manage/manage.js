@@ -240,6 +240,7 @@
     const nuovo = !!v;
     if (nuovo === isAdmin) return;
     isAdmin = nuovo;
+    accendiGriglia(nuovo).catch((e) => console.error('[manage] griglia:', e));
     imgCache.clear();
     segniMittente.clear();
     // Anche le risposte sulle pillole dei documenti: dipendono da chi guarda
