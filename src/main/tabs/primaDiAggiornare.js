@@ -57,30 +57,34 @@ const MESSAGGIO_A_META = '!!self.SN_MESSAGGIO_A_META&&self.SN_MESSAGGIO_A_META()
 const attesa = (ms, v = null) => new Promise((r) => setTimeout(() => r(v), ms));
 const vivo = (wc) => !!wc && !wc.isDestroyed();
 
+// Ogni domanda dà le schede una per una: all'aggiornamento basta la prima e si ferma lì, il riavvio del computer (#4308) le
+// vuole tutte.
 class PrimaDiAggiornare {
-  schedaCheSuona() {
-    return this.tabs.find(suona) || null;
+  schedeCheSuonano() {
+    return this.tabs.filter(suona);
   }
 
-  schedaInRipresa() {
-    return this.tabs.find(riprende) || null;
+  schedeInRipresa() {
+    return this.tabs.filter(riprende);
   }
 
-  // La scheda con una domanda a metà o una conversazione nell'Aiuto: chiuso Filo, non torna nessuna delle due.
-  schedaConAiutoAperto() {
-    return this.tabs.find((t) => t.aiuto && t.aiuto.daPerdere) || null;
+  // Le schede con una domanda a metà o una conversazione nell'Aiuto: chiuso Filo, non torna nessuna delle due.
+  schedeConAiutoAperto() {
+    return this.tabs.filter((t) => t.aiuto && t.aiuto.daPerdere);
   }
 
-  // La scheda con un messaggio a Filo non ancora mandato; `true` se è nella chat accanto alla pagina, che non è una scheda.
-  async schedaConMessaggioAMeta() {
+  // Le schede con un messaggio a Filo non ancora mandato, tranne la frase della home che torna con la sessione
+  // (sessione.js); `true` è la chat accanto alla pagina, che non è una scheda.
+  async* schedeConMessaggioAMeta() {
     const piena = (wc) => vivo(wc) && !wc.isCrashed() && Promise.race([wc.executeJavaScript(MESSAGGIO_A_META, false).catch(() => true), attesa(2000, true)]);
-    for (const t of this.tabs) if (t.isInternal && !t._rinviata && await piena(t.view && t.view.webContents)) return t;
-    return !!(await piena(this.chatAccanto && this.chatAccanto.webContents()));
+    const siPerde = async (t) => this.casellaPersa(t) || (await piena(t.view && t.view.webContents) && !this.casellaDaConservare(t));
+    for (const [t, perde] of this.tabs.filter((x) => x.isInternal && !x._rinviata).map((x) => [x, siPerde(x)])) if (await perde) yield t;
+    if (await piena(this.chatAccanto && this.chatAccanto.webContents())) yield true;
   }
 
-  // La scheda che, chiudendola, chiederebbe «vuoi lasciare la pagina?»: un disegno, un editor senza campi. La domanda è
+  // Le schede che, chiudendole, chiederebbero «vuoi lasciare la pagina?»: un disegno, un editor senza campi. La domanda è
   // finta, e certe pagine alla chiusura mostrano un «sto caricando»: si chiede una per volta, prima a chi ha già detto sì.
-  async schedaCheAvvisa() {
+  async* schedeCheAvvisano() {
     const avvisava = this._avvisava;
     this._avvisava = null;
     for (const t of [...this.tabs].sort((a, b) => (b.id === avvisava) - (a.id === avvisava))) {
