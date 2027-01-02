@@ -2,6 +2,7 @@
 // chip dei feedback; un clic timbra la radice (al main va la radice) e il messaggio dice quante cose hanno cambiato
 // fiducia. Una domanda fidata non chiede niente.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const UTENTE = { radice: 'feedback:1916', tipo: 'feedback', valore: '1916', timbrata: false, testoUtente: true, daLeggere: true, timbrabile: true };
