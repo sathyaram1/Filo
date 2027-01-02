@@ -22,7 +22,7 @@ test('r1: Ctrl+Z rimette nella griglia un\'app appena lasciata sul «+»', async
 test('r1: Ctrl+Z dopo il lucchetto rimette la barra, non disfa una mossa di prima', async ({ app }) => {
   const page = await apriHome(app);
   await cella(page, 'scaricamenti').click({ button: 'right' });
-  await page.getByText('Togli dalla griglia').click();
+  await menuDi(page).scegli('Togli dalla griglia');
   await expect(cella(page, 'scaricamenti')).toHaveCount(0);
   const senza = await posti(page);
   await page.locator('#lucchettoApp').click();
