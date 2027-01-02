@@ -150,6 +150,13 @@ function creaLista({
     },
     /** Le righe in mano fra quelle chieste, cifrate come sono. */
     righe: (ids) => (copia && Array.isArray(ids) ? ids.map((id) => copia.righe.get(String(id))).filter(Boolean) : []),
+    /** La copia com'è, senza rete, per aprire subito: { rows, readTime } o null se non ce n'è una per questo account. */
+    async subito({ chi = '', campi = null } = {}) {
+      const c = await copiaPer(String(chi || ''), campi);
+      return c ? { rows: Array.from(c.righe.values()), readTime: c.readTime } : null;
+    },
+    /** Quante righe ci sono in mano; null se ancora non si sa. */
+    quante: () => (copia ? copia.righe.size : null),
     // All'uscita dall'account la copia non resta sul disco.
     dimentica() {
       copia = null;
