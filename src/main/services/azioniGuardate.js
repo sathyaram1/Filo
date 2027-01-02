@@ -28,17 +28,23 @@ const daChiedere = (decisione, origine, riga) => ({
 // `decidi(ingressi)` → la decisione della tabella (autonomiaFonti.js). `ricordo`: un ricordo bloccato resta bloccato, e non
 // conta fra i blocchi della richiesta. `voci`: una funzione, perché la conversazione si legge solo se serve.
 // `sePaga`: cosa fare quando è il guardiano a dire che l'azione paga (il tetto di spesa) → un esito che la ferma, o null.
+// Un comando che lancia codice da un file (#4503) passa anche dal secondo guardiano, che lo legge: `leggo` avvisa chi aspetta.
 // → { decisione } oppure { fermo }, l'esito dell'azione che non parte.
-async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false, sePaga = null } = {}) {
+async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false, sePaga = null, chatId = '', leggo = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
   let decisione = decidi(ing);
-  if (decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
+  const script = Script.di(action);
+  if (!script && decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
+  if (script && Script.daSpezzare(action) && contaBlocco({ posto, domanda, insiste }, spezzati) === 1) return { fermo: Script.spezza(action) };
+  if (script && decisione.costo < A.COSTO_MAX && Script.giaConsentito(action, chatId)) return { decisione: { ...decisione, risposta: 'si' } };
   const fatti = globalThis.SN_ACTION_LEVELS.fattiFor(action);
-  // Insieme: quasi sempre servono tutti e due, e l'utente aspetta una volta sola.
+  // Insieme: quasi sempre servono tutti, e l'utente aspetta una volta sola.
   const dette = await Promise.resolve(voci ? voci() : []);
-  const [e, effetto] = await Promise.all([
+  if (script && script.file.length && leggo) leggo();
+  const [e, effetto, letto] = await Promise.all([
     Guardiano.giudica({ azione: action, tipo: ricordo ? 'ricordo' : 'azione', voci: dette, fatti, segnale }),
     ing.ignota ? Guardiano.ignota({ azione: action, voci: dette, fatti, segnale }) : null,
+    script ? Script.giudica(action, { voci: dette, fatti, segnale }) : null,
   ]);
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
   // Il guardiano giudica ciò che il programma non riconosce: la parte riconosciuta non la abbassa.
