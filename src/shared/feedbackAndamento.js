@@ -302,12 +302,8 @@
           vuota: false,
           totale: c.totale,
           altezza: c.totale && scala ? (percentuali ? 100 : (c.totale / max) * 100) : 0,
-          segmenti: c.voci.filter(function (v) { return v.n > 0; }).map(function (v) {
-            return {
-              key: v.key, label: v.label, n: v.n,
-              altezza: scala ? (v.n / scala) * 100 : 0,
-              quota: c.totale ? Math.round((v.n / c.totale) * 1000) / 10 : 0,
-            };
+          segmenti: presenti.map(function (v, i) {
+            return { key: v.key, label: v.label, n: v.n, altezza: scala ? (v.n / scala) * 100 : 0, quota: parti[i] };
           }),
         };
       }),
