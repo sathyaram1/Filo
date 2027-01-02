@@ -157,7 +157,8 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
   } finally { await chiudiApp(app); }
 });
 
-test('un questionario a metà si perde anche se il testo accanto torna: sta nell’elenco prima del sì', async ({ app, testServer }) => {
+// Le altre cose che si perdono in Filo le prova, una per una, tests/aggiornamento-da-fermo.spec.mjs: l'elenco è lo stesso.
+test('un questionario a metà si perde anche se il testo accanto torna, e un disegno non salvato: stanno tutti e due nell’elenco prima del sì, e da solo il PC non si riavvia', async ({ app, testServer }) => {
   test.setTimeout(90_000);
   await homeIntera(app);
   const casa = await home(app);
