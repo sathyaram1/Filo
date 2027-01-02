@@ -167,9 +167,10 @@ async function eseguiAzioneFilo(action, {
   let decisione = decidi(ing);
   if (guardato && guardato.muto) decisione = Guardate.muta(decisione, origine);
   else if (via === 'interfaccia' && decisione.risposta === 'guardiano') decisione = { ...decisione, risposta: 'si' }; // un tasto premuto dall'utente
-  else if (!confirmed && !soloConferma && !daUnaPagina) {
+  else if ((!confirmed || perEsecuzione.rileggi) && !soloConferma && !daUnaPagina) {
     const g = await Guardate.guarda(action, {
       ing, decidi, origine, segnale, domanda: domanda || parole, ricordo, posto: azioniDelTurno || (sender && sender.wc), insiste: assistente ? type : '',
+      chatId, leggo: avanzamento && (() => avanzamento(0, 0, Script.nomeDi(action))),
       voci: () => require('./guardiano').conversazione({ chatId, parole, azioni: azioniViste || [] }),
       sePaga: () => TabellaAzioni.prepara(TABELLA, 'sePaga', type, action, opzioni),
     });
