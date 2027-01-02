@@ -2,11 +2,14 @@
 // «Scaricato». Scrive, dicendo solo quale file è arrivato, per un download lungo finito mentre l'utente non c'era.
 // La regola intera è in tests/unit/downloadsDaRaccontare.test.mjs.
 
-import { test, expect } from './fixtures/electron.mjs';
+import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { home } from './helpers/chatFinta.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
+import { archivio } from './helpers/archivi.mjs';
+import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { docx } from './helpers/documentiFinti.mjs';
 
 const SHOTS = 'tests/.shots';
