@@ -47,6 +47,19 @@
     return { partial: { barraLaterale: { [campo]: n } }, label: etichetta(cifre(n)) };
   }
 
+  // Le misure della carta sul bordo destro (#4300): quanto sporge, e da quanto lontano compare.
+  function misuraCarta(v, campo, unita, etichetta) {
+    const n = Math.round(parseItalianNumber(v));
+    if (!Number.isFinite(n)) return null;
+    const [min, max] = global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)}${unita} è fuori dai limiti: da ${min} a ${max}${unita}` };
+    return { partial: { pannelloDestro: { [campo]: n } }, label: etichetta(n) };
+  }
+  const limitiCarta = (campo) => {
+    const l = global.SN_CONST && global.SN_CONST.PANNELLO_DESTRO_LIMITI && global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+    return l ? `${l[0]}-${l[1]}` : '';
+  };
+
   function msAvvisoSchermoPieno(v) {
     return msSecondiDentro(v, global.SN_CONST.AVVISO_SCHERMO_PIENO_LIMITI.durataMs,
       (n) => ({ partial: { avvisoSchermoPieno: { durataMs: n } }, label: `Avviso del sito a schermo intero → ${cifre(n)} ms` }));
