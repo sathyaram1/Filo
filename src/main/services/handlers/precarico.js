@@ -74,6 +74,8 @@ module.exports = function register(on, ctx) {
     return { ok: !motivo, motivo };
   });
 
+  on(MSG.PRECARICO_AZIONE, async (_msg, sender) => { PrecaricoScaduto.azione(sender && sender.wc); return { ok: true }; });
+
   on(MSG.PRECARICO_GIUDICA, async (msg, sender) => {
     const s = await impostazioni();
     const { incognito, dietro } = schedaDi(sender);
