@@ -8,6 +8,8 @@ costo da 0 a 4 (`SN_AUTONOMIA.COSTI`) e `describe()`. Se manda fuori dichiara l'
 `src/main/services/azioniGuardate.js`. Una superficie non ha regole sue.
 
 - Il guardiano vede le parole dell'utente, l'azione e i `fatti` del registro: mai testo letto da Filo.
+- Il codice che un comando lancia lo legge un secondo guardiano (`src/main/services/scriptGuardati.js`), e passa solo se
+  passano tutti e due. Il suo motivo lo compone il programma: un pezzo del codice non torna mai alla chat.
 - Il livello guarda l'effetto, non il nome del comando o del flag. Una parola nel testo può alzarlo, mai abbassarlo.
 - Un comando che cancella vale 4; battuto a mano nella home o nell'Esegui dell'Editor (`ctx.aMano`, che passa solo il
   main) vale 3. Incollato, o senza `daFuori: false` dichiarato dalla pagina, resta 4, e così se fa anche altro da 4.
