@@ -30,7 +30,7 @@ export async function comandoOperazione({ cmd, args, data, mano }) {
       console.error(`${cmd} vuole il testo, fra due righe FINE: … ${cmd} <<'FINE'\n  <testo>\n  FINE\nIl server non è stato chiamato.`);
       process.exit(1);
     }
-    dati = { testo: grezzo, ...(data.parziale === true ? { parziale: true } : {}) };
+    dati = { testo: grezzo, ...(data.parziale === true ? { parziale: true } : {}), ...(data.sicurezza === true ? { sicurezza: true } : {}) };
   }
   const { readTicket } = await import('../routine-ticket.mjs');
   const biglietto = mano.ticket || readTicket(ROOT);
