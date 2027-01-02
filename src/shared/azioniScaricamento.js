@@ -20,7 +20,14 @@
   // Il sì che si arma dopo un attimo: un clic arrivato con la riga appena comparsa non risponde per l'utente.
   const SI = new Set(['scarica', 'apriComunque']);
 
-  const attivo = (r) => r.state === 'progressing' || r.state === 'paused';
+  // `riprova`: la ripresa da sola è spenta, e anche per lo spazio l'ultima parola è dell'utente.
+  function rimedio(r) {
+    if (r.state !== 'interrupted' || !Object.hasOwn(RIMEDI, r.causa || '')) return null;
+    if (r.causa === 'spazio' && r.aMano) return { id: 'riprova', label: NOMI.riprova };
+    const label = RIMEDI[r.causa];
+    return label === NOMI.riprova ? { id: 'riprova', label } : { id: 'rimedia', label, ...(r.rimedio ? { indirizzo: r.rimedio } : {}) };
+  }
+  const attivo = (r) => r.state === 'progressing' || r.state === 'paused' || r.state === 'waiting';
   // Non ancora finito: anche la domanda «scaricarlo?» aspetta. Gli stati li sa solo questo elenco (#2097).
   const nonFinito = (r) => attivo(r) || r.state === 'pending';
   // Si rifà da dove era venuto: un indirizzo web, o il video del computer da cui è stata tagliata una clip (#3076.1).
