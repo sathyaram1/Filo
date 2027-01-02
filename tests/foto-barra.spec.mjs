@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { test } from '@playwright/test';
 import { argomentiScala, chiudiApp, expect } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
