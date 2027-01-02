@@ -458,12 +458,8 @@
       conta(perCreatore, kind);
       if (!idsPerCreatore[kind]) idsPerCreatore[kind] = [];
       if (f && f._id) idsPerCreatore[kind].push(f._id);
-      if (kind === 'routine') {
-        var ruolo = ruoloDi(f);
-        if (!perRuoloRoutine[ruolo]) perRuoloRoutine[ruolo] = { key: ruolo, n: 0, ids: [] };
-        perRuoloRoutine[ruolo].n += 1;
-        if (f && f._id) perRuoloRoutine[ruolo].ids.push(f._id);
-      }
+      if (!autoriPerOrigine[kind]) autoriPerOrigine[kind] = Object.create(null);
+      conta(autoriPerOrigine[kind], autore);
       // Quanto è rimasto nei Ricevuti prima che l'owner lo prendesse in mano.
       var presa = ms(f && f.reviewedAt);
       var inviato = ms(f && f.createdAt);
