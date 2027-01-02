@@ -282,7 +282,7 @@
     campo.append(domanda, tastoInvia('Fanne un’app'));
     testaNuova.append(campo, esito);
     let scrivendo = false;
-    testa.addEventListener('submit', (e) => { e.preventDefault(); nuovaApp(domanda.value, false); });
+    testaNuova.addEventListener('submit', (e) => { e.preventDefault(); nuovaApp(domanda.value, false); });
     domanda.addEventListener('input', () => { if (!scrivendo) esito.replaceChildren(); });
     async function nuovaApp(frase, comunque) {
       if (scrivendo || !String(frase).trim()) return;
