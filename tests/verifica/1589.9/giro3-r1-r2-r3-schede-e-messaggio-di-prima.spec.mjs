@@ -58,8 +58,7 @@ for (const [come, apri] of [
   });
 }
 
-test('r1: in un modulo che il portale apre in una scheda sua, il tasto destro su una parola non manda il testo al modello', async ({ app, openTab, testServer }) => {
-  test.setTimeout(90_000);
+async function modelloDelCorrettore(app) {
   await app.evaluate(async () => {
     await globalThis.SN_STORAGE.updateSettings({
       useDefaultModels: false, apiKeys: { openrouter: 'k-test', tavily: '' },
