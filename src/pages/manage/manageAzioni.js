@@ -219,7 +219,12 @@
       return true;
     }
     if (mgAcceptComment) {
-      mgAcceptComment.addEventListener('input', () => { if (correzioneArmata && mgAcceptComment.value.trim()) disarmaCorrezione(); });
+      mgAcceptComment.addEventListener('input', () => {
+        const testo = mgAcceptComment.value;
+        if (pagina.selectedId && testo.trim()) bozzeCommento.set(pagina.selectedId, testo);
+        else bozzeCommento.delete(pagina.selectedId);
+        if (correzioneArmata && testo.trim()) disarmaCorrezione();
+      });
       // Invio va a capo; Ctrl+Invio (Cmd sul Mac) manda la correzione passando dal tasto, avviso compreso.
       mgAcceptComment.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
