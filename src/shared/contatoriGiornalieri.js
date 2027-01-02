@@ -2394,13 +2394,9 @@
     const [aperte, scelte, posizioni, vuote] = String(s).split(';');
     return { aperte: Number(aperte), scelte: fasceLette(scelte, NOMI_FASCE), posizioni: fasceLette(posizioni, NOMI_POSIZIONI), vuote: Number(vuote) };
   }
-  // Una misura delle chiamate: { modello, resto, n }, col resto com'è nella voce («o1k|stop», «t2|no»).
+  // Una misura delle chiamate: { modello, resto, n }.
   function leggiModelli(campo, s) {
-    if (!MODELLI_RE[campo] || !MODELLI_RE[campo].test(String(s))) return null;
-    return String(s).split(';').map((v) => {
-      const p = v.split('|');
-      return { modello: p[0], resto: p.slice(1, -1).join('|'), n: Number(p[p.length - 1]) };
-    });
+    return MODELLI_RE[campo] && MODELLI_RE[campo].test(String(s)) ? vociModello(s) : null;
   }
   function leggiChiamate(s) { return CHIAMATE_RE.test(String(s)) ? fasceLette(s, nomi(FASCE_CHIAMATE)) : null; }
   // Una voce della navigazione: un oggetto per gruppo, coi conti per nome («ok», «g1», «d100k»…).
