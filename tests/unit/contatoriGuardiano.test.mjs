@@ -60,9 +60,9 @@ async function azione(b, action, { esito, costo = null, posto, domanda = 'x', gi
   Guardiano.giudica = async () => ({ esito, motivo: SEGRETO, ms: 700 });
   Guardiano.ignota = async () => (costo ? { costo, paga: false, motivo: SEGRETO } : null);
   const decidi = (ing) => ({ ...A.decide({ costo: ing.costo, consenso: ing.consenso, origine: 'chat', livello }), livello });
-  const r = await guarda(action, { ing: AL.ingressi(action, {}), decidi, posto, domanda });
+  const r = await guarda(action, { ing: AL.ingressi(action, {}), decidi, posto, domanda, giro });
   if (r.fermo) return 'fermo';
-  if (r.decisione.risposta === 'si') { Misure.misura('partita', action.type, r.decisione.costo, { posto, domanda }); return 'parte'; }
+  if (r.decisione.risposta === 'si') { Misure.misura('partita', action,r.decisione.costo, { posto, domanda }); return 'parte'; }
   b.s.confermaChiesta(action.type, action.type, { livello, costo: r.decisione.costo, origine: 'chat', risposta: r.decisione.risposta }, r.decisione.seguito);
   return 'chiede';
 }
