@@ -207,10 +207,23 @@ test.describe('nel sito', () => {
     const menu = await scriviEApri(referto, '#riga');
     await menu.voce('Controlla').click();
     await expect(menu.locator('.sn-menu-segno')).toContainText('Il controllo non è riuscito.', { timeout: 15_000 });
-    await app.evaluate(() => { globalThis.__guasto = false; globalThis.__risposta = 'NIENTE'; });
+    // Nemmeno una risposta vuota vuol dire che la parola va bene.
+    await app.evaluate(() => { globalThis.__guasto = false; globalThis.__risposta = ''; });
+    await menu.voce('Controlla').click();
+    await expect.poll(partite, { timeout: 10_000 }).toBeGreaterThan(1);
+    await expect(menu.locator('.sn-menu-segno')).toContainText('Il controllo non è riuscito.', { timeout: 10_000 });
+    await app.evaluate(() => { globalThis.__risposta = 'NIENTE'; });
     await menu.voce('Controlla').click();
     await expect(menu.locator('.sn-menu-segno')).toContainText('«famigla» va bene così.', { timeout: 10_000 });
     await menu.superficie.screenshot({ path: 'tests/.shots/1589-controlla-niente.png' }).catch(() => {});
+    await referto.keyboard.press('Escape');
+    // Nell'area di testo il secondo clic trova il testo già giudicato: la riga resta com'era.
+    const nellArea = await scriviEApri(referto, '#area');
+    for (const giro of ['primo', 'secondo']) {
+      await nellArea.voce('Controlla').click();
+      await pausa(giro === 'primo' ? 0 : 1500);
+      await expect(nellArea.locator('.sn-menu-segno'), `${giro} clic`).toContainText('«famigla» va bene così.', { timeout: 10_000 });
+    }
     await referto.keyboard.press('Escape');
 
     await app.evaluate(() => { globalThis.__mandato = []; globalThis.__risposta = '[famigla][famiglia][Manca una i.][errore]'; return globalThis.SN_AI_CACHE.clear(); });
