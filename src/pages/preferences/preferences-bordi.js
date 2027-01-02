@@ -69,6 +69,10 @@
     const pannello = opzioniPannelloDestro(settings.pannelloDestro);
     if (vuole('pannelloDestro.spinta')) $('pannelloSpinta').checked = pannello.spinta;
     if (vuole('pannelloDestro.striscia')) $('pannelloStriscia').checked = pannello.striscia;
+    if (vuole('pannelloDestro.cartellino')) $('pannelloCartellino').checked = cartellinoScelto(settings.pannelloDestro);
+    if (vuole('pannelloDestro.sporge')) $('pannelloSporge').value = String(pannello.sporge);
+    if (vuole('pannelloDestro.da')) $('pannelloDa').value = String(pannello.da);
+    righeCarta();
     if (vuole('pannelloDestro.bloccato')) $('pannelloBloccato').checked = pannello.bloccato;
     if (vuole('pannelloDestro.attesaMs')) $('pannelloAttesa').value = String(pannello.attesaMs);
     if (vuole('pannelloDestro.uscitaMs')) $('pannelloUscita').value = String(pannello.uscitaMs);
