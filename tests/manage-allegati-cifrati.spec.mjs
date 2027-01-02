@@ -20,7 +20,6 @@ async function depositoFinto(page) {
 }
 
 async function apriRombo(page) {
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   await page.locator('.mg-item', { hasText: '#805' }).click();
   await expect(page.locator('#mgSideRispostaText')).toBeVisible();
