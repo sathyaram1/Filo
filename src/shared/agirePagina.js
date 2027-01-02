@@ -25,7 +25,7 @@
     ['Trasferire', /\b(trasferisci|trasferire|transfer|ubertragen|uberweisen|transferer|transferez|transferir)\b/],
     ['Condividere', /\b(condividi|condividere|share|teilen|partager|partagez|compartir|compartilhar)\b/],
     ['Approvare', /\b(approva(re)?|approve|genehmigen|approuver|approuvez|aprobar|aprovar)\b/],
-    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
+    ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|disdici|disdire|revoca(re)?|revoke|(chiudi|close) (l'|il |my |your )?(account|conto)|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
     ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
