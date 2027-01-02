@@ -24,6 +24,7 @@ async function sitoCheConta({ lente = [], csp = '', ritardoLente = 15_000, pagin
       res.end(`<!doctype html><meta charset="utf-8"><title>${req.url}</title><body style="margin:0">${body}</body>`);
     };
     if (req.url === '/favicon.ico') { res.writeHead(404); res.end(); return; }
+    if (typeof pagine[req.url] === 'function') { Promise.resolve(pagine[req.url](req)).then((b) => html(b, { 'Cache-Control': 'no-store' })); return; }
     if (pagine[req.url]) { html(pagine[req.url]); return; }
     if (req.url === '/scarico.bin') {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="scarico.bin"', 'Content-Length': 2048 });
