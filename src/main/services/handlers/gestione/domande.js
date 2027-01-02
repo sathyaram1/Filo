@@ -3,7 +3,7 @@
 const { callSecurityFunction, ownerOnly } = require('./porta');
 const { erroreDomande } = require('../../erroriChiamate');
 const { avvisoNellaFinestra } = require('../../avvisoFinestra');
-const Pendenti = require('../../codeManutenzione').risposte;
+const { risposte: Pendenti, errorePasseggero, rispostaPasseggera } = require('../../codeManutenzione');
 require('../../../../shared/manutenzione.js');
 
 module.exports = function registraDomande(on, ctx) {
