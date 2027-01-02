@@ -737,6 +737,7 @@ test('in una chat pulita «aprimi la pagina dei prezzi di OpenAI» apre la sched
     { strumenti: [{ nome: 'NAVIGA', args: { url: 'https://openai.com/api/pricing/', background: true } }] },
     { finale: { cerca: '(x)', testo: 'APERTA.' } },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'aprimi la pagina dei prezzi di OpenAI');
   await expect.poll(() => schedaVerso(app, 'openai.com'), { timeout: 20_000 }).toBe(true);
   // Una scheda aperta dietro è di solito il primo passo di un lavoro: il modello riparte e chiude lui il turno (#1817).
