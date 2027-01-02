@@ -57,7 +57,7 @@ async function chiedi(messages, leggi, segnale, chi = SOLITO) {
       const c = await unaChiamata(messages, resto, segnale, chi);
       const CE = globalThis.SN_CHAT_ERRORS;
       const v = c && !(CE && CE.troncata(c.finishReason)) ? leggi(c.text) : null;
-      if (c) inCronologia(c, messages, String(c.text || ''));
+      if (c) inCronologia(c, messages, String(c.text || ''), chi);
       if (v) return v;
     } catch (e) { console.warn('[Filo] guardiano:', e?.message || e); }
   }
