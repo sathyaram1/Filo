@@ -12,4 +12,5 @@ porta il [controllo giornaliero delle librerie](le-librerie-si-aggiornano-da-sol
 
 **Perché.** Le falle di Chromium si correggono solo lì, e il motore apre ogni pagina.
 
-**Quando.** Scatta la sentinella o l'allarme delle patch.
+**Quando.** Scatta la sentinella, o il controllo giornaliero apre il lavoro di una major nuova: quella non si fonde mai
+da sola, perché la sentinella conosce la major di prima.
