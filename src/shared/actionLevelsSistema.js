@@ -22,13 +22,15 @@
   const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
   // L'ora la sceglie il modello: il sì si dà vedendola.
-  const nonPrimaDelle = (a) => {
+  const fraMinuti = (a, dici, altrimenti) => {
     const minuti = Math.round(Number(a && a.minuti)) || 0;
-    if (!(minuti > 0)) return 'più tardi';
+    if (!(minuti > 0)) return altrimenti;
     if (!global.SN_RIAVVIO_PC && typeof require === 'function') require('./riavvioPc.js');
     const ora = Date.now();
-    return `${global.SN_RIAVVIO_PC.quandoDetto(ora + minuti * 60000, ora)} o dopo`;
+    return dici(global.SN_RIAVVIO_PC, ora + minuti * 60000, ora);
   };
+  const nonPrimaDelle = (a) => fraMinuti(a, (R, ms, ora) => `${R.quandoDetto(ms, ora)} o dopo`, 'più tardi');
+  const fermoFinoA = (a) => fraMinuti(a, (R, ms, ora) => ` ${R.finoA(ms, ora)}`, '');
 
   const REGISTRY = {
     VEDI_SCHERMO: {
