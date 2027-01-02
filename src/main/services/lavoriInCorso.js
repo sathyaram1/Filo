@@ -43,7 +43,4 @@ function inizia({ tipo, chat = null, testo = '', wc = null, ambito = '' } = {}) 
   return fine;
 }
 
-// Di tutte le finestre, incognito compreso: un numero e basta, per chi vuole spegnere il computer (#4308).
-const quanti = () => lavori.size;
-
-module.exports = { inizia, elenco, qualcuno, quanti };
+module.exports = { inizia, elenco, qualcuno };
