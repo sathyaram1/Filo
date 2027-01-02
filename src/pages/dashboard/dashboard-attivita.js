@@ -138,7 +138,7 @@
     const wrap = document.createElement('div');
     wrap.className = 'dash-bubble-actions';
     const gruppo = nuovoGruppo();
-    if (actions.some((a) => isType(a, 'ESEGUI_COMANDO') && a._primaVolta)) wrap.appendChild(notaPrimaVolta());
+    if (actions.some((a) => isType(a, 'ESEGUI_COMANDO') && a._primaVolta && !RA.fermataDalGuardiano(a))) wrap.appendChild(notaPrimaVolta());
     let hasAck = false;
     for (const a of actions) {
       const told = a && a._callId && shown && shown.has(a._callId);
