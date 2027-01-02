@@ -244,7 +244,7 @@ test('togliere fa della carta un\'app della griglia, rimetterla la riporta (in f
   // Tolta nel posto dove la si lascia: chi c'era va nel primo posto libero.
   const nelPosto = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', cella: 0 }).layout;
   assert.equal(nelPosto.griglia[0], 'mazzi');
-  assert.equal(nelPosto.griglia[13], 'cerca');
+  assert.equal(nelPosto.griglia[14], 'cerca');
   const nelPiu = C.applica(diPrima(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   assert.deepEqual(nelPiu.riposti, ['mazzi']);
   assert.ok(!nelPiu.griglia.includes('mazzi'));
