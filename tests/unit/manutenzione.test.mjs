@@ -26,13 +26,21 @@ const Coda = globalThis.SN_FEEDBACK_OUTBOX;
 const SENZA_DB = JSON.stringify({ error: { code: 404, status: 'NOT_FOUND', message: 'The database (default) does not exist for project filo-8b9cb Please visit …' } });
 const j = (status, corpo) => ({ ok: status < 400, status, json: async () => corpo, text: async () => (typeof corpo === 'string' ? corpo : JSON.stringify(corpo)) });
 
-// Il server finto come le regole vere: acceso, ogni scrittura è 403; senza database, tutto è 404.
+// Il server finto come quello vero: acceso, ogni scrittura diretta (quella dell'owner) è 403 e la funzione degli altri
+// 503 con la frase; senza database, tutto è 404.
 let modo;
 let viste;
+let ingresso;
 const fetchVera = globalThis.fetch;
 beforeEach(() => {
   modo = 'aperto';
-  viste = { stato: 0, create: [], numeri: 0, upload: 0 };
+  viste = { stato: 0, create: [], upload: 0 };
+  ingresso = ingressoFinto({
+    risposta: (data) => {
+      if (modo === 'manutenzione' || modo === 'senza-db') throw new Error(`callable feedbackSubmit 503: ${M.FRASE}`);
+      return { ok: true, stato: 'in_coda', id: data.id, num: 2901 };
+    },
+  });
   disco.clear();
   Coda._reset();
   Coda._setAuto(false);
