@@ -1532,6 +1532,7 @@ function crea(dip = {}) {
   // Da quale collezione e con quali campi: le ore (#1462) o i loro tempi di risposta (#3181).
   const FONTE_ORE = { nome: 'somme', collezione: () => C.COLLEZIONE, campi: () => Somme.CAMPI_LETTI, da: (f) => Somme.documentoDa(f, C) };
   const FONTE_TEMPI = { nome: 'tempi', collezione: () => M.COLLEZIONE, campi: () => TempiSomme.CAMPI_LETTI, da: (f) => TempiSomme.documentoDa(f, M) };
+  const FONTE_GUARDIANO = { nome: 'guardiano', collezione: () => G.COLLEZIONE, campi: () => GuardianoSomme.CAMPI_LETTI, da: (f) => GuardianoSomme.documentoDa(f, C, G) };
 
   async function documentiFra(idToken, dal, al, fonte = FONTE_ORE) {
     const { FIRESTORE_BASE, API_KEY } = rest();
