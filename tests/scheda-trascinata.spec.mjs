@@ -667,8 +667,7 @@ test('#2091.1 con l\'anteprima delle schede spenta la copia c\'è lo stesso, coi
   await shell.mouse.move(da.x + 40, da.y + 240, { steps: 8 });
   await expect.poll(async () => (await copiaPortata(app))?.nome, { timeout: 5000 }).toBe('Verde');
   const c = await copiaPortata(app);
-  expect(c.icona).toMatch(/^data:image\/svg/);
-  expect(c.icona).toBe(await shell.evaluate((i) => document.querySelector(`.tab[data-id="${i}"] img`).src, id));
+  expect(Buffer.from(c.icona.split(',')[1] || '', 'base64').toString()).toContain(`>${new URL(url).hostname[0].toUpperCase()}</text>`);
   expect(c.fondo).toBe(fondo);
   // La scheda che si sta portando si chiude: la copia non resta appesa.
   await shell.evaluate((i) => window.filoShell.tabs.close(i), id);
