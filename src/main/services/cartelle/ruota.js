@@ -37,9 +37,27 @@ function exif(b) {
   return { dopo };
 }
 
+/** Un EXIF senza orientamento: l'indice nuovo va in fondo, così gli indirizzi degli altri dati non si spostano. */
+function conOrientamento(b, { segmento, t, ifd, righe, fine }, grande) {
+  const u16 = (n) => { const x = Buffer.alloc(2); if (grande) x.writeUInt16BE(n); else x.writeUInt16LE(n); return x; };
+  const u32 = (n) => { const x = Buffer.alloc(4); if (grande) x.writeUInt32BE(n); else x.writeUInt32LE(n); return x; };
+  const leggi = (p) => (grande ? b.readUInt16BE(p) : b.readUInt16LE(p));
+  const voci = [];
+  for (let p = ifd + 2; p < righe; p += 12) voci.push(b.subarray(p, p + 12));
+  const mia = Buffer.concat([u16(0x0112), u16(3), u32(1), u16(1), u16(0)]);
+  const k = voci.findIndex((v) => leggi(v.byteOffset - b.byteOffset) > 0x0112);
+  voci.splice(k < 0 ? voci.length : k, 0, mia);
+  const pari = Buffer.alloc((fine - t) % 2);
+  const nuovo = Buffer.concat([pari, u16(voci.length), ...voci, b.subarray(righe, righe + 4)]);
+  const out = Buffer.concat([b.subarray(0, fine), nuovo, b.subarray(fine)]);
+  out.writeUInt16BE(b.readUInt16BE(segmento + 2) + nuovo.length, segmento + 2);
+  u32(fine - t + pari.length).copy(out, t + 4);
+  return out;
+}
+
 function ruotaJpeg(b, giri) {
-  const x = exif(b);
-  // Un EXIF senza orientamento non si allarga a mano: gli altri suoi indirizzi si sposterebbero.
+  let x = exif(b);
+  if (x.senza) { b = conOrientamento(b, x.senza, x.grande); x = exif(b); }
   if (x.rotto) return null;
   let o = 1;
   if (x.dove) o = (x.grande ? b.readUInt16BE(x.dove) : b.readUInt16LE(x.dove)) || 1;
