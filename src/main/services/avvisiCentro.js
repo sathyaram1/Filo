@@ -3,7 +3,6 @@
 // uso. A riposo non lancia processi: aspetta un segnale del sistema, poi legge.
 'use strict';
 
-const os = require('node:os');
 const Finestra = require('../avvisoCentro');
 const Windows = require('./avvisoBatteriaWindows');
 const { computer: computerVero } = require('./avvisiCentroSistema');
