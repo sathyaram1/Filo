@@ -1730,7 +1730,11 @@ function confirmDownload(id, allow, scope = '') {
     contaFine(rec);
     return { ok: true, ...elenco(scope) };
   }
+  rec._consenso = true;
+  rec._consensoSito = (() => { try { return ESE().sito(servitoDi(rec)); } catch (_) { return ''; } })();
   if (rec._arrivato) { completa(rec); return { ok: true, ...elenco(scope) }; }
+  // Dopo un riavvio, o una caduta mentre la domanda era aperta, nessuno lo sta scaricando.
+  if (!liveItems.has(id)) { Riprese.riparti(rec); return { ok: true, ...elenco(scope) }; }
   // Ancora in corso: prosegue come un download qualsiasi, e il file esce dalla
   // quarantena quando arriva in fondo (completa()).
   rec.state = 'progressing';
