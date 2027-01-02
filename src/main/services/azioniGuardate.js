@@ -3,6 +3,7 @@
 // La tabella sta in src/shared/autonomia.js, la chiamata al modello in guardiano.js. Prove: tests/unit/azioniGuardate.test.mjs.
 
 const Guardiano = require('./guardiano');
+const { misura } = require('./contatoriGuardiano');
 
 // I blocchi della richiesta in corso, per il posto da cui parte: l'elenco delle azioni del turno, o la pagina dell'Aiuto.
 // `insiste`: il tipo d'azione, solo nell'Aiuto. Lì una richiesta fa un'azione sola: chi la richiede con un altro messaggio
