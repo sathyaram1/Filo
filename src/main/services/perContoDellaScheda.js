@@ -292,6 +292,8 @@ function opzioniPerByte({ kind = 'image', politiche = [], perUnSito = null } = {
 //   lanSeLaPaginaCiSta  la rete di casa si raggiunge solo per una pagina che ci sta già (le foto del NAS)
 //   cookieSoloSu      con 'include', i cookie vanno solo a quest'host: un rimando verso un altro parte senza
 //   cookieStessoSito  con 'include', solo al sito della pagina, sottodomini compresi, ricontrollato a ogni rimando
+//   lanGiaServita     le origini di casa che avevano già dato quel file al clic: si possono richiedere (#4307)
+//   inPiu             intestazioni in più (il punto da cui riprendere un file): la risposta non passa dalla cache
 //   refererDelClic    (verso) → il Referer già presentato dal clic su un link: la richiesta esce come quel clic
 async function perContoDellaScheda(sender, url, opzioni = {}) {
   return perConto(contestoDi(sender), url, opzioni);
