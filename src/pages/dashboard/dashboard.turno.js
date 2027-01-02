@@ -46,6 +46,7 @@ const START_LABELS = {
   LEGGI_IMPOSTAZIONI: 'Leggo le tue impostazioni…',
   LEGGI_GESTIONE: 'Leggo le impostazioni di Gestione…',
   IMPOSTA_GESTIONE: 'Cambio un\'impostazione di Gestione…',
+  APP_GESTIONE: 'Lavoro alle app di Gestione…',
   LEGGI_MEMORIA: 'Rileggo la memoria…',
   TOGLI_PERMESSO_SITO: 'Tolgo un permesso…',
   ESEGUI_COMANDO: 'Eseguo un comando…',
