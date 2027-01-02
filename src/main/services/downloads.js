@@ -1734,6 +1734,7 @@ function remove(id, scope = '') {
   const rec = records.get(id);
   if (rec) { Riprese.dimentica(rec); rimuoviQuarantena(rec); }
   records.delete(id);
+  if (rec && !scopeOf(rec)) Provenienza.togli([rec]);
   liveItems.delete(id);
   liveManual.delete(id);
   persist();
