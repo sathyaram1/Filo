@@ -128,6 +128,7 @@ input:disabled, select:disabled { opacity: 0.55; cursor: default; }
    viene a guardare. «Testo e codice» è un'etichetta col suo interruttore, che non si vede. */
 .mem-box > .dc-riga { display: flex; align-items: baseline; box-sizing: border-box; width: 100%; margin: 0; max-width: 620px; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; position: relative; }
 .dc-riga .mem-testo { flex: 0 0 auto; }
+.mem-box > .dc-riga:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
 .dc-riga:disabled { cursor: default; }
 .dc-riga:focus-visible, .dc-riga:has(input:focus-visible) { outline: 2px solid var(--sn-accent); outline-offset: -2px; }
 .dc-riga input { position: absolute; opacity: 0; width: 1px; height: 1px; pointer-events: none; }
