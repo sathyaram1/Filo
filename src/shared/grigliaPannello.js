@@ -96,7 +96,7 @@
     function usa(id, daFuori = false) {
       const d = def(id);
       if (!d || perche(d)) return;
-      if (d.disegna) { apriPagina(id); if (daFuori) opts.tieni(); return; }
+      if (d.disegna && !d.fuori) { apriPagina(id); if (daFuori) opts.tieni(); return; }
       if (d.usa) d.usa();
       aggiorna();
     }
