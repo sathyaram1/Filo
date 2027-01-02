@@ -281,7 +281,12 @@ async function falloLoStesso(r, { confermato }, sender) {
     return digita ? no('conferma', { digita }) : no('cambiata');
   }
   const o = e.output || {};
-  if (!e.executed) return no(String(e.error || o.frase || o.error || o.dettaglio || o.errore || NON_RIUSCITO));
+  if (!e.executed) {
+    const suoi = [o.falliti, o.saltati].find((l) => Array.isArray(l) && l.length) || [];
+    // Un oggetto sparito non torna riprovando: resta solo da togliere la riga.
+    if (suoi.length) return no(suoi.map((f) => `«${f.nome}»: ${f.perche}`).join('; '), { nonVale: suoi.every((f) => /^non c'è/.test(f.perche)) });
+    return no(String(e.error || o.frase || o.error || o.dettaglio || o.errore || NON_RIUSCITO));
+  }
   mostrate.delete(r.id);
   await segna(r.ids);
   try { require('./contatoriSicurezza').misura('siDopoIlBlocco', 'azione'); } catch (_) {}
