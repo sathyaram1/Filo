@@ -467,7 +467,7 @@ dice blocco scansione
 system_profiler SPAirPortDataType -json 2>/dev/null | grezzo
 `,
       // macOS non dice quali reti sono a consumo: senza saperlo Filo non cambia da solo.
-      'wifi-consumo': `${SH_INIZIO}dice errore non-detto\n`,
+      'wifi-profili': `${SH_INIZIO}dice errore non-detto\n`,
       'wifi-collega': SH_INIZIO + MAC_DISPOSITIVO + String.raw`dice blocco esito
 networksetup -setairportnetwork "$D" "$FILO_SIS_RETE" 2>&1 | grezzo
 dice blocco attuale
