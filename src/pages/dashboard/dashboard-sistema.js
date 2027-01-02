@@ -870,7 +870,7 @@
     const Carte = global.SN_DASH_CARTE;
     const misure = (Carte ? Carte.vociMisura(v) : []).map((m) => [m.etichetta, () => { chiudiBox(); m.fai(); }]);
     const togli = [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); if (Carte) Carte.togliVoce(v); else imposta(v, false); }];
-    const azioni = [...misure, voceAvvisi(v), togli].filter(Boolean);
+    const azioni = [...misure, v === 'rete' && global.SN_DASH_RETE.interruttore(chiudiBox), voceAvvisi(v), togli].filter(Boolean);
     for (const altra of nelPiu()) {
       if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); Carte.rimettiVoce(altra); }]);
     }
