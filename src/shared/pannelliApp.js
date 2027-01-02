@@ -256,6 +256,8 @@
     const c = catalogo(app);
     if (!c) return null;
     const o = v && typeof v === 'object' ? v : null;
+    // L'utente ha già aperto la barra di quest'app: il cartellino che la presenta non serve più (linguettaDestra.js).
+    const gia = o && o.conosciuta === true ? { conosciuta: true } : {};
     if (c.ospite) return { elementi: [], config: {}, migrato: true, bloccato: !(o && o.bloccato === false) };
     if (c.griglia) {
       const posti = o && o.forma === c.forma && Array.isArray(o.griglia) ? o.griglia
