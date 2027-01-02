@@ -20,6 +20,36 @@ const perLaHome = (r) => ({
   nomi: [r.filename, r.nomeOriginale, r.savePath && path.basename(r.savePath)], percorso: r.savePath || '', da: r.da, pagine: pagineDelFile(r),
 });
 
+// Le voci tolte dall'elenco: il file resta, e può essere aperto in una scheda. In memoria finché Filo è acceso; sul disco
+// solo quelle col file ancora in una scheda, che al riavvio torna: le altre l'utente le ha tolte per non averle più.
+const CHIAVE = 'sn_scaricati_tolti';
+const fuoriElenco = [];
+let lette = null;
+const disco = () => require('../shim/storage');
+function leggiTolti() {
+  if (!lette) {
+    lette = disco().runNormale(() => disco().get([CHIAVE])).then((o) => {
+      for (const x of (o && Array.isArray(o[CHIAVE]) ? o[CHIAVE] : [])) if (x && Array.isArray(x.nomi)) fuoriElenco.push(x);
+    }).catch(() => {});
+  }
+  return lette;
+}
+async function tolti() { await leggiTolti(); return fuoriElenco; }
+
+// `recs`: le voci appena tolte, mai dell'incognito.
+async function togli(recs) {
+  fuoriElenco.push(...recs.map(perLaHome));
+  try {
+    const H = require('./homeRiservata');
+    const tutti = [...await tolti()];
+    for (const x of tutti) if (!x.da || !x.da.length) x.da = await H.provenienza(x.pagine);
+    const schede = require('electron').BrowserWindow.getAllWindows()
+      .flatMap((w) => (w._filoTabs && !w._filoIncognito ? w._filoTabs.tabs : []));
+    const restano = await H.inUnaScheda(tutti.filter((x) => x.da.length), schede);
+    await disco().runNormale(() => disco().set({ [CHIAVE]: restano.map(({ nomi, percorso, da }) => ({ nomi, percorso, da })) }));
+  } catch (_) {}
+}
+
 // Un'immagine anche dalla sua impronta, che uno screenshot si porta dietro (immaginiDelicate.js). Nel dubbio resta fuori.
 async function restaFuoriDalModello(rec, percorso, tipo) {
   const D = globalThis.SN_DELICATE;
