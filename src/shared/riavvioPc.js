@@ -111,10 +111,10 @@
       if (detti.scade !== f.scade) return 'ora';
       if (f.scade - ora <= AVVISO_ORA_MS && detti.vicino !== f.scade) return 'ora';
     }
-    if (!c.acceso || !(f.fermoS < PRESENTE_S)) return '';
+    if (!(f.fermoS < PRESENTE_S)) return '';
     if (detti.rimandaA) return ora >= detti.rimandaA ? 'carta' : '';
-    if (detti.giorno === giornoDi(ora)) return '';
-    return m.some((k) => !MOTIVI[k].passa) || ora - (f.aspettaDa || ora) > TROPPA_ATTESA_MS ? 'carta' : '';
+    if (!(c.acceso || f.saltato) || detti.giorno === giornoDi(ora)) return '';
+    return f.saltato || m.some((k) => !MOTIVI[k].passa) || ora - (f.aspettaDa || ora) > TROPPA_ATTESA_MS ? 'carta' : '';
   }
 
   // ── Chi lavora ─────────────────────────────────────────────────────────────
