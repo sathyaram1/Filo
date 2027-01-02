@@ -217,7 +217,7 @@
   }
 
   global.SN_LIBRERIE = {
-    GIORNI_ATTESA, FILE, REGISTRO, SETTE_ZIP, URL_SETTE_ZIP, copie, confronta, soloVersioni, matura, idAvviso, avvisi,
-    fattiSetteZip, raccogli, giudica,
+    GIORNI_ATTESA, FILE, DIPENDENZE, REGISTRO, SETTE_ZIP, URL_SETTE_ZIP, copie, confronta, soloVersioni, matura, idAvviso,
+    avvisi, corrette, ufficiale, fattiSetteZip, raccogli, giudica,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
