@@ -291,7 +291,7 @@
     const fondo = lista.getBoundingClientRect().bottom;
     const sotto = [...lista.children].filter((n) => n.getBoundingClientRect().bottom > fondo + 2);
     testoIn(lista._resto, sotto.length ? `+${sotto.length}` : '');
-    lista._resto.title = sotto.map((n) => n.firstChild.firstChild ? (n.querySelector('.dash-carta-voce-testo') || n).textContent : n.textContent).join('\n');
+    lista._resto.title = sotto.map((n) => (n.querySelector('.dash-carta-voce-testo') || n).textContent).join('\n');
   }
   function riempiSistema({ id, cella, w, h }) {
     const nodo = Sistema().voce(id);
