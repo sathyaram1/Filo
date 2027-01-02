@@ -103,7 +103,8 @@
       return true;
     }
     /** Il clic su un'app: la apre, e su quella già aperta torna a quella di prima. */
-    function apriOTorna(tab) {
+    function apriOTorna(app) {
+      const tab = vistaDi(app);
       if (tab === S.attiva() && !pagina.elenco) return indietro();
       if (tab === S.attiva() && pila.length && pila[pila.length - 1].tab === tab && !pila[pila.length - 1].elenco) return indietro();
       return selectTab(tab);
