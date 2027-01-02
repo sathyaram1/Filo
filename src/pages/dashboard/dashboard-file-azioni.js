@@ -296,8 +296,8 @@
   }
   const cartellaDi = (p) => p.replace(/[\\/][^\\/]*$/, '') || p.slice(0, 1);
 
-  document.addEventListener('paste', (e) => {
-    if (!f || !f.aperta() || !f.qui()) return;
+  function incollato(e) {
+    if (!f.aperta() || !f.qui()) return;
     const files = [...((e.clipboardData && e.clipboardData.files) || [])].map(f.percorsoDelFile).filter(Boolean);
     const dove = incollaIn || f.qui();
     const chiesto = !!incollaIn;
