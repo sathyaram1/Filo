@@ -391,8 +391,8 @@ test('le pagine aperte fra due messaggi arrivano davanti al messaggio dopo, per 
   await f.registraVisita({ url: 'https://www.youtube.com/watch?v=2', titolo: 'Le orche di Gibilterra', ts: fa(23) });
   const due = await turno({ testo: 'quanto vivono?', minutiFa: 20 });
   const domanda = testoDi(due.messages.at(-1));
-  assert.ok(domanda.indexOf(C.INIZIO_DA_FILO) < domanda.indexOf('<<<DATI_PAGINA>>>')
-    && domanda.indexOf('<<<FINE_DATI_PAGINA>>>') < domanda.indexOf(C.INIZIO_MESSAGGIO_UTENTE), 'le pagine non stanno in busta nel blocco di Filo');
+  assert.ok(domanda.indexOf(C.INIZIO_DA_FILO) < domanda.indexOf('<<<VOCI_PAGINE>>>')
+    && domanda.indexOf('<<<FINE_VOCI_PAGINE>>>') < domanda.indexOf(C.INIZIO_MESSAGGIO_UTENTE), 'le pagine non stanno in busta nel blocco di Filo');
   assert.match(domanda, /youtube\.com: 3 pagine; cercato «orche»; «Orche che cacciano le foche», «Le orche di Gibilterra»/);
   assert.match(domanda, /it\.wikipedia\.org: 1 pagina; «Orcinus orca - Wikipedia»/);
   assert.match(domanda, /mail\.google\.com: 1 pagina \(delicata: qui solo il sito\)/);
