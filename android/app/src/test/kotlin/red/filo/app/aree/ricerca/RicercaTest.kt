@@ -257,8 +257,8 @@ class RicercaTest {
         riga(frasi[0]).performClick()
         assertEquals(frasi[0], servizi.bozza.contenuto.value.testo)
         barra.performTextClearance()
+        siVede(frasi[1])
         riga(frasi[0]).assertDoesNotExist()
-        riga(frasi[1]).assertIsDisplayed()
     }
 
     @Test
