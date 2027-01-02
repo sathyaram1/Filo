@@ -60,6 +60,7 @@ toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 Nelle routine `finish:check` manda unit e spec scelti in GitHub, divisi fra più macchine
 (`.github/workflows/prove-ramo.yml`, `scripts/lib/prove-in-github.mjs`), e aspetta l'esito di quel commit: circa 5
 minuti invece di mezz'ora. Ciò che GitHub non prova lo corre nel contenitore, e `FILO_PROVE_QUI=1` lo tiene tutto lì.
+Con `-- --solo <spec…>` corre gli unit e quei soli spec: è il controllo di chi corregge o riallinea un lavoro già provato.
 In fondo stampa la durata di ogni fase.
 
 ## Regole per prove e strumenti
