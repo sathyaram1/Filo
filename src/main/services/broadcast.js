@@ -80,11 +80,11 @@ function annunciaAlLato(incognito, message) {
   broadcastToFiloPages((ambito) => (!!ambito === !!incognito ? message : null));
 }
 // Le carte della home si annunciano solo alle finestre dell'ambito di chi le ha mosse: in incognito la
-// disposizione vive in memoria, e la finestra normale non deve vederla cambiare. `tornate`: { tipo, prima } di una mossa
-// chiesta a parole che ha cambiato tutta la disposizione, per l'«Annulla» della home.
-function annunciaCarteHome(layout, sender, tornate = null) {
+// disposizione vive in memoria, e la finestra normale non deve vederla cambiare. `chiesta`, per una mossa chiesta a parole:
+// { aParole } o { tornate: { tipo, prima } } (src/shared/messages/filo.js).
+function annunciaCarteHome(layout, sender, chiesta = {}) {
   const ambito = ambitoDellaFinestra(sender && sender.win);
-  broadcastToFiloPages((a) => (a === ambito ? { type: MSG.CARTE_HOME_CAMBIATE, layout, ...(tornate ? { tornate } : {}) } : null));
+  broadcastToFiloPages((a) => (a === ambito ? { type: MSG.CARTE_HOME_CAMBIATE, layout, ...chiesta } : null));
 }
 // La barra dei siti (#1803) come le carte: in incognito vive in memoria e la finestra normale non la vede cambiare.
 function annunciaBarraSiti(voci, sender) {
