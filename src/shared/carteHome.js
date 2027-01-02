@@ -259,7 +259,8 @@
   // ===== La colonna di sinistra: una regola sola per la home e per la chat =====
   // Uno scaricamento finito resta fra le cose accadute per un giorno: dopo lo si ritrova nei Download.
   const DOWNLOAD_RECENTE_MS = 24 * 60 * 60 * 1000;
-  const nonFinito = (r) => global.SN_AZIONI_SCARICAMENTO.nonFinito(r);
+  // Anche uno fermo per lo spazio o per un accesso (#4307): aspetta qualcosa dall'utente, e resta finché non arriva.
+  const nonConcluso = (r) => !global.SN_AZIONI_SCARICAMENTO.svuotabile(r);
   function downloadVisibile(r, ora = Date.now()) {
     if (!r || !r.id) return false;
     // Uno fermo per lo spazio o per un accesso aspetta ancora qualcosa dall'utente (#4307): resta finché non arriva.
