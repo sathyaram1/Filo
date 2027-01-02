@@ -54,6 +54,8 @@ function creaRegia(pc) {
   let raffica = 0;
   let occupato = false;
   let fraseVista = '';
+  // Quante volte l'utente ha scelto una rete: un cambio cominciato prima della sua scelta non la smentisce.
+  let aMano = 0;
 
   const ora = () => pc.ora();
   async function carica() {
