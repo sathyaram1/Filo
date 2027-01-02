@@ -57,6 +57,7 @@
       ...(tab.osservata
         ? [{ label: 'Smetti di osservare', verbo: 'observe', icon: 'eyeOff', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }]
         : tab.osservabile ? [{ label: 'Osserva questa scheda', verbo: 'observe', oggetto: SCHEDA, action: 'tab-osserva', ...conChat }] : []),
+      ...(famiglia ? [{ label: 'Cambia colore', icon: 'brush', action: `tab-colore:${famiglia}` }] : []),
     ]);
     // Un file del computer, nel lettore o in una scheda sua (#3493); la pagina e il disegno si leggono anche come codice.
     const url = String(tab.url || '');
