@@ -240,9 +240,9 @@ test('le copie attive per giorno e per ora, le attese e le impostazioni: sotto l
     await scegli(page, 'mgCtSistema', '');
     await expect(page.locator('#mgCtTotale b')).toHaveText(String(copie));
     expect(await letture(app)).toBe(prima);
-    // «Rileggi» sì.
+    // «Rileggi» sì: il periodo scelto e quello prima.
     await page.locator('#mgCtRileggi').click();
-    await expect.poll(() => letture(app)).toBe(prima + 1);
+    await expect.poll(() => letture(app)).toBe(prima + 2);
 
     await page.evaluate(() => chrome.runtime.sendMessage({ type: 'update_settings', settings: { theme: 'dark' } }));
     await ricaricaSu(page, 'contatori');
