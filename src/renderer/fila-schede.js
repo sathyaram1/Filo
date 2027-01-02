@@ -442,7 +442,6 @@
       // Nella firma l'icona entra col suo numero di giro: un data: URL da centinaia di KB a ogni ridisegno bloccava la barra.
       // Di una pagina di Filo e di un file l'icona si sa già: la rotella la coprirebbe per un attimo senza dire niente.
       d.icona = t.loading && !s.famiglia ? null : (nota && nota.mostra ? nota.giro : '');
-      if (d.icona && nota.mostra !== nota.dato) d.disegnata = true;
       d.paese = t.proxy && t.proxy.country ? String(t.proxy.country).toUpperCase() : '';
       d.audio = t.muted ? 'muta' : t.ascolto ? (t.ascolto.suona ? 'pausa' : 'riprendi') : suona ? 'suona' : '';
       if (t.osservata) d.osservata = t.osservataChat ? `${t.osservata}, ${t.osservataChat}` : String(t.osservata);
