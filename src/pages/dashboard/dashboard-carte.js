@@ -1014,9 +1014,7 @@
     const mossa = { tipo: v.sistema ? 'aggiungi' : 'sposta', carta: v.id };
     const { errore } = C.applica(layout || C.predefinita(), { ...mossa, spente: vociNelPiu() });
     if (errore) { avviso(errore.charAt(0).toUpperCase() + errore.slice(1)); return Promise.resolve(false); }
-    const fatta = muovi(mossa);
-    if (v.sistema && Sistema().visibili()[v.id] === false) Sistema().imposta(v.id, true);
-    return fatta;
+    return v.sistema ? muoviVoce(v.id, mossa) : muovi(mossa);
   }
   const rimettiCarta = (v) => muovi({ tipo: 'aggiungi', carta: v.id });
 
