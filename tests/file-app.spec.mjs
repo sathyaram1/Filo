@@ -123,7 +123,7 @@ test('incollare dove il nome c’è già non copre niente, e spostare, cestinare
   await p.keyboard.press('Control+v');
   await expect.poll(() => nomi(DOC).filter((n) => n.startsWith('appunti'))).toHaveLength(2);
   expect(readFileSync(join(DOC, 'appunti.txt'), 'utf8')).toBe('Il rogito si firma il 12 marzo.');
-  await expect(avviso(p)).toContainText('Documenti');
+  await expect(avviso(p)).toContainText('C’era già un file con quel nome');
   await p.keyboard.press('Control+z');
   await expect.poll(() => nomi(DOC).filter((n) => n.startsWith('appunti'))).toEqual(['appunti.txt']);
 
