@@ -93,7 +93,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
         testo: (await HomeRiservata.pagineSalvate(saved.slice(0, 20), filtro))
           .map((p) => (p.sito
             ? `- [pagina riservata: solo il sito] ${globalThis.SN_ESTERNO.neutralizza(p.sito, { unaRiga: true })}`
-            : `- ${globalThis.SN_ESTERNO.neutralizza(p.titolo, { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(p.url, { unaRiga: true })})`))
+            : `- ${globalThis.SN_ESTERNO.neutralizza(nascondi(p.titolo), { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(nascondi(p.url),{ unaRiga: true })})`))
           .join('\n') || '(nessuno)',
       })
       : '(nessuno)',
