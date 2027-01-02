@@ -124,6 +124,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
         res = await Giro._dip.esegui({ ...azione }, opzioni);
       }
       const o = (res && res.output) || {};
+      cambi = ((res && res.cambi) || []).map((c) => c.id);
       // Quello che in chat chiede ancora un bottone (l'evento, la bozza da rileggere) qui l'ha già chiesto il sì.
       if (o.proposta && o.evento) {
         const c = await require('./calendarioDelComputer').aggiungi(o.evento);
