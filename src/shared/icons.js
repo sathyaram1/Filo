@@ -1101,6 +1101,7 @@
       // Un'app della griglia un passo più grande o più piccola.
       piuGrande: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
       piuPiccola: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
+      ...diScheda,
     }),
 
     // In corso: finché la cosa dura, anche ore.
