@@ -232,7 +232,14 @@ async function salvaRicordo(r, testo) {
   const dove = { chat: r.chat, id: dopoI(r.id, 2) };
   const e = await Ricordi.mossa({ ...dove, cosa: 'salva', testo });
   if (!e.ok) return no(e.error);
-  return { ok: true, esito: 'salvato', annulla: siDisfa(r.id, () => Ricordi.mossa({ ...dove, cosa: 'riferma', prima: r.riga })) };
+  const altre = r.ids.slice(1);
+  if (altre.length) await segna(altre);
+  return {
+    ok: true, esito: 'salvato', annulla: siDisfa(r.id, async () => {
+      if (altre.length) await togliSegno(altre);
+      return Ricordi.mossa({ ...dove, cosa: 'riferma', prima: r.riga });
+    }),
+  };
 }
 
 // Il lavoro continua da dove si era fermato, nella sua conversazione: il sì dell'utente è già nell'esito.
