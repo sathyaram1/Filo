@@ -527,6 +527,7 @@
     deps = d || {};
     seguiRisorse();
     if (!spento()) chiediAzioniNote();
+    try { chrome.runtime.onMessage.addListener((m) => { if (m && m.type === MSG.PRECARICO_SCADUTO) suScaduto(m); }); } catch (_) {}
     const opz = { capture: true, passive: true };
     document.addEventListener('mouseover', suPassaggio, opz);
     document.addEventListener('mouseout', suUscita, opz);
