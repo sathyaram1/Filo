@@ -297,11 +297,12 @@
       if (bar) return { tipo: 'bar', chiave: bar.dataset.fsBar, gruppo: bar.dataset.fsBargroup };
       const gruppo = el.closest('[data-group]');
       if (gruppo) return { tipo: 'fetta', chiave: gruppo.dataset.group };
-      // Un giorno degli arrivi (manageAndamento.js): il pezzo di barra apre la sua origine, il resto il giorno intero.
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo) {
+      // Un giorno di arrivi o priorità (manageAndamento.js): il pezzo di barra apre la sua voce, il resto il giorno intero.
+      const giorno = el.closest('[data-and-apre]');
+      if (giorno) {
         const seg = el.closest('.mg-and-seg[data-voce]');
-        return { tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: seg ? seg.dataset.voce : '' };
+        const tipo = giorno.closest('[data-and="priorita"]') ? 'priorita' : 'arrivo';
+        return { tipo, chiave: giorno.dataset.andApre, gruppo: seg ? seg.dataset.voce : '' };
       }
       const esito = el.closest('[data-fs-esito]');
       if (esito) return { tipo: 'esito', chiave: esito.dataset.fsEsito };
@@ -358,6 +359,17 @@
           : ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
         if (!ids.length) return null;
         return { ...desc, titolo: `Arrivate il ${A.etichettaGiorno(chiave)}${origine ? ` · ${origine.label}` : ''}`, ids };
+      }
+
+      if (desc.tipo === 'priorita') {
+        const A = window.SN_FEEDBACK_ANDAMENTO;
+        const lettura = window.__mgAndamento.lettura();
+        const giorno = A.prioritaIds(fsFeedbacks || [], [chiave], lettura, fsCreators)[chiave] || {};
+        const voci = A.PRIORITA_VOCI.filter((v) => !desc.gruppo || v.key === desc.gruppo);
+        const ids = voci.reduce((tutti, v) => tutti.concat(giorno[v.key] || []), []);
+        if (!ids.length) return null;
+        const quando = (lettura === 'aperti' ? 'aperte a fine giornata il ' : 'arrivate il ') + A.etichettaGiorno(chiave);
+        return { ...desc, titolo: desc.gruppo ? `${voci[0].label}, ${quando}` : quando.charAt(0).toUpperCase() + quando.slice(1), ids };
       }
 
       if (desc.tipo === 'esito') {
@@ -617,14 +629,15 @@
       // Nome e numero della cosa sotto il dito, pronti da incollare altrove.
       const testo = fsTestoRiga(el, src);
       if (testo) voci.push({ label: 'Copia riga e numero', run: () => fsCopia(testo) });
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo) {
-        // Sopra un'origine, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
-        const giorno = src && src.gruppo ? fsRisolvi({ tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: '' }) : null;
+      const colonna = el.closest('[data-and-apre]');
+      if (colonna) {
+        // Sopra una voce, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
+        const giorno = src && src.gruppo ? fsRisolvi({ ...fsDescrizione(el), gruppo: '' }) : null;
         if (giorno) {
-          voci.push({ label: `Mostra tutte le arrivate quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
+          const quali = giorno.tipo === 'priorita' && window.__mgAndamento.lettura() === 'aperti' ? 'aperte' : 'arrivate';
+          voci.push({ label: `Mostra tutte le ${quali} quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
         }
-        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(arrivo.dataset.andArrivo) });
+        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(colonna.dataset.andApre) });
       }
       return voci;
     }
@@ -654,8 +667,11 @@
         }
         if (src) return `${src.titolo}: ${DISEGNI.fsNum(src.ids.length + ((src.mancanti || []).length))}`;
       }
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo && !src) return `Arrivate il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(arrivo.dataset.andArrivo)}: 0`;
+      const colonna = el.closest('[data-and-apre]');
+      if (colonna && !src) {
+        const aperte = colonna.closest('[data-and="priorita"]') && window.__mgAndamento.lettura() === 'aperti';
+        return `${aperte ? 'Aperte a fine giornata' : 'Arrivate'} il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(colonna.dataset.andApre)}: 0`;
+      }
       const tile = el.closest('[data-fs-id]');
       if (tile) {
         const n = tile.querySelector('.mg-tile-n');
@@ -712,7 +728,7 @@
     // Si ricorda la RIGA, non il nodo: il nodo dopo il ridisegno non esiste più.
     const FS_ANCORE = [
       'data-fs-open', 'data-fs-range', 'data-fs-creator', 'data-fs-tile',
-      'data-fs-esito', 'data-and-arrivo', 'data-group', 'data-fs-bar', 'data-fs-id',
+      'data-fs-esito', 'data-and-apre', 'data-and-lettura', 'data-and-pct', 'data-group','data-fs-bar', 'data-fs-id',
     ];
     function fsFuocoOra() {
       const el = document.activeElement;
@@ -730,6 +746,8 @@
           sel += `[data-fs-bargroup="${q(host.dataset.fsBargroup)}"]`;
         }
         if (attr === 'data-group' && host.closest('#mgFsLegend')) sel = `#mgFsLegend ${sel}`;
+        // Lo stesso giorno sta in più grafici.
+        if (attr === 'data-and-apre') sel = `[data-and="${q(host.closest('[data-and]').dataset.and)}"] ${sel}`;
         return sel;
       }
       return el.id ? `#${q(el.id)}` : '';
@@ -849,7 +867,7 @@
       // di legenda e gli esiti): stessa funzione, dalla tastiera.
       document.getElementById('mgFsRoot').addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
-        const el = e.target.closest('[data-group], [data-fs-esito], [data-and-arrivo]');
+        const el = e.target.closest('[data-group], [data-fs-esito], [data-and-apre]');
         if (!el || el.tagName === 'BUTTON') return;
         const src = fsSorgente(el);
         if (!src) return;
@@ -879,8 +897,11 @@
         const voci = fsVociMenu(e.target);
         if (!voci.length) return;
         e.preventDefault();
-        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-arrivo]') || e.target);
+        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-apre]') || e.target);
       });
+
+      // L'altra lettura delle priorità conta altro: un elenco aperto da lì si chiude.
+      document.addEventListener('mg-and-lettura', () => { if (fsDrill && fsDrill.tipo === 'priorita') { fsDrill = null; fsDrillDaDove = ''; renderFsDrill(); } });
 
       const suDate = () => {
         fsCustom = { da: mgFsFrom.value || '', a: mgFsTo.value || '' };

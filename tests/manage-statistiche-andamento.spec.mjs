@@ -1,7 +1,7 @@
 // GIORNO PER GIORNO nelle Statistiche feedback di Gestione (#3115).
 //
 // COSA DEVE ESSERE VERO
-//   1. con dati di prova le quattro serie (aperti per priorità, arrivi per origine, fusioni, fermi sull'owner) hanno
+//   1. con dati di prova le serie (aperti dentro e fuori dalla fila, priorità, arrivi per origine, fusioni, fermi sull'owner) hanno
 //      le altezze attese, e l'hover di un pezzo di barra dice giorno, voce, numero e percentuale;
 //   2. un giorno senza fotografia non ha barra, uno con la fotografia a zero ha la tacca;
 //   3. «percentuali» porta ogni barra a 100, ripremuto torna ai numeri, e la scelta resta alla riapertura;
@@ -65,13 +65,13 @@ function feedbacks() {
   const mezzogiorno = (n) => { const d = new Date(Date.now() - n * 864e5); d.setHours(12, 0, 0, 0); return d; };
   const fb = (seq, n, extra) => Object.assign({ _id: `a${seq}`, seq, subSeq: 0, createdAt: mezzogiorno(n).toISOString(), status: 'todo', name: 't', text: 'x' }, extra);
   return [
-    fb(1, 1, { mittenteClasse: 'utente' }),
-    fb(2, 1, { mittenteClasse: 'utente' }),
-    fb(3, 1, { mittenteClasse: 'owner' }),
+    fb(1, 1, { mittenteClasse: 'utente', priority: 3 }),
+    fb(2, 1, { mittenteClasse: 'utente', priority: 2 }),
+    fb(3, 1, { mittenteClasse: 'owner', priority: 0 }),
     fb(4, 1, { mittenteClasse: 'routine', mittenteRuolo: 'manutentore' }),
-    fb(5, 0, { mittenteClasse: 'routine', mittenteRuolo: 'prober' }),
-    fb(6, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(2).getTime(), fusioneSha: 'aaa' }),
-    fb(7, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(2).getTime() + 1000, fusioneSha: 'aaa' }),
+    fb(5, 0, { mittenteClasse: 'routine', mittenteRuolo: 'prober', priority: 1 }),
+    fb(6, 40, { mittenteClasse: 'utente', priority: 3, statusPublic: 'closed', fusoIl: mezzogiorno(2).getTime(), fusioneSha: 'aaa' }),
+    fb(7, 40, { mittenteClasse: 'utente', priority: 3, statusPublic: 'closed', fusoIl: mezzogiorno(2).getTime() + 1000, fusioneSha: 'aaa' }),
     fb(8, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(0).getTime(), fusioneSha: 'bbb' }),
     fb(9, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(0).getTime() + 1000, fusioneSha: 'ccc' }),
   ];
@@ -106,19 +106,32 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   const ms = await mostra(page);
 
   // Aperti: la colonna più alta (8) è il giorno 2; il 3 non ha fotografia; prima del 4 niente barre, non zeri.
-  expect((await col(page, 'priorita', 2)).altezza).toBe(100);
-  expect((await col(page, 'priorita', 4)).altezza).toBe(50);
-  expect((await col(page, 'priorita', 1)).altezza).toBe(25);
-  expect((await col(page, 'priorita', 0)).altezza).toBe(50);
+  expect((await col(page, 'aperti', 2)).altezza).toBe(100);
+  expect((await col(page, 'aperti', 4)).altezza).toBe(50);
+  expect((await col(page, 'aperti', 1)).altezza).toBe(25);
+  expect((await col(page, 'aperti', 0)).altezza).toBe(50);
   for (const n of [3, 5, 20]) {
-    const c = await col(page, 'priorita', n);
+    const c = await col(page, 'aperti', n);
     expect(c.vuota, `giorno ${n}`).toBe(true);
     expect(c.segmenti.length).toBe(0);
   }
-  const due = await col(page, 'priorita', 2);
-  expect(due.segmenti.map((s) => [s.voce, s.n])).toEqual([['p3', 4], ['p2', 2], ['p1', 1], ['p0', 1]]);
-  expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nPriorità 3: 4 \(50%\)\nAperti: 8$/);
-  expect((await col(page, 'priorita', 0)).segmenti[0].title).toContain('nella fila del manutentore: 2');
+  // Divisa solo a fila accesa (#3115.1): oggi 2 dentro e 2 fuori; a fila spenta la barra è una sola.
+  const due = await col(page, 'aperti', 2);
+  expect(due.segmenti.map((s) => [s.voce, s.n])).toEqual([['interi', 8]]);
+  expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nAperti: 8\nLa fila era spenta$/);
+  const diviso = await col(page, 'aperti', 0);
+  expect(diviso.segmenti.map((s) => [s.voce, s.n])).toEqual([['fuori', 2], ['fila', 2]]);
+  expect(diviso.segmenti[0].title).toContain('Nella fila: 2\nFuori dalla fila: 2');
+  await expect(page.locator('[data-and="aperti"] .mg-and-legenda')).toContainText('Nella fila');
+
+  // Priorità (#1415), aperte a fine giornata: ieri una 3, una 2, uno 0 scelto e tre senza. Le quote sommano a 100.
+  const perPrio = await col(page, 'priorita', 1);
+  expect(perPrio.segmenti.map((s) => [s.voce, s.n])).toEqual([['p3', 1], ['p2', 1], ['p0', 1], ['senza', 3]]);
+  const quote = perPrio.segmenti.map((s) => Number(/\(([\d,]+)%\)/.exec(s.title)[1].replace(',', '.')));
+  expect(Math.round(quote.reduce((a, b) => a + b, 0) * 10) / 10).toBe(100);
+  expect(perPrio.segmenti[3].title).toContain('Senza priorità: 3 (50%), il giorno prima 2\nAperti a fine giornata: 6');
+  // Le due chiuse il giorno 2 contano fino al giorno prima.
+  expect([(await col(page, 'priorita', 3)).totale, (await col(page, 'priorita', 2)).totale]).toEqual([4, 2]);
 
   // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'esploratore; gli altri giorni a zero hanno la tacca.
   const ieri = await col(page, 'arrivi', 1);
@@ -164,25 +177,24 @@ test('#3115 — «percentuali» porta ogni barra a 100, ripremuto torna ai numer
   await page.evaluate(() => { try { localStorage.removeItem('filo_manage_andamento_pct'); } catch (_) {} });
   await prepara(page);
   await mostra(page);
-  const tasto = page.locator('[data-and-pct="priorita"]');
-  await expect(tasto).toHaveAttribute('aria-pressed', 'false');
-  await tasto.click();
-  await expect(page.locator('[data-and-pct="priorita"]')).toHaveAttribute('aria-pressed', 'true');
+  // Le priorità partono dalle quote: è ciò che quel grafico mostra.
+  await expect(page.locator('[data-and-pct="quote"]')).toHaveAttribute('aria-pressed', 'true');
   for (const n of [4, 2, 1, 0]) expect((await col(page, 'priorita', n)).altezza, `giorno ${n}`).toBe(100);
-  expect((await col(page, 'priorita', 3)).vuota).toBe(true);
   await expect(page.locator('[data-and="priorita"] .mg-and-asse')).toContainText('100%');
   // Gli arrivi restano in numeri: la scelta è di ogni grafico.
   expect((await col(page, 'arrivi', 0)).altezza).toBe(25);
   await page.locator('[data-and-pct="arrivi"]').click();
   expect((await col(page, 'arrivi', 0)).altezza).toBe(100);
+  await page.locator('[data-and-pct="quote"]').click();
 
   await page.reload();
   await prepara(page);
   await mostra(page);
-  await expect(page.locator('[data-and-pct="priorita"]')).toHaveAttribute('aria-pressed', 'true');
-  expect((await col(page, 'priorita', 1)).altezza).toBe(100);
-  await page.locator('[data-and-pct="priorita"]').click();
-  expect((await col(page, 'priorita', 1)).altezza).toBe(25);
+  await expect(page.locator('[data-and-pct="arrivi"]')).toHaveAttribute('aria-pressed', 'true');
+  expect((await col(page, 'arrivi', 0)).altezza).toBe(100);
+  await expect(page.locator('[data-and-pct="quote"]')).toHaveAttribute('aria-pressed', 'false');
+  expect((await col(page, 'priorita', 2)).altezza).toBe(29);
+  await page.locator('[data-and-pct="quote"]').click();
   await page.locator('[data-and-pct="arrivi"]').click();
 });
 
@@ -192,11 +204,11 @@ test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge
   await page.evaluate((d) => window.__mgTest.setFsData({ feedbacks: d }), feedbacks());
   const hint = page.locator('#mgAndHint');
   await expect(hint).toContainText('serve l\'accesso con l\'account dell\'owner');
-  expect((await col(page, 'priorita', 0)).vuota).toBe(true);
+  expect((await col(page, 'aperti', 0)).vuota).toBe(true);
   expect((await col(page, 'arrivi', 1)).totale).toBe(4);
   await page.evaluate(() => { window.__rispostaFoto = 'ok'; });
   await hint.locator('[data-and-riprova]').click();
-  await expect(page.locator('[data-and="priorita"] .mg-and-pila').first()).toBeVisible();
+  await expect(page.locator('[data-and="aperti"] .mg-and-pila').first()).toBeVisible();
   await expect(hint).toBeHidden();
 });
 
@@ -287,8 +299,8 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     expect(new Set(colori).size, `tema ${tema}: ${colori.join(' ')}`).toBe(4);
     for (const c of colori) expect(c).not.toBe('rgba(0, 0, 0, 0)');
     // In ogni grafico ogni voce della legenda ha un colore diverso dalle altre.
-    for (const g of ['priorita', 'arrivi', 'fermi']) {
-      const sw = await page.locator(`[data-and="${g}"] .mg-and-legenda .mg-and-seg`).evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    for (const g of ['aperti', 'priorita', 'arrivi', 'fermi']) {
+      const sw = await page.locator(`[data-and="${g}"] .mg-and-legenda .mg-and-seg`).evaluateAll((els) => els.map((e) => getComputedStyle(e).background));
       expect(new Set(sw).size, `tema ${tema}, ${g}: ${sw.join(' ')}`).toBe(sw.length);
     }
     // Il pallino di una priorità in lista ha il colore della sua barra.
@@ -307,10 +319,10 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-numeri-${tema}.png` });
     // La scheda intera, per contare cosa c'è prima e dopo un cambio (spec-su-main).
     await page.locator('#mgFsBody').screenshot({ path: `tests/.shots/3115-scheda-${tema}.png` });
-    await page.locator('[data-and-pct="priorita"]').click();
+    await page.locator('[data-and-pct="quote"]').click();
     await page.locator('[data-and-pct="arrivi"]').click();
     await sezione.screenshot({ path: `tests/.shots/3115-andamento-percentuali-${tema}.png` });
-    await page.locator('[data-and-pct="priorita"]').click();
+    await page.locator('[data-and-pct="quote"]').click();
     await page.locator('[data-and-pct="arrivi"]').click();
   }
 });

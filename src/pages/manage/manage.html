@@ -298,7 +298,8 @@
     .mg-dom-consiglio:hover { background: color-mix(in srgb, var(--sn-accent) 14%, transparent); }
     .mg-dom-consiglio:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
     .mg-domande-stato { margin: 6px 4px 12px; font-size: 13px; color: var(--sn-muted); }
-    .mg-domande-stato[hidden], #mgDomandeRiprova[hidden], .mg-domande-lista[hidden], .mg-dom-conferma[hidden] { display: none; }
+    ::highlight(mg-trovate) { background-color: color-mix(in srgb, var(--sn-accent) 30%, transparent); }
+    .mg-domande-stato[hidden], .mg-domande-avviso .sn-btn[hidden],.mg-domande-lista[hidden], .mg-dom-conferma[hidden] { display: none; }
     .mg-domande-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
     .mg-domande-prio {
       margin: 10px 4px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
@@ -824,7 +825,7 @@
     .mg-fs-esito { font-size: 12.5px; color: var(--sn-muted); }
     .mg-fs-esito b { display: block; font-size: 20px; color: var(--sn-fg); font-variant-numeric: tabular-nums; }
 
-    /* Giorno per giorno (#3115): quattro grafici a barre impilate, a tutta larghezza e senza riquadro. I colori
+    /* Giorno per giorno (#3115): grafici a barre impilate, a tutta larghezza e senza riquadro. I colori
        vengono dai token del tema; una priorità ha lo stesso colore qui e nei pallini delle liste. */
     body {
       --mg-prio-3: var(--sn-error);
@@ -840,7 +841,10 @@
     .mg-and-sw { width: 9px; height: 9px; border-radius: 2px; flex: 0 0 auto; }
     /* La linea dell'età mediana: un segno diverso dalle barre, perché è un'altra scala. */
     .mg-and-sw--linea { height: 2px; width: 12px; border-radius: 1px; background: var(--sn-fg); }
-    .mg-and-testa .mg-chip { margin-left: auto; padding: 5px 10px; font-size: 12px; }
+    .mg-and-legenda li[title] { cursor: help; }
+    .mg-and-comandi { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px 14px; }
+    .mg-and-letture { display: flex; gap: 6px; }
+    .mg-and-testa .mg-chip { padding: 5px 10px; font-size: 12px; }
     .mg-and-barre {
       position: relative; display: flex; align-items: flex-end; gap: 2px;
       height: 120px; border-bottom: 1px solid var(--sn-border);
@@ -851,10 +855,12 @@
     .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
     /* Un giorno a zero: una tacca alla base, che tiene il suo posto nella scala del tempo senza sembrare un uno. */
     .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
-    /* Un giorno degli arrivi si apre sulle segnalazioni che conta; a zero non finge di farlo. */
-    .mg-and-col[data-and-arrivo][role="button"] { cursor: pointer; }
-    .mg-and-col[data-and-arrivo][role="button"]:hover .mg-and-seg { opacity: 1; }
-    .mg-and-col[data-and-arrivo]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
+    /* Un giorno di arrivi o priorità si apre sulle segnalazioni che conta; a zero non finge di farlo. */
+    .mg-and-col[data-and-apre][role="button"] { cursor: pointer; }
+    .mg-and-col[data-and-apre][role="button"]:hover .mg-and-seg { opacity: 1; }
+    /* Il giorno in corso è più tenue: non è ancora un giorno intero. */
+    .mg-and-col[data-finora] .mg-and-pila { opacity: 0.55; }
+    .mg-and-col[data-and-apre]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
     .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
     .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
@@ -863,6 +869,15 @@
     .mg-and-seg[data-voce="p2"] { background: var(--mg-prio-2); }
     .mg-and-seg[data-voce="p1"] { background: var(--mg-prio-1); }
     .mg-and-seg[data-voce="p0"] { background: var(--mg-prio-0); }
+    /* «Senza priorità» non è il gradino sotto lo 0: righe invece di un colore, e staccata dalle altre. */
+    .mg-and-seg[data-voce="senza"] {
+      background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--sn-muted) 45%, transparent) 0 1px, transparent 1px 5px);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sn-muted) 35%, transparent);
+    }
+    .mg-and-pila .mg-and-seg + .mg-and-seg[data-voce="senza"] { margin-top: 3px; }
+    .mg-and-seg[data-voce="fila"] { background: var(--sn-accent); }
+    .mg-and-seg[data-voce="fuori"] { background: color-mix(in srgb, var(--sn-accent) 45%, var(--sn-bg)); }
+    .mg-and-seg[data-voce="interi"] { background: color-mix(in srgb, var(--sn-muted) 60%, var(--sn-bg)); }
     .mg-and-seg[data-voce="utenti"] { background: var(--sn-accent); }
     .mg-and-seg[data-voce="tu"] { background: var(--sn-success); }
     .mg-and-seg[data-voce="routine"] { background: var(--sn-muted); }
@@ -2570,6 +2585,7 @@
             <div class="mg-domande-avviso">
               <p class="mg-domande-stato" id="mgDomandeStato" role="status">Caricamento…</p>
               <button type="button" class="sn-btn sn-btn-secondary" id="mgDomandeRiprova" hidden>Riprova</button>
+              <button type="button" class="sn-btn sn-btn-secondary" id="mgDomandeFraFeedback" title="Cerca le stesse parole fra le segnalazioni" hidden>Cerca fra i feedback</button>
             </div>
             <p class="mg-domande-stato" id="mgDomandeAltre" hidden></p>
           </div>
@@ -3849,6 +3865,7 @@
   <script src="manageNumeri.js"></script>
   <script src="managePassi.js"></script>
   <script src="manageDomandeInAttesa.js"></script>
+  <script src="manageDomandeRighe.js"></script>
   <script src="manageDomande.js"></script>
   <script src="manageFila.js"></script>
   <script src="manageChiave.js"></script>
