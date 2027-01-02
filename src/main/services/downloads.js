@@ -1542,8 +1542,7 @@ function sessioneDi(rec) {
 const nomeChiesto = (rec) => (rec && (rec._nome || rec.nomeOriginale || rec.filename)) || '';
 const nomeNellIndirizzo = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch (_) { return ''; } };
 
-// Chiave ambito+indirizzo → le voci da cui nascono le copie («Ri-scarica», «Salva file») che aspettano il loro
-// will-download: la copia ne prende pagina e paese.
+// Chiave ambito+indirizzo → i «Salva file» che aspettano il loro will-download: ne prendono nome e provenienza.
 const copie = new Map();
 const COPIA_MS = 30_000;
 const chiaveCopia = (scope, url) => `${scope || ''}\n${url}`;
