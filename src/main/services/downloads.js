@@ -1710,11 +1710,9 @@ const nonFiniti = () => [...records.values()].some((r) => r && nonFinito(r) && r
 
 // Ciò che l'utente ha chiesto e deve ancora arrivare resta: in corso, in attesa, fermo per lo spazio o per un accesso.
 function clearCompleted(scope = '') {
-  for (const [id, rec] of records) {
-    if (scopeOf(rec) !== scope || !svuotabile(rec)) continue;
-    Riprese.dimentica(rec);
-    records.delete(id);
-  }
+  const via = [...records.values()].filter((rec) => scopeOf(rec) === scope && svuotabile(rec));
+  for (const rec of via) { Riprese.dimentica(rec); records.delete(rec.id); }
+  if (!scope) Provenienza.togli(via);
   // Tolte senza evento: la lista che lo dice è più nuova di ogni altra già partita.
   revisione++;
   persist();
