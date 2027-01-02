@@ -284,6 +284,8 @@ async function mostratoDi(nome) {
 
 // Su Windows leggere le reti vuole la posizione: la home le legge prima del clic solo se una lettura è già riuscita.
 async function lettaPrima() { await carica(); return archivio.letta === true; }
+// #4309 — il sistema ha già detto almeno una volta quali reti ci sono intorno.
+async function viste() { await carica(); return archivio.viste === true; }
 async function segnaLetta() {
   await carica();
   if (archivio.letta) return;
