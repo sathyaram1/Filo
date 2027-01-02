@@ -933,11 +933,11 @@
     const messaggio = { type: global.SN_MSG.MSG.FILO_CONFIRM_ACTION, ...conferma };
     let r = await manda(messaggio);
     while (r && !r.executed && r.needsConfirm && r.richiesta) {
-      const { richiesta, describe: text = '', parti, avviso = '', needsConfirm: level } = r;
+      const { richiesta, describe: text = '', parti, avviso = '', guardiano = '', needsConfirm: level } = r;
       Object.assign(action, r.mostrati);
-      if (action._confirm) Object.assign(action._confirm, { level, text, parti, avviso });
+      if (action._confirm) Object.assign(action._confirm, { level, text, parti, avviso, guardiano });
       const opts = {
-        title: 'Filo chiede conferma', text: `${richiesta}\n\n${text}`, parti: Array.isArray(parti) ? [`${richiesta}\n\n`, ...parti] : null, avviso,
+        title: 'Filo chiede conferma', text: `${richiesta}\n\n${text}`, parti: Array.isArray(parti) ? [`${richiesta}\n\n`, ...parti] : null, avviso, guardiano,
       };
       if (await chiedi({ livello: level, opts, action, manda }) !== 'si') return { ...r, ripensata: true };
       r = await manda(messaggio);
