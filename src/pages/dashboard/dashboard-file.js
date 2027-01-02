@@ -421,7 +421,7 @@
       const base = host.offsetWidth;
       host.classList.add('tirata');
       const larga = (ev) => Math.max(0, (da - ev.clientX) / z);
-      const muove = (ev) => host.style.setProperty('--file-tira', `${larga(ev)}px`);
+      const muove = (ev) => d.dash.style.setProperty('--file-tira', `${larga(ev)}px`);
       const fine = (ev) => {
         n.maniglia.removeEventListener('pointermove', muove);
         host.classList.remove('tirata');
