@@ -107,7 +107,13 @@ async function parteBuona(p, voci, motivo) {
 
 // → { righe, muto }. `ps`: una mossa sola, e le righe che tocca.
 async function esame(ps, voci, { ripetuto = false } = {}) {
-  const e = await Guardiano.giudica({ azione: azioneDi(ps), voci, tipo: 'ricordo', ripetuto });
+  const e = await Guardiano.giudica({ azione: azioneDi(ps), voci });
+  const tipo = tipoDi(ps[0].mossa);
+  const info = await infoDi(ps[0]);
+  // Un ricordo che aspettava già ha il suo silenzio già contato.
+  if (e.esito !== 'muto' || !ripetuto) misura('giudizio', tipo, info, e);
+  const daChat = ps[0].daChat && !Disco.inIncognito();
+  const deciso = (esito) => { if (daChat) conferma(tipo, { ...info, origine: 'chat', risposta: esito === 'automatica' ? 'si' : 'no' }, esito); };
   if (e.esito === 'muto') {
     if (!Disco.inIncognito()) for (const p of ps) Attesa().finitoEsame(p.id);
     return { muto: true, righe: ps.map((p) => rigaDi(p, 'attesa')) };
