@@ -60,7 +60,7 @@ Riavvio.imposta({
   ritorno: async () => c.rit, esito: async () => ({ aspetta: false, male: c.male }), suona: async () => c.suona,
   chiudi: async (w) => { c.chiusi.push(...w.map((x) => x.nome)); return c.allaChiusura(w); }, davanti: async (w) => { c.davanti.push(w.nome); },
   riavvia: async () => { c.riavvii += 1; return true; }, riapriUnaVolta: async (si) => { c.unaVolta = si; return true; }, riapri: async (g) => { c.riaperti.push(g); c.finestre = [...c.finestre, finestra(g.nome)]; return true; },
-  apriCartella: async (d) => { c.cartelle.push(d); return c.cartellaViva; }, vicino: () => [], icona: async () => '',
+  apriCartella: async (d) => { c.cartelle.push(d); return c.cartellaViva; }, vicino: (_v, p) => p.map((x) => ({ nome: x.e.replace(/^.*\\(.*)\.exe$/, '$1'), exe: x.e })), icona: async () => '',
   perse: async (o) => c.perse.filter((p) => !p.ultimo || o.ultimo), comeEra: async () => null, filo: () => ({ incognito: 0, suona: false, ascolta: false, ...c.schede }), quanteSchede: () => 3, salva: async () => { c.salvati += 1; return c.salva; }, bios: async () => c.bios,
   avviso: async () => { c.avvisi += 1; if (c.dopoAvviso) c.dopoAvviso(); return { intatto: c.avviso.intatto, toccato: () => c.avviso.toccato, chiudi() {} }; },
   fermoS: () => c.fermoS, avviato: () => c.avviato, adesso: () => c.adesso, pausa: async (ms) => { c.adesso += ms; if (c.passa) c.passa(); }, sveglio: () => { c.svegli += 1; return () => { c.svegli -= 1; }; }, annuncia: () => {}, notifica: (t) => c.notifiche.push(t),
