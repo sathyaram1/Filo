@@ -460,6 +460,14 @@
     return e;
   }
 
+  // #4309 — senza Internet il modello non può dire perché: lo dice ciò che Filo ha misurato. Solo nel main; '' se non sa.
+  function diagnosiDiRete(e) {
+    try {
+      const M = global.SN_RETE_MIGLIORE_MAIN;
+      return M && isTransientNetwork(e) ? M.senzaInternet() : '';
+    } catch (_) { return ''; }
+  }
+
   // Errore → proposizione per l'utente. Mai un codice HTTP nudo, mai un nome di
   // endpoint.
   function friendly(e, opts) {
