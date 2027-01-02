@@ -37,6 +37,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.sha }}
+          # La storia intera solo per aprire l'altro commit.
+          fetch-depth: ${{ inputs.contro && '0' || '1' }}
 
       - name: Setup Node
         uses: actions/setup-node@v4
