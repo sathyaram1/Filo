@@ -88,6 +88,9 @@
     // `clic`: l'utente ha cliccato quel link (true), o con quel clic sta partendo un modulo (false).
     PRECARICO_PAGINA: 'precarico_pagina',           // { url, clic? } → { ok, motivo }
     PRECARICO_GIUDICA: 'precarico_giudica',         // { links: [{ url, testo }] } → { ok, giudizi: ['pagina'|'azione'|null], motivo }
+    // Solo dal main alle schede di un sito (#349.3): l'utente gli ha appena mandato qualcosa. Le pagine preparate si
+    // buttano, e si rifanno quando `inCorso` è falso, a risposta arrivata.
+    PRECARICO_SCADUTO: 'precarico_scaduto',         // { inCorso }
 
     // === Pubblicità dei video da saltare (#737, src/content/adSkip.js) ===
     // Aperti alle pagine web di proposito: li chiede il content script di ogni frame, e non portano dati dell'utente.
