@@ -51,7 +51,8 @@ function crea({
         for (const [id, v] of (r && r.righe) || []) esiti.set(id, v);
         for (const [k, v] of (g && g.righe) || []) voti.set(k, v);
         speso = { ...((g && g.testa && g.testa.speso) || {}) };
-        stato = s && Array.isArray(s.app) ? s : vuoto();
+        // Da un'esportazione può tornare una voce a metà: una app senza versioni fermerebbe tutte le altre.
+        stato = s && Array.isArray(s.app) ? { ...s, app: s.app.filter((a) => a && typeof a.id === 'string' && Array.isArray(a.versioni) && a.versioni[a.attiva]) } : vuoto();
       })().finally(() => { lettura = null; });
     }
     return lettura;
