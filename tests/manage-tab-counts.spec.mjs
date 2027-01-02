@@ -47,16 +47,14 @@ test('#495 — le quattro schede che elencano feedback dicono quante ne contengo
     fb('z1', 'archived'),
   ]);
 
-  await expect(tab(page, 'inbox')).toHaveText('Ricevuti (3)');
-  await expect(tab(page, 'queue')).toHaveText('Fila (2)');
-  await expect(tab(page, 'resolved')).toHaveText('Risolti (4)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (1)');
+  await conto(page, 'inbox').toBe('3');
+  await conto(page, 'queue').toBe('2');
+  await conto(page, 'resolved').toBe('4');
+  await conto(page, 'archived').toBe('1');
 
   // Le altre schede non elencano feedback: un numero lì non vorrebbe dire
   // niente, e infatti non c'è.
-  for (const name of ['stats', 'automation', 'log']) {
-    await expect(tab(page, name)).not.toHaveText(/\d/);
-  }
+  for (const name of ['stats', 'automation', 'log', 'utenti', 'predefiniti']) await conto(page, name).toBe('');
 
   // L'intestazione della colonna dice quanti ne sta mostrando adesso.
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (3)');
