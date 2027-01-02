@@ -61,13 +61,6 @@ const {
 // Coi crediti un modello che i nomi non riconoscono si cerca nel catalogo del router (#830): lo stesso del listino.
 SN_CONST.registraCaricatoreCatalogo(() => require('./costoModelli').listino());
 
-// Le domande nate da un blocco del guardiano e non ancora risposte: un sì qui dice quanto spesso il guardiano sbaglia.
-const bloccateChieste = new Set();
-function ricordaBloccata(chiave) {
-  bloccateChieste.add(chiave);
-  if (bloccateChieste.size > 200) bloccateChieste.delete(bloccateChieste.values().next().value);
-}
-
 // `contesto` = le azioni (con il loro `_output`) che il modello ha davanti in questo turno, turni passati
 // compresi: servono all'anti-esfiltrazione di NAVIGA.
 async function eseguiAzioneFilo(action, {
