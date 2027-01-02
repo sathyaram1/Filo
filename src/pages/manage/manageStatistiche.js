@@ -815,11 +815,7 @@
         const chipC = e.target.closest('[data-fs-creator]');
         if (chipC) {
           const kind = chipC.dataset.fsCreator;
-          const gruppo = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
           if (kind === '__tutti') fsCreators = [];
-          // Una pasticca di gruppo si comporta come le altre: cliccata accende
-          // il gruppo, ricliccata da accesa torna a «Tutti».
-          else if (gruppo) fsCreators = DISEGNI.fsGruppoAcceso(gruppo) ? [] : gruppo.kinds.slice();
           else {
             const i = fsCreators.indexOf(kind);
             if (i >= 0) fsCreators.splice(i, 1); else fsCreators.push(kind);
