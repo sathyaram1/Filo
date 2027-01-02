@@ -130,7 +130,10 @@ export async function elenco({ pkg, lock, ferme, adesso, semver }) {
   return { voci, setteZip: sz?.versione || '' };
 }
 
-/** La versione ufficiale di 7-Zip da prendere. null: in pari. Con una falla nota e nessuna correzione, `versione` è ''. */
+/**
+ * La versione ufficiale di 7-Zip da prendere. null: in pari, o la sola sana è troppo giovane. Con una falla nota e nessuna
+ * correzione, `versione` è ''.
+ */
 async function setteZipNuovo(ora, adesso, ferme) {
   const uscite = (await leggi('https://api.github.com/repos/ip7z/7zip/releases?per_page=50'))
     .filter((r) => !r.draft && !r.prerelease && /^\d\d\.\d\d$/.test(r.tag_name) && !(r.tag_name >= (ferme.ferme[L.SETTE_ZIP]?.sotto || '99.99')))
