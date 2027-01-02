@@ -866,6 +866,11 @@ function homeNominata(url, parole) {
   return detto.includes(nome.replace(/[^a-z0-9]/g, ''));
 }
 
+// «localhost:3000/prova» scritto senza «http://» nelle parole dell'utente. Solo nelle sue: nel testo di una pagina
+// sarebbe un indirizzo che il modello può averle mandato e farsi ripetere (annotaLink, `ripete`).
+const conPortaScritto = (k, parole) => [...String(parole || '').matchAll(/(?<![^\s(«"'])[a-z0-9.-]+:\d{1,5}(?:[/?#][^\s<>"'`\]]*)?/gi)]
+  .some((m) => chiaviDelLink(m[0]).includes(k));
+
 // { compare, sito }. `sito` = costruito dall'elenco o dal modulo di un sito: { tipo, parole }.
 // `scaricata`: la lettura scarica l'indirizzo senza frammento e senza credenziali, quindi si confronta quello.
 function verificaIndirizzo(ctx, url, { schede = [], cronologia = null, parole = '', scaricata = false } = {}) {
