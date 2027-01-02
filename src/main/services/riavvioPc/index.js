@@ -245,7 +245,7 @@ async function unGiro() {
 // Il riavvio chiesto per quell'ora non è partito: da qui valgono di nuovo le regole di sempre.
 function saltato() {
   const { quando, motivi, aperti = [], perse = [] } = st.permesso;
-  st.saltato = { quando: quando || st.nonPrimaDi,motivi: motivi || ['dormiva'], aperti, perse };
+  st.saltato = { quando: quando || st.nonPrimaDi, motivi: motivi || ['dormiva'], aperti, perse };
   st.permesso = null;
 }
 
