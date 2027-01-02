@@ -8,6 +8,8 @@
   // Sotto questi casi una percentuale inganna: si scrive «3 su 4».
   const POCHI = 10;
   const VUOTO = '—';
+  // Lo pseudonimo cambia ogni mese: su più mesi il conto delle copie non è il conto delle persone.
+  const PIU_MESI = 'Una copia attiva in due mesi conta due volte.';
 
   function crea({ formatInt, breve, SOTTO, SPIEGA_SOTTO }) {
     const noto = (c) => !!c && !c.sotto && !c.vuoto;
