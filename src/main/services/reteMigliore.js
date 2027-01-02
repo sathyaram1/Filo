@@ -186,7 +186,7 @@ function creaRegia(pc) {
 
   function registra(c, v, l, t) {
     if (!imp.cfg.storico) return;
-    if (v.quante && t - c.regData >= INTERNET_MS - 500) { c.regData = t; R().registra(dati.sto, c.nome, v, t); segna(); }
+    if (v.quante && t - c.regData >= ROUTER_MS - 500) { c.regData = t; R().registra(dati.sto, c.nome, v, t); segna(); }
     const b = typeof l.traffico === 'number' ? l.traffico : 0;
     if (b >= RAFFICA && raffica >= RAFFICA) { R().registraVelocita(dati.sto, c.nome, Math.max(b, raffica), t); segna(); }
     raffica = b;
