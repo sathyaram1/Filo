@@ -241,13 +241,6 @@
     return TETTI_CODICE.includes(tetto) ? piuUno(ora, 'tetto_toccato', tetto) : false;
   }
 
-  function registraGuardiano(ora, cosa, esito, ms) {
-    const f = fasciaIn(FASCE_DURATA, ms);
-    if (!GUARDATI.includes(cosa) || !ESITI_GUARDIANO.includes(esito) || !f) return false;
-    return piuUno(ora, 'guardiano', `${cosa}:${esito}:${f}`);
-  }
-  const registraSiDopoIlBlocco = (ora, cosa) => CON_UN_SI.includes(cosa) && piuUno(ora, 'guardiano', `${SI_DOPO_BLOCCO}:${cosa}`);
-
   // ── Il documento che esce: ricostruito dagli elenchi chiusi, mai copiato ───────────────────────────────────
   function contiPuliti(mappa, ammesse) {
     const out = {};
