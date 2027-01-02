@@ -67,6 +67,21 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: e.motivo, ...(ricordo ? { ricordo } : {}) } } };
 }
 
+// Codice di altri: un no ferma a ogni livello la prima volta, ciò che non si è potuto leggere chiede a ogni livello, e il sì di
+// tutti e due lascia la risposta alla tabella. Il riquadro dice sempre che cosa hanno trovato.
+function conScript(action, { decisione, origine, e, letto, conta }) {
+  const costoMax = decisione.costo >= globalThis.SN_AUTONOMIA.COSTO_MAX;
+  const v = Script.sommati(e, letto);
+  if (v.esito === 'passa') return { decisione: decisione.risposta === 'guardiano' ? { ...decisione, risposta: 'si' } : decisione };
+  const delPrimo = v.esito === 'blocca' && letto.esito !== 'blocca';
+  const testo = delPrimo && costoMax ? globalThis.SN_AUTONOMIA.rigaGuardiano({ ...e, costo: decisione.costo }) : v.motivo;
+  const inizio = testo.charAt(0).toUpperCase() + testo.slice(1);
+  const chiede = () => ({ decisione: { ...daChiedere(decisione, origine, { esito: v.esito, testo: inizio }), digita: decisione.digita || v.grave === true } });
+  if (v.esito !== 'blocca' || costoMax || senzaUtente(origine) || contaBlocco(conta) > 1) return chiede();
+  const riga = Script.rigaDelBlocco(action, v.motivo);
+  return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: inizio, ...(riga ? { riga } : {}) } } };
+}
+
 // Il guardiano degli indirizzi (indirizziGuardati.js) non ha risposto: l'utente decide, e il giudizio non si ripete.
 function muta(decisione, origine) {
   return daChiedere({ ...decisione, digita: false }, origine, { esito: 'muto', testo: globalThis.SN_AUTONOMIA.rigaGuardiano({ esito: 'muto' }) });
