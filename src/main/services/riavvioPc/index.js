@@ -222,7 +222,7 @@ async function daSolo(cfg) {
     if (mia !== corsa) return;
     if (!a.intatto) { await annullato(); return; }
     // Un minuto dopo può essere cambiato tutto: si rilegge, e una cosa nuova vale come un no.
-    const [f, rit] = await Promise.all([leggi(), _dip.ritorno()]);
+    const [f, rit] = await Promise.all([leggi({ ultimo: true }), _dip.ritorno()]);
     const m = f ? R().motivi(f, cfg, _dip.adesso()) : ['illeggibile'];
     if (m.includes('usato') || a.toccato()) { await annullato(); return; }
     if (m.length) { riposa(); return; }
