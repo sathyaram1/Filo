@@ -172,7 +172,7 @@ module.exports = function creaRiprese(D) {
     else aspetta(rec, v.motivo);
   }
   // Un «Salva immagine come…» o un video in streaming caduto: il suo pezzo, se c'è, è già in `_r`.
-  function adotta(rec, stato = 0) {
+  function adotta(rec, { stato = 0, nota = '' } = {}) {
     const r = dati(rec);
     if (r.pezzo && !riprendibile(rec)) buttaPezzo(rec);
     r.sicuri = grandezza(r.pezzo);
