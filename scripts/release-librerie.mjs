@@ -1,6 +1,7 @@
 // Il controllo giornaliero delle librerie di altri (.github/workflows/librerie.yml, #4394), senza modelli.
-// Uso: elenco | prepara <nome> <tipo> [--scrivi] | prova | chiudi | guasto. Lo stato di una libreria passa da un comando
-// all'altro in $STATO. `prepara … --scrivi` applica l'aggiornamento a questa cartella: serve a chi ne ripara uno rosso.
+// Uso: elenco | prepara <nome> <tipo> [versioni corrette] [--scrivi] | prova | chiudi | guasto. Lo stato di una libreria
+// passa da un comando all'altro in $STATO. `--scrivi` applica l'aggiornamento a questa cartella: serve a chi ne ripara uno
+// rosso, che riceve le versioni corrette dal lavoro perché dalle sessioni delle routine gli avvisi di GitHub non si leggono.
 
 import { execFileSync } from './lib/lanci-nascosti.cjs';
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs';
