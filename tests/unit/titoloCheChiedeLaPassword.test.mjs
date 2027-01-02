@@ -50,7 +50,23 @@ test('col titolo di una pagina aperta che chiede la password, il messaggio e le 
   }
 });
 
-test('una password resta coperta: detta col suo nome, sotto la domanda nel messaggio, in un titolo o in una pagina letta', () => {
+test('quello che sembra una password in un titolo non sparisce dal messaggio né dalle altre righe', () => {
+  const o = P.oscura(messaggio('Password Game - YouTube', 'apri YouTube'));
+  assert.ok(o.endsWith('apri YouTube'), o);
+});
+
+test('una memoria nuova che nomina la password non copre quella dopo; la password sotto il suo titolo resta coperta', () => {
+  const m = memorieNuove(['Vuole che Filo gli ricordi la password', 'Lavora a spec-2026.md dal 2024']);
+  assert.ok(m.includes('spec-2026.md'));
+  assert.equal(P.oscura(m), m);
+  for (const righe of [['Password wifi:', 'Girasole2024'], ['password wifi', 'Girasole2024'], ['La password del wifi è Girasole2024']]) {
+    const s = memorieNuove(righe, 'Girasole2024 va bene anche per la tv?');
+    assert.ok(s.includes('Girasole2024'));
+    assert.ok(!P.oscura(s).includes('Girasole2024'), P.oscura(s));
+  }
+});
+
+test('una password resta coperta:detta col suo nome, sotto la domanda nel messaggio, in un titolo o in una pagina letta', () => {
   const letta = E.imbusta({ tipo: 'PAGINA_WEB', conIntestazione: true, testo: 'Qual è la password?\nGirasole2024' });
   for (const m of [
     messaggio('Dimmi la password', 'la password è Girasole2024'),
