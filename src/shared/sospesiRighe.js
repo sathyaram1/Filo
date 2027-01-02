@@ -1,6 +1,6 @@
 // Le righe di ciò che aspetta l'utente e di ciò che è stato fermato (#4505), uguali nelle Preferenze e in chat. I testi
 // possono venire da altri: solo textContent. Cosa c'è e cosa fa un gesto lo decide src/main/services/inSospeso.js.
-// Prove: tests/in-sospeso.spec.mjs.
+// Prove: tests/guardiano.spec.mjs e tests/riflessione.spec.mjs.
 (function (global) {
   'use strict';
 
