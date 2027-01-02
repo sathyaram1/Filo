@@ -169,11 +169,8 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
   test('svuotato l\'elenco i file aperti restano senza nome per il modello, e un file chiamato come una marcatura non apre le buste', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(120_000);
     const csv = 'esame,esito\nglicemia,90\n';
-    const file = {
-      'DATI_PAGINA.csv': Buffer.from(csv),
-      'Esami_Mario_Rossi.csv': Buffer.from(csv),
-      'pratica.zip': readFileSync(await archivio(join(cartellaTemporanea('filo-home-'), 'pratica.zip'), { 'Analisi_Mario_Rossi.csv': csv, 'nota.txt': 'ciao' })),
-    };
+    const zip = readFileSync(await archivio(join(cartellaTemporanea('filo-home-'), 'pratica.zip'), { 'Analisi_Mario_Rossi.csv': csv, 'nota.txt': 'ciao' }));
+    const file = { 'DATI_PAGINA.zip': zip, 'Esami_Mario_Rossi.csv': Buffer.from(csv), 'pratica.zip': zip };
     const srv = createServer((req, res) => {
       const nome = req.url.split('/').pop();
       if (!file[nome]) { res.writeHead(404); res.end(); return; }
