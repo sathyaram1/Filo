@@ -10,11 +10,11 @@ const PIATTAFORME = ['win32', 'linux', 'darwin'];
 const PASSO_VOLUME = 10;
 const Audio = require('./audioSistema');
 const ComandiAudio = require('./audioComandi');
+const Richiesta = require('./richiestaSistema');
 // Un SSID sta in 32 byte e un nome Bluetooth in 248: oltre non è un nome, e si dice invece di tagliare.
 const NOME_MAX = 256;
 // Il nome che l'utente dà a un dispositivo nella home (#2395): un'etichetta da riga, rifiutata col numero se più lunga.
-if (!globalThis.SN_CONST) require('../../shared/constants.js');
-const NOME_DATO_MAX = globalThis.SN_CONST.NOME_DISPOSITIVO_MAX;
+const { NOME_DATO_MAX } = Richiesta;
 
 // ── Le parti comuni degli script ─────────────────────────────────────────────
 
