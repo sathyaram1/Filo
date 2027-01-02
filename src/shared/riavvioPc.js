@@ -241,9 +241,10 @@
   // La riga dopo il riavvio. «È tutto come prima» solo dopo aver controllato.
   function testoFatto({ quando, fallito = false, aggiornamento = true, mancano = [], controllato = false }, ora = Date.now()) {
     const inizio = `Il PC si è riavviato ${quandoDetto(quando, ora)}${aggiornamento ? ' per un aggiornamento di Windows' : ''}.`;
-    if (fallito) return `${inizio} L’aggiornamento però non è riuscito.`;
-    if (mancano.length) return `${inizio} Non ho potuto riaprire ${inFila(mancano)}.`;
-    return controllato ? `${inizio} È tutto come prima.` : inizio;
+    return [
+      inizio, fallito ? 'L’aggiornamento però non è riuscito.' : '', mancano.length ? `Non ho potuto riaprire ${inFila(mancano)}.` : '',
+      controllato && !fallito && !mancano.length ? 'È tutto come prima.' : '',
+    ].filter(Boolean).join(' ');
   }
 
   global.SN_RIAVVIO_PC = {
