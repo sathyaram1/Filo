@@ -12,6 +12,21 @@ const CASI = {
   '/posta': ['Consenti in un modulo', '<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><form method="post" action="/permesso"><button>Consenti</button></form>', false],
 };
 
+test('r1 «Cerca treni» in un modulo che non si dichiara ricerca: se il guardiano la dice innocua, a Normale parte', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await sito({ '/treni': '<title>Treni</title><h1>Treni</h1><form action="/orari"><label>Da <input name="partenza" value="Bologna"></label><label>A <input name="arrivo" value="Monaco"></label><button>Cerca treni</button></form>' });
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await guardianoPassa(app, { ignota: { costo: 'due', paga: false, motivo: 'Cerca i treni.' } });
+    const url = `${s.base}/treni`;
+    await aperta(app, url);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: 3 });
+    expect(r.executed, r.describe).toBe(true);
+    await expect.poll(() => s.ricevuti().join(' ')).toContain('GET /orari');
+  } finally { s.chiudi(); }
+});
+
 for (const [via, [nome, html, paga]] of Object.entries(CASI)) {
   test(`r1 ${nome}: ad Automatico chiede la parola e non parte`, async ({ app }) => {
     test.setTimeout(60_000);
