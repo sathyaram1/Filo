@@ -1402,7 +1402,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     },
     // La rete è caduta: la voce resta viva e riparte da sola (#4307). `posto`: dove l'utente ha già scelto di salvare.
     // Un'immagine o un filmato lasciano il pezzo sceso; un video in streaming si rifà, e riprende da sé se può.
-    attende({ posto = '', stato = 0, nota = '' } = {}) {
+    attende({ posto = '', stato = 0, nota = '', causa = '' } = {}) {
       if (rec._final) return false;
       rec._final = true;
       rec._aMano = false;
