@@ -72,6 +72,7 @@ for (const [cosa, html, gesto] of [
   ['una voce di una tendina', MODULO('<select id="x"><option>Scegli<option>Roma</select>'), async (p) => { await p.locator('#x').focus(); await p.keyboard.press('ArrowDown'); }],
   ['un file scelto', MODULO('<input type="file" id="x">'), (p) => p.locator('#x').setInputFiles({ name: 'cv.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') })],
   ['una firma', MODULO('<canvas id="x" width="300" height="100"></canvas>'), async (p) => { const b = await p.locator('#x').boundingBox(); await p.mouse.move(b.x + 10, b.y + 8); await p.mouse.down(); await p.mouse.move(b.x + 110, b.y + 48, { steps: 8 }); await p.mouse.up(); }],
+  ['una frase aggiunta a un testo che c’era', '<title>Annuncio</title><div id="x" contenteditable style="width:400px;height:60px"><p>Il commento di ieri.</p></div>', async (p) => { await p.locator('#x').click(); await p.keyboard.press('ControlOrMeta+End'); await p.keyboard.type(' E una frase nuova.'); }],
 ]) {
   test(`r1 un modulo a metà: ${cosa}`, async ({ app, openTab, testServer }) => {
     const p = await testServer.openReady(openTab, html);
