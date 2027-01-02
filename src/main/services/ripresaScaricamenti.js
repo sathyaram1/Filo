@@ -507,9 +507,10 @@ module.exports = function creaRiprese(D) {
 
   // Col posto già scelto il file prenderà quel nome, non quello del sito: un programma lo è per l'uno o per l'altro.
   function segnaProgramma(rec) {
-    const { posto } = dati(rec);
+    const { posto, preso } = dati(rec);
     if (posto) Object.assign(rec, { savePath: posto, filename: path.basename(posto) });
-    try { rec.exe = [D.nomeChiesto(rec), posto && path.basename(posto)].some((n) => globalThis.SN_ESEGUIBILI.eEseguibile(n)); } catch (_) {}
+    // A un file già cominciato la marca non si toglie.
+    try { rec.exe = (preso && !!rec.exe) || [D.nomeChiesto(rec), posto && path.basename(posto)].some((n) => globalThis.SN_ESEGUIBILI.eEseguibile(n)); } catch (_) {}
   }
 
   // Il sì a un programma vale per il sito che lo serviva: da un altro si richiede, e finché non c'è non scende niente.
