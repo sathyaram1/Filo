@@ -149,7 +149,7 @@ function piano(piattaforma, acceso, ctx) {
     return {
       passi: [
         ...Object.entries(perProgramma).map(([p, mm]) => ({ tipo: 'esegui', file: 'xdg-mime', args: ['default', p, ...mm] })),
-        { tipo: 'pulisci', percorso: path.join(ctx.configurazione || path.join(ctx.casa, '.config'), 'mimeapps.list') },
+        { tipo: 'pulisci', percorso: path.join(ctx.configurazione || path.join(ctx.casa, '.config'), 'mimeapps.list'), voci: [{ voce: DESKTOP }, ...(integrata ? [{ voce: integrata, mime: t.mime }] : [])] },
         { tipo: 'togli', percorso: voce },
         { tipo: 'esegui', file: 'update-desktop-database', args: [cartella], facoltativo: true },
       ],
