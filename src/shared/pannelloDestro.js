@@ -90,8 +90,25 @@
     const elencoEl = pannello.querySelector('.pd-elementi');
     const piu = pannello.querySelector('.pd-piu');
     const catalogoEl = pannello.querySelector('.pd-catalogo');
-    document.body.appendChild(striscia);
     document.body.appendChild(pannello);
+    const linguetta = global.SN_LINGUETTA_DESTRA.crea({
+      pannello,
+      app: () => (spento ? '' : app),
+      aperto: () => aperto,
+      ospite,
+      invitabile: () => letto && regolato && !spento && !aperto && !tiene() && !stato.conosciuta,
+      pronto: () => !opts.pronto || !!opts.pronto(),
+      opzioni: () => opzioni,
+      menuAperto: () => !!menuEl || menuIcone,
+      scorre: () => (opts.scorrimento || opts.scorrevole || (() => null))(),
+      apri: () => apri('clic'),
+      menu: (x, y, el, cartellino) => apriMenu(x, y, [
+        ospite() ? { etichetta: 'Tieni le app in vista', fa: () => opts.tieni() } : { etichetta: 'Apri il pannello degli strumenti', fa: () => apri('clic') },
+        ...(cartellino ? [{ etichetta: 'Non mostrarlo più', fa: () => scriviOpzioni({ cartellino: false }) }] : []),
+        ...vociBordo(),
+      ], el),
+      chiedi: (tipo) => manda({ type: MSG()[tipo] }),
+    });
     function forma() {
       html.style.setProperty('--pd-larghezza', `${larghezza()}px`);
       html.classList.toggle('pd-griglia', aGriglia() && !spento);
