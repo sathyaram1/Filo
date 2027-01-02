@@ -454,7 +454,14 @@ function inUso(partition, ses) {
   for (const item of scaricamenti.get(partition) || []) {
     try { if (item.getState() === 'progressing') return true; } catch (_) {}
   }
-  return false;
+  // Un file che aspetta di riprendere serve ancora l'accesso fatto al sito (#4307).
+  try { return require('./downloads').usaSessione(ses); } catch (_) { return false; }
+}
+
+// L'ultimo scaricamento che usava questa sessione è finito: se il sito non è aperto, il suo contenitore si può buttare.
+function sessioneLiberata(ses) {
+  const p = ses && jarDellaSessione.get(ses);
+  if (p) armaUscita(p);
 }
 
 // Un sito tolto dai fidati con le schede aperte le vede passare nel jar effimero (tabs/tabRestaConnesso.js): finché
