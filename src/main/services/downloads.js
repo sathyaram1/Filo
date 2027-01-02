@@ -779,7 +779,11 @@ function completa(rec) {
 }
 
 function annunciaArrivato(rec) {
-  if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
+  if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) {
+    const testo = rec.filename;
+    require('./homeRiservata').provenienza(pagineDelFile(rec)).catch(() => [])
+      .then((da) => globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo, da })).catch(() => {});
+  }
   // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
   require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
     if (!aperto) avvisaArrivato(rec);
