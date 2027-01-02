@@ -7,7 +7,7 @@ import { mkdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
-import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
+import { GESTIONE, ricaricaSu, schedaAperta } from './helpers/gestione.mjs';
 import { barraPage, comandaBarra, menuAperto, premiNellaBarra } from './helpers/barra.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { batti } from './helpers/tastiera.mjs';
