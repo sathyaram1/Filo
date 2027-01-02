@@ -37,6 +37,8 @@ const dashJs = readFileSync(join(DIR, 'dashboard.js'), 'utf8');
 // dashboard-attivita.js al posto di dashboard.js.
 const ATTIVITA = fileDelleAttivita();
 const PEZZI = ATTIVITA.slice(0, -1);
+// I pezzi dell'app File (#4486): li inizializza dashboard-file.js, che la pagina carica dopo di loro.
+const DI_FILE = parti.filter((f) => f.startsWith('dashboard-file-'));
 
 // Carica una parte in un contesto SENZA document e SENZA window: se tocca il DOM mentre si carica, qui esplode. È tutto
 // il punto del controllo. Ritorna i globali SN_DASH_* che aggiunge lei e il contesto.
