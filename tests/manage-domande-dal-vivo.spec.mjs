@@ -62,7 +62,7 @@ async function apriSuDomande(app, openTab, cfg) {
   await mainFinto(app, cfg);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await expect(sezioneAccesa(page)).toHaveAttribute('data-sezione', 'domande');
+  await apriScheda(page, 'domande');
   return page;
 }
 
