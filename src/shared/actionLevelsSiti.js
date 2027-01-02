@@ -21,8 +21,8 @@
     const b = (a && a._bersaglio) || {};
     const cosa = b.etichetta ? cit(b.etichetta) : null;
     const dove = b.sito ? [' su ', cit(b.sito, true)] : [];
-    if (b.genere === 'acquisto') {
-      return ['Comprare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
+    if (b.genere === 'acquisto' || a && a._scontrino) {
+      return [b.genere === 'acquisto' ? 'Comprare' : 'Pagare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
         '\n\nSe il sì parte, il sito riceve l\'ordine e il pagamento: non si annulla da Filo.'];
     }
     if (b.genere === 'carrello') return ['Mettere nel carrello', ...dove, ...(cosa ? [': ', cosa] : [])];
