@@ -23,6 +23,7 @@
   const TASTIERA = global.SN_TASTIERA_SCHERMO;
   const SUONERIA = global.SN_SUONERIA_TEMPI.LIMITI;
   const CENTRO = global.SN_AVVISI_CENTRO.LIMITI;
+  const RETE = global.SN_RETE_MIGLIORE.LIMITI;
   const fra = ({ min, max }) => ({ min, max });
   const MS = 50;
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
