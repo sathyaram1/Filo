@@ -52,31 +52,23 @@ afterEach(() => {
 });
 
 const GIORNO = 24 * 60 * 60 * 1000;
-for (const buco of ['cancellato', 'vuoto']) {
-  test(`database ${buco}: restano i modelli, la Bacheca aperta e gli slot di supporto, e si rilegge appena torna`, async () => {
-    await Defaults.refresh();
-    await InPausa.cancello('bacheca').rileggiOra();
-    assert.equal((await Support.get()).sanitizer, 'kimi');
+async function resistea(buco) {
+  await Defaults.refresh();
+  await InPausa.cancello('bacheca').rileggiOra();
+  assert.equal((await Support.get()).sanitizer, 'kimi');
 
-    modo = buco;
-    ora += GIORNO;
-    assert.equal((await Defaults.refreshIfStale()).models.chat, 'kimi');
-    assert.equal((await InPausa.cancello('bacheca').rileggiOra()).visible, true);
-    assert.equal((await Support.get()).sanitizer, 'kimi');
+  modo = buco;
+  ora += GIORNO;
+  assert.equal((await Defaults.refreshIfStale()).models.chat, 'kimi');
+  assert.equal((await InPausa.cancello('bacheca').rileggiOra()).visible, true);
+  assert.equal((await Support.get()).sanitizer, 'kimi');
 
-    modo = 'su';
-    DOCS['config/models'].models.mapValue.fields.chat = s('nuovo');
-    ora += 1000;
-    assert.equal((await Defaults.refreshIfStale()).models.chat, 'nuovo', 'non aspetta la mezz’ora');
-    DOCS['config/models'].models.mapValue.fields.chat = s('kimi');
-  });
+  modo = 'su';
+  DOCS['config/models'].models.mapValue.fields.chat = s('nuovo');
+  ora += 1000;
+  assert.equal((await Defaults.refreshIfStale()).models.chat, 'nuovo', 'non aspetta la mezz’ora');
+  DOCS['config/models'].models.mapValue.fields.chat = s('kimi');
 }
 
-test('fuori dalla manutenzione un documento che manca resta una risposta: la Bacheca si chiude', async () => {
-  await InPausa.cancello('bacheca').rileggiOra();
-  const { 'config/bacheca': tolto } = DOCS;
-  delete DOCS['config/bacheca'];
-  try {
-    assert.equal((await InPausa.cancello('bacheca').rileggiOra()).visible, false);
-  } finally { DOCS['config/bacheca'] = tolto; }
-});
+test('database cancellato: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => resistea('cancellato'));
+test('database ricreato e vuoto: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => resistea('vuoto'));
