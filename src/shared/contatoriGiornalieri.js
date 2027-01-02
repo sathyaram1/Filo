@@ -770,7 +770,7 @@
   // Perché la configurazione dei modelli non è arrivata (#3305): l'elenco chiuso sta in src/shared/configModelli.js.
   function motiviConfig() {
     const CM = global.SN_CONFIG_MODELLI;
-    return CM ? [...CM.MOTIVI, CM.SOLO_SISTEMA] : [];
+    return CM ? CM.MOTIVI : [];
   }
 
   // Il guasto che una risposta non arrivata mostra: il codice che il cancello o il router ha dato, nell'elenco chiuso.
