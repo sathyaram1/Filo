@@ -223,7 +223,8 @@
       ...(stringa(carta) ? { carta } : {}),
       ...(stringa(x.verso) ? { verso: x.verso } : {}),
       ...(stringa(x.prima) ? { prima_di: x.prima } : {}),
-      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),    };
+      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),
+    };
   }
   const GESTI = {
     filo_installa_aggiornamento: {
