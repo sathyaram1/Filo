@@ -336,7 +336,7 @@ test('la pagina dell’owner mostra le installazioni attive di ieri e del mese, 
     await ricaricaSu(page, 'utenti');
     await page.locator('#ownerInstallazioni .sn-wallet-numero').nth(0).click();
     await expect(page.locator('#panel-contatori')).toHaveClass(/mg-panel--active/, { timeout: 5_000 });
-    await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveClass(/mg-tab--active/);
+    expect(await schedaAperta(page)).toBe('contatori');
   } finally {
     await app.evaluate(() => {
       globalThis.SN_CONTATORI_MAIN.installazioni = globalThis.__installazioniVere;
