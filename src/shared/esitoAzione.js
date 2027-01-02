@@ -712,7 +712,7 @@
       const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
       const voce = { type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true };
       return senzaVuoti(o.url ? { ...voce, motivo: breve(o.url, MAX_MOTIVO), ridisegno: ridisegnoDi(x) }
-        : { ...voce, fermata: { azione: L ? L.describe(x) : '', motivo: o.motivo } });
+        : { ...voce, fermata: { azione: L ? L.describe(x) : '', motivo: o.motivo, ...(o.file ? { file: o.file } : {}) } });
     }
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
