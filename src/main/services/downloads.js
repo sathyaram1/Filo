@@ -1381,7 +1381,7 @@ function forgetScope(scope) {
 // lì ogni scaricamento si ferma comunque.
 let uscendo = false;
 const attiviIn = (scope) => Array.from(records.values())
-  .filter((r) => scopeOf(r) === scope && (r.state === 'progressing' || r.state === 'paused'));
+  .filter((r) => scopeOf(r) === scope && nonFinito(r) && r.state !== 'pending');
 
 // Vero se la chiusura va fermata per chiedere; la domanda è già partita verso la barra della finestra.
 function trattieniChiusura(win) {
