@@ -65,7 +65,7 @@
       if (DOMANDE && DOMANDE_TABS.includes(e.detail.tab) && !e.detail.apertura) DOMANDE.carica();
     });
     if (DOMANDE) {
-      DOMANDE.alCambio(() => updateSezioniCounts());
+      DOMANDE.alCambio(() => { updateSezioniCounts(); aggiornaDomandeNominate(); });
       // Un feedback nominato da una domanda si apre nella sua scheda, come dall'avviso di una fusione.
       DOMANDE.collega({
         apriFeedback: (id, num) => apriFeedbackDi(id, num),
