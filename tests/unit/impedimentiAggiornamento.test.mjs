@@ -112,7 +112,8 @@ test('una chiamata a un modello sa di quale risposta è: dalla chat si contano s
   const L = require(join(ROOT, 'src', 'main', 'services', 'lavoriInCorso.js'));
   const mia = L.inizia({ tipo: 'risposta', testo: 'riavvia il pc' });
   try {
-    const visto = await L.dentro(mia, 'r1', () => C.segui(async () => [C.senzaNome(L.mio().id), C.senzaNome()])());
-    assert.deepEqual(visto.map(Boolean), [false, true]);
+    const conto = C.segui(async () => C.senzaNome(mia.id));
+    assert.equal(await L.dentro(mia, 'r1', conto), false);
+    assert.equal(await conto(), true, 'una pagina che chiede a un modello');
   } finally { mia(); }
 });
