@@ -2599,10 +2599,11 @@
     return ancora && ancora.ok && typeof ancora.text === 'string' ? ancora : res;
   }
 
-  // Com'è finita una domanda al modello: non è partita perché aspetta un clic, ha risposto, o non è riuscita.
+  // Com'è finita una domanda al modello: non è partita perché aspetta un clic, ha risposto, o non è riuscita. Una risposta
+  // che non si legge nemmeno ripetuta non dice che la parola va bene.
   const ASPETTANO = new Set(['CHIEDI_PRIMA', 'ANTICIPO_SOSPESO']);
   function esitoDi(res) {
-    if (res && res.ok && typeof res.text === 'string') return 'fatto';
+    if (res && res.ok && typeof res.text === 'string') return R().senzaRighe(res.text) ? 'fallito' : 'fatto';
     return res && ASPETTANO.has(res.code) ? 'aspetta' : 'fallito';
   }
   // Dove aprire il menu non manda niente al modello: lì il menu offre «Controlla».
