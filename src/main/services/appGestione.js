@@ -53,6 +53,7 @@ function crea({
       lettura = (async () => {
         const [s, r, g] = await Promise.all([archivio.leggi(), risultati.leggi(), giudizi.leggi()]);
         for (const [id, v] of (r && r.righe) || []) esiti.set(id, v);
+        if (!sfondo) sfondo = (r && r.testa && r.testa.sfondo) || null;
         for (const [k, v] of (g && g.righe) || []) voti.set(k, v);
         speso = { ...((g && g.testa && g.testa.speso) || {}) };
         // Da un'esportazione può tornare una voce a metà: una app senza versioni fermerebbe tutte le altre.
