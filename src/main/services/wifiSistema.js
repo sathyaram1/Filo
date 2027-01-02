@@ -284,7 +284,7 @@ const CS_WLAN_COMANDI = String.raw`
 
     // #4309 — ogni profilo salvato, { nome, XML senza la chiave }: dice com'è protetto il collegamento che userà.
     public static List<string[]> Salvati() {
-      List<string[]> out = new List<string[]>();
+      List<string[]> profili = new List<string[]>();
       IntPtr h;
       int negoziata;
       if (WlanOpenHandle(2, IntPtr.Zero, out negoziata, out h) != 0) return out;
