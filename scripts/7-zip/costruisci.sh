@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 7-Zip ufficiale in WebAssembly, impacchettato come libreria npm (filo-7-zip). Parte dalla ricetta pubblica di
-# 7z-wasm (github.com/use-strict/7z-wasm), senza la sua patch: il codice di 7-Zip resta quello di Igor Pavlov, intero.
+# 7z-wasm (github.com/use-strict/7z-wasm), senza la sua patch: il codice di 7-Zip resta quello di Igor Pavlov.
 # Lo lancia .github/workflows/sette-zip.yml. Uso: costruisci.sh <versione, es. 26.06> <cartella di uscita>
 
 set -euo pipefail
