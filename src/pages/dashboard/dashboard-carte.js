@@ -1051,6 +1051,7 @@
       return v ? { id, titolo: v.nome, collegamento: v } : null;
     }
     if (C.voceSistema(id)) return Sistema() && Sistema().mostrata(id) ? { ...C.voceSistema(id), sistema: true } : null;
+    if (id === 'file' && ((dati.impostazioni || {}).appFile || {}).attiva === false) return null;
     if (C.tasto(id)) return { ...tastoVisto(id), tasto: true };
     if (C.carta(id) && !inPausa(id)) return { ...C.carta(id), carta: true };
     return null;
