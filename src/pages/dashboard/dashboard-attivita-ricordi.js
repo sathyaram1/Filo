@@ -262,7 +262,8 @@
     const r = rigaDi(target);
     if (!r) return [];
     const voce = (label, nome, onClick) => ({ type: 'item', icon: icona(nome), label, elemento: r.el, onClick });
-    if (r.azione) return [voce('Copia il testo', 'copy', () => copia(testoTrascinato(r)))];
+    const vediTutte = () => global.SN_SOSPESI.voceVediTutte(r.el);
+    if (r.azione) return [voce('Copia il testo', 'copy', () => copia(testoTrascinato(r))), vediTutte()];
     if (r.fermati) {
       const uno = r.fermati.length === 1;
       return [
