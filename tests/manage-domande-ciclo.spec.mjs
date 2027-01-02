@@ -189,7 +189,7 @@ test('una domanda chiusa come attuata da un lavoro fuso dice quale, senza un pri
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-60' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
 });
 
 // #3412: una domanda fuori dall'elenco chiuso la chiude il consiglio, senza un principio da leggere o da contestare; una
@@ -224,7 +224,7 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-61' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await conto(page, 'domande').toBe('1');
   await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-62').click();
   await expect(dq(page, 'D-62').locator('.mg-dq-esito')).toHaveText(['Questo passo lo fa un agente: l’ha preso il feedback #900.']);
