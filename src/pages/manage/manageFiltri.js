@@ -48,6 +48,7 @@
         if (!btn) return;
         const o = btn.dataset.origine;
         pagina.originiScelte = pagina.originiScelte.includes(o) ? pagina.originiScelte.filter((x) => x !== o) : pagina.originiScelte.concat(o);
+        togliEsitoFidati();
         renderList();
       });
     }
