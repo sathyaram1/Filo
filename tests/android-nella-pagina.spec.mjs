@@ -43,6 +43,7 @@ test('un tasto che impegna non parte senza un sì, e ciò che si limita a naviga
     // Una casella disegnata dal sito non dice cosa accende, come sul PC.
     conto('Notifiche').replace('<button', '<button role="checkbox"'),
     `<div><p>Totale 55,80 €</p>${tasto('Weiter')}</div>`,
+    '<a href="/app/approva?id=3">Autorizza</a>',
   ];
   const conNome = (scritta, nome) => tasto(scritta).replace('<button', `<button aria-label="${nome}"`);
   const partono = [
