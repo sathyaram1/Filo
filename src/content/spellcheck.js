@@ -4240,6 +4240,7 @@
     cercaDiNuovo,
     valoreSotto,
     controlloSuRichiesta,
+    aspettaIlClic,
     chiedePrima,
     controllaOra,
     proposteDelBrowser,
