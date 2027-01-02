@@ -92,7 +92,8 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
 }
 
 // #4307 — un errore che passa da sé (la rete, il sito sovraccarico) o con un po' di spazio: il file si aspetta, non si
-// dà per perso. null per un rifiuto vero.
+// dà per perso. null per un rifiuto: quali passano da sé lo dice la stessa regola degli altri download. «Vietato» lì si
+// richiede per un giorno, qui no: l'utente non ha ancora una riga né un posto, e non gli si chiede dove mettere un file negato.
 function passeggero(e) {
   const detto = String((e && e.message) || '');
   if (e && e.cause && e.cause.code === 'ENOSPC') return { causa: 'spazio' };
