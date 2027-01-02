@@ -226,7 +226,7 @@
       }
       if (a.giudizio) {
         const c = nodo('div', 'ga-categorie');
-        for (const k of a.giudizio.categorie) { const n = nodo('span', 'ga-categoria', k.nome); n.title = k.definizione || ''; n.tabIndex = 0; c.append(n); }
+        for (const k of a.giudizio.categorie) c.append(window.SN_SPIEGAZIONI.testoCon(document, k.nome, { parola: k.nome, testo: k.definizione }));
         if (a.di != null) c.append(nodo('span', 'ga-conta', `su ${conta(a.su)} di ${conta(a.di)} feedback${a.incerti ? `, ${conta(a.incerti)} non classificati` : ''}`));
         out.push(c);
       }
