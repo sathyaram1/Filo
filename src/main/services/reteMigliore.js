@@ -370,6 +370,7 @@ function creaRegia(pc) {
   async function sceltaAMano(nome, da) {
     await carica();
     const prima = da || (con && con.nome);
+    aMano += 1;
     prova = null;
     nuova(nome, pc.schede().firma, ora());
     dati.scelta = nome;
