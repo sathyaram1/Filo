@@ -302,7 +302,7 @@
       box.appendChild(n);
       return n;
     });
-    requestAnimationFrame(() => M().vista(carte, { cima: 0, alta: 1e6 }));
+    requestAnimationFrame(() => M().vista(carte, { cima: 0, alta: 1e6, chi: 'pila' }));
     return box;
   }
 
