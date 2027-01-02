@@ -127,6 +127,6 @@ test('ignorato torna con la foto dopo; «Non mostrarlo più» lo toglie per tutt
   const p = await apriFoto(app, 'foto-gatto.jpg');
   await p.waitForTimeout(1800);
   await expect(cartellino(p)).toBeHidden();
-  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', nome: 'pannello_cartellino', valore: 'sì' }));
+  await app.evaluate(() => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'IMPOSTA_PREFERENZA', chiave: 'pannello_cartellino', valore: 'sì' }));
   await expect(cartellino(p)).toBeVisible({ timeout: 6000 });
 });
