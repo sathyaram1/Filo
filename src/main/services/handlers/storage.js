@@ -350,7 +350,7 @@ module.exports = function register(on, ctx) {
       }
       const rest = {};
       const Posta = require('../postaArchivio');
-      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
+      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY, AppGestione.CHIAVE_BACKUP]);
       for (const k of Object.keys(merged)) {
         if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
