@@ -36,6 +36,8 @@
   const SFONDO = () => S({ enum: ['metti', 'alternative', 'carosello'] });
   const OGNI_GIRO = (modulo('SN_SFONDO_HOME', './sfondoHome.js') || { OGNI: [] }).OGNI.map((o) => o.id);
   const OGNI = () => S({ enum: OGNI_GIRO });
+  modulo('SN_LINGUAGGI_CODICE', './linguaggiCodice.js');
+  const TIPI_DI_FILE = (modulo('SN_TIPI_DI_FILE', './tipiDiFile.js') || { RIGHE: [] }).RIGHE.map((r) => r.id);
 
   // Ogni azione: lo strumento e il nome con cui il modello la chiama, una riga d'uso, i parametri (tipi soli) e i
   // campi obbligatori. `risultato`: l'esito torna al modello per intero, non come riga di conferma.
