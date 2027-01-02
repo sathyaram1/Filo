@@ -31,6 +31,7 @@ export function righeUso(x) {
   });
   if (!righe.length) righe.push(`Nessun uso contato dal ${(x && x.dal) || '-'}.`);
   if (x && x.troncato) righe.push(`Attenzione: letti solo i primi ${x.documentiMax} documenti per raccolta; restringi i giorni.`);
+  if (x && x.nonLetti) righe.push(`Attenzione: i conti sono parziali, ${x.nonLetti} documenti hanno una forma che il server non conosce. Non decidere su questi numeri: segnalalo.`);
   return righe;
 }
 
