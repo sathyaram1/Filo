@@ -23,7 +23,7 @@ const storage = () => require('../shim/storage');
 
 // Le prove non leggono e non cambiano il sistema di chi le lancia: dicono loro chi apre cosa, e cosa si sarebbe fatto
 // finisce in `fatti`.
-const prova = { programmi: null, piattaforma: null, fatti: [] };
+const prova = { programmi: null, piattaforma: null, rifiuta: false, fatti: [] };
 const inProva = () => process.env.NODE_ENV === 'test';
 const piattaforma = () => (inProva() && prova.piattaforma) || process.platform;
 
