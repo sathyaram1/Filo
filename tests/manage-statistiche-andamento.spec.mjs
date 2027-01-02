@@ -224,11 +224,11 @@ test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge
   await page.evaluate((d) => window.__mgTest.setFsData({ feedbacks: d }), feedbacks());
   const hint = page.locator('#mgAndHint');
   await expect(hint).toContainText('serve l\'accesso con l\'account dell\'owner');
-  expect((await col(page, 'priorita', 0)).vuota).toBe(true);
+  expect((await col(page, 'aperti', 0)).vuota).toBe(true);
   expect((await col(page, 'arrivi', 1)).totale).toBe(4);
   await page.evaluate(() => { window.__rispostaFoto = 'ok'; });
   await hint.locator('[data-and-riprova]').click();
-  await expect(page.locator('[data-and="priorita"] .mg-and-pila').first()).toBeVisible();
+  await expect(page.locator('[data-and="aperti"].mg-and-pila').first()).toBeVisible();
   await expect(hint).toBeHidden();
 });
 
