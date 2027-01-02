@@ -266,13 +266,12 @@ test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente
 test('chiedere una cosa sola non butta via il BIOS che aspetta né ciò che è rimandato a stasera: ne esce solo ciò che intanto è fatto', async () => {
   const bios = { id: 'b-1', uid: 'b', rev: 1, classe: 'Firmware', sistema: true, versione: '1.5.0', data: ORA - 20 * GIORNO, hw: '', adesso: null };
   computer({ offerte: offerte({ driver: [bios, ...offerte().driver] }) });
-  await Salute.proponi({ chiesto: true, gruppo: 'bios' });
-  const delBios = await ultimo('bios');
+  const delBios = await messaggioDi(await Salute.proponi({ chiesto: true, gruppo: 'bios' }));
   const sera = await Salute.proponi({ chiesto: true });
-  await ultimo('proposta');
+  await messaggioDi(sera);
   assert.equal((await Salute.rimanda(180)).ok, true);
   const opera = await Salute.proponi({ chiesto: true, nome: 'Opera' });
-  await finoA(async () => (await messaggi()).some((m) => m.salute.id === opera.id));
+  await messaggioDi(opera);
   await new Promise((x) => setTimeout(x, 20));
   const s = await Salute.sistema(opera.id);
   assert.equal(s.ok, true, s.error);
