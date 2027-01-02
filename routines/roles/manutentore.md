@@ -22,6 +22,12 @@ farlo presto; 1 o 0 se può aspettare. Vale anche per gli strumenti rotti e per 
 tutto e la può togliere solo l'owner: nel dubbio, 2. Un feedback che spiega una falla di sicurezza si apre con
 `--sicurezza`, o alla chiusura il suo testo va nella bacheca pubblica.
 
+Le routine non restano mai senza lavori che valgono la pena. Quando quelli in fila che possono partire (`stato --fila`) non
+bastano per un paio di giorni, al ritmo di fusioni attuale, e `giro` non ne mostra uno in corso, lancia un giro di lettura
+(`giro lancia`, con `--catalogo` se non resta niente da giudicare) e applicane l'esito consegnato (`giro applica <id>`).
+Con la fila piena non lanciare niente: si parte in ordine di ingresso, e ogni promosso in più fa aspettare ciò che l'owner
+aggiunge dopo.
+
 Al primo risveglio di ogni lunedì rivedi i modelli: `modelli novita` dice come. Il recap porta la spesa della settimana
 contro il budget e ogni cambio.
 
