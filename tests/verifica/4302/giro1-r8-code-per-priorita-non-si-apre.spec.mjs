@@ -6,9 +6,8 @@ for (const [strada, apri] of [
     await page.locator('.gp-piu').click();
     await page.locator('.gp-voce[data-id="priorita"]').click();
   }],
-  ['col tasto destro', async (page, cella) => {
-    await cella('priorita').click({ button: 'right', position: { x: 4, y: 4 } });
-    await page.getByText('Apri', { exact: true }).click();
+  ['cliccando la cella fuori dai numeri', async (page, cella) => {
+    await cella('priorita').click({ position: { x: 4, y: 4 } });
   }],
 ]) {
   test(`r8 — «Code per priorità» si apre ${strada}`, async () => {
