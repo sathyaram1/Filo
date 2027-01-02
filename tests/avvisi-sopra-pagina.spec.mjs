@@ -68,8 +68,7 @@ test('l’avviso di fine scaricamento compare sopra la pagina e «Apri cartella�
     expect(fuori).toBe(false);
 
     await vista.locator('.shell-notif-action', { hasText: 'Apri cartella' }).click();
-    await expect.poll(() => app.evaluate(() => globalThis.__cartelle.length)).toBe(1);
-    expect(await app.evaluate(() => globalThis.__cartelle[0])).toContain('report.pdf');
+    await expect.poll(async () => (await sceltiInFile(app)).join()).toContain('report.pdf');
 
     // Usata l'azione, l'avviso se ne va e la vista smette di coprire la pagina.
     await expect(shell.locator('.shell-notif')).toHaveCount(0, { timeout: 4000 });
