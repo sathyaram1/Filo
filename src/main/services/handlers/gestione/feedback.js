@@ -70,7 +70,7 @@ async function lunghezzaNoteSalvate(id) {
 
 module.exports = function registraFeedback(on, ctx, { copie, vista }) {
   const { MSG } = ctx;
-  const { PUBLIC_VIEW, FEEDBACK, publicCards, liveToken, listaInMano, inChiaro, listaInChiaro } = copie;
+  const { PUBLIC_VIEW, FEEDBACK, publicCards, liveToken, versioniDiTutti, listaInMano, inChiaro, listaInChiaro } = copie;
   const { scheduleViewSync, syncOneCard } = vista;
 
   // «Aspetta #N» (#903): la pagina manda il gesto, non l'elenco: `waitsAggiungi` (i numeri come li ha scritti l'owner) e
