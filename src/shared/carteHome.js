@@ -331,7 +331,7 @@
       ...lista(timers).filter((x) => x && !x.ringing).sort((a, b) => scadenza(a) - scadenza(b)).map(vT),
       ...lista(notifiche).filter((n) => n && n.id).map((n) => voce(`avviso:${n.id}`, 'avviso', String(n.text || ''), n)),
       ...lista(posta).map((p) => voce(`posta:${p.id}`, 'posta', p.titolo, p)),
-      ...vis.filter((r) => !nonFinito(r)).map(vD),
+      ...vis.filter((r) => !nonConcluso(r)).map(vD),
     ].filter((v) => !nascoste.has(v.chiave));
     const perChiave = new Map(resto.map((v) => [v.chiave, v]));
     const voci = [...cima, ...ordinaSinistra(resto.map((v) => v.chiave), layout).map((k) => perChiave.get(k))];
