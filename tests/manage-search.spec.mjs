@@ -38,7 +38,7 @@ const FBS = [
   },
 ];
 
-test('la lente esiste nella barra delle schede e apre il campo di ricerca', async ({ openTab }) => {
+test('aprire «Cerca» mostra il campo di ricerca e lo mette a fuoco', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest);
