@@ -84,6 +84,8 @@
     [A.CATEGORIA_PAGINA]: ['breve', U('sito', 'siti')],
     [A.PROVIDER_TEST]: ['breve', U('prova', 'prove')],
     [A.MANAGE_SEARCH_CLASSIFY]: ['breve', U('giro', 'giri')],
+    [A.GESTIONE_APP]: ['app', U('app scritta', 'app scritte')],
+    [A.GESTIONE_GIUDIZIO]: ['giudizio', U('feedback', 'feedback')],
     [A.FILO_CHAT_CORSIA]: ['decisione', U('messaggio', 'messaggi')],
     [A.DESCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
     [A.TRANSCRIBE_IMAGE]: ['immagine', U('immagine', 'immagini')],
