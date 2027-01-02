@@ -258,7 +258,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       tag: t,
       tipo: tipoDi(el),
       ruolo: String(el.getAttribute('role') || ''),
-      testo: corto(etichettaDi(el), 200),
+      testo: dueCapi(etichettaDi(el)),
       valore: t === 'input' && /^(submit|button)$/.test(tipoDi(el)) ? corto(el.value, 100) : '',
       href: t === 'a' ? String(el.href || '') : '',
       gestore: el.hasAttribute('onclick') || /^button$/i.test(String(el.getAttribute('role') || '')),
