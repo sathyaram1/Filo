@@ -40,6 +40,7 @@ module.exports = function register(on, ctx) {
 
   // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
   const TurniVivi = require('../turniVivi');
+  const TitoloHome = require('../titoloHome');
   const { passaTurno } = require('../turniInCorso');
   const { davanti } = require('../handlersComuni');
   on(MSG.FILO_CHAT, soloFilo((msg, sender) => {
