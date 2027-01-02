@@ -325,6 +325,10 @@
         console.warn('[manage] ricerca nei testi interi non riuscita:', e?.message || e);
       }
       if (my !== searchSeq || !pagina.searchMode) return;
+      if (!navigator.onLine) {
+        renderSearchResults(SRCH.keywordSearch(pagina.allFeedbacks, query, testi), { motivo: 'Senza rete: cerco le parole nei testi che sono sul PC.' });
+        return;
+      }
       const cls = await classifySearch(query, my, testi);
       if (my !== searchSeq || !pagina.searchMode) return;
       if (cls && cls.used) {
