@@ -53,7 +53,7 @@ function sitoCheCambia(d) {
   return [...schede.values()].some((s) => recente(s) && sitoDellaScheda(s) === arrivo) ? arrivo : '';
 }
 
-const inCorso = (sito) => [...inViaggio.values()].some((x) => x.sito === sito);
+const inCorso = (sito) => [...inViaggio.values()].some((x) => x.sito === sito && !x.oltre);
 
 function scade(sito) {
   suScaduto(sito);
