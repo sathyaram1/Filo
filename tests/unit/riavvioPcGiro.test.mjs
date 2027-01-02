@@ -165,7 +165,7 @@ test('un riavvio che Windows non fa partire non passa per un no dell’utente, n
   c.finestre = [finestra('Excel')];
   c.fermoS = 5;
   await giri(1);
-  assert.match((await carta()).perche, /Excel e Windows non ha fatto partire il riavvio$/);
+  assert.match((await carta()).perche, /Excel, Windows non ha fatto partire il riavvio e stai usando il computer$/);
   // Chiesto a un'ora: la richiesta è finita, e si racconta come non partita.
   await St.setRaw(Riavvio.CHIAVE, null);
   Riavvio._azzera();
