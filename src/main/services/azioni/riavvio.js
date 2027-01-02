@@ -73,7 +73,9 @@ function perModello(o) {
     o.scade ? `Windows si riavvia da sé ${quando(o.scade)}.` : '',
     o.acceso ? `Filo riavvia da solo dopo ${o.minuti} minuti senza nessuno al computer.` : 'Il riavvio da solo è spento nelle Preferenze.',
     o.programmato ? `L'utente ha chiesto di farlo ${quando(o.programmato)} o dopo.` : '',
-    perche ? `Adesso non può: ${perche}.` : '',
+    o.fermo ? `L'utente l'ha fermato, a parole o con un gesto nell'ultimo minuto: fino a ${quando(o.fermo).replace(/^alle/, 'oggi alle')} Filo non riavvia da solo.` : '',
+    o.saltato ? `Chiesto per ${quando(o.saltato.quando).replace(/^alle/, 'le')}, non è partito: ${R().percheSaltato({ ...o.saltato, aperti: [] })}.` : '',
+    perche ? `${o.programmato > Date.now() ? 'A quell\'ora non potrebbe, se restasse com\'è' : 'Adesso non può'}: ${perche}.` : '',
     o.ultimo ? `Ultimo riavvio: ${quando(o.ultimo)}.` : '',
   ];
   return righe.filter(Boolean).join(' ') + nomi;
