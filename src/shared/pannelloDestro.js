@@ -594,7 +594,7 @@
     // Un clic sulla pagina, barra di scorrimento compresa, chiude il pannello che non è bloccato.
     document.addEventListener('mousedown', (e) => {
       if (!aperto || tiene() || e.button !== 0) return;
-      if (suoi(e.target) || e.target === striscia || trattenuto()) return;
+      if (suoi(e.target) || trattenuto()) return;
       chiudi();
     }, true);
     document.addEventListener('keydown', (e) => {
