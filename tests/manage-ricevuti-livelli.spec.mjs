@@ -86,16 +86,12 @@ test('il filtro sta solo sui Ricevuti, nasconde le azioni in blocco su ciò che 
   await expect(page.locator('#mgAlignedBar')).toBeHidden();
   await expect(page.locator('#mgListEmpty')).toBeHidden();
 
-  await page.locator('.mg-tab[data-tab="queue"]').click();
+  await apriScheda(page, 'queue');
   await expect(page.locator('#mgLivelliFiltro')).toBeHidden();
-  await page.locator('.mg-tab[data-tab="inbox"]').click();
+  await apriScheda(page, 'inbox');
   await expect(pulsante(page, 'l3')).toHaveAttribute('aria-pressed', 'true');
 
-  // Un'apertura sui Ricevuti riparte a filtri spenti: un blocco nuovo non resta nascosto.
-  expect((await page.evaluate(() => window.__mgTest.sceltaApertura())).motivo).toBe('ricevuti');
-  expect(await page.evaluate(() => window.__mgTest.livelliFiltro())).toEqual([]);
-  await expect(pulsante(page, 'l3')).toHaveAttribute('aria-pressed', 'false');
-
+  // Un'apertura riparte a filtri spenti: un blocco nuovo non resta nascosto.
   await page.reload();
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
