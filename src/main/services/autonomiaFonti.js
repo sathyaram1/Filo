@@ -97,7 +97,19 @@ function decisioneAutonomia(ing, { origine = 'chat', impostazioni = null, guarda
 // dichiarato vale come scritto a mano: una porta nuova che se ne scorda chiede (#1909.7).
 const PERCHE_INCOLLATO = 'Te lo chiedo perché il comando l\'hai incollato o trascinato, non scritto tu.';
 
-async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori } = {}) {
+// Battuto a mano, il comando lo ha scritto l'utente ma il codice che lancia può averlo scritto un altro (#4503): lo legge il
+// secondo guardiano, e il primo non serve. `visto`: l'impronta del codice per cui l'utente ha già detto sì.
+async function scriptAMano(action, { daFuori, visto }) {
+  const Script = require('./scriptGuardati');
+  const letto = await require('./scriptLetti').raccogli(action.comando, action._perimetro);
+  if (daFuori !== false || !letto || !letto.da) { delete action._perimetro.esaminati; return null; }
+  Script.attacca(action, letto);
+  const v = visto && visto === letto.impronta ? { esito: 'passa', consentito: true }
+    : await Script.giudica(action, { voci: [{ chi: 'utente', testo: action.comando }], fatti: [] });
+  return { ...v, impronta: letto.impronta, cambiato: () => Script.cambiato(action) };
+}
+
+async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori, visto = '' } = {}) {
   const Levels = globalThis.SN_ACTION_LEVELS;
   const cmd = String(comando || '').trim();
   let impostazioni = {};
