@@ -678,7 +678,7 @@ function vista() {
   return {
     fase: vivo.fase, frase: frase(), nota: vivo.fase === 'elenco' ? vivo.nota : '', scade,
     aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
-    perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti))}` : '',
+    perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse))}` : '',
     righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
     chiude: vivo.programmi.length > 0, piuTardi: visto.dopo,
   };
