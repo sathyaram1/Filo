@@ -476,6 +476,14 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
     return { ok: true };
   } finally { rispondendo.delete(id); }
 }
+// Uno scarto ripensato (#4505): la proposta torna ad aspettare.
+async function ripensa({ giorno, voce: id }) {
+  let tornata = null;
+  await cambiaRiga(giorno, null, (r) => ({ ...r, voci: r.voci.map((v) => (v.id === id && v.k === 'proposta' && v.stato === 'no' ? (tornata = { ...v, stato: 'attesa' }) : v)) }));
+  if (!tornata) return { ok: false, error: 'questa proposta non c\'è più' };
+  annuncia([tornata]);
+  return { ok: true };
+}
 
-module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci,imposta, avvia, controlla, staRiflettendo, rifletti, rispondi, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
+module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci, imposta, avvia, controlla, staRiflettendo, rifletti, rispondi, ripensa, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
 globalThis.SN_RIFLESSIONE_MAIN = module.exports;
