@@ -270,9 +270,9 @@
     const trovati = IERI.map(([a, b]) => ({ a, b, i: ` ${frase} `.indexOf(` ${a} `) })).filter((x) => x.i >= 0).sort((x, y) => x.i - y.i);
     return trovati.length ? frase.slice(0, trovati[0].i) + trovati[0].b + frase.slice(trovati[0].i + trovati[0].a.length) : frase;
   }
-  /** Un riavvio chiesto a un'ora che non è partito: { quando, motivi, aperti, perse }. */
-  const percheSaltato = (s) => inFila(perche(s.motivi, s.aperti, s.perse).map(alPassato));
-  const testoSaltato = (s, ora = Date.now()) => { const q = quandoDetto(s.quando, ora); return `${q[0].toUpperCase()}${q.slice(1)} non ho riavviato: ${percheSaltato(s)}.`; };
+  /** Un riavvio chiesto a un'ora che non è partito: { quando, motivi, aperti, perse, sveglia }. */
+  const percheSaltato = (s, ora = Date.now()) => inFila(perche(s.motivi, s.aperti, s.perse, s.sveglia, ora).map(alPassato));
+  const testoSaltato = (s, ora = Date.now()) => { const q = quandoDetto(s.quando, ora); return `${q[0].toUpperCase()}${q.slice(1)} non ho riavviato: ${percheSaltato(s, ora)}.`; };
   const TITOLO = 'Windows vuole riavviarsi per finire un aggiornamento';
   const titoloCarta = (scade, ora = Date.now()) => (noto(scade) && scade > ora ? `Windows si riavvia ${quandoDetto(scade, ora)}` : TITOLO);
 
