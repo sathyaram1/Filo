@@ -76,9 +76,11 @@ async function cambiata(id = null) {
 
 // Quello che la barra mostra, e quello che la sessione salva.
 const titolo = (tab) => (eHome(tab) && tab._conversazione && !tab._conversazione.nascosta && tab._conversazione.titolo) || '';
-const daConservare = (tab) => (eHome(tab) && tab._conversazione ? { chat: tab._conversazione.chat, titolo: tab._conversazione.titolo } : null);
+const daQui = (v) => (v.daQui === true ? { daQui: true } : {});
+const daConservare = (tab) => (eHome(tab) && tab._conversazione
+  ? { chat: tab._conversazione.chat, titolo: tab._conversazione.titolo, ...daQui(tab._conversazione) } : null);
 const valida = (v) => (v && typeof v.chat === 'string' && v.chat && typeof v.titolo === 'string'
-  ? { chat: v.chat, titolo: CA().clampTitle(v.titolo), nascosta: false } : null);
+  ? { chat: v.chat, titolo: CA().clampTitle(v.titolo), nascosta: false, ...daQui(v) } : null);
 
 globalThis.SN_TITOLO_HOME = { scritta, riaperta, cambiata, titolo, daConservare, valida };
 module.exports = globalThis.SN_TITOLO_HOME;
