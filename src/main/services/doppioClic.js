@@ -56,15 +56,22 @@ async function aGruppi(voci, fa) {
   for (let i = 0; i < voci.length; i += INSIEME) out.push(...await Promise.all(voci.slice(i, i + INSIEME).map(fa)));
   return out;
 }
+// Prima `gio`, che risponde come i gestori dei file; dove non c'è, xdg-mime.
 async function predefinitiLinux(mime) {
-  const out = {};
-  let risponde = false;
-  await aGruppi(mime, async (m) => {
-    const r = await Codice.esegui('xdg-mime', ['query', 'default', m]);
-    if (r.ok) risponde = true;
-    out[m] = r.ok ? r.stdout.trim() : '';
-  });
-  return risponde ? out : null;
+  for (const [cmd, args, leggi] of [
+    ['gio', ['mime'], (s) => (/([^\s:/]+\.desktop)\s*$/.exec(s.split('\n')[0]) || [])[1]],
+    ['xdg-mime', ['query', 'default'], (s) => s.trim()],
+  ]) {
+    const out = {};
+    let risponde = false;
+    await aGruppi(mime, async (m) => {
+      const r = await Codice.esegui(cmd, [...args, m]);
+      if (r.ok) risponde = true;
+      out[m] = (r.ok && leggi(r.stdout)) || '';
+    });
+    if (risponde) return out;
+  }
+  return null;
 }
 async function programmiLinux(ext) {
   const di = await predefinitiLinux([...new Set(ext.map((e) => T().mimeDi(e)))]);
