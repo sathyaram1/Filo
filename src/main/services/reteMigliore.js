@@ -203,7 +203,7 @@ function creaRegia(pc) {
   }
   function leggiConsumo(t) {
     if (consumo.volo || t - consumo.ora < CONSUMO_MS) return consumo.volo;
-    consumo.volo = Promise.resolve().then(() => pc.consumo()).catch(() => []).then((l) => { consumo = { ora: ora(), nomi: Array.isArray(l) ? l : [], volo: null }; });
+    consumo.volo = Promise.resolve().then(() => pc.consumo()).catch(() => null).then((l) => { consumo = { ora: ora(), nomi: Array.isArray(l) ? l : null, volo: null }; });
     return consumo.volo;
   }
 
