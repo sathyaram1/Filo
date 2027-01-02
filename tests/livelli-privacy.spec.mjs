@@ -150,6 +150,76 @@ test.describe('nel sito', () => {
     await expect.poll(delCampo, { timeout: 10_000 }).toBeGreaterThan(0);
   });
 
+  // #1589.9 — aprire il menu su una parola non è chiedere il controllo: lo è «Controlla», nella casella di una riga e
+  // nell'area di testo. La correzione arriva nel menu aperto; dove parte tutto in anticipo arriva senza il clic.
+  test('su una pagina di sanità il tasto destro su una parola scritta non manda niente: la correzione arriva con «Controlla»', async ({ app, openTab, testServer }) => {
+    test.setTimeout(150_000);
+    await siteDiProva(app);
+    await modelliFinti(app);
+    await app.evaluate(() => {
+      globalThis.__risposta = '[famigla][famiglia][Manca una i.][errore]';
+      globalThis.SN_PROVIDERS.completeWithFallback = async ({ messages }) => {
+        globalThis.__mandato.push(JSON.stringify(messages));
+        if (globalThis.__guasto) throw new Error('modello giù');
+        await new Promise((r) => setTimeout(r, 400));
+        return { text: String(messages[0].content).includes('Sei il controllo rapido') ? globalThis.__risposta : '[][][][nessuno]', provider: 'openrouter', model: 'stub', usage: {} };
+      };
+    });
+    const partite = () => app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('Mario Rossi')).length);
+    const CAMPI = `<!doctype html><title>Cerca</title><body style="margin:0;padding:30px">
+      <input id="riga" lang="it" style="width:600px;font:22px monospace;display:block">
+      <textarea id="area" lang="it" style="width:600px;height:120px;font:22px monospace;display:block;margin-top:20px"></textarea></body>`;
+    const scriviEApri = async (pagina, campo) => {
+      await pagina.locator(campo).click();
+      await pagina.keyboard.type('esami Mario Rossi famigla ', { delay: 15 });
+      await pausa(1200);
+      // «famigla» comincia al diciottesimo carattere, largo circa 13 px.
+      await pagina.locator(campo).click({ button: 'right', position: { x: 13.2 * 21, y: 14 } });
+      const menu = menuDi(pagina);
+      await expect(menu.pannelli.first()).toBeVisible({ timeout: 10_000 });
+      return menu;
+    };
+    const referto = await apriSu(openTab, testServer, SANITA, CAMPI);
+    for (const campo of ['#riga', '#area']) {
+      const menu = await scriviEApri(referto, campo);
+      const controlla = menu.voce('Controlla');
+      await expect(controlla).toHaveCount(1, { timeout: 10_000 });
+      await expect(controlla, 'davanti, non dietro il «+»').toBeVisible();
+      await pausa(800);
+      expect(await partite(), `${campo}: aperto il menu, il testo non è partito`).toBe(0);
+      await menu.superficie.screenshot({ path: `tests/.shots/1589-controlla${campo.slice(1)}.png` }).catch(() => {});
+      await controlla.click();
+      await expect(menu.locator('.sn-menu-segno')).toContainText('Controllo la parola…');
+      await expect(menu.primaCorrezione).toContainText('famiglia', { timeout: 10_000 });
+      await expect(menu.locator('.sn-menu-segno').filter({ hasText: 'Controllo la parola' })).toHaveCount(0);
+      expect(await partite(), 'un clic, una richiesta').toBe(1);
+      await menu.superficie.screenshot({ path: `tests/.shots/1589-controllata${campo.slice(1)}.png` }).catch(() => {});
+      await menu.primaCorrezione.locator('.sn-menu-correction-main').click();
+      await expect(referto.locator(campo)).toHaveValue('esami Mario Rossi famiglia ');
+      await app.evaluate(() => { globalThis.__mandato = []; return globalThis.SN_AI_CACHE.clear(); });
+    }
+
+    // Non riuscito: lo dice, e ricliccando si riprova; il modello che non trova errori si vede.
+    await app.evaluate(() => { globalThis.__guasto = true; });
+    await referto.reload();
+    await referto.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1');
+    const menu = await scriviEApri(referto, '#riga');
+    await menu.voce('Controlla').click();
+    await expect(menu.locator('.sn-menu-segno')).toContainText('Il controllo non è riuscito.', { timeout: 15_000 });
+    await app.evaluate(() => { globalThis.__guasto = false; globalThis.__risposta = 'NIENTE'; });
+    await menu.voce('Controlla').click();
+    await expect(menu.locator('.sn-menu-segno')).toContainText('Niente da correggere.', { timeout: 10_000 });
+    await menu.superficie.screenshot({ path: 'tests/.shots/1589-controlla-niente.png' }).catch(() => {});
+    await referto.keyboard.press('Escape');
+
+    await app.evaluate(() => { globalThis.__mandato = []; globalThis.__risposta = '[famigla][famiglia][Manca una i.][errore]'; return globalThis.SN_AI_CACHE.clear(); });
+    const mail = await apriSu(openTab, testServer, POSTA, CAMPI);
+    const daSola = await scriviEApri(mail, '#riga');
+    await expect(daSola.primaCorrezione).toContainText('famiglia', { timeout: 10_000 });
+    expect(await partite()).toBe(1);
+    await expect(daSola.voce('Controlla')).toHaveCount(0);
+  });
+
   // #1589.8 — dove il livello chiede prima il nome del sito non va al server dei percorsi noti; l'Aiuto risponde lo stesso.
   test('l\'Aiuto su una pagina di sanità col livello di serie non chiede al server i percorsi noti; sulla posta sì', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(120_000);
