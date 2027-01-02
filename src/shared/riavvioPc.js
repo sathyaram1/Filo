@@ -254,8 +254,8 @@
     return l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] || '';
   }
   // `nomi`: i programmi aperti. `perse`: le voci di Filo dietro a «filo» e «testi», { passa, frase }. Ciò che l'utente può
-  // cambiare viene prima di ciò che passa da sé.
-  function perche(m, nomi = [], perse = []) {
+  // cambiare viene prima di ciò che passa da sé. `sveglia`: quando suona quella che ferma.
+  function perche(m, nomi = [], perse = [], sveglia = null, ora = Date.now()) {
     const ordine = [...m].sort((a, b) => Number(MOTIVI[a].passa) - Number(MOTIVI[b].passa));
     const sue = (k) => (k === 'filo' || k === 'testi' ? [...new Set(perse.filter((p) => p.passa === MOTIVI[k].passa).map((p) => p.frase))] : []);
     return ordine.flatMap((k) => {
