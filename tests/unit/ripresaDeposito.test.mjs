@@ -28,7 +28,7 @@ test('gli stessi dati non si riscrivono, quelli nuovi sì, e una scrittura falli
     await fra(50);
     assert.deepEqual(d.leggi().voci, [2]);
     // La cartella non c'è più e al suo posto c'è un file: non si scrive, e il giro dopo ci riprova.
-    rmSync(cartella, { recursive: true });
+    togliCartella(cartella);
     writeFileSync(cartella, '');
     d.scrivi({ voci: [3] });
     await fra(100);
