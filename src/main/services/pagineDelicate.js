@@ -173,13 +173,17 @@ async function diCasa(url) {
   return Boolean(N.isHomeNetworkUrl(url));
 }
 
+// Gli indirizzi da cui viene una cosa, tenuti quelli che contano. Un file che la pagina si fa da sé (blob:https://banca…)
+// vale quanto la pagina. Solo pagine web: «filo://newtab», un nome senza punto, passerebbe per la rete di casa.
+function soloWeb(urls) {
+  return (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string' && u)
+    .map((u) => u.replace(/^blob:/i, '')).filter((u) => /^https?:\/\//i.test(u));
+}
+
 // «Queste pagine possono andare a un modello senza una richiesta?» per i lavori che partono da soli (#1545, #1274.1):
 // null se sì, { casa: true } o { motivo, guasto } se una sola non può.
 async function versoIlModello(urls, settings) {
-  // Un file che la pagina si fa da sé (blob:https://banca…) vale quanto la pagina. Solo pagine web: «filo://newtab»,
-  // un nome senza punto, passerebbe per la rete di casa.
-  const lista = (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string' && u)
-    .map((u) => u.replace(/^blob:/i, '')).filter((u) => /^https?:\/\//i.test(u));
+  const lista = soloWeb(urls);
   for (const u of lista) if (await diCasa(u)) return { casa: true };
   const f = await filtroSicuro(settings);
   for (const u of lista) {
