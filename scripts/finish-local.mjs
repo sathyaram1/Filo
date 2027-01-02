@@ -173,8 +173,8 @@ function git(args, opts = {}) {
 }
 
 /**
- * Spedisce il ramo su origin e controlla che lì ci sia `cur`. '' = fatto, se no il perché. È l'unico punto in cui
- * questa macchina scrive su origin: qualunque cosa sia successa prima, il ramo principale non parte.
+ * Spedisce il ramo su origin e controlla che lì ci sia `cur`. '' = fatto, se no il perché. Dal PC dell'owner è l'unico
+ * punto che scrive su origin: qualunque cosa sia successa prima, il ramo principale non parte.
  */
 function spedisciIlRamo({ branch, cur, principale }) {
   // Una copia dei dati del server (#1108) o un segreto (#3154) nei commit da spedire ferma: qui la storia non si riscrive, è quella controllata.
