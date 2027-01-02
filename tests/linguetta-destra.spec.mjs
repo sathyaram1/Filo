@@ -118,7 +118,7 @@ test('il movimento non fa salti, e la carta tiene la sua misura', async ({ openT
   expect(m.altezze).toEqual([64]);
 });
 
-test('ignorato torna con la foto dopo; «Non mostrarlo più» lo toglie per tutti, e chiedendolo a Filo riparte', async ({ app, openTab }) => {
+test('tolto a parole il cartellino rientra e non esce su nessun contenuto; chiesto di nuovo torna subito', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   const ed = await openTab('filo://editor/editor.html');
   await expect(cartellino(ed)).toBeVisible({ timeout: 6000 });
