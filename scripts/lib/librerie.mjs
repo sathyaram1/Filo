@@ -69,11 +69,15 @@ export function versioneCorretta(versione, scheda, avvisi, semver) {
     .find((v) => !avvisi.some((a) => semver.satisfies(v, a.vulnerable_versions))) || null;
 }
 
-/** La stabile più alta uscita da almeno sette giorni, non oltre `latest` né ritirata, sotto `sotto`. PURA. */
-export function ultimaMatura(scheda, adesso, semver, sotto = '') {
+/**
+ * La stabile più alta sopra `ora` uscita da almeno sette giorni, non oltre `latest` né ritirata, sotto `sotto`. `tipo`:
+ * 'ordinario' resta nella stessa major, 'major' ne esce. null: in pari. PURA.
+ */
+export function ultimaMatura(scheda, { ora, tipo, adesso, semver, sotto = '' }) {
   const latest = scheda['dist-tags']?.latest;
   return Object.keys(scheda.versions || {})
     .filter((v) => semver.valid(v) && !semver.prerelease(v) && !scheda.versions[v].deprecated && L.matura(scheda.time?.[v], adesso)
+      && semver.gt(v, ora) && (semver.major(v) === semver.major(ora)) === (tipo === 'ordinario')
       && (!latest || semver.lte(v, latest)) && (!sotto || semver.lt(v, sotto)))
     .sort(semver.rcompare)[0] || null;
 }
