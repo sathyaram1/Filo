@@ -16,6 +16,8 @@ export const VAR_QUI = 'FILO_PROVE_QUI';
 // Una macchina spende circa 45 secondi a prepararsi: pezzi molto più corti di così li ripagano male. I minuti della mappa
 // sono quelli della suite, che registra anche la copertura: senza, lo stesso spec dura poco più della metà.
 export const MINUTI_PER_PARTE = 3;
+// Uno spec che la mappa non ha mai misurato: quelli visti qui duravano da 75 a 120 secondi.
+const MINUTI_MAI_MISURATO = 1.5;
 // GitHub ne ha date 28 insieme senza coda, e main di solito ne usa da 11 a 17.
 export const PARTI_SPEC_MAX = 8;
 // Gli unit sono circa 28 minuti di prove, che una macchina corre a tre per volta.
