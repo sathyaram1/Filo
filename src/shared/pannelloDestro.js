@@ -46,7 +46,7 @@
     const ospite = () => !!cat.ospite;
     const trattenuto = () => ospite() && !!(opts.trattieni && opts.trattieni());
     const larghezza = () => (aGriglia() ? global.SN_GRIGLIA_PANNELLO.LARGHEZZA : (ospite() && opts.larghezza) || LARGHEZZA);
-    const minimo = () => (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
+    const minimo = () => opts.minimo || (aGriglia() ? MIN_ACCANTO_ALLA_GRIGLIA : MIN_FOGLIO);
     let stato = P.normalizza(app, null);
     let opzioni = opzioniDi(null);
     let aperto = false;
