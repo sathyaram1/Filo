@@ -1,6 +1,6 @@
 // I byte dei file per l'anteprima dell'app File (#4486): filo://file-anteprima/<gettone>/<nome> li dà solo per una
 // cartella che una pagina di Filo ha davvero elencato, e sempre con un tipo che non si esegue. Le miniature dei tipi che
-// Chromium non disegna le fa il sistema. Prove: tests/unit/cartelleAnteprima.test.mjs.
+// Chromium non disegna le fa il sistema. Prove: tests/unit/cartelleElenco.test.mjs.
 
 'use strict';
 
