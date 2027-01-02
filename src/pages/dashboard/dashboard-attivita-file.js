@@ -95,6 +95,9 @@
     el.setAttribute('role', 'button');
     el.tabIndex = 0;
     el.draggable = true;
+    el.title = percorso;
+    // La riga che lo contiene può aprirsi al clic: qui il clic è del file.
+    el.addEventListener('click', (e) => e.stopPropagation());
     gestiDelFile(el, a, { disegna: () => { el.textContent = nomeDelPercorso(a.percorso); } });
     el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); el.click(); } });
   }
