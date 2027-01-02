@@ -512,7 +512,7 @@ function crea({
 
   return {
     pronto, elenco, scriviNuova, cambia, correggi, rinomina, versionePrima, elimina, rimetti, ferma, accetta, correggiCategoria, categorieDi, annulla,
-    nutri, aggiorna, ricalcola,
+    nutri, aggiorna, ambiente, ricalcola,
     nutrito: () => !!feed,
     nomi: async () => { await pronto(); return vive().map((a) => ({ id: a.id, nome: a.nome })); },
     /** Per l'esportazione: i giudizi con le correzioni a mano, che non si ricomprano. */
