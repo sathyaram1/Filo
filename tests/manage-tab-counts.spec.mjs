@@ -1,16 +1,8 @@
-// #495 — la barra della dashboard di gestione dice quanti feedback c'è in ogni
-// sezione, senza doverle aprire («ricevuti (24) in coda (12)»).
-//
-// Quello che l'owner deve poter fare: guardare la barra e sapere quanto c'è
-// dietro ogni scheda, con numeri che restano veri mentre lavora. Quindi qui si
-// asserisce il NUMERO LETTO SULLO SCHERMO, non lo stato interno della pagina.
-//
-// Senza la feature ogni assert su un numero è rosso: le schede si leggevano
-// "Ricevuti", "In coda", … e basta.
+// #495 — la Gestione dice quanti feedback c'è in ogni lista senza doverle aprire, con numeri che restano veri mentre
+// l'owner lavora. Che il numero sia disegnato sull'app della griglia lo prova manage-griglia.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { righeDiTesto } from './helpers/righe.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
