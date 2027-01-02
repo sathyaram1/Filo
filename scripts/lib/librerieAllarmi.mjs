@@ -51,7 +51,7 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
     },
     non_riuscita: {
       titolo: `L'aggiornamento di ${chi} non si compone da solo`,
-      corpo: `${nome} ${versione}${da} non entra da sola: ${dettaglio}.\n\nDa fare: aggiornarla a mano, con una deroga in \`overrides\` o insieme a chi la chiede. ${ferma}`,
+      corpo: `${nome} ${versione}${da} non entra da sola: ${dettaglio}.\n\nDa fare: ${nome === 'filo-7-zip' ? `correggere la ricetta in \`scripts/7-zip\`, poi ${applica}` : 'aggiornarla a mano, con una deroga in `overrides` o insieme a chi la chiede'}. ${ferma}`,
     },
   };
   const c = casi[esito];
