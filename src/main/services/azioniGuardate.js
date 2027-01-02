@@ -54,6 +54,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
     const fermo = effetto.paga && sePaga ? await sePaga() : null;
     if (fermo) return { fermo };
   }
+  if (letto) return conScript(action, { decisione, origine, e, letto, conta: { posto, domanda, insiste } });
   const riga = { esito: e.esito, testo: A.rigaGuardiano({ ...e, costo: decisione.costo }) };
   // Chiede già la tabella: il guardiano dice la sua solo dove una svista costa di più.
   if (decisione.risposta !== 'guardiano') {
