@@ -76,7 +76,7 @@ const START_LABELS = {
   LEGGI_COMPUTER: 'Leggo lo stato di adesso…',
   ORDINA_DESKTOP: 'Sistemo le icone del desktop…',
   BLOCCA_PC: 'Blocco il computer…',
-  PROGRAMMA_PREDEFINITO: 'Guardo chi apre i file…',
+  PROGRAMMA_PREDEFINITO: 'Lavoro sui programmi del doppio clic…',
   REGISTRA_SCHERMO: 'Preparo la registrazione…',
   INSTALLA_AGGIORNAMENTO: 'Cerco la versione nuova…',
   PULSANTE_PREFERENZE: 'Uso le Preferenze…',
