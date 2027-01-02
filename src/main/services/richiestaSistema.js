@@ -38,7 +38,7 @@ function normalizza(r, { nomeValido, normalizzaIndirizzo, passoVolume }) {
       if (vero(q.dimentica)) { out.dimentica = true; return out; }
       if (cosa === 'wifi') {
         if (vero(q.comeVa)) { out.comeVa = true; return out; }
-        if (vero(q.cancellaStorico)) { out.cancellaStorico = true; return out; }
+        if (cancellaStorico) { out.cancellaStorico = true; return out; }
         if (q.evita != null && q.evita !== '') {
           const b = booleano(q.evita);
           if (b === null) return { errore: 'evita non capito: true o false' };
