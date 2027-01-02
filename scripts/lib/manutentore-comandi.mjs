@@ -109,7 +109,7 @@ export const USO =`Uso: npm run manutentore -- <sottocomando> [--ticket <bigliet
   pausa togli <voce>                       (voci e pause in stato; colpi a zero, la voce riprova al giro dopo)
   recap [giorno] | recap scrivi - [--giorno YYYY-MM-DD]
   chat [--stampa]
-  feedback "<titolo>" - [--priorita P] [--server]   (testo da stdin; --server: il codice sta nel server) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
+  feedback "<titolo>" - [--priorita P] [--server] [--sicurezza]   (testo da stdin; --server: il codice sta nel server; --sicurezza: il testo spiega una falla, e in bacheca va solo un titolo senza dettagli) | domanda <file.json> (campi: SPEC-DOMANDE § 3.1) | domanda-fine <ruolo> - | --togli
   registro [parole] | spesa | reset <A|B> [annulla]   (l'owner ha resettato la settimana dell'account su claude.ai)
   fermi | costi | interventi [--giorni G]   (fermi sull'owner per tipo ed età; spesa a consumo e costo di un risveglio; cosa ha fatto l'owner)
   posti                                    (posti, lista d'attesa, credito Anthropic, freno comune, soglie della settimana)
