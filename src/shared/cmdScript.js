@@ -198,6 +198,7 @@
         for (const x of tappe.slice(0, i).map(P.prima)) if (LEGGONO.test(x.prog)) out.file.push(...P.operandiLetti(x).filter((a) => !/^['"]?s[/|#]/.test(a)).slice(x.prog === 'sed' ? -1 : 0));
       });
     }
+    for (const m of testo.matchAll(DA_INGRESSO)) out.file.push(m[1]);
     if (ESEGUE_SOSTITUITO.test(testo)) {
       for (const m of testo.matchAll(DENTRO)) out.file.push(m[1] || m[2]);
       if (DECODIFICA.test(testo)) out.nascosto = true;
