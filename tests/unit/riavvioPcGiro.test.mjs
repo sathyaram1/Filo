@@ -495,11 +495,11 @@ test('«riavvia stanotte» conta le sveglie dall’ora del riavvio: quella delle
 });
 
 // Senza un aggiornamento in attesa la promessa di dire perché non è riuscito vale lo stesso.
-for (const [come, aspetta] of [['con un aggiornamento', true], ['senza aggiornamenti', false]]) {
-  test(`${come}: il riavvio chiesto e non fatto lo dice la carta quando l’utente torna, col motivo`, async () => {
-    c.aspetta = aspetta;
-    c.adesso = alle(5, 22);
-    c.finestre = [finestra('Excel')];
+test('il riavvio chiesto e non fatto lo dice la carta quando l’utente torna, col motivo, anche senza un aggiornamento', async () => {
+  for (const aspetta of [true, false]) {
+    await St.setRaw(Riavvio.CHIAVE, null);
+    Riavvio._azzera();
+    Object.assign(c, { aspetta, adesso: alle(5, 22), finestre: [finestra('Excel')], fermoS: 40 * 60 });
     await aParole('quando', 300);
     c.adesso = alle(6, 3, 1);
     await giri(3);
@@ -510,11 +510,11 @@ for (const [come, aspetta] of [['con un aggiornamento', true], ['senza aggiornam
     await Riavvio.piuTardi();
     await giri(2);
     assert.equal(await carta(), null);
-    c.finestre = [];
-    c.fermoS = 40 * 60;
-    if (!aspetta) { await giri(); assert.equal(c.riavvii, 0, 'la richiesta è finita, e nessun aggiornamento lo chiede'); }
-  });
-}
+  }
+  Object.assign(c, { finestre: [], fermoS: 40 * 60 });
+  await giri();
+  assert.equal(c.riavvii, 0, 'la richiesta è finita, e nessun aggiornamento lo chiede');
+});
 
 test('«Ricordamelo stasera» torna anche col riavvio da solo spento, resta finché non si risponde, e prima dell’ora di Windows', async () => {
   await St.updateSettings({ riavvioPc: { acceso: false } });
