@@ -448,10 +448,14 @@ async function rinominaFile(percorso, nome, { esatto = false } = {}) {
   if (voluto === vecchio) return { ok: true, invariato: true, da, a: da, nome: vecchio, prima: vecchio };
   const r = await spostaLibero(da, path.dirname(da), voluto);
   if (!r.ok) return { ok: false, errore: codiceDi(r.causa), frase: frase(codiceDi(r.causa)) };
-  try { deps.dopoRinomina(da, r.a); } catch (_) {}
-  // Una cattura aperta mentre il modello le dà il nome tiene passi e copia.
-  try { require('./fotoFile').rinominata(da, r.a); } catch (_) {}
+  haCambiatoPosto(da, r.a);
   return { ok: true, da, a: r.a, nome: r.nome, prima: vecchio, cambiato: r.nome !== voluto };
+}
+/** Chi ha aperto quel file, o lo tiene in elenco, lo segue nel posto nuovo. */
+function haCambiatoPosto(da, a) {
+  try { deps.dopoRinomina(da, a); } catch (_) {}
+  // Una cattura aperta mentre il modello le dà il nome tiene passi e copia.
+  try { require('./fotoFile').rinominata(da, a); } catch (_) {}
 }
 
 // Sposta `da` in `dir` col nome voluto, o col primo numero libero: mai sopra un altro file. Lo usa anche il cestino.
