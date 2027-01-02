@@ -435,7 +435,6 @@ function bozzaPartita() {
 // La frase a metà torna con la sua scheda quando Filo si riapre (#4308): la tiene la sessione, col segno di chi l'ha
 // scritta. Ciò che con lei non può tornare (un allegato, una citazione, una risposta all'intervista) si dice, e il riavvio
 // del computer non parte da solo.
-const casellaAlSicuro = self.SN_CASELLE.crea();
 let casellaDetta = '';
 let casellaRipresa = false;
 function diCasella() {
