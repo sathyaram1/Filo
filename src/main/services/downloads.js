@@ -1046,21 +1046,16 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     }, silenzio());
   }
 
-  // Chromium ha segnalato una caduta: si aspetta che si riprenda da solo.
-  function armInterruptGrace() {
-    if (rec._resumeTimer) return;   // finestra già aperta: non riavviarla
-    rec._caduto = true;
-    rec._resumeTimer = setTimeout(() => {
-      rec._resumeTimer = null;
-      if (!rec._final && !rec.paused) finalize('interrupted');
-    }, grazia());
+  // Senza un byte e senza un rifiuto si aspetta quel momento: il rifiuto dice cosa fare.
+  function caduto() {
+    if (rec._final || Riprese.chiuso()) return;
+    const come = rec.state === 'paused' ? { pausa: true } : null;
+    if (item.getReceivedBytes() || rifiuto()) finalize('interrupted', come);
+    else setTimeout(() => finalize('interrupted', come), ESITO_DEL_SITO_MS);
   }
+  const nonAscoltare = PrimoClic.quandoCade(ses, url, caduto);
   rec._passa = (come) => { if (!rec._final) finalize('interrupted', come); };
   Riprese.segui(rec, item, ses, chain);
-
-  function clearInterruptGrace() {
-    if (rec._resumeTimer) { clearTimeout(rec._resumeTimer); rec._resumeTimer = null; }
-  }
 
   // Chiude UNA volta sola il ciclo di vita del download, successo o fallimento.
   function finalize(state, come = null) {
