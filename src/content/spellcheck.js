@@ -2617,7 +2617,8 @@
     const d = testoDaControllare(state.el);
     if (d.testo.trim().length < 2) return;
     const riaperta = riapertaIn(state, 'rapido', d);
-    if (tornaAGiudicato(state, 'rapido', d, { esatto: !!riaperta })) { state.riaperte.rapido = null; return; }
+    // Un testo già giudicato è un controllo finito, per chi lo ha chiesto con un clic.
+    if (tornaAGiudicato(state, 'rapido', d, { esatto: !!riaperta })) { state.riaperte.rapido = null; return 'fatto'; }
     const scrive = ignoraScrittura ? null : inScritturaNelTesto(state, d);
     const regione = Rg.conRiaperta(Rg.regioneNuova(state.baseRapido, d.testo), riaperta, d.testo);
     state.restaParola = !!(scrive && regione && scrive.start < regione.end && scrive.end > regione.start);
