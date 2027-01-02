@@ -78,6 +78,12 @@ test('ogni vista è un’app, e una chiesta a parole resta dov’è e si aggiorn
     }
     const perCoda = await cella(page, 'priorita').locator('.ga-coda-numero').allInnerTexts();
     expect(perCoda.reduce((s, x) => s + Number(x), 0)).toBe(Number(await numero(page, 'queue').innerText()));
+    // Le code si aprono anche fuori dai loro numeri e dal «+»: sono la Fila.
+    for (const clic of [() => cella(page, 'priorita').click({ position: { x: 4, y: 4 } }), async () => { await page.locator('.gp-piu').click(); await page.locator('.gp-voce[data-id="priorita"]').click(); }]) {
+      await cella(page, 'archived').click({ position: { x: 20, y: 12 } });
+      await clic();
+      await expect(page.locator('#mgList .mg-item')).toHaveCount(Number(await numero(page, 'queue').innerText()));
+    }
 
     // Nessuna scheda di prima si è persa: stanno tutte nell'elenco, e ognuna apre il suo pannello.
     await page.locator('.gp-piu').click();
