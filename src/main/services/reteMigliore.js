@@ -18,9 +18,10 @@ const CONSUMO_MS = 10 * 60_000;
 // Le reti in vista a riposo, dove il segnale di quella in uso si sa solo da lì.
 const ELENCO_RIPOSO_MS = 2 * 60_000;
 // Un cambio visto da fuori: dopo un risveglio, o con la rete di prima già giù, l'ha scelto il sistema. Chi cambia a mano
-// resta senza rete pochi secondi.
+// resta scollegato pochi secondi, ma può metterne di più a decidersi davanti a una rete che non va.
 const RISVEGLIO_MS = 60_000;
-const GIU_DA_SOLA_MS = 10_000;
+const GIU_DA_SOLA_MS = 20_000;
+const SCOLLEGATA_MS = 10_000;
 const CADUTA_MS = 5_000;
 const ASSESTA_MS = 5_000;
 const ASSESTA_PROVA_MS = 12_000;
