@@ -51,7 +51,7 @@ for (const [via, nome] of [['/accesso-continua', 'il pulsante «Continua»'], ['
 test('r2 a Prudente il link di una notizia che «approva» qualcosa si apre senza domande, come gli altri', async ({ app }) => {
   const p = await prepara(app);
   try {
-    await livelloAutonomia(app, 'prudente');
+    await livelloAutonomia(app, 'conservativo');
     await guardianoPassa(app, { ignota: 'due' });
     const r = await p.premi('/notizie');
     expect(r.executed, String(r.describe)).toBe(true);
