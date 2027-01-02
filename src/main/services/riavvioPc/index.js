@@ -150,7 +150,7 @@ async function leggi({ turno = null, ultimo = false, perElenco = false, gia = nu
     ...conPerse(f, perse), fermoS, schede: filo,
     suona: filo.suona || (fermoS >= ASCOLTA_DOPO_S ? await _dip.suona() : false),
     ascolta: filo.ascolta || f.ascolta,
-    incognito: filo.incognito > 0, quietoDa, sveglia: R().prossimaSveglia(await normale(() => Mem().listTimers()), ora),
+    incognito: filo.incognito > 0, quietoDa, sveglia: await svegliaDa(ora),
     bios: await _dip.bios(), ripetuto: giaFatto && !permesso, nonPrimaDi: st.nonPrimaDi, aspettaDa: st.aspettaDa,
   };
 }
