@@ -37,7 +37,9 @@ const comandi = {
   },
 
   // Il commit nasce sul main di questo checkout, con due file soli, in un ramo a parte.
-  async prepara(nome, tipo, scrivi) {
+  async prepara(nome, tipo, ...altro) {
+    const scrivi = altro.includes('--scrivi');
+    const corrette = altro.find((x) => x !== '--scrivi')?.split(',');
     const c = contesto();
     const r = tipo === 'android'
       ? { esito: 'niente', nome, fuori: await avvisiAndroid(testo('android/gradle/verification-metadata.xml'), leggi, Object.keys(c.ferme.avvisiAccettati)) }
