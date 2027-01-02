@@ -55,8 +55,10 @@
     let motivo = '';
     let dentro = false;
     let espanso = false;
-    let bordo = false;
     let risposta = false;
+    // Lo stato e le regolazioni sono arrivati dal main: prima non si sa se questa barra l'utente la conosce già.
+    let letto = false;
+    let regolato = false;
     let timerUscita = null;
     let menuEl = null;
     let trascina = null;
