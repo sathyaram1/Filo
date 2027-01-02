@@ -794,7 +794,7 @@ function conStato(lista) {
   return (lista || []).filter((n) => !(n.action && n.action.tipo === RIGA && !(st && st.riga))).map((n) => {
     const tipo = n.action && n.action.tipo;
     if (tipo === CARTA) return { ...n, riavvio: vista() };
-    if (tipo === RIGA) return { ...n, riavvio: { frase: testoRiga(), fallito: st.riga.fallito, tornati: st.riga.tornati, mancano: st.riga.mancano.map((g) => g.nome) } };
+    if (tipo === RIGA) return { ...n, riavvio: { frase: testoRiga(), fallito: st.riga.fallito, tornati: st.riga.tornati, mancano: st.riga.mancano.map((g) => g.nome), meno: (st.riga.meno || []).length } };
     return n;
   });
 }
