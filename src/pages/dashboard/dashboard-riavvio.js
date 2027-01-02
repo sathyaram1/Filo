@@ -63,8 +63,6 @@
     if (s.fase === 'ferma') return { ...c, principale: { etichetta: 'Continua', verbo: 'resume', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
     if (s.fase === 'riavvio' || s.fase === 'avviso') return { ...c, inCorso: true, principale: null, secondaria: null };
     if (s.fase) return { ...c, inCorso: true, principale: null, secondaria: LASCIA };
-    // Senza un aggiornamento la carta racconta solo un riavvio chiesto e non partito: niente da rimandare.
-    const aspetta = s.aggiornamento !== false;
     return {
       ...c,
       principale: { etichetta: 'Riavvia adesso', verbo: 'reload', forte: true, fai: fai('chiedi') },
