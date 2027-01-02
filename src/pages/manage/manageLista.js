@@ -112,6 +112,11 @@
         nomeVoce = v.nome;
         mgListEmpty.textContent = v.vuota;
       }
+      // Una lista che il filtro dell'origine ha svuotato lo dice: «Nessun feedback ricevuto» sarebbe falso.
+      if (pagina.originiScelte.length && base.length && !diOrigine.length) {
+        const nomi = M.ORIGINI.filter((o) => pagina.originiScelte.includes(o.key)).map((o) => o.label);
+        mgListEmpty.textContent = `Qui non c’è niente con origine ${nomi.join(' o ')}.`;
+      }
 
       // Override di ordinamento scelto dall'owner dal menu contestuale (tasto
       // destro sull'intestazione). In 'smart' resta l'ordine predefinito sopra.
