@@ -1,0 +1,282 @@
+// #4307 — un download chiesto una volta arriva in fondo da solo: rete caduta, Filo ammazzato e riaperto, sito senza
+// riprese, file cambiato. In pausa o annullato resta com'è; per spazio o accesso si ferma e lo dice una volta.
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { test as base, expect, chiudiApp } from './fixtures/electron.mjs';
+import { electron } from './helpers/electronAlTurno.mjs';
+import { lancio } from './helpers/appCondivisa.mjs';
+import { primaFinestra } from './helpers/primaFinestra.mjs';
+import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { MB, corpoACaso, impronta, serverCheCade } from './helpers/serverCheCade.mjs';
+
+// Filo che si riapre sullo stesso profilo, chiuso bene o ammazzato.
+const test = base.extend({
+  filo: async ({}, use) => {
+    const userData = cartellaTemporanea('filo-riprende-');
+    const stato = { app: null, shell: null, dir: join(userData, 'downloads'), pezzi: () => resti(stato.dir) };
+    stato.apri = async () => {
+      stato.app = await electron.launch(lancio(userData));
+      stato.shell = await primaFinestra(stato.app);
+      await stato.shell.waitForFunction(() => !!window.filoShell?.downloads);
+    };
+    stato.chiudi = async () => { const a = stato.app; stato.app = null; if (a) await chiudiApp(a); };
+    stato.ammazza = async () => {
+      const a = stato.app;
+      stato.app = null;
+      const finito = new Promise((r) => a.process().once('exit', r));
+      a.process().kill('SIGKILL');
+      await finito;
+    };
+    stato.elenco = async () => ((await stato.shell.evaluate(() => window.filoShell.downloads.list())) || {}).items || [];
+    stato.voce = async (nome) => (await stato.elenco()).find((r) => r.url.endsWith(`/${nome}`)) || {};
+    // Una scheda nuova sulla pagina del sito, e un clic vero sul collegamento.
+    stato.clicca = async (srv, nome) => {
+      await stato.shell.evaluate((u) => window.filoShell.tabs.open(u), `${srv.base}/`);
+      let page = null;
+      await expect.poll(() => Boolean(page = stato.app.windows().filter((w) => w.url() === `${srv.base}/`).pop())).toBe(true);
+      await page.locator(`a[href="/${nome}"]`).click();
+    };
+    stato.oltre = (nome, byte) => expect.poll(async () => (await stato.voce(nome)).receivedBytes || 0, { timeout: 30_000, intervals: [100] }).toBeGreaterThan(byte);
+    stato.diventa = (nome, s, timeout = 40_000) => expect.poll(async () => (await stato.voce(nome)).state, { timeout, intervals: [150] }).toBe(s);
+    await stato.apri();
+    await use(stato);
+    await stato.chiudi();
+    togliCartella(userData);
+  },
+});
+const resti = (dir) => (existsSync(dir) ? readdirSync(dir).filter((n) => n.includes('filo-part')) : []);
+const arrivato = (filo, nome) => impronta(readFileSync(join(filo.dir, nome)));
+const avvisiErrore = (filo) => filo.shell.evaluate(() => [...document.querySelectorAll('.notif-card, .toast-card, [data-tipo^="download_f"]')].map((e) => e.textContent).filter((t) => /non riuscit|interrott|spazio|rientri/i.test(t)));
+
+test('rete tolta a metà: il file arriva intero senza un clic, senza riscaricare la prima metà e senza avvisi', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  const srv = await serverCheCade({ 'girato.bin': { corpo, riprese: true, etag: '"uno"', pezzo: 32 * 1024 } });
+  try {
+    await filo.clicca(srv, 'girato.bin');
+    await filo.oltre('girato.bin', 3 * MB);
+    srv.cadi();
+    await filo.diventa('girato.bin', 'waiting');
+    const ferma = await filo.voce('girato.bin');
+    expect(ferma.receivedBytes).toBeGreaterThan(3 * MB - 1);
+    expect(filo.pezzi()).toHaveLength(1);
+    expect(await avvisiErrore(filo)).toEqual([]);
+    await new Promise((r) => setTimeout(r, 6000));
+    expect((await filo.voce('girato.bin')).state).toBe('waiting');
+    const prima = srv.richieste.length;
+    srv.torna();
+    await filo.diventa('girato.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'girato.bin')).toBe(impronta(corpo));
+    const dopo = srv.richieste.slice(prima).filter((r) => r.nome === 'girato.bin');
+    expect(dopo.map((r) => r.range)).toEqual([`bytes=${ferma.receivedBytes}-`]);
+    expect(filo.pezzi()).toEqual([]);
+    expect(await filo.elenco()).toHaveLength(1);
+  } finally { await srv.close(); }
+});
+
+test('Filo ammazzato a metà e riaperto: il file riparte da solo dal punto in cui era', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso(12);
+  const srv = await serverCheCade({ 'girato.bin': { corpo, riprese: true, etag: '"uno"', pezzo: 24 * 1024 } });
+  try {
+    await filo.clicca(srv, 'girato.bin');
+    await filo.oltre('girato.bin', 7 * MB);
+    await filo.ammazza();
+    const prima = srv.richieste.length;
+    await filo.apri();
+    await filo.diventa('girato.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'girato.bin')).toBe(impronta(corpo));
+    const [da] = srv.richieste.slice(prima).map((r) => Number((/bytes=(\d+)-/.exec(r.range) || [])[1] || 0));
+    expect(da).toBeGreaterThan(2 * MB);
+    expect(filo.pezzi()).toEqual([]);
+  } finally { await srv.close(); }
+});
+
+test('chiuso e riaperto: quello in corso riparte, quello in pausa resta in pausa col suo pezzo, quello annullato non torna', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpi = { 'corre.bin': corpoACaso(), 'fermo.bin': corpoACaso(), 'via.bin': corpoACaso() };
+  const srv = await serverCheCade(Object.fromEntries(Object.entries(corpi).map(([n, corpo]) => [n, { corpo, riprese: true, etag: `"${n}"`, pezzo: 16 * 1024 }])));
+  try {
+    for (const n of Object.keys(corpi)) await filo.clicca(srv, n);
+    for (const n of Object.keys(corpi)) await filo.oltre(n, MB);
+    const id = async (n) => (await filo.voce(n)).id;
+    await filo.shell.evaluate((i) => window.filoShell.downloads.pause(i), await id('fermo.bin'));
+    await filo.shell.evaluate((i) => window.filoShell.downloads.cancel(i), await id('via.bin'));
+    await filo.diventa('fermo.bin', 'paused');
+    await filo.diventa('via.bin', 'cancelled');
+    await filo.chiudi();
+    await filo.apri();
+    await filo.diventa('corre.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'corre.bin')).toBe(impronta(corpi['corre.bin']));
+    const fermo = await filo.voce('fermo.bin');
+    expect(fermo.state).toBe('paused');
+    expect(fermo.receivedBytes).toBeGreaterThan(MB - 1);
+    expect((await filo.voce('via.bin')).state).toBe('cancelled');
+    expect(filo.pezzi()).toHaveLength(1);
+    const prima = srv.richieste.length;
+    await filo.shell.evaluate((i) => window.filoShell.downloads.resume(i), fermo.id);
+    await filo.diventa('fermo.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'fermo.bin')).toBe(impronta(corpi['fermo.bin']));
+    expect(srv.richieste[prima].range).toBe(`bytes=${fermo.receivedBytes}-`);
+  } finally { await srv.close(); }
+});
+
+test('sito che non regge le riprese, e file che cambia a metà: arrivano interi ricominciando, mai due versioni attaccate', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const secco = corpoACaso();
+  const vecchio = corpoACaso();
+  const nuovo = corpoACaso();
+  const file = { 'secco.bin': { corpo: secco, pezzo: 48 * 1024 }, 'cambia.bin': { corpo: vecchio, riprese: true, etag: '"vecchio"', pezzo: 48 * 1024 } };
+  const srv = await serverCheCade(file);
+  try {
+    await filo.clicca(srv, 'secco.bin');
+    await filo.clicca(srv, 'cambia.bin');
+    await filo.oltre('secco.bin', 2 * MB);
+    await filo.oltre('cambia.bin', 2 * MB);
+    srv.cadi();
+    await filo.diventa('secco.bin', 'waiting');
+    await filo.diventa('cambia.bin', 'waiting');
+    Object.assign(file['cambia.bin'], { corpo: nuovo, etag: '"nuovo"' });
+    srv.torna();
+    await expect.poll(async () => (await filo.voce('cambia.bin')).daCapo, { timeout: 40_000, intervals: [60] }).toBe('cambiato');
+    await filo.diventa('secco.bin', 'completed', 60_000);
+    await filo.diventa('cambia.bin', 'completed', 60_000);
+    expect(arrivato(filo, 'secco.bin')).toBe(impronta(secco));
+    expect(arrivato(filo, 'cambia.bin')).toBe(impronta(nuovo));
+  } finally { await srv.close(); }
+});
+
+test('disco pieno: un avviso solo che dice cosa fare, e liberato lo spazio i file ripartono da soli', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpi = { 'uno.bin': corpoACaso(), 'due.bin': corpoACaso() };
+  const srv = await serverCheCade(Object.fromEntries(Object.entries(corpi).map(([n, corpo]) => [n, { corpo, riprese: true, etag: `"${n}"`, pezzo: 64 * 1024 }])));
+  const liberi = (mb) => filo.app.evaluate((_e, n) => {
+    const fs = process.getBuiltinModule('node:fs');
+    globalThis._statfs = globalThis._statfs || fs.promises.statfs;
+    fs.promises.statfs = n ? async () => ({ bavail: n, bsize: 1024 * 1024 }) : globalThis._statfs;
+  }, mb);
+  const avvisi = () => filo.app.evaluate(() => (globalThis._avvisi || []).filter((a) => /spazio/.test(a)));
+  try {
+    await filo.app.evaluate(({ BrowserWindow }) => {
+      globalThis._avvisi = [];
+      const wc = BrowserWindow.getAllWindows().find((w) => w._filoTabs).webContents;
+      const send = wc.send.bind(wc);
+      wc.send = (canale, ...a) => { if (/toast/.test(canale)) globalThis._avvisi.push(JSON.stringify(a)); return send(canale, ...a); };
+    });
+    await liberi(2);
+    await filo.clicca(srv, 'uno.bin');
+    await filo.clicca(srv, 'due.bin');
+    for (const n of Object.keys(corpi)) await filo.diventa(n, 'interrupted');
+    expect(await filo.voce('uno.bin')).toMatchObject({ causa: 'spazio' });
+    await expect.poll(avvisi, { timeout: 10_000 }).toHaveLength(1);
+    expect((await avvisi())[0]).toContain('2 download aspettano spazio');
+    expect((await avvisi())[0]).toContain('Liberane un po’ e riprendo da solo');
+    await new Promise((r) => setTimeout(r, 7000));
+    expect(await avvisi()).toHaveLength(1);
+    await liberi(0);
+    for (const n of Object.keys(corpi)) { await filo.diventa(n, 'completed', 60_000); expect(arrivato(filo, n)).toBe(impronta(corpi[n])); }
+  } finally { await srv.close(); }
+});
+
+test('accesso scaduto: la pagina di accesso non diventa il file, e rientrati nel sito il file arriva senza un altro clic', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  let chiede = false;
+  const srv = await serverCheCade({
+    'certificato.pdf': {
+      corpo, riprese: true, etag: '"uno"', pezzo: 48 * 1024,
+      rispondi(req, res) {
+        if (!chiede || /entrato=si/.test(req.headers.cookie || '')) return false;
+        res.writeHead(200, { 'Content-Type': 'text/html' });
+        res.end('<!doctype html><html><body><form action="/accedi"><input type="password"></form></body></html>');
+        return true;
+      },
+    },
+    entra: { rispondi(_req, res) { res.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': 'entrato=si; Path=/' }); res.end('<!doctype html><html><body>Bentornato</body></html>'); return true; } },
+  });
+  try {
+    await filo.clicca(srv, 'certificato.pdf');
+    await filo.oltre('certificato.pdf', 2 * MB);
+    chiede = true;
+    srv.cadi();
+    await filo.diventa('certificato.pdf', 'waiting');
+    srv.torna();
+    await filo.diventa('certificato.pdf', 'interrupted');
+    const ferma = await filo.voce('certificato.pdf');
+    expect(ferma).toMatchObject({ causa: 'accesso', rimedio: `${srv.base}/` });
+    expect(existsSync(join(filo.dir, 'certificato.pdf'))).toBe(false);
+    await filo.shell.evaluate((i) => window.filoShell.downloads.rimedia(i), ferma.id);
+    await expect.poll(() => filo.app.windows().filter((w) => w.url() === `${srv.base}/`).length).toBe(2);
+    await filo.app.windows().filter((w) => w.url() === `${srv.base}/`).pop().locator('a[href="/entra"]').click();
+    await filo.diventa('certificato.pdf', 'completed', 60_000);
+    expect(arrivato(filo, 'certificato.pdf')).toBe(impronta(corpo));
+  } finally { await srv.close(); }
+});
+
+test('un programma senza risposta la aspetta ancora dopo il riavvio, e fino al sì non è nella cartella', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = Buffer.concat([Buffer.from('MZ'), corpoACaso(2)]);
+  const srv = await serverCheCade({ 'installa.exe': { corpo, riprese: true, etag: '"exe"' } });
+  try {
+    await filo.clicca(srv, 'installa.exe');
+    await filo.diventa('installa.exe', 'pending');
+    await new Promise((r) => setTimeout(r, 1500));
+    await filo.chiudi();
+    await filo.apri();
+    await filo.diventa('installa.exe', 'pending');
+    expect(existsSync(join(filo.dir, 'installa.exe'))).toBe(false);
+    expect(filo.pezzi()).toEqual([]);
+    await filo.shell.evaluate((i) => window.filoShell.downloads.confirm(i, true), (await filo.voce('installa.exe')).id);
+    await filo.diventa('installa.exe', 'completed', 60_000);
+    expect(arrivato(filo, 'installa.exe')).toBe(impronta(corpo));
+  } finally { await srv.close(); }
+});
+
+test('un altro clic sullo stesso link mentre quel download aspetta riprende quello: una riga e un file', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso();
+  const srv = await serverCheCade({ 'dati.bin': { corpo, riprese: true, etag: '"uno"', pezzo: 48 * 1024 } });
+  try {
+    await filo.clicca(srv, 'dati.bin');
+    await filo.oltre('dati.bin', 2 * MB);
+    await filo.shell.evaluate((i) => window.filoShell.downloads.pause(i), (await filo.voce('dati.bin')).id);
+    await filo.diventa('dati.bin', 'paused');
+    await filo.clicca(srv, 'dati.bin');
+    await filo.diventa('dati.bin', 'completed', 60_000);
+    expect(await filo.elenco()).toHaveLength(1);
+    expect(readdirSync(filo.dir)).toEqual(['dati.bin']);
+    expect(arrivato(filo, 'dati.bin')).toBe(impronta(corpo));
+  } finally { await srv.close(); }
+});
+
+test('in incognito, chiusa la finestra, non restano né la voce né il pezzo', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const srv = await serverCheCade({ 'segreto.bin': { corpo: corpoACaso(), riprese: true, etag: '"uno"', pezzo: 32 * 1024 } });
+  const nellIncognito = (nome, arg) => filo.app.evaluate(({ BrowserWindow }, [n, a]) => {
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito);
+    return w && w.webContents.executeJavaScript(`window.filoShell.downloads.${n}(${a ? JSON.stringify(a) : ''})`);
+  }, [nome, arg]);
+  try {
+    await filo.shell.evaluate(() => window.filoShell.openIncognito());
+    await expect.poll(() => filo.app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().some((w) => w._filoIncognito && w._filoTabs))).toBe(true);
+    await filo.app.evaluate(({ BrowserWindow }, u) => { BrowserWindow.getAllWindows().find((w) => w._filoIncognito)._filoTabs.openTab(u); }, `${srv.base}/`);
+    let page = null;
+    await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === `${srv.base}/`))).toBe(true);
+    await page.locator('a').first().click();
+    const voce = async () => (((await nellIncognito('list')) || {}).items || [])[0] || {};
+    await expect.poll(async () => (await voce()).receivedBytes || 0, { timeout: 30_000 }).toBeGreaterThan(MB);
+    srv.cadi();
+    await expect.poll(async () => (await voce()).state, { timeout: 40_000 }).toBe('waiting');
+    expect(filo.pezzi()).toHaveLength(1);
+    expect(filo.pezzi()[0]).not.toContain('segreto');
+    await nellIncognito('chiusura', 'annulla').catch(() => {});
+    await filo.app.evaluate(({ BrowserWindow }) => { const w = BrowserWindow.getAllWindows().find((x) => x._filoIncognito); if (w) w.destroy(); });
+    await expect.poll(() => filo.pezzi(), { timeout: 10_000 }).toEqual([]);
+    expect(await filo.elenco()).toEqual([]);
+    await filo.chiudi();
+    await filo.apri();
+    expect(await filo.elenco()).toEqual([]);
+    const dati = join(filo.dir, '..', 'scaricamenti', 'riprese.json');
+    if (existsSync(dati) && statSync(dati).size) expect(readFileSync(dati, 'utf8')).not.toContain('segreto');
+  } finally { await srv.close(); }
+});
