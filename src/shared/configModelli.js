@@ -6,7 +6,7 @@
   'use strict';
 
   const MOTIVI = Object.freeze(['tempo', 'nome', 'certificato', 'rifiutata', 'rete',
-    'http_401', 'http_403', 'http_429', 'http_5xx', 'http_altro', 'formato']);
+    'http_401', 'http_403', 'http_429', 'http_5xx', 'http_altro', 'formato', 'manutenzione']);
   // Contato a parte: la lettura è riuscita solo con la rete del sistema, non con quella di Node (l'ipotesi G di #3305).
   const SOLO_SISTEMA = 'sistema';
 
