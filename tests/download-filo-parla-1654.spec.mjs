@@ -7,6 +7,7 @@ import { createServer } from 'node:http';
 import { mkdirSync } from 'node:fs';
 import { home } from './helpers/chatFinta.mjs';
 import { premiNellaBarra } from './helpers/barra.mjs';
+import { docx } from './helpers/documentiFinti.mjs';
 
 const SHOTS = 'tests/.shots';
 mkdirSync(SHOTS, { recursive: true });
