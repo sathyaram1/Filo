@@ -9,9 +9,7 @@
   if (!global.SN_NOMI_DI_CHIAVE && typeof require === 'function') require('./nomiDiChiave.js');
   if (!global.SN_FORME_FILE && typeof require === 'function') require('./formeFile.js');
   const N = global.SN_NOMI_DI_CHIAVE;
-  const { FORME_CHIAVE } = global.SN_GUARDIANO_STATICO;
-
-  const SEGNAPOSTO = '[dato riservato]';
+  const { FORME_CHIAVE, SEGNAPOSTO } = global.SN_GUARDIANO_STATICO;
 
   // ── il nome ───────────────────────────────────────────────────────────────
   const NOCCIOLO = /pass|pwd|psw|secret|segret|token|key|chiav|credential|bearer|salt|cvv|cvc|csc|pin|otp/gi;
