@@ -90,10 +90,11 @@ function dove(dir, noti) {
 }
 
 /**
- * Cerca le parole scritte in tutto il computer. `dove`: la cartella aperta, letta adesso: un file arrivato un attimo fa
- * si trova anche se l'elenco dei nomi non lo sa. → { voci, altri, cerco }
+ * Cerca le parole scritte in tutto il computer. `qui`: la cartella aperta, letta adesso: un file arrivato un attimo fa
+ * si trova anche se l'elenco dei nomi non lo sa. `seguito`: anche dentro i documenti lunghi, che chiedono il disco.
+ * → { voci, altri, cerco: ne arriveranno altri, resta: un seguito guarderebbe di più }
  */
-async function cerca(scritto, { qui = '', segnale = null, limite = 200 } = {}) {
+async function cerca(scritto, { qui = '', segnale = null, limite = 200, seguito = false } = {}) {
   const parole = F().parole(scritto);
   if (!parole.length) return { voci: [], altri: 0, cerco: false };
   prepara().catch(() => {});
