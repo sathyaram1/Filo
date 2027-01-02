@@ -1414,7 +1414,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
       if (rec._consenso) rec._consensoSito = marca(() => ESE().sito(rec._servito), '');
       // Da qui la riga la segue la finestra: si mette in pausa come le altre, e dice lei com'è finita.
       if (!rec.via) { rec.canPause = true; rec._annuncia = true; }
-      Riprese.adotta(rec, stato);
+      Riprese.adotta(rec, { stato, nota });
       return true;
     },
     // `perche`: la frase che resta sulla riga chiusa, per chi non ha visto l'avviso.
