@@ -844,6 +844,18 @@ async function segnalazioneGiaInArrivo(action, { confirmed, domanda, parole, ric
   };
 }
 
+// Una mossa della home chiesta a parole vale per il Ctrl+Z della home come una del mouse (#4310). Un ritorno no, e quelle
+// che cambiano tutta la disposizione lo dicono già con `tornate`.
+const TORNA_INDIETRO = ['annulla', 'ripristina', 'annulla_ripristino'];
+const colCtrlZ = (azione) => async (action, opzioni) => {
+  const Home = require('../carteHome');
+  const prima = Home.ultimaMossa();
+  const esito = await azione(action, opzioni);
+  const op = String(action.operazione ?? action.op ?? '').trim().toLowerCase();
+  if (Home.ultimaMossa() !== prima && !TORNA_INDIETRO.includes(op)) annunciaCarteHome(await Home.leggi(), opzioni.sender, { aParole: true });
+  return esito;
+};
+
 const PRIMA_DELL_USCITA = {
   BARRA_SITI: indirizzoPerLaBarra,
   // #1669 — prima della porta e del riquadro: l'utente approva il testo già ripulito.
