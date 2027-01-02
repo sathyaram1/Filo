@@ -290,7 +290,7 @@ module.exports = function creaRiprese(D) {
   // Tolta dall'elenco: niente più da riprendere.
   function dimentica(rec) { smetti(rec); senzaFinestra.delete(rec); buttaPezzo(rec); salva(); }
   function finestraChiusa(rec) {
-    if (rec._motore || rec._aMano || rec.state === 'waiting' || D.liveItems.has(rec.id)) senzaFinestra.add(rec);
+    if (rec._motore || rec.state === 'waiting' || D.liveItems.has(rec.id)) senzaFinestra.add(rec);
     else buttaPezzo(rec);
     salva();
   }
