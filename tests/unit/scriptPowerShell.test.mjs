@@ -148,6 +148,59 @@ test('Windows: lo schermo intero si legge', { skip: !WINDOWS && 'serve Windows: 
   assert.equal(typeof await Schermo.occupato(), 'boolean');
 });
 
+// #4487 — chi cercava «Filo» in «Apri con» trovava la vecchia descrizione lunga, che Windows ricorda nella MuiCache.
+// Scrive nel registro: solo sulla macchina usa e getta di GitHub, mai su quella di chi lancia le prove.
+const APRI_CON = `$ErrorActionPreference='Stop'
+[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+[ComImport, Guid("F04061AC-1659-4a3f-A954-775AA57FC083"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IAssocHandler { [PreserveSig] int GetName([MarshalAs(UnmanagedType.LPWStr)] out string n); [PreserveSig] int GetUIName([MarshalAs(UnmanagedType.LPWStr)] out string n); }
+[ComImport, Guid("973810ae-9599-4b88-9e4d-6ee98c9552da"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+public interface IEnumAssocHandlers { [PreserveSig] int Next(uint quanti, out IAssocHandler h, out uint presi); }
+public static class ApriCon {
+  [DllImport("shell32.dll", CharSet = CharSet.Unicode, PreserveSig = false)] static extern void SHAssocEnumHandlers(string ext, int filtro, out IEnumAssocHandlers e);
+  public static void Elenca(string ext) {
+    IEnumAssocHandlers e; SHAssocEnumHandlers(ext, 0, out e);
+    IAssocHandler h; uint n;
+    while (e.Next(1, out h, out n) == 0 && n == 1) { string a, b; h.GetName(out a); h.GetUIName(out b); Console.Out.WriteLine(ext + "\\t" + a + "\\t" + b); }
+  }
+}
+'@
+foreach ($e in $env:FILO_TIPI.Split(' ')) { [ApriCon]::Elenca('.' + $e) }`;
+test('Windows: in «Apri con» si legge «Filo», una volta sola, anche dove Windows ricorda il nome vecchio; la scelta di prima vale', { skip: !(WINDOWS && process.env.GITHUB_ACTIONS) && 'scrive nel registro: lo prova GitHub' }, async () => {
+  const dir = join(cartellaTemporanea('filo-apri-con-'), 'Casa dell\'utente');
+  mkdirSync(dir);
+  const exe = join(dir, 'Filo.exe');
+  copyFileSync(join(process.env.SystemRoot, 'System32', 'where.exe'), exe);
+  const importa = (testo) => {
+    const f = join(dir, 'voci.reg');
+    writeFileSync(f, Buffer.from(`\uFEFF${testo}`, 'utf16le'));
+    const r = spawnSync('reg', ['import', f], { encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+  };
+  const nomi = (ext) => lancia(APRI_CON, { FILO_TIPI: ext }).split(/\r?\n/).map((r) => r.split('\t')).filter((r) => String(r[1]).toLowerCase() === exe.toLowerCase()).map((r) => `${r[0]} ${r[2]}`);
+  const s = (t) => `"${t.replace(/\\/g, '\\\\')}"`;
+  const LUNGO = 'Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.';
+  const CLASSI = 'HKEY_CURRENT_USER\\Software\\Classes';
+  // Com'era: una classe per tutto, senza nome, e il nome vecchio già letto. `.filoprova` ha Filo già scelto.
+  importa(['Windows Registry Editor Version 5.00', '',
+    `[${CLASSI}\\Filo.Pagina\\shell\\open\\command]`, `@="\\"${exe.replace(/\\/g, '\\\\')}\\" \\"%1\\""`, '',
+    `[${CLASSI}\\.png\\OpenWithProgids]`, '"Filo.Pagina"=hex(0):', '', `[${CLASSI}\\.filoprova]`, '@="Filo.Pagina"', '',
+    `[${CLASSI}\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache]`, `${s(`${exe}.FriendlyAppName`)}=${s(LUNGO)}`, ''].join('\r\n'));
+  assert.deepEqual(nomi('png'), [`.png ${LUNGO}`], 'il guasto si riproduce');
+  importa(Apertura.regWindows({ eseguibile: exe, impacchettato: true, icone: dir }));
+  await Programmi.avvisa();
+  assert.deepEqual(nomi('png pdf txt md'), ['.png Filo', '.pdf Filo', '.txt Filo', '.md Filo']);
+  const tipo = (classe) => spawnSync('reg', ['query', `HKCU\\Software\\Classes\\${classe}`, '/ve'], { encoding: 'utf8' }).stdout;
+  assert.match(tipo('Filo.Foto'), /REG_SZ\s+Foto\b/);
+  const chi = await Programmi.programmi(['filoprova', 'txt', 'nessunoloapre']);
+  assert.deepEqual(chi.filoprova, { progid: 'Filo.Pagina', nome: 'Filo' });
+  assert.ok(chi.txt && chi.txt.nome && chi.txt.nome !== 'Filo', `i .txt restano al loro programma: ${JSON.stringify(chi.txt)}`);
+  assert.equal(chi.nessunoloapre, null);
+});
+
 test('nessun C# degli script sfugge alla compilazione', () => {
   for (const [nome, s] of Object.entries(SCRIPT)) {
     assert.equal(csharpDi(s).length, s.split('Add-Type -TypeDefinition').length - 1, `${nome}: un Add-Type scritto in un'altra forma`);
