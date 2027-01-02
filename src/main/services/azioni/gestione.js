@@ -110,7 +110,7 @@ function trovaApp(tutte, detto) {
 }
 
 function apriApp(sender, id) {
-  const { winOf } = require('../finestre');
+  const { winOf } = require('../handlersComuni');
   const tm = winOf(sender)?._filoTabs;
   if (!tm) return false;
   const gia = (tm.tabs || []).find((t) => String(t.url || '').startsWith('filo://manage/'));
