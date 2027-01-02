@@ -27,6 +27,21 @@ test('r1 «Cerca treni» in un modulo che non si dichiara ricerca: se il guardia
   } finally { s.chiudi(); }
 });
 
+test('r1 una casella fuori da un modulo col suo gestore scritto: se il guardiano la dice innocua, a Normale parte', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await sito({ '/vista': '<title>Vista</title><h1>Vista</h1><label><input type="checkbox" onclick="fetch(\'/compatta\')"> Vista compatta</label>' });
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await guardianoPassa(app, { ignota: { costo: 'due', paga: false, motivo: 'Cambia la vista.' } });
+    const url = `${s.base}/vista`;
+    await aperta(app, url);
+    const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 });
+    expect(r.describe || '', 'non c\'è nessun modulo').not.toMatch(/modulo/);
+    expect(r.executed, r.describe).toBe(true);
+  } finally { s.chiudi(); }
+});
+
 for (const [via, [nome, html, paga]] of Object.entries(CASI)) {
   test(`r1 ${nome}: ad Automatico chiede la parola e non parte`, async ({ app }) => {
     test.setTimeout(60_000);
