@@ -876,7 +876,7 @@
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
-    for (const [etichetta, fn] of azioni) altre.appendChild(creaOpzione(etichetta, fn));
+    for (const [etichetta, fn, spiega] of azioni) altre.appendChild(Object.assign(creaOpzione(etichetta, fn), spiega ? { title: spiega } : {}));
     el.appendChild(altre);
     document.body.appendChild(el);
     box = questo;
