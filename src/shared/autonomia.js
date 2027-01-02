@@ -14,7 +14,7 @@
     }),
     Object.freeze({
       id: 'default', nome: 'Normale', chiedeDa: 3,
-      frase: 'Chiede prima di mandare, pubblicare o fare ciò che non si riprende.',
+      frase: 'Ti chiede prima di mandare qualcosa ad altri o di fare ciò che non si può riprendere. Il resto lo fa, se è quello che hai chiesto.',
       esempi: 'Cestina il file che gli hai chiesto e installa un programma conosciuto da solo. Chiede prima di mandare un messaggio o inviare un modulo.',
     }),
     Object.freeze({
