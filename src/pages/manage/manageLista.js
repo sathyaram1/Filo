@@ -9,7 +9,7 @@
       TAB_LABELS, mgList, mgListLoading, mgListEmpty, mgArchiveFilter, FILA, FUSIONI, MR, filaConPosti, FB, arrivate,
       LIVELLI, DOMANDE, openDetail, sezioniAttendibili, statoLeggibile, annullaRidisegno, nuovoPassaggio, reflectSortBtn,
       mostraSezioni, aggiornaFiltroFiducia, aggiornaFiltroOrigini, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
-      caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, authorIconHtml, esc,
+      caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, parolaOrigineHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
       priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
       disegnaNatiFidati,
