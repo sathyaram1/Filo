@@ -2388,29 +2388,7 @@
     return oggetto(doc) && has(doc, 'ora') ? `${doc.pseudonimo}_${doc.giorno}_${doc.ora}` : `${doc.pseudonimo}_${doc.giorno}`;
   }
 
-  // ── Il contrario, per chi legge i documenti ───────────────────────────────
-  function fasceLette(s, nomi) {
-    const out = {};
-    String(s).split(',').forEach((v, i) => { if (Number(v) > 0) out[nomi[i]] = Number(v); });
-    return out;
-  }
-  function leggiUso(s) {
-    if (!USO_RE.test(String(s))) return null;
-    const [n, resto] = String(s).split(';');
-    return { n: Number(n), fasce: fasceLette(resto, NOMI_FASCE) };
-  }
-  function leggiMisura(s) {
-    if (!MISURA_RE.test(String(s))) return null;
-    const [n, visto, fine, rip] = String(s).split(';');
-    return { n: Number(n), visto: fasceLette(visto, NOMI_FASCE), fine: fasceLette(fine, NOMI_FASCE), ripetute: Number(rip) };
-  }
-  function leggiErrori(s) {
-    if (!ERRORI_RE.test(String(s))) return null;
-    return String(s).split(';').map((v) => {
-      const [modello, host, tipo, n] = v.split('|');
-      return { modello, host, tipo, n: Number(n) };
-    });
-  }
+  // ── Il contrario, per chi legge i documenti (usi, errori e spesa: contatoriLettura.js) ─────────────────────
   function leggiRicerca(s) {
     if (!RICERCA_RE.test(String(s))) return null;
     const [aperte, scelte, posizioni, vuote] = String(s).split(';');
