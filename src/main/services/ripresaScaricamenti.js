@@ -462,6 +462,11 @@ module.exports = function creaRiprese(D) {
           break;
         }
         const l = R.leggiRisposta({ stato: x.status, leggi: (k) => x.headers.get(k), da, prima: r });
+        if (url === rinnovato) {
+          if (!R.stessoFile(l, r)) { await chiudiCorpo(x); guardia.chiudi(); break; }
+          rec._primo = url;
+          r.metodoPrimo = 'GET';
+        }
         if (l.come === 'rifai') { await chiudiCorpo(x); guardia.chiudi(); perche = l.perche; buttaPezzo(rec); da = 0; continue; }
         try {
           return await scarica(rec, g, x, l, { da, perche: perche || l.perche, guardia });
