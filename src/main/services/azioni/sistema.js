@@ -137,7 +137,7 @@ async function azioneBloccaPc(action) {
 // #2871 — «apri gli html con Filo»: la stessa porta delle righe di Preferenze.
 async function azioneProgrammaPredefinito(action) {
   const fai = ['rimetti', 'stato'].includes(action.operazione) ? action.operazione : 'scegli';
-  const r = await require('../doppioClic').daParole(action.famiglie, fai);
+  const r = await require('../doppioClic').daParole(action.famiglie, fai, action.tipi);
   return { executed: !!r.ok, kept: false, output: { fai, dalSistema: !!r.dalSistema, frase: r.frase, ...(r.ok ? {} : { error: r.frase }) } };
 }
 
