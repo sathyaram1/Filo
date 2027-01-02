@@ -275,7 +275,7 @@ test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volt
     });
     const ancora = await app.evaluate(() => globalThis.__home[2]);
     expect(ancora).toContain('Aggiornamento pronto');
-    expect(ancora).not.toContain('lento-archivio');
+    expect(ancora).not.toContain('È arrivato');
   } finally {
     await srv.close();
   }
