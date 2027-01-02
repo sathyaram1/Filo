@@ -8,6 +8,8 @@ export const VERIFIER_SCOPE_FILE = {
   // Il mandato corto della classe «nascosto» (#2506).
   corto: 'verifier-corto.md',
   riallineamento: 'verifier-riallineamento.md',
+  // Corretta una bocciatura del controllo di sicurezza su un lavoro già passato: la sola correzione (#4492).
+  chiusura: 'verifier-chiusura.md',
   // Solo la lettura del diff, che il server chiede prima di aprire una decisione sul manutentore (#3251).
   lettura: 'verifier-lettura.md',
 };
