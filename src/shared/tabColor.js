@@ -314,28 +314,11 @@
       .map((g) => ({ c: [0, 1, 2].map((j) => Math.round(g[j] / g[3])), peso: g[3] / tot }));
   }
 
-  // Tinta e vivacità di un colore come le vede l'occhio (OKLab, senza la luminosità).
-  function tintaVista(c) {
-    const lin = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); });
-    const l = Math.cbrt(0.4122214708 * lin[0] + 0.5363325363 * lin[1] + 0.0514459929 * lin[2]);
-    const m = Math.cbrt(0.2119034982 * lin[0] + 0.6806995451 * lin[1] + 0.1073969566 * lin[2]);
-    const s = Math.cbrt(0.0883024619 * lin[0] + 0.2817188376 * lin[1] + 0.6299787005 * lin[2]);
-    return [1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
-  }
-  // Un pezzo d'icona si stacca se è più chiaro o più scuro del fondo, o di tutt'altra tinta; l'icona, se si stacca la gran
-  // parte di lei: il bianco del telefono di WhatsApp si vede sempre, è il fumetto verde che spariva.
+  // Un'icona si stacca dal fondo se la gran parte di lei è più chiara o più scura: il bianco del telefono di WhatsApp si
+  // vede sempre, è il fumetto verde che spariva. Conta solo la luce: una tinta diversa non la vede chi è daltonico.
   const STACCO_LUCE = 2;
-  const STACCO_TINTA = 0.17;
   const STACCO_PARTE = 0.6;
-  function parteStaccata(bg, colori) {
-    const t = tintaVista(bg);
-    let n = 0;
-    for (const { c, peso } of colori) {
-      const u = tintaVista(c);
-      if (contrastRatio(bg, c) >= STACCO_LUCE || Math.hypot(t[0] - u[0], t[1] - u[1]) >= STACCO_TINTA) n += peso;
-    }
-    return n;
-  }
+  const parteStaccata = (bg, colori) => colori.reduce((n, { c, peso }) => n + (contrastRatio(bg, c) >= STACCO_LUCE ? peso : 0), 0);
 
   // Il fondo della scheda su cui l'icona si vede: lo stesso, o più chiaro o più scuro di quanto basta. `tavolozze`: una per
   // ogni aspetto che l'icona ha avuto, così un contatore che va e viene non fa cambiare il fondo ogni volta.
