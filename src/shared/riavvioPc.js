@@ -27,7 +27,9 @@
     const s = v && typeof v === 'object' ? v : {};
     const [min, max] = LIMITI.minuti;
     const m = Math.round(Number(s.minuti));
-    return { acceso: s.acceso !== false, soloAvviso: s.soloAvviso === true, minuti: Number.isFinite(m) && m >= min && m <= max ? m : PREDEFINITA.minuti };
+    const d = diPartenza();
+    const siNo = (k) => (typeof s[k] === 'boolean' ? s[k] : d[k]);
+    return { acceso: siNo('acceso'), soloAvviso: siNo('soloAvviso'), minuti: Number.isFinite(m) && m >= min && m <= max ? m : d.minuti };
   }
 
   // Ogni cosa che ferma il riavvio automatico. `passa`: di solito finisce da sé, e non vale una carta.
