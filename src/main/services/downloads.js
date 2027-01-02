@@ -311,6 +311,11 @@ function publicRecord(r) {
     ...(r.clip ? { clip: r.clip } : {}),
     // #2294 — aspetta perché il sito scarica più file senza un clic; `fermati`: quelli oltre il tetto, non scesi.
     ...(r._piuFile && r.state === 'pending' ? { chiede: 'piuFile', fermati: r._fermati || 0 } : {}),
+    // #4307 — cosa aspetta e quando riprova; perché si è fermato e cosa manca; perché ricomincia da capo.
+    ...(r.state === 'waiting' && r.attesa ? { attesa: r.attesa } : {}),
+    ...(r.state === 'interrupted' && r.causa ? { causa: r.causa, manca: r.manca || 0, rimedio: paginaRimedio(r) } : {}),
+    ...(r.daCapo && r.state === 'progressing' ? { daCapo: r.daCapo } : {}),
+    ...((r.attesa || r.causa) && !riprendiDaSoli ? { aMano: true } : {}),
     // #1287 — byte al secondo e secondi che restano, solo mentre scende (0 e null altrimenti).
     ...velocitaDi(r),
   };
