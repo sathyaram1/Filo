@@ -27,7 +27,7 @@ function finestra(extra = {}, schede = {}) {
   };
 }
 const TRANQUILLO = {
-  ora: () => ORA, finestre: () => [finestra()], modelli: () => false, lavoro: () => null, riflette: () => false, microfono: () => false,
+  ora: () => ORA, finestre: () => [finestra()], modelli: () => false, modelliAdesso: () => false, lavoro: () => null, turni: () => false, compiti: () => false, riflette: () => false, microfono: () => false,
   registra: () => false, scaricamenti: () => false, caricamenti: () => false, permessi: () => false, conferma: () => false,
   rimasti: async () => false, timer: async () => [], schermoIntero: async () => false, batteria: async () => ({ livello: 80, collegata: false }),
 };
