@@ -667,8 +667,11 @@
         }
         if (src) return `${src.titolo}: ${DISEGNI.fsNum(src.ids.length + ((src.mancanti || []).length))}`;
       }
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo && !src) return `Arrivate il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(arrivo.dataset.andArrivo)}: 0`;
+      const colonna = el.closest('[data-and-apre]');
+      if (colonna && !src) {
+        const aperte = colonna.closest('[data-and="priorita"]') && window.__mgAndamento.lettura() === 'aperti';
+        return `${aperte ? 'Aperte a fine giornata' : 'Arrivate'} il ${window.SN_FEEDBACK_ANDAMENTO.etichettaGiorno(colonna.dataset.andApre)}: 0`;
+      }
       const tile = el.closest('[data-fs-id]');
       if (tile) {
         const n = tile.querySelector('.mg-tile-n');
