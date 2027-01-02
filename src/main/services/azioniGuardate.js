@@ -43,18 +43,32 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   if (effetto) {
     action._effetto = effetto;
     decisione = decidi({ ...ing, costo: Math.max(effetto.costo, ing.minimo || 0) });
-    const fermo = effetto.paga && sePaga ? await sePaga() : null;
-    if (fermo) return { fermo };
   }
+  const info = { livello: decisione.livello, costo: decisione.costo };
+  const tipo = action.type;
+  const ignota = ing.ignota ? info : null;
+  if (ignota) misura('ignota', tipo, info);
+  const fermo = effetto && effetto.paga && sePaga ? await sePaga() : null;
+  if (fermo) return { fermo };
+  // `seguito`: di cosa è la risposta che l'utente darà, per i contatori.
+  const conta = (chiede) => {
+    if (e.esito !== 'blocca') misura('giudizio', tipo, info, e);
+    const blocco = e.esito === 'blocca' ? misura('bloccata', tipo, info, e, { posto: ricordo ? null : posto, domanda: insiste || domanda, chiede }) : null;
+    return chiede && (blocco || ignota) ? { seguito: { blocco: blocco || null, ignota } } : {};
+  };
   const riga = { esito: e.esito, testo: A.rigaGuardiano({ ...e, costo: decisione.costo }) };
   // Chiede già la tabella: il guardiano dice la sua solo dove una svista costa di più.
   if (decisione.risposta !== 'guardiano') {
-    return { decisione: decisione.risposta !== 'si' && decisione.costo >= A.COSTO_MAX && riga.testo ? daChiedere(decisione, origine, riga) : decisione };
+    // Un blocco che non ferma e non chiede niente non è un blocco.
+    const chiede = decisione.risposta !== 'si';
+    const seguito = chiede || e.esito !== 'blocca' ? conta(chiede) : {};
+    return { decisione: { ...(chiede && decisione.costo >= A.COSTO_MAX && riga.testo ? daChiedere(decisione, origine, riga) : decisione), ...seguito } };
   }
-  if (e.esito === 'passa') return { decisione: { ...decisione, risposta: 'si' } };
+  if (e.esito === 'passa') { conta(false); return { decisione: { ...decisione, risposta: 'si' } }; }
   // Il silenzio non è un sì, e non è un no: decide l'utente.
-  if (e.esito === 'muto') return { decisione: daChiedere(decisione, origine, riga) };
-  if (!ricordo && (senzaUtente(origine) || contaBlocco({ posto, domanda, insiste }) > 1)) return { decisione: daChiedere(decisione, origine, riga) };
+  const chiede = e.esito === 'muto' || (!ricordo && (senzaUtente(origine) || contaBlocco({ posto, domanda, insiste }) > 1));
+  const seguito = conta(chiede);
+  if (chiede) return { decisione: { ...daChiedere(decisione, origine, riga), ...seguito } };
   return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: e.motivo, ...(ricordo ? { ricordo } : {}) } } };
 }
 
