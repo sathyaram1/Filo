@@ -122,18 +122,32 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     genere: g.genere, costo: g.costo, etichetta, sito, ...(g.verbo ? { verbo: g.verbo } : {}), ...(g.perche === 'consenso' ? { consenso: true } : {}), ...incerto(g),
   };
   if (g.genere === 'invio' && r.tratti.destinatari) action._bersaglio.destinatari = r.tratti.destinatari;
-  if (g.genere === 'acquisto') {
-    const imp = await impostazioniAcquisti();
-    const sc = A.scontrino(r.tratti, { venditori: imp.venditori });
-    action._scontrino = sc;
-    const fermo = A.fermoDalTetto(sc, imp.tetto);
-    if (fermo) {
-      const perche = { valuta: 'il prezzo non è in euro, e hai messo un tetto di spesa', importo: 'non trovo il prezzo, e hai messo un tetto di spesa' }[fermo] || `supera il tuo tetto di ${imp.tetto} €`;
-      return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc, perche } };
-    }
+  if (g.genere === 'acquisto' || (visto && visto.paga)) {
+    const fermo = await conScontrino(action, r.tratti);
+    if (fermo) return fermo;
   }
   confronta(action._bersaglio);
   return null;
+}
+
+// Lo scontrino nell'azione, e il tetto di spesa. → l'esito che la ferma, o null.
+async function conScontrino(action, tratti) {
+  const imp = await impostazioniAcquisti();
+  const sc = R().scontrino(tratti, { venditori: imp.venditori });
+  action._scontrino = sc;
+  const fermo = R().fermoDalTetto(sc, imp.tetto);
+  if (!fermo) return null;
+  const perche = { valuta: 'il prezzo non è in euro, e hai messo un tetto di spesa', importo: 'non trovo il prezzo, e hai messo un tetto di spesa' }[fermo] || `supera il tuo tetto di ${imp.tetto} €`;
+  return { executed: false, kept: true, output: { paginaAgita: true, oltreTetto: true, motivo: fermo, tetto: imp.tetto, scontrino: sc, perche } };
+}
+
+// Un clic che il codice non riconosce e che il guardiano dice che paga (#4502) vale come un acquisto: scontrino, tetto, e
+// l'importo che non deve cambiare dopo il sì.
+async function pagaSecondoIlGuardiano(action, { perEsecuzione = {} } = {}) {
+  if (!perEsecuzione.tratti) return null;
+  const fermo = await conScontrino(action, perEsecuzione.tratti);
+  if (!fermo && action._visto) Object.assign(action._visto, { paga: true, importo: action._scontrino.importo });
+  return fermo;
 }
 
 // Un gesto libero e mai domandato non ha niente da confrontare: una pagina viva può cambiare fra la lettura e il clic.
