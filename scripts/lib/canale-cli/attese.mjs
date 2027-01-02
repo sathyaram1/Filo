@@ -7,6 +7,10 @@ import { cloneDelBiglietto, rilancia } from '../worker-nel-clone.mjs';
 import { letturaMemoria } from '../memoria-contenitore.mjs';
 import { ROOT, defaultSleep, heartbeat, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
 import { ENV_QUADRO_FERMO } from '../canale-chiusura.mjs';
+import { fettaAttesa } from '../attesa-in-primo-piano.mjs';
+
+// Le prove accorciano la fetta; nessuno la allunga.
+const fettaDa = (v) => (v !== undefined && Number(v) >= 0 ? Math.min(Number(v), fettaAttesa()) : fettaAttesa());
 
 export async function comandoVeglia({ args, data, canale }) {
   if (args.length !== 1 || !looksLikeTicket(args[0]) || Object.keys(data).length) {
