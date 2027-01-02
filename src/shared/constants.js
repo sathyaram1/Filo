@@ -1281,11 +1281,7 @@
   function opzioniMenuIcone(v) {
     const o = v && typeof v === 'object' ? v : {};
     const d = DEFAULT_SETTINGS.menuIcone;
-    const n = (k) => {
-      const x = Math.round(Number(o[k]));
-      const [min, max] = MENU_ICONE_LIMITI[k];
-      return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
-    };
+    const n = (k) => interoDentro(o[k], MENU_ICONE_LIMITI[k], d[k]);
     return {
       icona: n('icona'),
       colonne: n('colonne'),
