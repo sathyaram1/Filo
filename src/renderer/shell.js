@@ -1826,10 +1826,9 @@
     let firmaElenco = '';
     let timerArma = null;
 
-    const ACTIVE = new Set(['progressing', 'paused']);
-    const isActive = (r) => r && ACTIVE.has(r.state);
+    const isActive = (r) => !!r && r.state !== 'pending' && window.SN_AZIONI_SCARICAMENTO.nonFinito(r);
 
-    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
+    const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel, frase, dettaglio } = window.SN_SCARICAMENTI_AVANZAMENTO;
 
     // Un elenco svuotato non lascia aperto un pannello che direbbe solo «Nessun download».
     function aggiornaPannello() {
