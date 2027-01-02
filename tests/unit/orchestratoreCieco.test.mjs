@@ -514,6 +514,16 @@ test('installa: unisce alle impostazioni utente senza toccare il resto, toglie F
   } finally { togliCartella(dir); }
 });
 
+// Il server delle sessioni cloud com'era in una sessione del 24/12/2026, più i nomi visti prima.
+const SESSIONI_VISTE = ['add_repo', 'archive_session', 'audience_information', 'confirm_repository_trust', 'create_environment',
+  'create_session', 'create_trigger', 'delete_trigger', 'fire_trigger', 'get_environment', 'get_session', 'get_trigger',
+  'interrupt_session', 'list_computer_folders', 'list_environments', 'list_events', 'list_repos', 'list_sessions', 'list_triggers',
+  'read_documentation', 'register_repo_root', 'request_computer_folder', 'request_credential', 'send_later', 'send_message',
+  'set_session_tags', 'set_session_title', 'subscribe_pr_activity', 'switch_environment', 'unarchive_session',
+  'unsubscribe_pr_activity', 'unwatch_url', 'update_environment', 'update_trigger', 'watch_url'];
+// Come Claude Code legge una voce senza argomento: il nome intero, con * per qualunque pezzo.
+const spento = (nome, regole = STRUMENTI_SPENTI) => regole.some((r) => new RegExp(`^${r.split('*').join('.*')}$`).test(nome));
+
 // Un deny senza argomento toglie lo strumento a tutti i sotto-agenti del giro (#3246): solo quelli che nessun ruolo usa.
 test('strumenti spenti: nessuno serve a un ruolo, a un agente o al lavoro di tutti i giorni', () => {
   const indispensabili = ['Bash', 'Read', 'Edit', 'Write', 'Grep', 'Glob', 'Agent', 'Task', 'TaskStop', 'ToolSearch', 'SendMessage',
