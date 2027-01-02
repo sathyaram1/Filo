@@ -156,7 +156,8 @@
     const biglietto = caselle.spedita('token');
     const tutti = tokenAzzeraTutti;
     const nomi = tutti && Tokens ? Tokens.names() : [...tokenDaSalvare];
-    const soloIcone = !tutti && nomi.every(diIcona);
+    const sezione = !tutti && nomi.length ? sezioneDi(nomi[0]) : null;
+    const suaSola = !!sezione && nomi.every((n) => sezioneDi(n) === sezione);
     tokenDaSalvare.clear();
     tokenAzzeraTutti = false;
     if (!nomi.length) return;
