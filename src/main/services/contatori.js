@@ -1600,8 +1600,18 @@ function crea(dip = {}) {
     const storta = Somme.richiestaStorta({ dal, al, app, os }, C);
     if (storta) throw new Error(storta);
     if (!idToken) throw new Error('Sessione scaduta: rifai l’accesso.');
-    const l = await lettura(idToken, dal, al, forza === true);
-    return Somme.somma(l.docs, { dal, al, app: app || '', os: os || '', completo: l.completo, lettoAlle: l.at, C });
+    const prima = Somme.periodoPrima(dal, al);
+    // Il guardiano si legge a parte (#4508): un suo guasto lascia a schermo il resto della scheda.
+    let guasto = '';
+    const delGuardiano = (d, a) => (G ? lettura(idToken, d, a, forza === true, FONTE_GUARDIANO) : Promise.resolve({ docs: [], completo: true }))
+      .catch((e) => { guasto = String((e && e.message) || e); return { docs: [], completo: true }; });
+    const [l, lp, g, gp] = await Promise.all([
+      lettura(idToken, dal, al, forza === true), lettura(idToken, prima.dal, prima.al, forza === true),
+      delGuardiano(dal, al), delGuardiano(prima.dal, prima.al),
+    ]);
+    const filtri = { app: app || '', os: os || '' };
+    const s = Somme.somma(l.docs, { dal, al, ...filtri, completo: [l, lp, g, gp].every((x) => x.completo), lettoAlle: l.at, C });
+    return G ? GuardianoSomme.completa(s, { ore: l.docs, guardiano: g.docs, orePrima: lp.docs, guardianoPrima: gp.docs, prima, ...filtri, guasto, C, G }) : s;
   }
 
   // I tempi di risposta per elemento (#3181), coi filtri della scheda più la classe del PC e una versione di confronto.
