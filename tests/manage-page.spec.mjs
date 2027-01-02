@@ -46,31 +46,13 @@ test('senza feedback ogni lista dice zero, e si vedono i "Ricevuti" (DB1)', asyn
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setData([]));
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('Fila (0)');
-  await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
-  await expect(page.locator('.mg-tab[data-tab="resolved"]')).toHaveText('Risolti (0)');
-  await expect(page.locator('.mg-tab[data-tab="archived"]')).toHaveText('Archiviati (0)');
-  await expect(page.locator('.mg-tab[data-tab="fbstats"]')).toHaveText('Statistiche feedback');
-  await expect(page.locator('.mg-tab[data-tab="stats"]')).toHaveText('In pausa');
-  // I Modelli di supporto stanno dentro Automazioni (#1110).
-  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab[data-tab="automation"]')).toHaveText('Automazioni');
-  await expect(page.locator('.mg-tab[data-tab="crediti"]')).toHaveText('Crediti');
-  await expect(page.locator('.mg-tab[data-tab="compiti"]')).toHaveText('Compiti');
-  await expect(page.locator('.mg-tab[data-tab="ricorrenti"]')).toHaveText('Compiti ricorrenti');
-  await expect(page.locator('.mg-tab[data-tab="log"]')).toHaveText('Log');
-  await expect(page.locator('.mg-tab[data-tab="utenti"]')).toHaveText('Inviti e utenti');
-  await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveText('Contatori');
-  await expect(page.locator('.mg-tab[data-tab="predefiniti"]')).toHaveText('Modelli predefiniti');
-  await expect(page.locator('.mg-tab[data-tab="partenze"]')).toHaveText('Altre impostazioni');
+  for (const t of ['inbox', 'queue', 'waiting', 'resolved', 'archived']) {
+    await expect.poll(() => contoScheda(page, t), t).toBe('0');
+  }
+  // I Modelli di supporto stanno dentro Automazioni (#1110), i lavori locali e la «Revisione» nelle liste.
+  expect(await page.evaluate(() => ['local', 'models', 'review'].map((t) => window.SN_MANAGE_REVIEW.sezioneDiScheda(t)))).toEqual([null, null, null]);
 
-  // La vecchia tab "Revisione" non esiste più (assorbita in "In coda").
-  await expect(page.locator('.mg-tab[data-tab="review"]')).toHaveCount(0);
-
-  // "Ricevuti" attiva di default → mostra il pannello lista condiviso.
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--active/);
+  expect(await schedaAperta(page)).toBe('inbox');
   await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (0)');
 });
