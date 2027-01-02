@@ -726,6 +726,8 @@
       motivo: () => motivo,
       // Ciò che la tratteneva è finito: se il puntatore è già altrove, se ne va.
       rivedi: () => { if (aperto) programmaUscita(); },
+      // Un altro contenuto davanti, o quello che si aspettava si vede: il cartellino ignorato può tornare.
+      contenutoNuovo: () => linguetta.contenutoNuovo(),
       vociBordo,
       bloccato,
       espanso: () => espanso,
