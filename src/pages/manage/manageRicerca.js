@@ -47,36 +47,79 @@
       pagina.disegnaNatiFidati();
     }
 
-    function openSearch() {
+    // La aprono e la chiudono solo i cambi di vista (selectTab): chi la chiude con un gesto torna a quella di prima.
+    function openSearch({ fuoco = true } = {}) {
       pagina.searchMode = true;
       if (mgSearchBar) mgSearchBar.hidden = false;
-      toggleSearchIcon(true);
-      setSearchMsg('', null);
-      // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
+      RIGHE.ferma();
+      annullaRidisegno();
+      invita();
+      if (fuoco && mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
+    }
+    // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
+    function invita() {
+      searchSeq++;
+      stopClassify();
+      showClassifyProgress(null);
+      mostrati = null;
+      resultCards = new Map();
       setListHead('Ricerca', null);
       hideTabBars();
       mgListLoading.hidden = true;
       mgList.hidden = true;
-      RIGHE.ferma();
-      annullaRidisegno();
       mgList.innerHTML = '';
       mgListEmpty.hidden = false;
-      mgListEmpty.textContent = 'Scrivi cosa cerchi e premi Invio.';
-      if (mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
+      mgListEmpty.textContent = INVITO;
+      setSearchMsg('', null);
     }
 
-    // keepList=true quando è il chiamante a ridisegnare subito: evita un doppio renderList.
-    function closeSearch(opts) {
-      const keepList = !!(opts && opts.keepList);
+    function closeSearch() {
       searchSeq++;               // invalida ricerche eventualmente in volo
       stopClassify();
       pagina.searchMode = false;
+      mostrati = null;
+      resultCards = new Map();
       if (mgSearchBar) mgSearchBar.hidden = true;
       if (mgSearchInput) mgSearchInput.value = '';
-      toggleSearchIcon(false);
       setSearchMsg('', null);
       showClassifyProgress(null);
-      if (!keepList) renderList();
+    }
+    const lascia = () => { if (!indietro()) selectTab('waiting'); };
+
+    const fotoRicerca = () => ({ scritto: mgSearchInput ? mgSearchInput.value : '', mostrati });
+    function rimettiRicerca({ scritto, mostrati: m }) {
+      if (mgSearchInput) mgSearchInput.value = scritto;
+      if (m) renderSearchResults(m.results, m.opts); else cercaNumero();
+    }
+
+    // Un numero risponde mentre lo si scrive, da ciò che è sul PC (#4302): titolo, dove sta e da quando.
+    // Falso se non è un numero.
+    function cercaNumero() {
+      const r = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput ? mgSearchInput.value : '');
+      if (!r) return false;
+      invita();
+      if (r.trovati.length) {
+        renderSearchResults(r.trovati.map((f) => ({ id: f._id })), { numero: true });
+        return true;
+      }
+      if (!pagina.dataLoaded) { mgListEmpty.textContent = 'I feedback non sono ancora arrivati.'; return true; }
+      if (!r.recente) { mgListEmpty.textContent = `Il ${r.numero} non esiste.`; return true; }
+      mgListEmpty.textContent = `Il ${r.numero} è più recente dell’ultimo aggiornamento. `;
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'sn-btn sn-btn-secondary';
+      b.textContent = 'Aggiorna';
+      b.addEventListener('click', async () => {
+        b.disabled = true;
+        const mia = searchSeq;
+        await refreshFromRemote({ force: true }).catch(() => {});
+        if (mia !== searchSeq || !pagina.searchMode) return;
+        const dopo = CONTI.perNumero(pagina.allFeedbacks, mgSearchInput.value);
+        if (dopo && dopo.recente) mgListEmpty.textContent = live.ferma() || !navigator.onLine ? 'Non riesco ad aggiornare: controlla la rete e riprova.' : `Il ${r.numero} non esiste ancora.`;
+        else cercaNumero();
+      });
+      mgListEmpty.appendChild(b);
+      return true;
     }
 
     // ── Il classificatore della ricerca (#1118) ──────────────────────────────
