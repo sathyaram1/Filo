@@ -402,7 +402,7 @@ async function generaPerFiloParla({ eventi, fondi, precedente }) {
   await FiloMem.gcTimers();
   const inputs = await gatherDashboardInputs({ openTabsCount: schedeWebAperte() });
   if (!inputs.canServe) return null;
-  inputs.payload = { ...inputs.payload, eventi: testoEventi(eventi), fondi: !!fondi };
+  inputs.payload = { ...inputs.payload, eventi: await testoEventi(eventi), fondi: !!fondi };
   const r = await generateDashboardFromInputs(inputs, { precedente: fondi ? precedente : null });
   broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, suggestions: r.suggestions, ts: r.ts });
   return r;
