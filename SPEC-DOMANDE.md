@@ -100,7 +100,7 @@ La revisione può assorbire in una domanda quelle che sono casi dello stesso pro
 
 **5.3 Riservati.** I dati privati si leggono solo nell'ambiente che ha il server come unica uscita, e il segno «riservato» passa a ciò che si scrive dopo. Tre eccezioni sono accettate, da non «correggere»: il lavoro su un feedback aperto da un biglietto riservato finisce nel repo pubblico; il manutentore può fare la sua domanda di fine turno; e il manutentore legge il testo di ogni feedback fidato, chiunque l'abbia segnato riservato, anche se un dato privato può finire in una sua nota e da lì nel repo pubblico (D-386, owner, 16/12/2026). Gli restano chiusi i feedback non fidati e la casella, le domande, i rapporti e il taccuino dell'addetto.
 
-**5.4 Segnalare.** Può farlo ogni biglietto. La segnalazione ne prende la fiducia e parte da priorità 0.
+**5.4 Segnalare.** Può farlo ogni biglietto. La segnalazione ne prende la fiducia e nasce senza priorità: vale 1 «da giudicare», e la legge il giro di lettura.
 
 ## 6. Feedback e compiti
 

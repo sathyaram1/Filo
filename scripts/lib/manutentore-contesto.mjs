@@ -431,7 +431,7 @@ export function conAtteseLocali(indiceServer, indiceLocale) {
   return (indiceServer || []).map((f) => ({ ...f, attese: attese.get(String(f.num)) || [] }));
 }
 
-/** Gli aperti senza priorità, deposito compreso (#2970): da assegnare a ogni giro. Nessuno, nessuna riga. PURA. */
+/** Allarmi e lavori partiti senza priorità (#2970), da assegnare: gli altri li legge il giro. Nessuno, nessuna riga. PURA. */
 export function rigaSenzaPriorita(sp) {
   if (!sp || typeof sp !== 'object') return [];
   if (sp.errore) return [`Senza priorità: non letti (${unaRiga(sp.errore).slice(0, 200)}).`];

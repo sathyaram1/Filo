@@ -70,7 +70,7 @@ test('a fila piena nessuno entra, ma catalogo e archiviazioni si applicano; con 
   assert.deepEqual(SS.decidiGiro({ versione: 1, voci }, candidati, { maxFila: 20, posti: 1 }).fila, ['2031']);
 });
 
-test('archiviazione: sul vecchio solo con Haiku e l\'agente d\'accordo, sul giovane con la verifica, il doppione sempre', () => {
+test('archiviazione: decide la verifica dell\'agente, anche contro Haiku (#4332); il doppione sempre', () => {
   const voci = [
     voce('2000', 'archivia', { controllo: 'gia_risolto', verifica: 'ancora_valido' }),
     voce('2001', 'archivia', { controllo: 'gia_risolto', verifica: 'gia_risolto' }),
@@ -82,8 +82,8 @@ test('archiviazione: sul vecchio solo con Haiku e l\'agente d\'accordo, sul giov
   const e = { versione: 1, voci };
   assert.equal(SS.validaEsitoGiro(e, candidati).ok, true);
   const d = SS.decidiGiro(e, candidati);
-  assert.deepEqual(d.archivia, [{ numero: '2001', motivo: 'gia_risolto' }, { numero: '2003', motivo: 'doppione', doppioneDi: '812' }, { numero: '2030', motivo: 'gia_risolto' }]);
-  assert.deepEqual(d.declassati, [{ numero: '2000', da: 'archivia', motivo: 'archivio_senza_verifica' }, { numero: '2002', da: 'archivia', motivo: 'archivio_senza_controllo' }]);
+  assert.deepEqual(d.archivia, [{ numero: '2001', motivo: 'gia_risolto' }, { numero: '2002', motivo: 'superato' }, { numero: '2003', motivo: 'doppione', doppioneDi: '812' }, { numero: '2030', motivo: 'gia_risolto' }]);
+  assert.deepEqual(d.declassati, [{ numero: '2000', da: 'archivia', motivo: 'archivio_senza_verifica' }]);
   assert.deepEqual(d.fila, ['2004'], 'Haiku che dice «superato» non conta se l\'agente non conferma');
 });
 

@@ -206,7 +206,7 @@ test('Haiku dice «già risolto» e l\'agente non conferma: non si archivia; Hai
   } finally { togliCartella(dir); }
 });
 
-test('Haiku lanciato dal comando: il suo «già risolto» decide il controllo, non quello che scrive l\'agente', async () => {
+test('Haiku lanciato dal comando è un indizio: archivia la verifica dell\'agente, anche contro il suo «ancora valido» (#4332)', async () => {
   const dir = cartellaTemporanea('giro-haiku-vero-');
   try {
     const s = serverFinto({ giro: prepara() });
@@ -215,15 +215,14 @@ test('Haiku lanciato dal comando: il suo «già risolto» decide il controllo, n
       { numero: '3000', esito: 'archivia', verifica: 'ancora_valido' },
       // Conferma: si archivia.
       { numero: '3001', esito: 'archivia', verifica: 'gia_risolto' },
-      // Scrive di suo un controllo che Haiku non ha dato: vale quello di Haiku, e senza il suo sì non si archivia.
-      { numero: '3002', esito: 'archivia', controllo: 'gia_risolto', verifica: 'gia_risolto' },
+      // Haiku lo dà ancora valido, ma l'agente ha rifatto il controllo: si archivia.
+      { numero: '3002', esito: 'archivia', verifica: 'superato' },
     ] };
     const a = lancioFinto(() => flusso(esito), (n) => (['3000', '3001'].includes(n) ? 'gia_risolto' : 'ancora_valido'));
     const r = await cattura(() => G.giro(['--solo-lettura', '--cartella', join(dir, 'g')], { chiama: s.chiama, lancio: a.lancio }));
     assert.equal(r.codice, 0, r.testo);
-    assert.match(r.testo, /Da archiviare: #3001 \(gia_risolto\)\./);
+    assert.match(r.testo, /Da archiviare: #3001 \(gia_risolto\), #3002 \(superato\)\./);
     assert.match(r.testo, /archiviazione senza la conclusione dell'agente: #3000\./);
-    assert.match(r.testo, /archiviazione di un feedback vecchio senza il «già risolto» o «superato» del controllo: #3002\./);
     assert.equal(datiDelPrompt(a.lanci.find((x) => x.args.includes('opus')).input).candidati.find((c) => c.numero === '3000').haiku, 'gia_risolto');
   } finally { togliCartella(dir); }
 });

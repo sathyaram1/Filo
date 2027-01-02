@@ -272,7 +272,7 @@ async function lanciaControlli(candidati, claude) {
 
 /**
  * La risposta dell'agente col controllo che ha dato Haiku: `controllo` lo scrive il comando, non l'agente. Un vecchio il
- * cui controllo non è riuscito vale «ancora valido»: si archivia solo come doppione. PURA.
+ * cui controllo non è riuscito vale «ancora valido». PURA.
  */
 export function conControlli(esito, candidati, valori) {
   if (!esito || typeof esito !== 'object' || !Array.isArray(esito.voci)) return esito;
