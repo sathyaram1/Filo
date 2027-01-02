@@ -140,7 +140,7 @@ test('#1623.1 Aiuto: un’immagine presa dalla pagina e lasciata sull’Aiuto ap
   expect(await A.locator('.sn-sidebar-input textarea').inputValue()).toBe('');
 
   // Un indirizzo che non risponde non sparisce in silenzio: un avviso dice perché, e il segnaposto se ne va.
-  const rotta = [{ mimeType: 'text/uri-list', data: `${testServer.origin}/non-c-e.png` }];
+  const rotta = [{ mimeType: 'text/uri-list', data: `${testServer.originPubblico}/non-c-e.png` }];
   await trascina(A, { x: conv.x + conv.width / 2, y: conv.y + conv.height / 2, items: rotta });
   await expect.poll(async () => (await A.locator('.sn-toast').last().textContent().catch(() => '')) || '', { timeout: 8_000 })
     .toMatch(/non si è scaricata: .+\. Puoi riprovare/);
