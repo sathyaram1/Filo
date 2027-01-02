@@ -464,6 +464,7 @@
     }
     questo.elencoMostrato = true;
     questo.firmaElenco = firmaDi(r);
+    if (cosa === 'wifi') { global.SN_DASH_RETE.dopoElenco(questo); global.SN_DASH_RETE.guardaPossibile(); }
     // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
     if (questo.conElenco) questo.conElenco(r, { aggiorno, questo });
   }
