@@ -199,7 +199,6 @@ module.exports = function register(on, ctx) {
         scrollPct: msg.scrollPct,
         mediaPct: msg.mediaPct,
         formDirty: msg.formDirty,
-        soloQui: msg.soloQui === true,
         impronte: msg.impronte,
         daInviare: msg.daInviare,
         invioPagina: msg.invioPagina === true,
