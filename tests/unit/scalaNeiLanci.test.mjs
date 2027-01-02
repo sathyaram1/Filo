@@ -79,6 +79,8 @@ export function lanciSenzaScala(src) {
     const argomenti = fine < 0 ? src.slice(apre) : src.slice(apre + 1, fine);
     if (m[0].startsWith('spawn') && !/electron/i.test(argomenti.split(',')[0])) continue;
     if (argomenti.includes('argomentiScala')) continue;
+    // `lancio()` è quello della fixture, che la scala la passa già.
+    if (/\blancio\(/.test(argomenti) && src.includes("'./helpers/appCondivisa.mjs'")) continue;
     const nomi = [...argomenti.matchAll(/(?<![\w$.])([A-Za-z_$][\w$]*)\s*(?=[,()]|$)/g)].map((x) => x[1]);
     if (nomi.some((n) => dichiarazione(src, n).includes('argomentiScala'))) continue;
     senza.push(riga(m.index));
