@@ -21,7 +21,7 @@ const FUORI = new Set([
 ]);
 const DELLE_ROUTINE = [
   'Il server dice che questo account non può toccare i crediti: serve quello del proprietario.',
-  'Crediti', // la linguetta della Gestione
+  'Crediti', // l'app della Gestione
 ];
 // I nomi con cui chi gestisce Filo può ancora chiedere il tetto tolto, e la risposta che gli dice cosa vale adesso.
 const DEL_TETTO_TOLTO = [
