@@ -94,7 +94,7 @@
     if (parti) global.SN_FILO_ATTESA.scriviAPezzi(testo, parti); else testo.textContent = x.testo;
     n.append(testo);
     if (inAttesa(x)) {
-      n.append(bottone('Fallo', 'Fallo adesso', () => rispondi(giorno, x, 'fallo')), bottone('No', 'Lascia stare', () => rispondi(giorno, x, 'no')));
+      n.append(bottone('Approva', 'Fallo adesso', () => rispondi(giorno, x, 'fallo')), bottone('Scarta', 'Lascia stare', () => rispondi(giorno, x, 'no')));
     } else if (x.stato === 'no') {
       n.classList.add('dash-cambi-annullato');
       n.append(el('span', 'dash-riflessione-stato', 'lasciato stare'));
