@@ -61,6 +61,7 @@ function avviaFiglio() {
 /** Legge i nomi se mancano o sono vecchi. Non aspetta la fine. */
 async function prepara() {
   if (stato === 'legge' || (quando && Date.now() - quando < VECCHIO_MS)) return;
+  try { require('../documentiIndice').inSottofondo(); } catch (_) {}
   avviaFiglio();
   const primo = !quando;
   quando = Date.now();
