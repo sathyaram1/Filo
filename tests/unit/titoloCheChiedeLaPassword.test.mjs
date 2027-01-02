@@ -23,7 +23,11 @@ const pagina = (min, sito, titolo) => ({ tipo: 'navigazione', id: `n${min}`, ts:
 // Il messaggio com'è nella richiesta: le schede aperte, le pagine visitate e il testo dell'utente.
 function messaggio(titolo, text, turno = '') {
   const eventi = TV.rendiEventi([pagina(2, 'x.com', titolo), pagina(3, 'y.com', 'Top 10 film del 2026')], { rif: ts(9) }).testo;
-  const stato = `TAB APERTE\n${E.imbusta({ tipo: 'VOCI_PAGINE', testo: `1. [FOCUS] ${titolo}\n2. Top 10 film del 2026 (davanti l'ultima volta: 31/12 15:03)` })}`;
+  const stato = globalThis.SN_FILO_STATE.renderForPrompt({
+    time: { humanNow: '2026-12-31 giovedì 15:09', timeSinceLastInteractionMin: null, session: null },
+    tabs: [{ url: 'https://x.com/', title: titolo, active: true }, { url: 'https://y.com/', title: 'Top 10 film del 2026', active: false }],
+    timers: [], notifications: [], dashboard: null, credits: null,
+  });
   return FC.rendiMessaggio({ role: 'user', chat: 'ab12', ts: ts(9), text }, null, { tetto: 1e5, preambolo: TV.preambolo({ eventi, stato, turno }), intero: true }).content;
 }
 
