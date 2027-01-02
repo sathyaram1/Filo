@@ -267,7 +267,7 @@
     return [
       inizio, fallito ? 'L’aggiornamento però non è riuscito.' : '', mancano.length ? `Non ho potuto riaprire ${inFila(mancano)}.` : '',
       ...meno.map((b) => `${b.nome} è tornato con ${b.tornate} finestr${b.tornate > 1 ? 'e' : 'a'} su ${b.prima}${b.incognito ? ': quelle in incognito non tornano' : ''}.`),
-      controllato && !fallito && !mancano.length ? 'È tutto come prima.' : '',
+      controllato && !fallito && !mancano.length && !meno.length ?'È tutto come prima.' : '',
     ].filter(Boolean).join(' ');
   }
 
