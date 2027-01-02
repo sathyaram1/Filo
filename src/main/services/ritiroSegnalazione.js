@@ -45,7 +45,8 @@ async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => f
   const Mie = mie || globalThis.SN_SEGNALAZIONI_MIE;
   const Coda = coda || globalThis.SN_FEEDBACK_OUTBOX;
   const Ingresso = ingresso || globalThis.SN_FEEDBACK_INGRESSO;
-  const voce = ((await Mie.elenco()) || []).find((v) => v.id === String(id || ''));
+  const trova = async () => ((await Mie.elenco()) || []).find((v) => v.id === String(id || ''));
+  let voce = await trova();
   if (!voce) return { ok: false, error: NON_TROVATA };
   if (voce.stato === 'ritirata') return { ok: true };
   if (!siRitira(voce, await segnoDiQui(Ingresso))) return { ok: false, error: nonSiRitira(voce, { dallOwner }) };
