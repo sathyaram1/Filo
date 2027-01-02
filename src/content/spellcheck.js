@@ -2549,8 +2549,8 @@
         }
         return res;
       });
-      domandeInViaggio.set(chiave, p);
-      const via = () => { if (domandeInViaggio.get(chiave) === p) domandeInViaggio.delete(chiave); };
+      domandeInViaggio.set(chiave, { p, chiesta });
+      const via = () => { if (domandeInViaggio.get(chiave)?.p === p) domandeInViaggio.delete(chiave); };
       p.then(via, via);
     }
     return p;
