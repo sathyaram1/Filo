@@ -6,7 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, clickConfirm } from './helpers/confirm.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
-// Il server com'è con l'interruttore: acceso le regole danno 403 a ogni scrittura e le funzioni 503 col motivo.
+// Il server com'è con l'interruttore: le scritture dirette danno sempre 403, le funzioni 503 col motivo quando è acceso.
 async function serverFinto(app, { acceso }) {
   await app.evaluate((_e, { acceso }) => {
     const s = globalThis.__server = { acceso, feedback: [], chiesto: 0, risposte: [], riaperture: [], rifiuta: '' };
