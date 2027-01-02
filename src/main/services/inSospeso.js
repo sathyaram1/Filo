@@ -330,14 +330,26 @@ async function gesto({ cosa, id, confermato = false, testo = '' }, sender) {
   } finally { inCorso.delete(nome); annuncia(); }
 }
 
-// Una proposta scartata si recupera a parole per trenta giorni, anche dopo un riavvio.
-async function recupera(id) {
-  const r = (await tutte({ scartate: true })).find((x) => x.id === id);
+// ── A parole ────────────────────────────────────────────────────────────────
+// Si scarta e si rimette ciò che era stato scartato o tolto; approvare resta al clic dell'utente. Una proposta scartata si
+// recupera per trenta giorni, anche dopo un riavvio.
+const soloNo = () => [...disfare.values()].filter((d) => d.esito === 'scartata' || d.esito === 'tolta').map((d) => d.riga);
+async function perSigla(s, { decise = false } = {}) {
+  const cerca = (righe) => righe.find((r) => sigla(r.id) === String(s)) || null;
+  return decise ? cerca(soloNo()) || cerca(await tutte({ scartate: true })) : cerca(await tutte());
+}
+async function scartaSigla(s, sender) {
+  const r = await perSigla(s);
+  return r ? gesto({ cosa: 'scarta', id: r.id }, sender) : no(SPARITA);
+}
+async function rimettiSigla(s, sender) {
+  const r = Disco.inIncognito() ? null : await perSigla(s, { decise: true });
   if (!r) return no(SPARITA);
-  const [da, dove] = parti(id);
-  const e = da === 'r' ? await Riflessione().ripensa({ giorno: dove, voce: dopoI(id, 2) }) : await Avvisi().ripensa({ id: dove, proposta: dopoI(id, 2) });
+  if (soloNo().includes(r)) return gesto({ cosa: 'annulla', id: r.id }, sender);
+  const [da, dove] = parti(r.id);
+  const e = da === 'r' ? await Riflessione().ripensa({ giorno: dove, voce: dopoI(r.id, 2) }) : await Avvisi().ripensa({ id: dove, proposta: dopoI(r.id, 2) });
   annuncia();
-  return e;
+  return e.ok ? e : no(SPARITA);
 }
 
-module.exports = { elenco, tutte, gesto, recupera, dimenticaRicordi, imposta, _dip };
+module.exports = { GIORNI, elenco, tutte, gesto, sigla, perSigla, scartaSigla, rimettiSigla, dimenticaRicordi, inIncognito: () => Disco.inIncognito(), imposta, _dip };
