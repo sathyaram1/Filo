@@ -55,6 +55,19 @@
       // Stato illeggibile → niente sezioni: un elenco solo, i più recenti in cima, come la gemella.
       // Nome e filtri di sezione qui non si possono applicare.
       const sezioni = mostraSezioni();
+      // I feedback dietro un numero (#4302): quelli contati e basta, senza i filtri delle altre liste.
+      if (pagina.currentTab === 'elenco' && pagina.elenco) {
+        if (mgArchiveFilter) mgArchiveFilter.hidden = true;
+        if (FILA) FILA.mostraSelettore(false);
+        aggiornaFiltroFiducia(null);
+        aggiornaFiltroOrigini(null);
+        pagina.currentList = applySortMode(pagina.elenco.ids().map(feedbackConId).filter(Boolean));
+        mgListEmpty.textContent = 'Qui non c’è nessun feedback.';
+        updateTabCounts();
+        setListHead(pagina.elenco.titolo, pagina.dataLoaded ? pagina.currentList.length : null);
+        renderListBody();
+        return;
+      }
       if (!sezioni) {
         if (mgArchiveFilter) mgArchiveFilter.hidden = true;
         if (FILA) FILA.mostraSelettore(false);
