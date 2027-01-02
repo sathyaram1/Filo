@@ -153,7 +153,9 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await expect(a.locator('.mg-dq-principio')).toContainText('Un lavoro fidato va alla corsia server.');
   await expect(a.locator('.mg-dq-opzione[data-indice="1"] .mg-dq-badge--scelta')).toHaveText('Scelta');
   await a.screenshot({ path: 'tests/.shots/manage-domande-automatica.png' });
-  // «Riapri» la rimette da rispondere, e il principio da cui viene resta da rivedere.
+  // «Riapri» la rimette da rispondere, e il principio da cui viene resta da rivedere. Il puntatore fermo lì sopra
+  // dall'ultimo clic avrebbe già passato il title al fumetto.
+  await page.mouse.move(0, 0);
   await expect(a.locator('button[data-fai="riapri"]')).toHaveAttribute('title', /il principio di D-41 resta da rivedere/);
   await a.locator('button[data-fai="riapri"]').click();
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
