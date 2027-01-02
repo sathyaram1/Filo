@@ -39,7 +39,7 @@ async function sitoDiretto(host, attesa = ATTESA_NOME_CERTO_MS) {
     if (!ses || typeof ses.resolveProxy !== 'function') return true;
     const r = await Promise.race([
       Promise.resolve(ses.resolveProxy(`https://${host}/`)),
-      new Promise((ok) => { const t = setTimeout(() => ok('DIRECT'), ATTESA_NOME_CERTO_MS); if (t && t.unref) t.unref(); }),
+      new Promise((ok) => { const t = setTimeout(() => ok('DIRECT'), attesa); if (t && t.unref) t.unref(); }),
     ]);
     return /^\s*DIRECT\s*;?\s*$/i.test(String(r || ''));
   } catch (_) { return true; }
