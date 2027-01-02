@@ -44,7 +44,7 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
       const P = globalThis.SN_PROVIDERS;
       const risposta = (attempts, text) => ({ model: attempts[0].model, provider: attempts[0].provider, usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' });
       P.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
-        globalThis.__provaChiamate.push({ via: 'stream', messaggi: JSON.parse(JSON.stringify(messages)) });
+        globalThis.__provaChiamate.push({ via: 'stream', modelli: attempts.map((a) => `${a.model} ${a.reasoning}`), messaggi:JSON.parse(JSON.stringify(messages)) });
         onDelta && onDelta('Eccomi, sono Filo.');
         return risposta(attempts, 'Eccomi, sono Filo.');
       };
