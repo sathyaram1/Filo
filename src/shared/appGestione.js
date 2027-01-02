@@ -24,17 +24,21 @@
     return String((fb && fb.text) || '').trim().split('\n')[0];
   }
 
+  const GRUPPI = Object.freeze({ inbox: 'ricevuti', waiting: 'aspettano', queue: 'fila', resolved: 'risolti', archived: 'archiviati' });
   /**
-   * La copia di un feedback che entra nel recinto: solo questi campi. Chi ha scritto, allegati, note e rami restano fuori.
-   * `categoria` c'è solo per le app che chiedono un giudizio. PURA.
+   * La lista di Gestione in cui un feedback si conta, con la regola delle liste: un'app che conta la fila dà il numero di
+   * Fila. '' se è assorbito in un altro. `opts` e `perId` (Map id → feedback) sono quelli di manageReview.js. PURA.
    */
-  function rigaPerApp(fb, categoria) {
-    const S = global.SN_FB_STATUS;
+  function gruppoDi(fb, opts = {}, perId = null) {
+    const MR = global.SN_MANAGE_REVIEW;
+    return (!perId || !MR.assorbito(fb, perId)) && GRUPPI[MR.manageTabFor(fb, opts)] || '';
+  }
+
+  /** La copia di un feedback che entra nel recinto: solo questi campi. Chi ha scritto, allegati, note e rami restano fuori. PURA. */
+  function rigaPerApp(fb, gruppo = gruppoDi(fb)) {
     const MR = global.SN_MANAGE_REVIEW;
     const M = global.SN_MITTENTI;
     const stato = MR && MR.normalizeStatus ? String(MR.normalizeStatus(fb).status || '') : String(fb.status || '');
-    const gruppi = { inbox: 'ricevuti', queue: 'fila', resolved: 'risolti', archived: 'archiviati' };
-    const scheda = S && S.tabFor ? S.tabFor(stato, { shipped: stato === 'done' }) : '';
     const num = fb.seq ? `${fb.seq}${fb.subSeq ? `.${fb.subSeq}` : ''}` : '';
     const fusoIl = ms(fb.fusoIl);
     const out = {
