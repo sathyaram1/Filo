@@ -57,8 +57,8 @@ test('con dieci schede aperte ognuna ha la sua icona, leggibile in chiaro e in s
   const fumetto = testServer.asset(Buffer.from(FUMETTO), 'image/svg+xml');
   await apri(shell, testServer.html(pagina('Messaggi', { icona: fumetto, cima: VERDE })));
   await apri(shell, testServer.html(pagina('Ferramenta')));
-  for (const u of ['filo://editor/editor.html', 'filo://quaderno/quaderno.html', 'filo://ricorrenti/ricorrenti.html', 'filo://preferences/preferences.html',
-    pathToFileURL(join(dir, 'appunti.md')).href, pathToFileURL(join(dir, 'lavagna.jpg')).href]) await apri(shell, u);
+  for (const u of ['filo://editor/editor.html', 'filo://quaderno/quaderno.html', 'filo://ricorrenti/ricorrenti.html', 'filo://preferences/preferences.html']) await apri(shell, u);
+  for (const f of ['appunti.md', 'lavagna.jpg']) await apriFile(app, join(dir, f));
   await expect.poll(async () => { const s = await schede(shell); return [s.length, s.filter((t) => t.carica || !t.icona).map((t) => t.nome)]; },
     { timeout: 40_000, message: 'ogni scheda doveva finire di caricare con un’icona' }).toEqual([9, []]);
 
