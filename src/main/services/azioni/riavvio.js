@@ -46,10 +46,26 @@ function perModello(o) {
     return `Non ho ancora riavviato. Nella home, in alto a sinistra, la carta «Windows» mostra cosa si chiude e cosa si perde, col pulsante per riavviare: digli in una riga di premerlo lì. Il sì a parole non basta, e non ripetere l'azione.${o.rischi ? ` Cose che si perdono o si interrompono: ${o.rischi}, sono in cima all'elenco.` : ''}${nomi}`;
   }
   if (o.operazione === 'quando') {
-    return `Segnato: riavvio ${quando(o.quando)} o dopo, solo se il computer è fermo, in corrente e senza programmi aperti.${perche ? ` Se restasse com'è adesso non potrei: ${perche}. Diglielo, con i nomi dei programmi da chiudere.` : ' Adesso non c\'è niente che lo impedirebbe.'}${nomi}`;
+    const altro = frasi(ferma.filter((k) => k !== 'batteria' && !(k === 'sveglia' && sveglia)));
+    return [
+      `Segnato: riavvio ${quando(o.quando)} o dopo, solo se il computer è fermo, in corrente e senza programmi aperti.`,
+      sveglia ? `Così com'è però non riavvierò: ${sveglia}, e la sveglia vince. Diglielo e proponi di farlo adesso o dopo la sveglia; se la toglie, la richiesta vale.` : '',
+      altro ? `Se restasse com'è adesso non potrei: ${altro}. Diglielo, con i nomi dei programmi da chiudere.` : '',
+      ferma.includes('batteria') ? 'È a batteria: digli di attaccare la spina prima di andare via, altrimenti il PC si addormenta e non riavvio.' : '',
+      sveglia ? '' : `${ferma.length ? 'Tolto quello, tengo' : 'Adesso non c\'è niente che lo impedirebbe, e tengo'} sveglio il PC fino ad allora: digli di lasciarlo attaccato alla corrente${o.portatile ? ' e col coperchio aperto' : ''}.`,
+    ].filter(Boolean).join(' ') + nomi;
   }
-  if (o.operazione === 'ricorda') return `La carta torna nella home ${quando(o.quando)}. Una riga basta.`;
-  if (o.operazione === 'annulla') return 'Annullato: nessun riavvio in programma da Filo.';
+  if (o.operazione === 'ricorda') return `La carta torna nella home ${quando(o.quando)}. Digli quell'ora in una riga.`;
+  if (o.operazione === 'annulla') {
+    return [
+      o.daSolo ? `Fermo: da solo non riavvio fino a ${quando(o.fino).replace(/^alle/, 'oggi alle')}. Digli fino a quando, in una riga.` : 'Annullato ciò che era in programma. Il riavvio da solo nelle Preferenze è già spento, quindi Filo non riavvia: diglielo.',
+      o.scade ? `Windows però può riavviare da sé ${quando(o.scade)}, e quello Filo non lo può fermare: diglielo.` : '',
+    ].filter(Boolean).join(' ');
+  }
+  if (o.operazione === 'riprendi') {
+    return o.daSolo ? `${o.fermo ? 'Il riavvio da solo è di nuovo attivo' : 'Il riavvio da solo non era fermo'}: quando un aggiornamento lo chiede e nessuno usa il PC, Filo riavvia.`
+      : 'Il riavvio da solo è spento nelle Preferenze (riavvioPc.acceso): chiedigli se vuole riaccenderlo.';
+  }
   if (!o.adatto) return 'Su questo computer non si può sapere se un aggiornamento aspetta un riavvio: Filo lo fa solo su Windows.';
   const righe = [
     o.aspetta === null ? 'Non riesco a leggere se un aggiornamento di Windows aspetta un riavvio.' : o.aspetta ? 'Un aggiornamento di Windows aspetta un riavvio.' : 'Nessun aggiornamento di Windows aspetta un riavvio.',
