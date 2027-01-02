@@ -131,11 +131,9 @@ test('la coda del riquadro tiene la voce finché dura e la manda intera quando f
   assert.equal(Coda.size(), 1);
   assert.equal(JSON.parse(disco.get('feedbackOutbox'))[0].payload.text, 'il testo che non si deve perdere', 'sta anche su disco');
   modo = 'aperto';
-  viste.create.length = 0;
+  ingresso.ricevuti.length = 0;
   assert.equal(await Coda.flush(), true);
-  assert.equal(viste.create.length, 1);
-  assert.equal(viste.create[0].name.stringValue, 'Titolo');
-  assert.equal(viste.create[0].seq.integerValue, '2901');
+  assert.deepEqual(ingresso.ricevuti.map((d) => [d.id, d.name]), [[id, 'Titolo']]);
 });
 
 test('la voce dell’owner in manutenzione resta sua: non aspetta un accesso che ha già', async () => {
