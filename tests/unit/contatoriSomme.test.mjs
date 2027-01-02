@@ -263,9 +263,13 @@ test('la lettura chiede l’intervallo e i soli campi che somma, pagina dopo pag
   const mille = Array.from({ length: 1000 }, (_, i) => documento(i % 6, `2026-10-15T${String(i % 24).padStart(2, '0')}`, (o) => C.registraChiesto(o, 'explain')));
   const { s, chieste, avanti } = servizio([mille, [documento(9, '2026-10-16T08')]]);
   const r = await s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20' });
-  assert.equal(chieste.length, 2);
+  // Due pagine per il periodo scelto e due per quello prima, che si legge insieme (#4508).
+  assert.equal(chieste.length, 4);
   assert.ok(chieste.every((c) => c.url === `${BASE}:runQuery?key=K` && c.auth === 'Bearer tok'));
-  const q = chieste[0].q;
+  const primoGiorno = (c) => c.q.where.compositeFilter.filters[0].fieldFilter.value.stringValue;
+  const sue = chieste.filter((c) => primoGiorno(c) === '2026-10-14');
+  assert.deepEqual(chieste.filter((c) => !sue.includes(c)).map(primoGiorno), ['2026-10-07', '2026-10-07']);
+  const q = sue[0].q;
   assert.deepEqual(q.select.fields.map((f) => f.fieldPath), S.CAMPI_LETTI);
   assert.deepEqual(q.where.compositeFilter.filters.map((f) => [f.fieldFilter.op, f.fieldFilter.value.stringValue]),
     [['GREATER_THAN_OR_EQUAL', '2026-10-14'], ['LESS_THAN_OR_EQUAL', '2026-10-20']]);
