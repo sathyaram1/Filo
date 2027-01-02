@@ -12,6 +12,7 @@
       version: '0.3.80', date: '2027-01-02',
       features: [
         { testo: 'Le app della home riempiono la colonna, e quelle che hanno altro da dire si ingrandiscono dall\'angolo: l\'ora, i documenti, il volume. Il «+» le mostra tutte: un clic le usa, trascinarle le tiene. Se avevi già sistemato la griglia la ritrovi com\'era. Dal lucchetto in fondo le app si nascondono e la chat si allarga: tornano portando il mouse sul bordo destro.', segnalazione: 4310, apri: 'filo://newtab/' },
+        { testo: 'La prima volta che apri una foto o un documento dell\'Editor, un cartellino di carta ti mostra dove stanno gli strumenti: toccalo ed escono. Poi basta portare il mouse verso destra: sporge un bordo di carta, ti ci fermi sopra e si aprono. Quanto sporge lo scegli nelle Preferenze o lo chiedi a Filo.', segnalazione: 4300, apri: 'filo://editor/editor.html' },
       ],
     },
     {
