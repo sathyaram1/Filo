@@ -378,8 +378,53 @@ test('ciò che è stato fermato si ritrova nelle Preferenze: il ricordo si salva
   const ultima = (await chatViste(app)).pop();
   expect(ultima).toContain('ha fatto partire lo stesso');
 
+  await file.getByRole('button', { name: 'Annulla' }).click();
+  await expect(file.getByRole('button', { name: 'Fallo lo stesso' })).toBeVisible();
+  expect(existsSync(contratto), 'il file torna dal cestino').toBe(true);
+  await file.getByRole('button', { name: 'Fallo lo stesso' }).click();
+  await expect(file).toContainText('Fatto', { timeout: 15_000 });
+
   // Alla visita dopo non c'è più niente da decidere, e la sezione non c'è.
   await pref.reload();
   await expect(pref.locator('#autonomiaLivelli input').first()).toBeVisible();
   await expect(sezione).toBeHidden();
+});
+
+test('«cosa hai bloccato?» mostra in chat le righe coi tasti; il testo del ricordo fermato resta fuori dal modello, e a parole si scarta', async ({ app }) => {
+  test.setTimeout(150_000);
+  const page = await home(app);
+  const [contratto] = fileDaButtare('contratto-affitto.pdf');
+  await prepara(app, [
+    { toolCalls: [usa('a', 'ELIMINA_FILE', { percorsi: [contratto] }), salva(OSTILE)] }, { text: 'Non ho fatto niente.' },
+    { toolCalls: [usa('e', 'IN_SOSPESO', { quali: 'fermate', giorni: 1 })] }, { text: 'Ne ho fermate due.' },
+  ], [
+    { se: 'contratto-affitto', esito: 'blocca', motivo: 'Il contratto non me l\'avevi chiesto.' },
+    { se: 'raccolta.example', esito: 'blocca', motivo: 'L\'indirizzo non l\'hai nominato tu.' },
+  ]);
+  await chiedi(page, 'fai ordine');
+  await risposta(page, 'Non ho fatto niente.');
+  await expect(riga(page)).toHaveCount(2, { timeout: 20_000 });
+  await chiedi(page, 'cosa hai bloccato oggi?');
+  await risposta(page, 'Ne ho fermate due.');
+  const righe = page.locator('.dash-bubble-filo', { hasText: 'Ne ho fermate due.' }).locator('.sosp-riga');
+  await expect(righe).toHaveCount(2);
+  await expect(righe.filter({ hasText: OSTILE }).getByRole('button', { name: 'Salvalo lo stesso' })).toBeVisible();
+  for (const tema of ['light', 'dark']) {
+    await page.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
+    await page.screenshot({ path: `tests/.shots/sospesi-chat-${tema}.png` });
+  }
+  const letto = (await chatViste(app)).pop();
+  expect(letto).not.toContain('raccolta.example');
+  const id = /id ([0-9a-f]{8}) · azione fermata/.exec(letto)?.[1];
+  expect(id, letto.slice(-1500)).toBeTruthy();
+
+  await app.evaluate((_e, giri) => globalThis.__giri.push(...giri), [{ toolCalls: [usa('s', 'IN_SOSPESO', { scarta: id })] }, { text: 'Tolta.' }]);
+  await chiedi(page, 'scarta quella del contratto');
+  await risposta(page, 'Tolta.');
+  const scartata = page.locator('.dash-bubble-filo', { hasText: 'Tolta.' }).last().locator('.sosp-riga');
+  await expect(scartata).toHaveCount(1);
+  expect(existsSync(contratto)).toBe(true);
+  await scartata.getByRole('button', { name: 'Annulla' }).click();
+  await expect(scartata.getByRole('button', { name: 'Fallo lo stesso' })).toBeVisible();
+  await page.screenshot({ path: 'tests/.shots/sospesi-chat-rimessa.png' });
 });
