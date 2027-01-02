@@ -399,6 +399,7 @@
         S.dimenticaConti();
         dimenticaScritte();
         mosse.length = 0;
+        delete document.documentElement.dataset.filoCtrlZ;
         ultima = null;
         return;
       }
