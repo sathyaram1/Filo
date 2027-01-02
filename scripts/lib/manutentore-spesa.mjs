@@ -18,7 +18,7 @@ export function comandoComune(cosa) {
     .replace(/^(?:export\s+\w+=\S+\s*(?:;|&&)\s*|[A-Z_][A-Z0-9_]*=\S*\s+)+/, '')
     .replace(/(["'])(?:[A-Za-z]:|~|\.{0,2})[\\/][^"']*?([^"'\\/]+)[\\/]?\1/g, '$2')
     .replace(/(^|[\s=])(?:[A-Za-z]:|~|\.{1,2})?[\\/](?:[^\s"';|&<>]*[\\/])?([^\s"';|&<>\\/]+)/g, '$1$2')
-    .replace(/(^|[\s=])[^\s"';|&<>]*[\\/]([^\s"';|&<>\\/]+\.\w+…?)(?=$|[\s;|&<>])/g, '$1$2');
+    .replace(/(^|[\s=])[^\s"';|&<>]*[\\/]([^\s"';|&<>\\/]+\.[a-z]\w*…?)(?=$|[\s;|&<>])/g, '$1$2');
   return /^(?:"[^"]*"|'[^']*'|[^"';|&<>])*/.exec(s)[0]
     .replace(/\s\d?$/, '')
     // L'ultima parola di una riga tagliata è a metà: cambia secondo la lunghezza di ciò che le sta davanti.
