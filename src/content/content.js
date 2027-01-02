@@ -2369,7 +2369,8 @@
       const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx, { anticipata });
       if (!giudizio) return 'fallito';
       if (giudizio.aspetta) return 'aspetta';
-      if (!giudizio.errore || !giudizio.correzione || giudizio.correzione === wordCtx.word) return 'fatto';
+      if (!giudizio.errore) return 'fatto';
+      if (!giudizio.correzione || giudizio.correzione === wordCtx.word) return 'senza_proposta';
       nota = '';
       mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
       return 'corretta';
