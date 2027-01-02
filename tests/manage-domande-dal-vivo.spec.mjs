@@ -42,10 +42,10 @@ test('una pratica aperta mentre le domande arrivano resta a schermo', async ({ a
   await expect(page.locator('#mgDetail')).toBeVisible();
   await rilasciaDomande(app);
   await aspettaAvvio(page);
-  await expect(sezioneAccesa(page)).toHaveAttribute('data-sezione', 'feedback');
+  await aperta(page).toBe('inbox');
   await expect(page.locator('#mgDetail')).toBeVisible();
-  // La bloccante resta in vista dalla barra.
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--urgente/);
+  // La bloccante resta in vista dalla griglia.
+  await urgente(page).toBe(true);
 });
 
 test('una ricerca scritta mentre le domande arrivano non si chiude', async ({ app, openTab }) => {
