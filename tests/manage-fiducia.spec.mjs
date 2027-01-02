@@ -119,7 +119,7 @@ test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’
   await apri(page);
   expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('local'))).toBeNull();
   await apriScheda(page, 'queue');
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
+  await conto(page, 'queue').toBe('4');
   const server = riga(page, SERVER);
   await expect(server).toBeVisible();
   await expect(server.locator('.mg-local-badge')).toHaveText('server');
@@ -209,7 +209,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(l2).toHaveText(' (1)');
   await page.locator('#mgFiduciaFiltro').click();
   await expect(page.locator('#mgList .mg-item')).toHaveCount(2);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (4)');
+  await conto(page, 'queue').toBe('4');
 });
 
 test('con zero non fidate la scheda lo dice, e la ricerca non offre il filtro', async ({ openTab }) => {
