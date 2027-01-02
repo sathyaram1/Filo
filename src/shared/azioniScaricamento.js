@@ -49,7 +49,7 @@
   // quel file adesso.
   function tasto(r, o = {}) {
     if (r.state === 'pending') return ['scarica', 'nonScaricare', ...link(r), 'mostraNellaPagina', 'rimuovi'];
-    if (attivo(r)) return [...pausa(r), 'annulla', ...link(r), ...percorso(r), 'mostraNellaPagina', 'rimuovi'];
+    if (attivo(r)) return [...(r.state === 'waiting' ? ['riprovaAdesso'] : []), ...pausa(r), 'annulla', ...link(r), ...percorso(r), 'mostraNellaPagina', 'rimuovi'];
     if (o.domandaApri) return ['apriComunque', 'apriCartella', ...link(r), 'mostraNellaPagina', 'lasciaStare'];
     const presente = r.state === 'completed' && !r.missing;
     return [
