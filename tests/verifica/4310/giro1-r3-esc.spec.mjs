@@ -11,3 +11,11 @@ test('r3: un\'app aperta a parole si chiude con Esc, e la barra nascosta se ne v
   await page.keyboard.press('Escape');
   await expect(page.locator('#volumeApp')).toBeHidden({ timeout: 4000 });
 });
+
+test('r3: «apri la ricerca» a parole lascia il cursore nel campo di ricerca', async ({ app }) => {
+  const page = await apriHome(app);
+  await apriAParole(app, page, 'cerca');
+  await expect(page.locator('#cercaInput')).toBeVisible();
+  await page.keyboard.type('bolletta');
+  await expect(page.locator('#cercaInput')).toHaveValue('bolletta', { timeout: 3000 });
+});
