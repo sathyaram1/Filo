@@ -86,6 +86,7 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
     { ...fb('A', 4101, titolo, { clientId: 'anon-1', mittenteClasse: 'utente' }), status: 'design' },
     { ...fb('ver', 4102, 'Trovato verificando', routine('verifier', durante('A', '4101'))), text: 'Mentre lavoravo a #4001' },
     fb('res', 4103, 'Residuo di una verifica', routine('residuo', { origineId: 'A' })),
+    fb('orf', 4108, 'Residuo di un lavoro che non c’è più', routine('residuo', { origineId: 'sparito', ...durante('sparito', '4000') })),
     fb('dom', 4104, 'Nato da una domanda', routine('resolver', { apertoDurante: { tipo: 'domanda', id: 'D-12' } })),
     fb('via', 4105, 'Il suo lavoro non c’è più', routine('verifier', durante('sparito', '4000'))),
     fb('vec', 4106, 'Vecchio, senza il dato', routine('verifier')),
