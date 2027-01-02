@@ -1636,17 +1636,29 @@ function salvaDalMenu(wc, url, { scope = '', nome = '', referer }) {
   try { wc.downloadURL(url); } catch (e) { togli(); throw e; }
 }
 
+// Una copia nuova si rifà come il clic che l'aveva fatto partire: stesso indirizzo, stesso paese (#2301.1), stessa
+// provenienza. La scarica Filo dall'inizio: di un download senza scheda Chromium non dice la caduta (#4307).
 async function riscaricaFile(rec, scope) {
-  const { errore, ses, indirizzo, conPagina } = await rifacimento(rec);
-  if (errore) return { ok: false, error: errore, ...elenco(scope) };
-  if (conPagina) return { ok: true, ...elenco(scope) };
-  const togli = accodaCopia(scope, indirizzo, rec);
-  try {
-    ses.downloadURL(indirizzo);
-  } catch (_) {
-    togli();
-    return { ok: false, error: 'Non sono riuscito a riscaricarlo', ...elenco(scope) };
-  }
+  const indirizzo = indirizzoDaRifare(rec);
+  if (!indirizzo) return { ok: false, error: SENZA_INDIRIZZO_TEXT, ...elenco(scope) };
+  const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
+  if (uscita.rifiuto) return { ok: false, error: PROXY_NON_DISPONIBILE_TEXT, ...elenco(scope) };
+  // Non rinominare `session`: la suite del server cerca questo nome (#3718).
+  const session = uscita.ses;
+  if (!session) return { ok: false, error: 'Non sono riuscito a riscaricarlo', ...elenco(scope) };
+  attachSession(session, { scope });
+  const nome = nomeChiesto(rec);
+  const copia = {
+    id: uuid(), filename: nome, url: indirizzo, mime: rec.mime || '', totalBytes: 0, receivedBytes: 0, state: 'progressing', savePath: '',
+    startedAt: new Date().toISOString(), endedAt: null, paused: false, canResume: false, exe: !!rec.exe, site: rec.site || '', siteUncertain: !!rec.siteUncertain,
+    servedBy: '', ...(uscita.paese || rec.paese ? { paese: uscita.paese || rec.paese } : {}), _scope: scope, _sessione: session, _pagina: rec._pagina, _primo: indirizzo,
+    _apertaDa: rec._apertaDa || '', _presentata: rec._presentata || null, ...(rec._perConto ? { _perConto: rec._perConto } : {}), _nome: nome,
+    _eraPagina: require('./riprovaConPagina').eraPagina(rec), _partitoDavanti: utenteDavanti(),
+  };
+  records.set(copia.id, copia);
+  broadcast('start', copia);
+  Riprese.riparti(copia);
+  annunciaPartenza(copia, null);
   return { ok: true, ...elenco(scope) };
 }
 
