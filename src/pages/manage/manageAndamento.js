@@ -6,6 +6,7 @@
   'use strict';
 
   const A = window.SN_FEEDBACK_ANDAMENTO;
+  const { ORIGINI } = window.SN_MITTENTI;
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   const GET = MSG.STATISTICHE_GIORNI_GET || 'statistiche_giorni_get';
   const $ = (id) => document.getElementById(id);
