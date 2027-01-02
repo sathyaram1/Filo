@@ -91,7 +91,7 @@
       await fai('proposta', { id: r.id, proposta: x.id, si: true, confermato });
     };
     return riga(t, azioni(
-      ...(x ? [tasto('Sì, fallo', si), tasto('No, grazie', () => fai('proposta', { id: r.id, proposta: x.id, si: false }))] : [tasto('Apri la mail', () => fai('apri', { id: r.id }, ''))]),
+      ...(x ? [tasto('Approva', si), tasto('Scarta',() => fai('proposta', { id: r.id, proposta: x.id, si: false }))] : [tasto('Apri la mail', () => fai('apri', { id: r.id }, ''))]),
       tasto('×', () => fai('chiudi', { id: r.id }), { classe: 'mem-via', titolo: 'Chiudi l’avviso', aria: 'Chiudi l’avviso' }),
     ));
   };
