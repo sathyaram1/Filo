@@ -3227,8 +3227,7 @@
       const fino = r ? Math.max(b, r.end) : b;
       state.baseRapido = d.testo.slice(0, da) + d.testo.slice(fino);
     }
-    controlloRapido(state, { suRichiesta: true, ignoraScrittura: true });
-    return 'partito';
+    return { stato: 'partito', esito: controlloRapido(state, { suRichiesta: true, anticipata, ignoraScrittura: true }).then((e) => e || 'fallito') };
   }
 
   // `subito`: un giro anche appena montato, dopo il disegno, per il segno cambiato fra la foto del menu e l'apertura.
