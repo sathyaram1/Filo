@@ -228,7 +228,7 @@ test('#413.2 — alla chat le schede arrivano nell\'ordine della barra («la sec
     assert.match(testo, /(^|\n)2\. Alfa/);
     assert.match(testo, /posizione nella barra/);
     // «L'ultima che ho usato» resta leggibile: l'ora assoluta, non «3 min fa» che scade a ogni turno.
-    assert.match(testo, /4\. Gamma \(davanti l'ultima volta: 27\/10 14:03\)/);
+    assert.match(testo, /4\. \(davanti l'ultima volta: 27\/10 14:03\) Gamma/);
     assert.ok(!/min fa/.test(testo));
     const altri = await FS.assemble({ sistema: false });
     assert.deepEqual(altri.state.tabs.map((t) => t.id), [1, 4, 2, 3]);
