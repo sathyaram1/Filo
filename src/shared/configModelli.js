@@ -38,7 +38,7 @@
 
   // Quello che una superficie mostra: la frase, la parola in corsivo e la sua spiegazione al passaggio.
   function avviso(motivo) {
-    return { frase: FRASE, parola: PAROLA, spiegazione: spiegazione(motivo) };
+    return { frase: motivo === 'manutenzione' ? FRASE_MANUTENZIONE : FRASE, parola: PAROLA, spiegazione: spiegazione(motivo) };
   }
 
   function motivoDaRisposta(status) {
