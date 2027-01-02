@@ -48,6 +48,34 @@ test('Filo si offre per le foto, i testi e il codice senza togliere il predefini
   assert.ok(!/UserChoice|URLAssociations/.test(r), 'niente scelta forzata, niente link: solo i file');
 });
 
+// Disinstallando se ne vanno le voci ma non i dati di Filo, che ricordano di averle scritte.
+test('Windows: reinstallato, Filo riscrive le sue voci in «Apri con»; se ci sono già non tocca niente', async () => {
+  const Codice = require(join(ROOT, 'src', 'main', 'associazioniCodice.js'));
+  const archivio = {};
+  const storage = require.resolve(join(ROOT, 'src', 'main', 'shim', 'storage.js'));
+  require.cache[storage] = { id: storage, filename: storage, loaded: true, exports: { get: async (k) => Object.fromEntries(k.map((x) => [x, archivio[x]])), set: async (o) => { Object.assign(archivio, o); } } };
+  let scritte = false;
+  let importi = 0;
+  const veri = [Codice.esegui, Windows.scelte, Windows.avvisa, process.env.NODE_ENV];
+  Codice.esegui = async (cmd, [cosa]) => {
+    if (cosa === 'import') { importi += 1; scritte = true; }
+    return { ok: cosa === 'import' || scritte, stdout: '', errore: '' };
+  };
+  Windows.scelte = async () => ({});
+  Windows.avvisa = async () => {};
+  process.env.NODE_ENV = 'vero';
+  try {
+    const avvio = () => Apertura.sincronizza({ piattaforma: 'win32' });
+    assert.deepEqual([await avvio(), await avvio()], [{ ok: true, fatto: true }, { ok: true, fatto: false }]);
+    scritte = false; // la disinstallazione
+    assert.deepEqual([await avvio(), importi], [{ ok: true, fatto: true }, 2]);
+  } finally {
+    [Codice.esegui, Windows.scelte, Windows.avvisa] = veri;
+    if (veri[3] === undefined) delete process.env.NODE_ENV; else process.env.NODE_ENV = veri[3];
+    delete require.cache[storage];
+  }
+});
+
 // Chi aveva scelto Filo per PDF e HTML ha la scelta legata alla classe di prima: toglierla da lì gliela farebbe perdere.
 test('la scelta fatta con la classe di prima resta, e altrove Filo non compare due volte', () => {
   const r = reg({ conVecchia: ['pdf'] });
