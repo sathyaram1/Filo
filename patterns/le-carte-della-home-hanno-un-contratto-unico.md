@@ -11,7 +11,9 @@ ricordo la nasconde nel «+».
 A destra ogni cosa è un'app della griglia: le misure che può avere stanno accanto al catalogo (`MISURE`), e una misura in
 più c'è solo se dice qualcosa in più. La griglia di partenza (`DI_PARTENZA`) si rifà da sola solo per chi non l'ha mai
 toccata; chi l'aveva già disposta tiene posti, vuoti e carte sotto. Il «+» elenca tutte le app, non quelle tolte.
-Ogni mossa dell'utente si annulla (`annulla` in `src/main/services/carteHome.js`), quelle che la home fa da sé no.
+Ogni mossa dell'utente si annulla, lucchetto compreso (`annulla` in `src/main/services/carteHome.js`); quelle che la home
+fa da sé no. Nella pagina una mossa nuova passa da `siAnnulla`, o Ctrl+Z non la conta. Un gesto solo è una mossa sola.
+Un'app che elenca qualcosa mostra solo voci intere, e quante ne restano sotto.
 
 La colonna è un nodo solo, `#destra`: col lucchetto chiuso sta nella pagina, aperto passa nel pannello di destra
 (`src/shared/pannelloDestro.js`). Chi apre un'app lo fa da `SN_DASH_COLONNA`, che la barra la fa uscire da sé.
