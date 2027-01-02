@@ -160,8 +160,8 @@ function crea({
     for (const a of vive()) {
       if (a.inArrivo == null) continue;
       const g = versioneDi(a, a.inArrivo).giudizio;
-      if (g && mancanti(g).some((r) => (tentativi.get(chiaveDi(g.id, r.id)) || 0) < TENTATIVI_MAX)) continue;
-      a.attiva = a.inArrivo;
+      if (g && mancanti(g).some((r) => provati(g.id, r.id) < TENTATIVI_MAX)) continue;
+      attiva(a, a.inArrivo);
       delete a.inArrivo;
       si = true;
     }
