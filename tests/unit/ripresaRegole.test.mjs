@@ -62,6 +62,29 @@ test('si ferma e chiede solo per ciò che può fare l\'utente', () => {
   assert.deepEqual(pagina({ chiesto: 'http://a.it/f', arrivato: 'http://wifi.hotel/entra' }), { motivo: 'rete' });
 });
 
+test('un collegamento scaduto si ritrova nella sua pagina solo se è uno e porta lo stesso file', () => {
+  const base = 'https://a.it/corso/';
+  const cerca = (html, vecchio = 'https://a.it/f.zip?firma=1&t=2') => R.collegamentoRinnovato({ html, base, vecchio });
+  assert.deepEqual(cerca('<a href="/f.zip?firma=9&amp;t=8">'), { ancora: false, nuovo: 'https://a.it/f.zip?firma=9&t=8' });
+  assert.deepEqual(cerca("<a href='/f.zip?firma=9&t=8'><a href=/f.zip?firma=1&t=2>"), { ancora: true, nuovo: '' });
+  assert.deepEqual(cerca('<a href="/v2/abc/f.zip">', 'https://a.it/v1/xyz/f.zip'), { ancora: false, nuovo: 'https://a.it/v2/abc/f.zip' });
+  // Due candidati, un altro sito, altri campi, un nome che non è di un file: non si sceglie a caso.
+  for (const html of ['<a href="/f.zip?firma=8&t=8"><a href="/f.zip?firma=9&t=9">', '<a href="https://b.it/f.zip?firma=9&t=8">', '<a href="https://a.it/scarica?x=1">', '']) {
+    assert.deepEqual(cerca(html), { ancora: false, nuovo: '' }, html);
+  }
+  assert.equal(R.stessoFile({ come: 'continua', perche: '', totale: 10 }, { totale: 10 }), true);
+  for (const [r, prima] of [[{ come: 'capo', perche: '', totale: 9 }, { totale: 10 }], [{ come: 'capo', perche: 'cambiato', totale: 10 }, { totale: 10 }], [{ come: 'capo', perche: '', totale: 0 }, { totale: 0 }]]) {
+    assert.equal(R.stessoFile(r, prima), false);
+  }
+});
+
+test('di un corpo compresso non c’è un punto da cui continuare', () => {
+  assert.deepEqual(R.intestazioni({ da: 5, etag: '"a"', compresso: true }), {});
+  const l = R.leggiRisposta({ stato: 200, leggi: (k) => ({ etag: '"a"', 'content-encoding': 'gzip', 'content-length': '9' })[k] });
+  assert.equal(R.validatore(l), '');
+  assert.equal(l.totale, 0);
+});
+
 test('senza risposta: manca la rete, o manca il sito', () => {
   assert.equal(R.motivoDaErrore('net::ERR_CONNECTION_REFUSED', { inRete: false }), 'rete');
   assert.equal(R.motivoDaErrore('net::ERR_CONNECTION_REFUSED'), 'sito');
