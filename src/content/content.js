@@ -2374,6 +2374,7 @@
       if (!giudizio.errore) return 'fatto';
       if (!giudizio.correzione || giudizio.correzione === wordCtx.word) return 'senza_proposta';
       nota = '';
+      if (!anticipata) motivo = perche({ segno: 'errore', fonte: 'rapido', motivo: giudizio.motivo });
       mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
       return 'corretta';
     }
