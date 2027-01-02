@@ -101,9 +101,9 @@
       if (!v.g || n._mini === k || !adatta(v)) continue;
       if (fatte.has(k)) { const bm = fatte.get(k); if (bm) { fatte.delete(k); fatte.set(k, bm); disegna(n, k, bm); } continue; }
       const y = Number((/,\s*([\d.]+)px/.exec(n._dove || '') || [])[1] || 0);
-      coda.push({ n, v, lontano: y < cima - 40 || y > cima + alta ? 1 : 0 });
+      coda.push({ n, v, k, lontano: y < cima - 40 || y > cima + alta });
     }
-    coda.sort((a, b) => a.lontano - b.lontano);
+    attese.set(chi, coda);
     gira();
   }
 
