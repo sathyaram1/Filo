@@ -571,6 +571,7 @@ async function main() {
     '',
     `Dentro Claude Code un lancio si ferma da sé dopo ${TETTO_LANCIO_MIN} minuti, fra un lotto di spec e l'altro, ed esce`,
     `con ${USCITA_A_META}: rilanciato sullo stesso commit riprende dai verdi. ${VAR_TETTO}=<minuti> cambia il tetto, 0 lo toglie.`,
+    'Nelle routine --check manda unit e spec in GitHub, su più macchine: FILO_PROVE_QUI=1 li tiene qui.',
   ].join('\n');
   if (argv.includes('--help') || argv.includes('-h')) { console.log(AIUTO); return; }
   // Un argomento che non conosciamo NON fa partire la chiusura: prima faceva
