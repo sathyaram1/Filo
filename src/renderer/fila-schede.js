@@ -624,7 +624,7 @@
         visti.add(id);
         let el = schedeVive.get(id);
         if (!el) { el = creaScheda(id); schedeVive.set(id, el); }
-        const d = descriviScheda(t, tinte);
+        const d = descriviScheda(t, tema);
         const firma = JSON.stringify(d);
         if (el._firma !== firma) {
           applicaScheda(el, d);
