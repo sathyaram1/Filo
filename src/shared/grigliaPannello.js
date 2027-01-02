@@ -412,7 +412,7 @@
             const b = nodo('button', 'gp-voce');
             b.type = 'button';
             b.dataset.id = e.id;
-            b.innerHTML = `<span class="gp-voce-icona">${menu.icona(def(e.id).icona, 22)}</span><span class="gp-voce-nome"></span><span class="gp-voce-segno">${menu.icona('spunta', 14)}</span>`;
+            b.innerHTML = `<span class="gp-voce-icona">${menu.icona(def(e.id).icona, 22)}</span><span class="gp-voce-nome"></span><span class="gp-voce-conto"></span><span class="gp-voce-segno">${menu.icona('spunta', 14)}</span>`;
             b.querySelector('.gp-voce-nome').textContent = e.nome;
             b.addEventListener('click', () => { if (saltaClic || perche(def(e.id))) return; mostraElenco(false); usa(e.id, true); });
             destro(b, () => [inGriglia(e.id) ? [{ nome: 'Togli dalla barra', icona: 'viaDallaColonna', fa: () => togli(e.id) }] : vociPosto(e.id)]);
