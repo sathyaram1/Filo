@@ -145,6 +145,50 @@ test('Preferenze su Linux: il clic cambia subito, e «Annulla» rimette il progr
   await expect.poll(async () => (await fatti(app)).find((f) => f.assegna)?.assegna).toEqual({ 'image/png': 'eog.desktop', 'image/jpeg': 'eog.desktop' });
 });
 
+test('Preferenze su Linux: se «Annulla» non riesce lo dice, e le frasi si leggono bene', async ({ app, openTab }) => {
+  await sistema(app, 'linux', { jpg: 'foto', jpeg: 'foto', gif: 'foto', webp: 'foto', png: 'filo' });
+  const prefs = await openTab('filo://preferences/preferences.html#sec-doppio-clic');
+  const foto = prefs.locator('.dc-riga[data-tipo="foto"]');
+  await expect(foto).toContainText('Visore per .jpg, .jpeg, .gif e .webp, Filo per .png');
+  await foto.click();
+  const avviso = await conAvviso(app, 'Le foto si aprono con Filo.');
+  await app.evaluate(() => { const rq = process.mainModule.require; rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).prova.rifiuta = true; });
+  await avviso.getByRole('button', { name: 'Annulla' }).click();
+  await conAvviso(app, 'Non sono riuscito a cambiare il programma per questi file. Riprova.');
+  await app.evaluate(() => { const rq = process.mainModule.require; rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).prova.rifiuta = false; });
+});
+
+// «Testo e codice» è un'impostazione, ma dalla riga cambia come le altre: conferma, «Annulla», e la pagina la segue.
+test('Preferenze su Linux: «Testo e codice» si accende col clic e con la tastiera, e «Annulla» la spegne', async ({ app, openTab }) => {
+  await sistema(app, 'linux', { js: 'foto', json: 'foto' });
+  const prefs = await openTab('filo://preferences/preferences.html#sec-doppio-clic');
+  const riga = prefs.locator('.dc-riga[data-tipo="testi"]');
+  const acceso = prefs.locator('#editorCodicePredefinito');
+  await expect(riga).toContainText('Visore');
+  await riga.click();
+  const avviso = await conAvviso(app, 'Testo e codice si aprono con Filo');
+  await expect(acceso).toBeChecked();
+  await expect(prefs.locator('#editorCodiceTipi')).toBeVisible();
+  await prefs.screenshot({ path: 'tests/.shots/apri-con-filo-testi.png' }).catch(() => {});
+  await avviso.getByRole('button', { name: 'Annulla' }).click();
+  await expect(acceso).not.toBeChecked();
+  await acceso.focus();
+  await prefs.keyboard.press('Space');
+  await conAvviso(app, 'Testo e codice si aprono con Filo');
+  await expect(acceso).toBeChecked();
+});
+
+// Chi ha spento i fogli in Filo ma ha scelto Filo nel sistema: rimandarlo al suo programma lo farebbe tornare qui.
+test('un foglio Excel dato a Filo dal sistema si apre nel lettore anche coi fogli spenti nelle Preferenze', async ({ app }) => {
+  await home(app);
+  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ fogli: { inFilo: false } }));
+  const file = join(cartellaTemporanea('filo-apri-con-'), 'spese.xlsx');
+  writeFileSync(file, xlsx([{ nome: 'Lavori', righe: [['Voce', 'Euro'], ['Tetto', 1200]] }]));
+  await app.evaluate(({ app: a }, p) => { a.emit('second-instance', {}, ['electron', '.', p], process.cwd()); }, file);
+  const page = await aspettaFinestra(app, (w) => w.url().startsWith('filo://foglio/'), 'il foglio non si è aperto in Filo');
+  await expect(page.getByText('Tetto').first()).toBeVisible();
+});
+
 // Il caso della segnalazione: una foto data a Filo mentre il computer la apre con altro. Dal sì, il tasto porta alla scelta.
 test('una foto lasciata su Filo: la proposta compare una volta sola e dice cosa scegliere', async ({ app, shell }) => {
   await sistema(app, 'win32');
