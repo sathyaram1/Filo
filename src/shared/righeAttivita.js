@@ -829,6 +829,7 @@
       return { text: o.spento ? 'Bluetooth spento: niente da cercare' : `${detta('cerca')} · ${n === 0 ? 'nessuno in vista' : n === 1 ? '1 in vista' : `${n} in vista`}` };
     }
     if (typeof o.acceso === 'boolean') return { text: `${radio} ${o.acceso ? 'acceso' : 'spento'}` };
+    if (typeof o.storicoCancellato === 'number' && !o.rete) return { text: o.storicoCancellato ? 'Storico delle reti cancellato' : 'Nessuno storico delle reti' };
     // Il nome di un dispositivo o di una rete lo sceglie chi l'ha configurato.
     const nome = suo(o.dispositivo || o.rete);
     const con = (cosa) => aPezzi([`${cosa} · `, nome]);
