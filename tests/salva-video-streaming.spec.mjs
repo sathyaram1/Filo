@@ -365,6 +365,7 @@ const proxyDelProgramma = () => righe().filter((r) => r.argv).map((r) => r.proxy
 test('da una scheda aperta da un altro paese il video esce dal suo proxy, e «Riprova» a scheda chiusa anche', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const proxy = await proxyDiProva();
+  await ripresaSpenta(app);
   try {
     await app.evaluate(async (_e, endpoint) => {
       await globalThis.SN_STORAGE.updateSettings({ proxy: { datacenter: endpoint, bypass: '<-loopback>' } });
