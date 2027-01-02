@@ -10,7 +10,7 @@
 //     lavorato oggi è lavoro di oggi;
 //   · i giri prima del via libera = lanci del verificatore meno uno, e un
 //     lavoro fermato in attesa dell'owner non entra nella media;
-//   · il filtro per creatore, che vale anche sui numeri che arrivano dal
+//   · il filtro per origine, che vale anche sui numeri che arrivano dal
 //     registro dei worker;
 //   · la copertura dichiarata: il registro è una finestra e il modulo dice
 //     da quando parte, invece di far passare un minimo per un totale.
