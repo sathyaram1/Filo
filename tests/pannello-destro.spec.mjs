@@ -503,9 +503,7 @@ test('aperto dalla linguetta o cliccato sul vuoto, il pannello formatta il testo
   await ed.keyboard.press('Enter');
   await ed.keyboard.type('secondo paragrafo');
   await ed.keyboard.press('Control+A');
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => aperto(ed)).toBe(true);
+  await apriDallaLinguetta(ed);
   await ed.locator('.pd-elemento[data-elemento="align"] button[data-align="right"]').click();
   await expect.poll(() => ed.evaluate(() => [...document.querySelectorAll('#doc > *')].map((n) => getComputedStyle(n).textAlign))).toEqual(['right', 'right']);
   const t = await ed.locator('.pd-testa').boundingBox();
