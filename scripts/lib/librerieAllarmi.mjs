@@ -59,5 +59,5 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
   };
   const c = casi[esito];
   // Un difetto di sicurezza ha la sua chiave: un lavoro già aperto per una versione nuova non deve nasconderlo.
-  return { chiave: `librerie:${nome}${tipo === 'avviso' ? ':avviso' : ''}`, titolo: c.titolo, testo: [rotta, c.corpo].filter(Boolean).join('\n\n') };
+  return { chiave: `librerie:${tipo === 'android' ? 'android:' : ''}${nome}${tipo === 'avviso' ? ':avviso' : ''}`, titolo: c.titolo, testo: [rotta, c.corpo].filter(Boolean).join('\n\n') };
 }
