@@ -75,7 +75,7 @@ test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il s
 
   await btn.click();
   await conto(page, 'queue').toBe('1');
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (0)');
+  await conto(page, 'inbox').toBe('0');
   await expect(page.locator('#mgToast')).toContainText('#913 è nella Fila come lavoro server.');
   const updates = await page.evaluate(() => window.__updates);
   expect(updates).toHaveLength(1);
