@@ -2094,7 +2094,7 @@
       const c = proposta(s);
       return {
         hidden: false,
-        perche: perche(s),
+        perche: nota ? notaDelControllo(nota, s.dubbio && nota !== 'fatto' ? perche(s).righe : []) : perche(s),
         label: c === undefined ? '' : etichetta(s, c),
         loading: false,
         onClick: c === undefined ? null : () => SpellCheck.correggi(editableEl, s, c),
