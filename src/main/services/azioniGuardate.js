@@ -26,7 +26,8 @@ const daChiedere = (decisione, origine, riga) => ({
 
 // `decidi(ingressi)` → la decisione della tabella (autonomiaFonti.js). `ricordo`: un ricordo bloccato resta bloccato, e non
 // conta fra i blocchi della richiesta. `voci`: una funzione, perché la conversazione si legge solo se serve.
-// `giro`: quale giro del modello l'ha chiesta, per i contatori. `sePaga`: cosa fare quando è il guardiano a dire che l'azione paga (il tetto di spesa) → un esito che la ferma, o null.
+// `sePaga`: cosa fare quando è il guardiano a dire che l'azione paga (il tetto di spesa) → un esito che la ferma, o null.
+// `giro`: quale giro del modello l'ha chiesta, per i contatori.
 // → { decisione } oppure { fermo }, l'esito dell'azione che non parte.
 async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', giro = null, insiste = '', ricordo = false, sePaga = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
