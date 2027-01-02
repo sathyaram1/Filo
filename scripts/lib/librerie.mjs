@@ -96,6 +96,18 @@ export function ultimaMatura(scheda, { ora, tipo, adesso, semver, sotto = '' }) 
 const scheda = (nome) => leggi(L.REGISTRO + nome.replace('/', '%2f'));
 const installata = (lock, nome) => lock.packages[`node_modules/${nome}`]?.version || '';
 
+/** npm non compone il lock: una libreria ancora nei sette giorni si aspetta, il resto lo guarda qualcuno. */
+async function fermata(e, { adesso, semver }) {
+  if (e.giovane) {
+    const { nome, chiesto } = e.giovane;
+    const { time = {}, versions = {} } = await scheda(nome);
+    const uscite = Object.keys(versions).filter((v) => semver.satisfies(v, chiesto)).map((v) => time[v]);
+    const dal = uscite.some((q) => L.matura(q, adesso)) ? '' : uscite.map(L.entraDal).filter(Boolean).sort()[0];
+    if (dal) return { esito: 'attesa', dettaglio: `serve ${nome} ${chiesto}, uscita da poco: può entrare dal ${dal}` };
+  }
+  return { esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` };
+}
+
 /**
  * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'major'|'indirette' }]. `setteZip`: la versione
  * di 7-Zip da costruire, '' se siamo in pari.
