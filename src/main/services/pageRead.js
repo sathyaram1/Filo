@@ -894,41 +894,6 @@ function chiaviCronologia(urls) {
   return out;
 }
 
-// Il modulo di ricerca nella home di un sito: un form GET con un campo di testo, che porta sullo stesso sito.
-// L'indirizzo che ne esce è quello che il sito stesso costruirebbe con le parole dell'utente.
-function moduloDiRicerca(html, home) {
-  const base = analizzaUrl(home).u;
-  if (!base) return null;
-  const radice = (h) => h.toLowerCase().replace(/^www\./, '').split('.').slice(-2).join('.');
-  for (const m of String(html || '').slice(0, 2000000).matchAll(/<form\b([^>]*)>([\s\S]*?)<\/form>/gi)) {
-    const attr = m[1];
-    const metodo = (/\bmethod\s*=\s*["']?([a-z]+)/i.exec(attr) || [])[1] || 'get';
-    if (metodo.toLowerCase() !== 'get') continue;
-    const azione = (/\baction\s*=\s*["']([^"']*)["']/i.exec(attr) || /\baction\s*=\s*([^\s>]+)/i.exec(attr) || [])[1] || base.href;
-    let dest = null;
-    try { dest = new URL(PT.decodificaEntita(azione), base); } catch (_) { dest = null; }
-    if (!dest || (dest.protocol !== 'https:' && dest.protocol !== 'http:') || radice(dest.hostname) !== radice(base.hostname)) continue;
-    let campo = '';
-    const nascosti = [];
-    for (const c of m[2].matchAll(/<input\b([^>]*)>/gi)) {
-      const a = c[1];
-      const tipo = ((/\btype\s*=\s*["']?([a-z]+)/i.exec(a) || [])[1] || 'text').toLowerCase();
-      const nome = (/\bname\s*=\s*["']([^"']+)["']/i.exec(a) || /\bname\s*=\s*([^\s>]+)/i.exec(a) || [])[1] || '';
-      if (!nome) continue;
-      if (tipo === 'hidden') {
-        const v = (/\bvalue\s*=\s*["']([^"']*)["']/i.exec(a) || [])[1] || '';
-        nascosti.push([PT.decodificaEntita(nome), PT.decodificaEntita(v)]);
-      } else if (!campo && (tipo === 'search' || tipo === 'text')) campo = PT.decodificaEntita(nome);
-    }
-    if (!campo) continue;
-    dest.hash = '';
-    dest.search = '';
-    for (const [n, v] of nascosti) dest.searchParams.append(n, v);
-    return { url: dest.href, campo };
-  }
-  return null;
-}
-
 // Scarica la home (con lo stesso download sicuro della lettura) e ne cerca il modulo di ricerca.
 async function moduloDellaHome(home, { analizza = null } = {}) {
   const n = normalizzaUrl(home);
