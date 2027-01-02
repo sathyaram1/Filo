@@ -290,6 +290,7 @@ class SessioneSchede {
             basi.push(typeof savedBasi[i] === 'string' && /^file:/i.test(savedBasi[i]) ? savedBasi[i] : null);
             storie.push(Storia.perConservare(savedStorie[i]));
             caselle.push(casellaValida(savedCaselle[i]));
+            conversazioni.push(TitoloHome.valida(savedConversazioni[i]));
           }
         });
         if (Number.isInteger(saved.activeIndex)) activeIndex = saved.activeIndex;
