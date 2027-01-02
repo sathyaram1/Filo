@@ -29,8 +29,11 @@
     return box;
   }
 
+  // La coda è ciò che non torna, e sulla riga si può tagliare: al passaggio si legge intera.
+  const conCoda = (v) => ({ ...v, codaLunga: true, titolo: v.coda && !v.titolo.includes(v.coda) ? `${v.titolo}\n${v.coda}` : v.titolo });
+
   function riga(r) {
-    const v = { testo: r.testo, coda: r.coda, codaLunga: true, titolo: r.titolo || r.testo, rischio: r.rischio, iconaEl: icona(r.icona) };
+    const v = conCoda({ testo: r.testo, coda: r.coda, titolo: r.titolo || r.testo, rischio: r.rischio, iconaEl: icona(r.icona) });
     if (!r.programma) return v;
     return {
       ...v, fai: fai('vai', r.id),
@@ -43,14 +46,19 @@
 
   function carta(n, base) {
     const s = n.riavvio || { fase: '', frase: n.text, righe: [] };
+    // Senza un aggiornamento la carta racconta solo un riavvio chiesto e non partito: niente da rimandare.
+    const aspetta = s.aggiornamento !== false;
+    const stato = s.saltato && !aspetta ? s.saltato : [s.frase + (s.saltato || s.aperti ? '.' : ''), s.saltato, s.aperti].filter(Boolean).join(' ');
     const c = {
-      ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
+      ...base, icona: 'reload', titolo: 'Windows', stato, hover: s.perche || '',
       piedeSopra: true, filo: s.frase, togli: null, etichettaTogli: null,
       // A riavvio cominciato la frase può nominare un programma.
       ...(s.fase ? { esterno: 'riavvio' } : {}),
     };
     if (s.fase === 'elenco') {
-      return { ...c, voci: s.righe.map(riga), nota: s.nota, principale: { etichetta: s.chiude ? 'Chiudi e riavvia' : 'Riavvia', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
+      // Finché non si sa chi lavora il sì aspetta, fermo al suo posto.
+      const si = { etichetta: s.chiude ? 'Chiudi e riavvia' : 'Riavvia', forte: true, fai: fai('conferma'), spento: s.guardo };
+      return { ...c, inCorso: s.guardo, voci: s.righe.map(riga), nota: s.nota, principale: si, secondaria: LASCIA };
     }
     if (s.fase === 'ferma') return { ...c, principale: { etichetta: 'Continua', verbo: 'resume', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
     if (s.fase === 'riavvio' || s.fase === 'avviso') return { ...c, inCorso: true, principale: null, secondaria: null };
@@ -58,9 +66,9 @@
     return {
       ...c,
       principale: { etichetta: 'Riavvia adesso', verbo: 'reload', forte: true, fai: fai('chiedi') },
-      secondaria: { etichetta: 'Più tardi', verbo: 'later', titolo: s.piuTardi, fai: fai('tardi') },
+      secondaria: aspetta ? { etichetta: 'Più tardi', verbo: 'later', titolo: s.piuTardi, fai: fai('tardi') } : { etichetta: 'Chiudi', verbo: 'cancel', fai: fai('tardi') },
       altreVoci: [
-        { etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') },
+        ...(aspetta ? [{ etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') }] : []),
         { etichetta: 'Apri Windows Update', fai: fai('windows') },
         SPEGNI,
       ],
@@ -74,13 +82,14 @@
     const perche = s.fallito ? { etichetta: 'Perché?', verbo: 'show', forte: !s.mancano.length, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
     const riprova = s.mancano.length ? { etichetta: 'Riprova', forte: true, titolo: 'Riapro ciò che manca', fai: fai('riprova') } : null;
     return {
-      ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
+      ...base, icona: 'reload', titolo: 'Windows', stato: s.frase,
+      hover: [s.mancano.length ? `Manca: ${s.mancano.join(', ')}` : '', elenco.length ? `È tornato: ${elenco.join(', ')}` : ''].filter(Boolean).join('\n'),
       principale: riprova || perche, secondaria: riprova && perche, etichettaTogli: 'Togli',
-      voci: aperta ? (s.tornati || []).map((t) => ({ testo: t.testo, coda: t.coda, codaLunga: true, titolo: t.titolo || t.testo })) : [],
+      voci: aperta ? (s.tornati || []).map((t) => conCoda({ testo: t.testo, coda: t.coda, titolo: t.titolo || t.testo })) : [],
       dettaglio: elenco.map((t) => `- ${t}`),
       ...(elenco.length ? { apri: gira } : {}),
       altreVoci: [SPEGNI],
-      filo: s.frase, ...(s.mancano.length ? { esterno: 'riavvio' } : {}),
+      filo: s.frase, ...(s.mancano.length || s.meno ? { esterno: 'riavvio' } : {}),
     };
   }
 
