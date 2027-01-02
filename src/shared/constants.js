@@ -777,7 +777,7 @@
     riflessione: { acceso: true, ora: '22:00', pausaMin: 15, batteriaMin: 40, spesaMax: 0.5, argomenti: {} },
     // Uguale a SN_SALUTE.PREDEFINITA (#4268, #4269, #4270).
     salute: { acceso: true, ogniGiorni: 3, windows: true, driver: true, bios: true, daTogliere: true, ricerca: true, spesaMax: 0.3, spazio: true, aggiornamenti: true, programmi: true, password: true },
-    // Uguale a SN_RIAVVIO_PC.PREDEFINITA (#4308).
+    // I riavvii di Windows (#4308): src/shared/riavvioPc.js legge la partenza da qui.
     riavvioPc: { acceso: true, minuti: 30, soloAvviso: false },
     // Le parole che la barra della home ha imparato: «parola = a cosa risponde» → peso (src/shared/paroleBarra.js).
     paroleBarra: {},

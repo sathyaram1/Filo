@@ -10,6 +10,9 @@
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
       version: '0.3.82', date: '2027-01-02',
+      features: [
+        { testo: 'Su Windows scrivi a Filo «stanotte non riavviare», o «fino a venerdì», e il PC non si riavvia da solo fino ad allora. Se invece dici «riavvia stanotte», Filo tiene sveglio il PC fino a quell\'ora e ti avvisa subito se una sveglia lo impedirebbe.', segnalazione: 4308, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
+      ],
       fixes: [
         { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
         { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },

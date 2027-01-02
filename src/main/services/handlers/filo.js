@@ -65,8 +65,9 @@ module.exports = function register(on, ctx) {
       // #525 — `chatId` è la targa della conversazione in corso: il main ci
       // scrive dentro il messaggio dell'utente e la risposta, turno per turno.
       const chatId = msg.chatId || null;
-      fineLavoro = require('../lavoriInCorso').inizia({ tipo: 'risposta', chat: chatId, testo: msg.userMessage, wc: sender && sender.wc, ambito: ctx.ambitoDellaFinestra(sender && sender.win) });
-      const r = await handleFiloChat({ userMessage: msg.userMessage, threadHistory: msg.threadHistory, image: msg.image, images: msg.images, reasoningReqId: msg.reasoningReqId, internal: !!msg.internal, dopoOk: msg.internal && Array.isArray(msg.dopoOk) ? msg.dopoOk.slice(0, 100) : null, daModello: !!msg.daModello, daFuori: msg.daFuori === true, incollati: Array.isArray(msg.incollati) ? msg.incollati.filter((x) => typeof x === 'string') : [], chatId, inVista: Array.isArray(msg.inVista) ? msg.inVista.filter((x) => typeof x === 'string').slice(0, 500).map((x) => x.slice(0, 200)) : null, rispostaA: msg.rispostaA || null, schede: msg.schede, sender });
+      const Lavori = require('../lavoriInCorso');
+      fineLavoro = Lavori.inizia({ tipo: 'risposta', chat: chatId, testo: msg.userMessage, wc: sender && sender.wc, ambito: ctx.ambitoDellaFinestra(sender && sender.win) });
+      const r = await Lavori.dentro(fineLavoro, msg.reasoningReqId, () => handleFiloChat({userMessage: msg.userMessage, threadHistory: msg.threadHistory, image: msg.image, images: msg.images, reasoningReqId: msg.reasoningReqId, internal: !!msg.internal, dopoOk: msg.internal && Array.isArray(msg.dopoOk) ? msg.dopoOk.slice(0, 100) : null, daModello: !!msg.daModello, daFuori: msg.daFuori === true, incollati: Array.isArray(msg.incollati) ? msg.incollati.filter((x) => typeof x === 'string') : [], chatId, inVista: Array.isArray(msg.inVista) ? msg.inVista.filter((x) => typeof x === 'string').slice(0, 500).map((x) => x.slice(0, 200)) : null, rispostaA: msg.rispostaA || null, schede: msg.schede, sender }));
       return { ok: true, ...r };
     } catch (e) {
       // La chat non è un log: a turno fallito l'utente deve leggere cosa non ha funzionato, non il

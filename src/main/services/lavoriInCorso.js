@@ -2,21 +2,31 @@
 // Solo in memoria: un lavoro non sopravvive al processo che lo fa. Ogni lavoro ha l'ambito della sua finestra
 // (quello degli scaricamenti): una finestra incognito e quella normale non vedono l'una i lavori dell'altra.
 
+const { AsyncLocalStorage } = require('node:async_hooks');
+
 const lavori = new Map();
 let seq = 0;
 const TETTO_TESTO = 300;
 
-// Senza ambito vale quello della finestra normale: chi non dice da dove guarda non vede l'incognito.
+// In qualunque finestra: chi sta per chiudere Filo li interromperebbe tutti (#4296).
 // Una risposta ferma ad aspettare il suo comando è un lavoro solo: resta il comando, che dice cosa gira e si ferma.
+function tutti() {
+  const ogni = [...lavori.values()];
+  const conComando = new Set(ogni.filter((l) => l.ferma && l.chat).map((l) => `${l.ambito} ${l.chat}`));
+  return ogni.filter((l) => !(l.tipo === 'risposta' && conComando.has(`${l.ambito} ${l.chat}`)));
+}
+
+// Senza ambito vale quello della finestra normale: chi non dice da dove guarda non vede l'incognito.
 function elenco(ambito = '') {
-  const suoi = [...lavori.values()].filter((l) => l.ambito === String(ambito || ''));
-  const conComando = new Set(suoi.filter((l) => l.ferma && l.chat).map((l) => l.chat));
-  return suoi.filter((l) => !(l.tipo === 'risposta' && conComando.has(l.chat)))
+  return tutti().filter((l) => l.ambito === String(ambito || ''))
     .map(({ id, tipo, chat, testo, iniziato, ferma: f }) => ({ id, tipo, chat, testo, iniziato, ...(f ? { siFerma: true } : {}) }));
 }
 
-// In qualunque finestra: chi sta per chiudere Filo li interromperebbe tutti (#4296).
-const qualcuno = () => lavori.values().next().value || null;
+// Di chi è ciò che gira adesso: la risposta che chiede cosa si interrompe, e una chiamata a un modello, sanno dire quale
+// lavoro sono. `reqId`: il turno di chat.
+const diChi = new AsyncLocalStorage();
+const dentro = (fine, reqId, fn) => diChi.run({ id: fine.id, reqId: String(reqId || '') }, fn);
+const mio = () => diChi.getStore() || null;
 
 function annuncia() {
   const MSG = globalThis.SN_MSG && globalThis.SN_MSG.MSG;
@@ -43,6 +53,7 @@ function inizia({ tipo, chat = null, testo = '', wc = null, ambito = '', ferma: 
     if (lavori.delete(id)) annuncia();
   };
   try { if (wc && typeof wc.once === 'function') wc.once('destroyed', fine); } catch (_) {}
+  fine.id = id;
   return fine;
 }
 
@@ -59,4 +70,4 @@ function fermaAmbito(ambito) {
   for (const l of [...lavori.values()]) if (l.ferma && l.ambito === ambito) l.ferma();
 }
 
-module.exports = { inizia, elenco, qualcuno, ferma, fermaAmbito };
+module.exports = { inizia, elenco, tutti, dentro, mio, ferma, fermaAmbito };
