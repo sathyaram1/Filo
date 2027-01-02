@@ -223,7 +223,9 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
   try { dopo = await conNpm(chiesto, comando, adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
   base.versione = [...new Set(L.copie(dopo.lock).filter((c) => c.nome === nome).map((c) => c.versione))].join(', ');
   const g = await giudizio(dopo);
-  if (!g.ok) return { ...base, esito: g.motivo === 'libreria_nuova' ? 'libreria_nuova' : g.motivo === 'niente' ? 'niente' : 'non_riuscita', dettaglio: g.dettaglio };
+  // Coi file lo stesso: col sì dell'owner, `--scrivi` la applica.
+  if (g.motivo === 'libreria_nuova') return { ...base, ...dopo, esito: g.motivo, dettaglio: g.dettaglio };
+  if (!g.ok) return { ...base, esito: g.motivo === 'niente' ? 'niente' : 'non_riuscita', dettaglio: g.dettaglio };
   if (tipo === 'avviso' && nome !== L.SETTE_ZIP && (await L.avvisi(coppie(dopo.lock).filter(([n]) => n === nome), leggi, accettati)).size) {
     return { ...base, esito: 'non_riuscita', dettaglio: 'una copia resta alla versione col difetto' };
   }
