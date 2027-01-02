@@ -404,7 +404,7 @@ async function testoEventi(eventi, { nascondi }) {
   const testo = (e) => nascondi(e.tipo === 'download' ? HomeRiservata.testoDelDownload(e, filtro) : e.testo);
   const righe = (Array.isArray(eventi) ? eventi : []).filter((e) => e && COSA_E_SUCCESSO[e.tipo])
     .map((e) => `- ${COSA_E_SUCCESSO[e.tipo]}${testo(e) ? ` ${E.neutralizza(testo(e), { unaRiga: true })}` : ''}`);
-  return righe.length ? E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: righe.join('\n') }) : '';
+  return righe.length ? E.imbusta({ tipo: 'VOCI_SALVATE', conIntestazione: true, testo: righe.join('\n') }) : '';
 }
 
 // Il turno di Filo nel filo (#869): messaggio e suggerimenti nascono dalla stessa chiamata.
