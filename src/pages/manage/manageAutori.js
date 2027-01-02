@@ -18,13 +18,6 @@
         + ` aria-label="${esc(`${parola}. ${autoreTesto(fb)}`)}">${esc(parola)}</span>`;
     }
 
-    // «Per origine»: le tre nel loro ordine, dentro ognuna gli autori vicini, e lo stesso mittente unito.
-    function rangoOrigine(fb) {
-      const autori = M.ORIGINI.flatMap((o) => M.autoriDi(o.key));
-      const i = autori.findIndex((a) => M.autoreDi(fb).startsWith(a));
-      return M.ORIGINI.findIndex((o) => o.key === M.origineDi(fb)) * 100 + (i < 0 ? 99 : i);
-    }
-
     // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
     // caricamento e a ogni giro di aggiornamento.
     // Chiave del mittente = la stessa del server: chi copia il clientId dell'owner senza prova sta in un gruppo suo.
