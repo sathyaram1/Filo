@@ -1692,7 +1692,14 @@
       const menu = window.SN_MANAGE_MENU;
       if (!d || !menu) return;
       e.preventDefault();
-      const voci = [{ testo: 'Apri', azione: () => { apri([d.id]); disegna(); } }];
+      const copia = (testo, fatto) => () => {
+        navigator.clipboard.writeText(testo).then(() => menu.toast(fatto), () => menu.toast('Gli appunti non hanno accettato la copia', 'err'));
+      };
+      const voci = [
+        { testo: 'Apri', azione: () => { apri([d.id]); disegna(); } },
+        { testo: 'Copia il numero', azione: copia(idDi(d), `${idDi(d)} copiato`) },
+        { testo: 'Copia domanda e risposta', azione: () => { const r = riferimentoDi(d); copia(`${r.titolo}\n\n${r.testo}`, 'Copiata')(); } },
+      ];
       // Su un «da fare» l'azione principale è il suo pulsante, «Fatto» (#2229.1): le stesse voci del dettaglio.
       if (daRispondere(d) && D.daFare(d) && !inCorso.has(d.id)) {
         (d.opzioni || []).forEach((o, i) => {
