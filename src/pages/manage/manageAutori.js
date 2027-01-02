@@ -94,6 +94,16 @@
       return `<span class="mg-item-author" data-origine="${esc(M.origineDi(fb))}" title="${esc(hover)}"`
         + ` aria-label="${esc(`${parola}. ${hover}`)}">${esc(parola)}</span>`;
     }
+    // Le domande arrivano per conto loro, anche a lista disegnata: il titolo entra nell'hover di chi ne nomina una.
+    function aggiornaDomandeNominate() {
+      const cambiato = (fb, el) => !!(fb && el && fb.apertoDurante && fb.apertoDurante.tipo === 'domanda' && el.title !== origineHover(fb));
+      for (const el of document.querySelectorAll('.mg-item .mg-item-author')) {
+        const fb = feedbackConId(el.closest('.mg-item').dataset.id);
+        if (cambiato(fb, el)) el.outerHTML = parolaOrigineHtml(fb);
+      }
+      const aperto = feedbackConId(pagina.selectedId);
+      if (cambiato(aperto, document.getElementById('senderLink'))) ridisegnaRispettandoLaBozza(aperto._id);
+    }
 
     // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
     // caricamento e a ogni giro di aggiornamento.
