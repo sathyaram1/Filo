@@ -7,6 +7,7 @@ const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { execFile } = require('node:child_process');
+const { programmaIntero } = require('./services/programmaIntero');
 require('../shared/linguaggiCodice.js');
 require('../shared/tipiDiFile.js');
 
