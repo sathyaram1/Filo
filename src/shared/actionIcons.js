@@ -20,6 +20,7 @@
     SALVA_LEZIONE: 'pin',
     INVIA_FEEDBACK: 'feedback',
     RITIRA_FEEDBACK: 'feedback',
+    IN_SOSPESO: 'checklist',
     CERCA_WEB: 'searchWeb',
     IMMAGINI_WEB: 'image',
     GENERA_IMMAGINE: 'image',
