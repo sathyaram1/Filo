@@ -2300,7 +2300,9 @@
     // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
     const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
-    const items = await buildBaseItemsAt(editableEl, mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, {
+      senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni, senzaControlla: !!(errore && errore.dubbio),
+    });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
     items.splice(griglia + 1, 0, ...testo);
