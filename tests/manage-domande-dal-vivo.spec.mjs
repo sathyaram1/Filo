@@ -96,7 +96,7 @@ test('una risposta partita resta col suo esito anche se le riletture dopo fallis
   await expect(art.locator('.mg-dq-msg')).toHaveText(/Mandata/);
   await expect(page.locator('#mgDomandeStato')).toContainText('Non riesco ad aggiornare le domande');
   await expect(art.locator('.mg-dq-msg')).toHaveText(/Mandata/);
-  await page.locator('.mg-tab[data-tab="domande-lavoro"]').click();
+  await apriScheda(page, 'domande-lavoro');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-id="D-12"]')).toBeVisible();
   await expect(page.locator('#mgDomandeStato')).toContainText('Non riesco ad aggiornare le domande');
 });
