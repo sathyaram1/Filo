@@ -1041,6 +1041,24 @@
     `<path d="M7.5 5.5L4 9l3.5 3.5"/>` +
     `<path d="M3.5 21l2-1.5 2 1.5 2-1.5 2 1.5"/>`;
 
+  // Le pagine e i file che si vedono solo sulla loro scheda (#4472, chi le sceglie: aspettoSchede.js).
+  const diScheda = {
+    chip: `<rect x="6.5" y="6.5" width="11" height="11" rx="2"/>` +
+      `<path d="M9.75 3v3.5"/><path d="M14.25 3v3.5"/><path d="M9.75 17.5V21"/><path d="M14.25 17.5V21"/>` +
+      `<path d="M3 9.75h3.5"/><path d="M3 14.25h3.5"/><path d="M17.5 9.75H21"/><path d="M17.5 14.25H21"/>`,
+    colonne: `<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="9.5" y="4" width="5" height="8" rx="1.5"/>` +
+      `<rect x="16" y="4" width="5" height="12" rx="1.5"/>`,
+    correttore: `<path d="M3.5 13.5L7.75 4 12 13.5"/><path d="M5 10.25h5.5"/><path d="M11 17l3.5 3.5L21 12.5"/>`,
+    righeTesto: `<path d="M4 5.5h16"/><path d="M4 10h16"/><path d="M4 14.5h16"/><path d="M4 19h9"/>`,
+    tabella: `<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M3 9.5h18"/><path d="M3 14.5h18"/><path d="M9.5 4.5v15"/>`,
+    musica: `<circle cx="6.5" cy="17.5" r="3"/><circle cx="17.5" cy="15.5" r="3"/><path d="M9.5 17.5V6l11-2v11.5"/>`,
+    codice: `<path d="M7.5 7L2.5 12l5 5"/><path d="M16.5 7l5 5-5 5"/><path d="M13.75 5l-3.5 14"/>`,
+    pdf: `<path d="M12 3.5c-2 0-2 3-1 6 1.5 4.5 5 8 8 8 2 0 2-2.5-.5-3-4-.7-9.5.5-13 3-2 1.5-1.5 3.5.5 2.5C9.5 18.5 13.5 10.5 13.5 6c0-1.5-.5-2.5-1.5-2.5z"/>`,
+    filmato: `<rect x="3" y="10" width="18" height="10.5" rx="2"/><path d="M3.5 9.75L2.75 6.5 19.75 3l.75 3.25z"/>` +
+      `<path d="M8 5.5l2.25 2.75"/><path d="M13.5 4.25l2.25 2.75"/>`,
+    foglioVuoto: `<path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4"/>`,
+  };
+
   // ── Il movimento, dichiarato accanto al disegno (regole: ICONS.md § Movimento; lo esegue iconeMoto.js) ──
   // `parti`: una parola per ogni elemento del disegno, nell'ordine, che dice quale parte del gesto fa («.» sta fermo,
   // «a+b» ne fa due, «*» = tutti la parte p). Un'icona senza movimento sta in `ferme`: nessuna nasce senza dichiararsi.
@@ -1085,6 +1103,7 @@
       // Un'app della griglia un passo più grande o più piccola.
       piuGrande: '<path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/>',
       piuPiccola: '<path d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/>',
+      ...diScheda,
     }),
 
     // In corso: finché la cosa dura, anche ore.
