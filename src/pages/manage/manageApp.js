@@ -218,6 +218,7 @@
         const ultima = f[f.length - 1].valore;
         S.scriviConto('fusioni', { testo: D.cifra(ultima), titolo: ultima === null ? 'le fusioni degli ultimi 14 giorni' : `${ultima} oggi, le barre sono gli ultimi 14 giorni`, dati: f.map((v) => v.valore) });
       } else for (const id of ['priorita', 'oggi', 'fusioni']) S.scriviConto(id, null);
+      diAmbiente();
       if (aperta('oggi') && !pagina.elenco) disegnaOggi();
       if (aperta('fusioni') && !pagina.elenco) disegnaFusioni();
     }
