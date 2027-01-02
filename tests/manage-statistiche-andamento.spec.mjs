@@ -232,7 +232,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(page.locator('#mgFsDrillList')).toContainText('#5');
 
   // Il tasto destro sopra un'origine offre anche il giorno intero, e tutte e due le cose si aprono.
-  await colonna(ieri).locator('.mg-and-seg[data-voce="owner"]').click({ button: 'right' });
+  await colonna(ieri).locator('.mg-and-seg[data-voce="tu"]').click({ button: 'right' });
   const voci = (await menuDi(page).vociScritte()).join('\n');
   expect(voci).toContain('Mostra la segnalazione contata');
   expect(voci).toContain('Mostra tutte le arrivate quel giorno (4)');
