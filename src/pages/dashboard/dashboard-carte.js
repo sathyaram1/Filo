@@ -1286,7 +1286,7 @@
   const TORNATE = { ripristina: 'Le carte sono tornate alla disposizione di partenza.', riprendi: 'Le tue carte sono tornate al loro posto.' };
   function avvisaTornate(tipo, prima, nelPiu) {
     const poi = nelPiu ? ` ${nelPiu.charAt(0).toUpperCase()}${nelPiu.slice(1)}.` : '';
-    avviso(TORNATE[tipo] + poi, { etichetta: 'Annulla', verbo: 'undo', fai: () => muovi({ tipo: 'riprendi', layout: prima }) });
+    avviso(TORNATE[tipo] + poi, { etichetta: 'Annulla', verbo: 'undo', fai: annullaAvviso(() => muovi({ tipo: 'riprendi', layout: prima })) });
   }
   function vociDisposizione() {
     const voci = [];
