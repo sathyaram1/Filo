@@ -2105,11 +2105,19 @@
     const ascolti = [];
     const segui = (fn) => { ascolti.push(fn); };
     let staccato = null;
+    let aggiorna = () => {};
+    const controllo = errore.dubbio ? controlloNelMenu({
+      manda: (anticipata) => {
+        const g = SpellCheck.giudicaOra(editableEl, errore, { anticipata });
+        if (anticipata && g && g.stato !== 'aspetta') contaAnticipoParola(g.stato === 'in_volo' ? 'in_volo' : 'assente');
+        return g ? g.esito : Promise.resolve('fallito');
+      },
+      mostra: (stato) => { if (!giudicato) { nota = stato; aggiorna(); } },
+    }) : null;
     const avvia = () => {
       if (staccato || !ascolti.length) return;
       staccato = SpellCheck.seguiSegno(editableEl, errore, (nuovo) => { if (nuovo && !nuovo.dubbio) for (const fn of ascolti) fn(nuovo); });
-      const giudizio = SpellCheck.giudicaOra(editableEl, errore);
-      if (giudizio) contaAnticipoParola(giudizio === 'in_volo' ? 'in_volo' : 'assente');
+      controllo?.apri();
     };
     if (!errore.dubbio && (errore.fonte === 'rapido' || errore.giudicatoDa === 'rapido')) {
       contaUsoDelCorrettore(ACTIONS.SPELLCHECK_SEMANTIC);
