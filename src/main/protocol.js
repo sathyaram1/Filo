@@ -94,7 +94,7 @@ function indirizzoSpostato(host, rel) {
 
 // Codice, fogli e pagine si leggono dal disco e basta: net.fetch rifà per ogni file il giro della rete, e la home ne chiede
 // più di cento (#3183). Gli altri tipi restano a net.fetch, che il tipo lo sa da sé.
-const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
+const TIPI_LETTI = Object.freeze({ '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.html': 'text/html' });
 
 // I messaggi stanno in più file (#2497), ma una pagina ne chiede uno: le parti le mette qui davanti, così un dominio nuovo
 // non passa dalle pagine.
