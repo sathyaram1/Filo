@@ -25,6 +25,7 @@ const COLORI_TETTO_MS = 8000;
 // Oltre, la pagina che arriva non è più la risposta all'invio di un modulo (#824).
 const INVIO_PAGINA_MS = 120_000;
 const PAGINA_DI_ACCESSO = /(?:^|[^a-z])(?:log-?in|sign-?in|accedi|accesso|auth|anmelden|connexion|iniciar-sesion)(?:[^a-z]|$)/i;
+const chiaveDoppione = (u) => (globalThis.SN_TAB_TRIAGE ? globalThis.SN_TAB_TRIAGE.normalizeForDedup(u) : String(u || ''));
 const sitoWeb = (u) => { try { return /^https?:/i.test(String(u || '')) ? Cookies.registrableOf(u) || '' : ''; } catch (_) { return ''; } };
 // Un invio col testo dell'utente che il sito non ha tenuto: errore, rete caduta, o la pagina d'accesso di una sessione
 // scaduta. Vale per la pagina e per i riquadri. `r`: { codice, fallito, accesso, pwPrima, prima: { dove, titolo } }.
