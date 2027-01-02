@@ -109,8 +109,8 @@ async function fermata(e, { adesso, semver }) {
 }
 
 /**
- * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'major'|'indirette' }]. `setteZip`: la versione
- * di 7-Zip da costruire, '' se siamo in pari.
+ * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'major'|'indirette'|'android' }]. `setteZip`: la
+ * versione di 7-Zip da costruire, '' se siamo in pari.
  */
 export async function elenco({ pkg, lock, ferme, adesso, semver }) {
   const male = await L.avvisi(coppie(lock), leggi, Object.keys(ferme.avvisiAccettati));
