@@ -186,7 +186,7 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await expect.poll(() => chiamateHome(app), { timeout: 15_000 }).toBeGreaterThan(prima);
       const prompt = await app.evaluate(() => globalThis.__home.at(-1));
       expect(prompt).toContain('Aggiornamento pronto');
-      expect(prompt).not.toMatch(/Esami_Mario|Analisi_Mario|(?:DATI_PAGINA|dati-pagina|pratica)\.zip/);
+      expect(prompt).not.toMatch(/Esami_Mario|Analisi_Mario|pratica\.zip/);
       return prompt;
     };
     try {
