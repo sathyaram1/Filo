@@ -41,7 +41,7 @@
   animation-composition: add;
 }
 .pd-invita .pd-tag-carta { animation: pd-penzola calc(1.463s * var(--sn-motion, 1)) ease-in-out infinite alternate; }
-.pd-invita .pd-corda { animation: pd-onda calc(var(--t) * 0.77) ease-in-out infinite alternate; }
+.pd-invita .pd-corda { animation: pd-onda calc(1.463s * var(--sn-motion, 1)) ease-in-out infinite alternate; }
 html.pd-ferma .pd-linguetta * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pd-linguetta * { animation: none !important; } }
 @keyframes pd-oscilla { from { transform: rotate(calc(-3deg * var(--a))); } to { transform: rotate(calc(3deg * var(--a))); } }
