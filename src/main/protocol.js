@@ -134,6 +134,8 @@ async function filoHandler(request) {
     if (host === 'audio-file') return require('./services/lettoreAudio').risposta(request, rel);
     // I byte del video aperto nel lettore, dietro un gettone (#3491).
     if (host === 'video-aperto') return require('./services/lettoreVideo').risposta(request, rel);
+    // I byte dei file di una cartella aperta nell'app File, e le loro miniature, dietro il gettone della cartella (#4486).
+    if (host === 'file-anteprima' || host === 'file-miniatura') return require('./services/cartelle/anteprima').risposta(request, rel, { miniatura: host === 'file-miniatura' });
 
     // I giochi preinstallati (#1378) stanno fuori da src/, e non escono dalla loro cartella.
     const gioco = cartellaDelGioco(host);
