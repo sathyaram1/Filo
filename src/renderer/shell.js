@@ -218,15 +218,15 @@
   // non ne ha scelta più spesso un'altra (#1129).
   function buildSettings() {
     return [
-      { label: 'Modelli', icon: 'models', url: 'filo://options/options.html' },
-      { label: 'Altro', icon: 'sliders', url: 'filo://options/altro.html' },
-      { label: 'Sicurezza', icon: 'lock', url: 'filo://security/security.html' },
-      { label: 'Password', icon: 'key', url: 'filo://password/password.html' },
+      voce('Modelli', 'filo://options/options.html'),
+      voce('Altro', 'filo://options/altro.html'),
+      voce('Sicurezza', 'filo://security/security.html'),
+      voce('Password', 'filo://password/password.html'),
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
-      { label: 'Trasparenza', icon: 'transparency', url: 'filo://transparency/transparency.html' },
-      { label: 'Novità', icon: 'novita', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
+      voce('Trasparenza', 'filo://transparency/transparency.html'),
+      voce('Novità', 'filo://novita/novita.html', { valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) }),
       { type: 'separator' },
-      { label: 'Preferenze', icon: 'options', url: 'filo://preferences/preferences.html', predefinita: true },
+      voce('Preferenze', 'filo://preferences/preferences.html', { predefinita: true }),
     ];
   }
 
