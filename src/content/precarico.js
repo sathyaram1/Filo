@@ -203,7 +203,7 @@
   function precarica(a, modo) {
     if (spento() || !/^https?:/i.test(a.href)) return;
     preconnetti(a.href);
-    if (!adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
+    if (azioneInCorso || !adatto(a) || !R.puoPartire(giudizioDi(a), modo)) return;
     // A Chromium il link com'è, frammento compreso: senza, né il passaggio né la navigazione verso «#sezione» lo trovano.
     const href = a.href;
     if (!R.indirizzoDaPrecaricare(href) || href === pronta || passati.includes(href) || premuti.includes(href) || visibili.includes(href)) return;
