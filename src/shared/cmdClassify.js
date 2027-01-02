@@ -288,6 +288,8 @@
       // Per ogni file del cestino, le sorgenti senza le quali il comando fallisce e non lo sostituisce.
       servono: Object.fromEntries([...note.servono].filter(([f]) => note.cestino.has(f))),
       fiducia: [...note.fiducia].map(([autore, cosa]) => ({ autore, cosa })),
+      // #4503 — i file di codice che lancia, e perché del codice non si può ancora leggere (codiceNonAncoraLeggibile).
+      lanciati: [...note.lanciati].map(([percorso, tipo]) => ({ percorso, tipo })), alVolo,
     };
   }
 
