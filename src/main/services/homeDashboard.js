@@ -411,7 +411,8 @@ async function testoEventi(eventi) {
 }
 
 // Il turno di Filo nel filo (#869): messaggio e suggerimenti nascono dalla stessa chiamata.
-async function generaPerFiloParla({ eventi, fondi, precedente }) {
+// `scritto`: l'ora del messaggio precedente, che torna al modello solo se le scelte di privacy sono ancora quelle.
+async function generaPerFiloParla({ eventi, fondi, precedente, scritto }) {
   await FiloMem.gcTimers();
   const inputs = await gatherDashboardInputs({ openTabsCount: schedeWebAperte() });
   if (!inputs.canServe) return null;
