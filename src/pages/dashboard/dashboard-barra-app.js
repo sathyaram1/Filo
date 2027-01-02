@@ -192,6 +192,7 @@
   global.SN_DASH_BARRA_APP = {
     init, appPresa, appLasciata, prestaAllaFoto,
     pannello: () => api,
+    perScheda(si) { if (d && si !== scheda) { scheda = si; disponi(); } },
     // All'accoglienza (#1661) le app non ci sono ancora tutte: la barra sta ferma al suo posto.
     accoglienza(si) { if (d && si !== ridotta && !document.documentElement.classList.contains('dash-accanto')) { ridotta = si; disponi(); } },
     // Un menu, un trascinamento o l'elenco è finito: se il puntatore è altrove la barra può andarsene.
