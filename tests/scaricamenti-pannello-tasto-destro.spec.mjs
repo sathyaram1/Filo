@@ -191,6 +191,7 @@ async function chiudiMenu(app) {
 
 test('interrotto: il tasto destro del pannello offre «Riprova», e il file riparte e arriva', async ({ app, shell, openTab }) => {
   test.setTimeout(90_000);
+  await ripresaSpenta(app);
   const PDF = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(4096));
   let richieste = 0;
   const srv = await ascolta((req, res) => {
