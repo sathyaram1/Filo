@@ -29,16 +29,18 @@ function regWindows(acceso, { eseguibile, argomenti = [], ext, precedenti = {} }
     const cmd = [eseguibile, ...argomenti].map((a) => `"${a}"`).join(' ');
     // Nome e icona del tipo li scrive aperturaDalSistema.js, con quelli delle altre famiglie.
     righe.push(`[${CLASSI}\\${PROGID}\\shell\\open\\command]`, `@=${regStringa(`${cmd} "%1"`)}`, '');
-    for (const e of ext) {
-      righe.push(`[${CLASSI}\\.${e}]`, `@=${regStringa(PROGID)}`, '');
-      righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=hex(0):`, '');
-    }
+    for (const e of ext) righe.push(`[${CLASSI}\\.${e}]`, `@=${regStringa(PROGID)}`, '');
   } else {
-    // La classe e «Apri con» restano: sono l'offerta di aperturaDalSistema.js, che vale anche con la scelta spenta.
+    // La classe resta: è l'offerta di aperturaDalSistema.js, che vale anche con la scelta spenta.
     for (const e of ext) {
       const prima = precedenti[e];
       righe.push(`[${CLASSI}\\.${e}]`, prima ? `@=${regStringa(prima)}` : '@=-', '');
     }
+  }
+  // «Apri con» lo scrive aperturaDalSistema.js, una classe per tipo: su un CSV, che è un foglio, questa sarebbe la seconda.
+  for (const e of ext) {
+    const f = globalThis.SN_TIPI_DI_FILE.famigliaDi(`.${e}`);
+    if (f && f.progid !== PROGID) righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=-`, '');
   }
   return righe.join('\r\n');
 }
