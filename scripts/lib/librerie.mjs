@@ -191,8 +191,8 @@ export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, corrett
 
 /**
  * L'aggiornamento di un candidato, giudicato. → { esito, nome, prima, versione, avvisi, dettaglio, pkg?, lock? }, con esito
- * pronta | niente | libreria_nuova | senza_correzione | non_riuscita. `fuori`: per le indirette, chi è rimasto indietro
- * con un motivo che qualcuno deve guardare.
+ * pronta | niente | attesa (entra da sola fra qualche giorno) | libreria_nuova | senza_correzione | non_riuscita. `fuori`: per
+ * le indirette, chi è rimasto indietro con un motivo che qualcuno deve guardare.
  */
 export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSetteZip = '' }) {
   const { nome, tipo } = voce;
