@@ -781,8 +781,9 @@ function completa(rec) {
 function annunciaArrivato(rec) {
   if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) {
     const testo = rec.filename;
-    require('./homeRiservata').provenienza(pagineDelFile(rec)).catch(() => [])
-      .then((da) => globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo, da })).catch(() => {});
+    // Se non si riesce a sapere da dove viene, il nome non parte.
+    require('./homeRiservata').provenienza(pagineDelFile(rec)).then((da) => ({ testo, da }), () => ({ testo: 'un file' }))
+      .then((e) => globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', ...e })).catch(() => {});
   }
   // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
   require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
