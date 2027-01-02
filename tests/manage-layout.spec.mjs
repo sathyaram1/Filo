@@ -240,7 +240,7 @@ test('con lo zoom alzato o la finestra bassa le aree restano dentro la finestra'
   await page.waitForTimeout(300);
 
   // b) finestre più basse del solito, con la ricerca aperta (che ruba altra aria).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   for (const [w, h] of [[1366, 768], [1100, 700], [1000, 620]]) {
     await app.evaluate(async ({ BrowserWindow }, [w, h]) => {
