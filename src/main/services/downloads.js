@@ -1203,9 +1203,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     rec.state = 'progressing';
     persist();
     broadcast('progress', rec);
-    rec._sblocca(true);
-    // Un video rifatto dopo un riavvio porta il sì con sé.
-  };
+    rec._sblocca(true);  };
   liveManual.set(id, { cancel: requestCancel, rispondi });
   persist();
   broadcast('start', rec);
