@@ -28,6 +28,7 @@ async function avviiSuWindows(fn, nomi = ['terminal.js', 'shell.js']) {
   } finally {
     Object.defineProperty(process, 'platform', vero.platform);
     cp.execFileSync = vero.execFileSync;
+    cp.execFile = vero.execFile;
     cp.spawn = vero.spawn;
     for (const m of moduli) delete require.cache[m];
   }
