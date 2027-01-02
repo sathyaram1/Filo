@@ -85,9 +85,7 @@
       ({ $, MSG, persist } = deps);
       deps.limitiDelCampo('reteAttesa', R.LIMITI.attesaS);
       deps.limitiDelCampo('reteAttesaChiamata', R.LIMITI.attesaChiamataS);
-      chrome.runtime.sendMessage({ type: MSG.RETE_DA_SOLA }).then((r) => {
-        for (const el of document.querySelectorAll('[data-rete-da-sola]')) el.hidden = !(r && r.ok && r.possibile);
-      }).catch(() => {});
+      guardaPermesso();
     },
     valoreDelCampo, valoreSalvato, riempi, ascolta,
   };
