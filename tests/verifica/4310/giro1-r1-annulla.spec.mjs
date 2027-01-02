@@ -1,4 +1,5 @@
 import { test, expect } from '../../fixtures/electron.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 import { apriHome, cella, posti, trascina } from './aiuti.mjs';
 
 test('r1: Ctrl+Z rimette a posto un\'app appena spostata col trascinamento', async ({ app }) => {
