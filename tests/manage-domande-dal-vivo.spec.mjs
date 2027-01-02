@@ -78,7 +78,7 @@ test('una rilettura che fallisce tiene a schermo la domanda aperta e la risposta
   await expect(avviso).toContainText('Non riesco ad aggiornare le domande', { timeout: 15000 });
   await expect(art.locator('.mg-dq-testo')).toHaveValue('Risposta a metà');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-id="D-14"]')).toHaveClass(/mg-domanda--aperta/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(3)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('3');
   await expect(page.locator('#mgDomandeRiprova')).toBeVisible();
   // La lettura dopo riesce: l'avviso se ne va e tutto resta dov'era.
   await mainFinto(app, cfg);
