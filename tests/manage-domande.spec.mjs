@@ -114,7 +114,7 @@ const COMPLETA = domanda(7, {
 async function apriDomande(page, lista, riferimenti = RIF) {
   await apri(page);
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, riferimenti]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
