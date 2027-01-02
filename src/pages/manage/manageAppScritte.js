@@ -345,7 +345,6 @@
       get mosseInVolo() { return inVolo; },
       get alCambioScritte() { return alCambio; },
       set alCambioScritte(v) { alCambio = v; },
-      dimenticaScritte() { app = []; letture += 1; if (GENERATA.test(S.attiva())) pannello.replaceChildren(); },
     };
   }
 
