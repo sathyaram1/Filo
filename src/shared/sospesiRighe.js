@@ -275,6 +275,7 @@
       ...(da === 'p' ? [voce('Apri la mail', 'openTab', () => manda({ type: MSG().POSTA, cosa: 'apri', id: dove }))] : []),
       ...(da === 'r' ? [voce('Apri la riflessione', 'openTab', () => apri('filo://preferences/preferences.html#sec-riflessione'))] : []),
       voce('Copia il testo', 'copy', () => copia(r)),
+      ...(doc().getElementById('aspettano') ? [] : [voceVediTutte(nodo)]),
       ...(aperta && ferma(r) ? [voce('Togli dall’elenco', 'trash', () => vista.fai(r, 'scarta'))] : []),
     ];
   }
