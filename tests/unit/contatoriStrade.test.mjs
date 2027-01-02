@@ -16,7 +16,7 @@ import { fileDelleAttivita } from '../helpers/sorgenteAttivita.mjs';
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 for (const f of ['constants', 'messages', 'tasti', 'zoomPagina', 'modelUsage', 'capabilities', 'actionLevels', 'autonomia', 'onboarding',
-  'cambi', 'disposizioneIcone', 'contatoriGiornalieri', 'contatoriStrade']) {
+  'cambi', 'disposizioneIcone', 'contatoriGiornalieri', 'contatoriStrade', 'aspettoSchede']) {
   require(join(ROOT, 'src', 'shared', `${f}.js`));
 }
 const Servizio = require(join(ROOT, 'src', 'main', 'services', 'contatori.js'));
