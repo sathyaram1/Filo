@@ -29,9 +29,10 @@ test('una versione uscita da due giorni aspetta, una di otto entra', () => {
   assert.equal(giudica(progetto(), dopo, { 'uno@1.1.0': { giorni: 2 } }).motivo, 'troppo_giovane');
   assert.equal(giudica(progetto(), dopo, { 'uno@1.1.0': { giorni: 8 } }).ok, true);
   const scheda = { 'dist-tags': { latest: '2.0.0' }, versions: { '1.0.0': {}, '1.1.0': {}, '1.2.0': {}, '2.0.0': {} }, time: { '1.0.0': giorniFa(90), '1.1.0': giorniFa(8), '1.2.0': giorniFa(2), '2.0.0': giorniFa(8) } };
-  const scelta = (tipo) => ultimaMatura(scheda, { ora: '1.0.0', tipo, adesso: ADESSO, semver });
+  const scelta = (tipo, avvisi) => ultimaMatura(scheda, { ora: '1.0.0', tipo, adesso: ADESSO, semver, avvisi });
   assert.equal(scelta('ordinario'), '1.1.0');
   assert.equal(scelta('major'), '2.0.0');
+  assert.equal(scelta('ordinario', [{ vulnerable_versions: '1.1.0' }]), null, 'una versione con un difetto noto non si prende');
 });
 
 test('un\'indiretta troppo giovane ferma anche chi la porta con sé', () => {
