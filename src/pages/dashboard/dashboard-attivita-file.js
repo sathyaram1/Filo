@@ -166,5 +166,5 @@
     if (deps.chatAttuale) chatAttuale = deps.chatAttuale;
   }
 
-  global.SN_DASH_ATT_FILE = { init, fileDelBottone, chatDelTasto, contaFineTrascinamento, bottoneFile, menuDelFile, tastiFile };
+  global.SN_DASH_ATT_FILE = { init, fileDelBottone, chatDelTasto, contaFineTrascinamento, bottoneFile, nomeCheApre, menuDelFile, tastiFile };
 })(typeof globalThis !== 'undefined' ? globalThis : window);
