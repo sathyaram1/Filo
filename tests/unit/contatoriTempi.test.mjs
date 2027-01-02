@@ -76,7 +76,7 @@ test('il nome lo dà il codice: data-misura, poi gli attributi già scritti, mai
       for (let n = this; n; n = n.padre) {
         if (sel === '[data-misura]' && n.attrs['data-misura']) return n;
         if (sel === '[data-id]' && n.attrs['data-id']) return n;
-        if (sel === '.mg-tab[data-tab]' && n.attrs['data-tab']) return n;
+        if (sel === '.gp-app[data-id]' && n.attrs.classe === 'gp-app') return n;
       }
       return null;
     },
