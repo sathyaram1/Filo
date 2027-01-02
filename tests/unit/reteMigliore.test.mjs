@@ -130,7 +130,16 @@ test('mai verso un hotspot, una rete a consumo, aperta, esclusa o nuova', async 
   assert.deepEqual(c.cambi, []);
 });
 
-test('un telefono scoperto dopo il cambio si lascia subito', async () => {
+test('una rete salvata senza password non si prende nemmeno quando qualcuno ne trasmette il nome con una password', async () => {
+  const c = computer({ reti: { Casa: MORTA, Bar: BUONA, Ufficio: BUONA }, vista: [voce('Casa', 20), voce('Bar', 95), voce('Ufficio', 60)], senzaPassword: ['Bar'] });
+  await c.passa(300);
+  assert.deepEqual(c.cambi, ['Ufficio'], 'passa all\'altra, che è protetta davvero');
+  const sola = computer({ reti: { Casa: MORTA, Bar: BUONA }, vista: [voce('Casa', 20), voce('Bar', 95)], senzaPassword: ['Bar'] });
+  await sola.passa(300);
+  assert.deepEqual(sola.cambi, []);
+});
+
+test('un telefono scoperto dopo il cambio si lascia subito',async () => {
   const c = casa({ reti: { Casa: LENTA, Ufficio: { ...BUONA, gateway: { ip: '172.20.10.1' } } } });
   await c.passa(600);
   assert.deepEqual(c.cambi, ['Ufficio', 'Casa']);
