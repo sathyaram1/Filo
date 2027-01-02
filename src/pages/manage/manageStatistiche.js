@@ -590,20 +590,7 @@
           voci.push({ label: 'Copia riga e numero', run: () => fsCopia(`Tutti: ${n ? n.textContent.trim() : 0}`) });
           return voci;
         }
-        const gr = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
-        if (gr) {
-          const acceso = DISEGNI.fsGruppoAcceso(gr);
-          if (!acceso) voci.push({ label: `Solo ${gr.label.toLowerCase()}`, run: () => fsImpostaCreatori(gr.kinds.slice()) });
-          else voci.push({ label: 'Togli il filtro', run: () => fsImpostaCreatori([]) });
-          const tot = gr.kinds.reduce((s, k) => {
-            const v = fsStat && (fsStat.ricevuti.creatoriTutti || []).find((c) => c.kind === k);
-            return s + ((v && v.n) || 0);
-          }, 0);
-          vociMostra(chipC, voci);
-          voci.push({ label: 'Copia riga e numero', run: () => fsCopia(`${gr.label}: ${DISEGNI.fsNum(tot)}`) });
-          return voci;
-        }
-        const nome = DISEGNI.fsEtichettaCreatore(kind);
+        const nome = MT.etichettaOrigine(kind);
         const acceso = fsCreators.indexOf(kind) >= 0;
         voci.push({ label: `Solo ${nome}`, run: () => fsImpostaCreatori([kind]) });
         voci.push(acceso
