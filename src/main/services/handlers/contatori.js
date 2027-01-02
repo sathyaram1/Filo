@@ -104,6 +104,8 @@ module.exports = function register(on, ctx) {
   globalThis.SN_CONTATORI_FINESTRA_MAIN = finestra;
   // La sicurezza (#1474): verdetti, controlli, avvisi, pagine delicate, segreti, uscite e tetti, dallo stesso servizio.
   globalThis.SN_CONTATORI_SICUREZZA_MAIN = Sicurezza.crea({ contatori });
+  // Il guardiano (#4508): cosa decide, quanto si aspetta e cosa fa l'utente dopo un blocco.
+  globalThis.SN_CONTATORI_GUARDIANO_MAIN = Guardiano.crea({ contatori });
   // La home e quello che Filo fa da sé sulla pagina (#1473).
   const homePagina = HomePagina.crea({ contatori });
   globalThis.SN_CONTATORI_HOME_PAGINA_MAIN = homePagina;
