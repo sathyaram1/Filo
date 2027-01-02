@@ -323,7 +323,7 @@ test('la disposizione di prima ritrova tutto nella griglia: i tasti in vista, po
   const vecchia = C.normalizza({ versione: 1, destra: ['editor'], tolte: ['mazzi', 'suggerimenti', 'rapide'],
     tasti: ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca'], riposti: ['profilo'] });
   assert.deepEqual(vecchia.griglia.filter(Boolean), ['impostazioni', 'cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca',
-    'profilo', 'ricorrenti', 'mazzi', 'suggerimenti', 'rapide', 'ora']);
+    'profilo', 'ricorrenti', 'file', 'mazzi', 'suggerimenti', 'rapide', 'ora']);
   assert.deepEqual(vecchia.riposti, []);
 });
 
