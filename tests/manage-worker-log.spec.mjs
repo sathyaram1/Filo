@@ -30,7 +30,7 @@ test('la tab Log apre il pannello dedicato', async ({ openTab }) => {
 
   await apriScheda(page, 'log');
   await expect(page.locator('#panel-log')).toHaveClass(/mg-panel--active/);
-  await expect(page.locator('.mg-tab[data-tab="log"]')).toHaveClass(/mg-tab--active/);
+  expect(await schedaAperta(page)).toBe('log');
 });
 
 test('le voci del log mostrano ruolo tradotto e istante d avvio, più recenti prima', async ({ openTab }) => {
