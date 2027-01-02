@@ -536,7 +536,7 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
       return Promise.resolve(p).then(() => ({ ok: true, giudizio: g }), (e) => ({ ok: false, errore: 'media', dettaglio: String(e && e.message || e) }));
     }
     // Con dati in sospeso un link verso un'altra pagina si segue senza il clic: nessuno script della pagina lo vede.
-    if (g.perche === 'link diretto') {
+    if (g.perche === 'link diretto' || (g.perche === R.LINK_GRAVE && tr.scritti.length)) {
       location.assign(el.href);
       return { ok: true, giudizio: g };
     }
