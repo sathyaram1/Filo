@@ -96,8 +96,8 @@
       if (t == null) return;
       var g = giornoDi(t);
       if (!out[g]) return;
-      if (filtro && filtro.indexOf(FS().creatoreDi(f)) < 0) return;
-      var o = origineDi(f);
+      var o = MT().origineDi(f);
+      if (filtro && filtro.indexOf(o) < 0) return;
       (out[g][o] = out[g][o] || []).push(f && f._id != null ? String(f._id) : '');
     });
     return out;
