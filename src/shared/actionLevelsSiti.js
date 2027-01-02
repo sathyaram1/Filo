@@ -19,7 +19,7 @@
   }
   function descriviClic(a) {
     const b = (a && a._bersaglio) || {};
-    const cosa = b.etichetta ? cit(b.etichetta) : null;
+    const cosa = b.etichetta ? citBreve(b.etichetta) : null;
     const dove = b.sito ? [' su ', cit(b.sito, true)] : [];
     if (b.genere === 'acquisto') {
       return ['Comprare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
