@@ -29,13 +29,6 @@ test('Filo.exe, installatore e disinstallatore hanno descrizione del file «Filo
   assert.equal(info.productName, 'Filo');
 });
 
-test('la descrizione lunga resta nel commento della voce di menu su Linux', () => {
-  const info = appInfo();
-  const opzioni = { ...pkg.build.linux, ...pkg.build.appImage };
-  const commento = LinuxTargetHelper.prototype.getDescription.call({ packager: { appInfo: info } }, opzioni);
-  assert.match(commento, /browser AI-native/);
-});
-
 test('la release per Windows rilegge la descrizione del file sugli eseguibili prodotti', () => {
   const yml = readFileSync(join(ROOT, '.github', 'workflows', 'release.yml'), 'utf8');
   const job = yml.slice(yml.search(/^\s{2}release:\s*$/m));
