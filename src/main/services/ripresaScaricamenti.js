@@ -711,6 +711,7 @@ module.exports = function creaRiprese(D) {
         try {
           const p = item.getSavePath();
           const n = grandezza(p);
+          if (p === rec._r.pezzo && n === rec._r.sicuri) continue;
           const fh = await fs.promises.open(p, 'r+');
           try { await fh.sync(); } finally { await fh.close(); }
           if (D.liveItems.get(id) !== item) continue;
