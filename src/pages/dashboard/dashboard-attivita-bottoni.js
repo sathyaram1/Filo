@@ -15,6 +15,7 @@
   const { iconaSitoEl, bottoniSalvate, bottoneRimettiSalvata } = global.SN_DASH_ATT_SALVATE;
   const { cartaRiassunto, renderBottoneRiordino, renderDeleteArchivePanel } = global.SN_DASH_ATT_SCHEDE;
   const RA = global.SN_RIGHE_ATTIVITA;
+  const MAX_SCRITTA = 80;
   const {
     rigaLetturaPagina, indirizzoLetto, sceltaContatori, sceltaAutonomia,
     testoRicercaDocumenti, testoRinominati, testoEliminati,
