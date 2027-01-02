@@ -233,7 +233,7 @@
   const delicato = (scritta, x) => campiCarta(x) || !!x.cartaSalvata || !!x.chiedeAccesso || (!!x.modulo && !moduloDiRicerca(x.modulo)) || (conPagamento(x) && VA_AVANTI.test(scritta));
   // Dove un'app chiede di entrare in un account anche un link può dire di sì; gli altri link di quella pagina restano liberi.
   const DICE_SI = /^(?:consent\p{L}*|acconsent\p{L}*|accett[ao]|accept|allow|agree|permett\p{L}*|permit\p{L}*|conferm[ao]|confirm\p{L}*|ok|si|yes|ja|oui|sim|zulassen|erlauben|zustimmen|akzeptieren|accepter|acept\p{L}*|aceit\p{L}*)(?!\p{L})/u;
-  const linkCheAcconsente = (scritta, x) => !!x.chiedeAccesso && norma(x.tag) === 'a' && (DICE_SI.test(scritta) || VA_AVANTI.test(scritta.split(/[^\p{L}]/u)[0]));
+  const linkCheAcconsente = (scritta, x) => !!x.chiedeAccesso && !x.cookie && norma(x.tag) === 'a' && (DICE_SI.test(scritta) || VA_AVANTI.test(scritta.split(/[^\p{L}]/u)[0]));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
