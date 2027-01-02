@@ -127,7 +127,7 @@ test('#495 — negli Archiviati il numero segue il filtro ⭐ (dice quello che s
   // in coda) e il numero della scheda la segue, invece di restare a 3.
   await page.locator('#mgStarFilter').check();
   await expect(page.locator('.mg-item')).toHaveCount(2);
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (2)');
+  await conto(page, 'archived').toBe('2');
 
   // E tornando indietro il numero torna com'era.
   await page.locator('#mgStarFilter').uncheck();
