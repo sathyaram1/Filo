@@ -59,8 +59,10 @@
     else if (primo) a.scrollTop += primo.getBoundingClientRect().top - da;
   }
 
+  // File a tutta scheda: la barra è la pagina, e non sta nel pannello che scompare.
+  let scheda = false;
   function disponi({ muovi = false } = {}) {
-    const si = !bloccato && !ridotta;
+    const si = !bloccato && !ridotta && !scheda;
     d.destra.classList.toggle('ridotta', ridotta);
     if (si === sciolta) return;
     sciolta = si;
