@@ -58,8 +58,11 @@ async function trova({ id, frase, parole, da }) {
       const qui = testo.indexOf(cerca);
       if (qui < 0) continue;
       const v = p.getViewport({ scale: 1 });
+      const [a, b, c, d, e, f] = v.transform;
+      const inPagina = (x, y) => [a * x + c * y + e, b * x + d * y + f];
       const riquadri = pezzi.filter((_x, k) => inizi[k] < qui + cerca.length && (inizi[k + 1] ?? testo.length) > qui).map((x) => {
-        const [x1, y1, x2, y2] = v.convertToViewportRectangle([x.transform[4], x.transform[5] - x.height * 0.2, x.transform[4] + x.width, x.transform[5] + x.height]);
+        const [x1, y1] = inPagina(x.transform[4], x.transform[5] - x.height * 0.2);
+        const [x2, y2] = inPagina(x.transform[4] + x.width, x.transform[5] + x.height);
         return { x: Math.min(x1, x2) / v.width, y: Math.min(y1, y2) / v.height, w: Math.abs(x2 - x1) / v.width, h: Math.abs(y2 - y1) / v.height };
       });
       return { i, riquadri };
