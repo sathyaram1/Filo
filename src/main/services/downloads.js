@@ -738,20 +738,12 @@ function completa(rec) {
       rec.filename = path.basename(dest);
       rec._quarantena = false;
     } else {
-      // Il file non è arrivato dove l'utente lo cercherà: dirlo è l'unica
-      // risposta onesta (e la quarantena si svuota, così non resta un programma
-      // in un posto che nessuno guarda).
-      rimuoviQuarantena(rec);
-      rec.state = 'interrupted';
-      rec.savePath = '';
-      persist();
-      broadcast('error', rec);
-      contaNonRiuscito(rec);
-      contaFine(rec);
-      avvisaNonRiuscito(rec);
+      // Il file non è arrivato dove l'utente lo cercherà: dirlo è l'unica risposta onesta. «Riprova» lo consegna.
+      Riprese.ferma(rec, 'disco');
       return;
     }
   }
+  Riprese.finito(rec);
   marcaDi(rec);
   rec.state = 'completed';
   if (!rec.endedAt) rec.endedAt = new Date().toISOString();
