@@ -10,6 +10,7 @@ require('../../src/shared/constants.js');
 require('../../src/shared/contenutoEsterno.js');
 require('../../src/shared/filoContesto.js');
 require('../../src/shared/filoTrattoVivo.js');
+require('../../src/shared/filoState.js');
 require('../../src/main/services/lettureDelPavimento.js');
 
 const P = globalThis.SN_PAVIMENTO;
