@@ -408,6 +408,21 @@
       description: 'riporta dal cestino al suo posto: percorsi o nomi; vuoto, l\'ultima cosa tolta.',
       properties: { percorsi: LISTA() }, required: [],
     },
+    SPOSTA_FILE: {
+      via: ['file', 'sposta'], risultato: true,
+      description: 'sposta file o cartelle (percorsi, nomi con da: la loro cartella, o *.jpg) nella cartella dove; copia: lasciando gli originali.',
+      properties: { percorsi: LISTA(), da: S(), dove: S(), copia: B() }, required: ['percorsi', 'dove'],
+    },
+    CREA_CARTELLA: {
+      via: ['file', 'crea_cartella'], risultato: true,
+      description: 'una cartella vuota; dove: in quale (vuoto: Documenti).',
+      properties: { nome: S(), dove: S() }, required: ['nome'],
+    },
+    APRI_CARTELLA: {
+      via: ['file', 'apri_cartella'], risultato: true,
+      description: 'mostra all\'utente una cartella nell\'app File: un posto («Download»), un nome o un percorso.',
+      properties: { cartella: S() }, required: ['cartella'],
+    },
     SALVA_APPUNTO: {
       via: ['file', 'appunto'],
       description: 'un appunto nell\'Editor: accoda finché l\'argomento è quello; nuovo: file a parte.',
