@@ -301,6 +301,14 @@
     quandoMisura(d.w, d.h, disegna);
   });
 
+  // Arrivata prima del disegno (lo strato aspetta ancora la sua misura) aspetta, o la griglia resterebbe quella di partenza.
+  function applicaRiga(d) {
+    if (!m.disegnato) { m.attese.set('riga', d); return; }
+    Menu.refreshIconRow(incollaNellaGriglia(costruisci(d.items, m.cronologia), m.cronologia), {
+      vuota: d.vuota === true, altro: incollaNellaGriglia(costruisci(d.altro, m.cronologia), m.cronologia),
+    });
+  }
+
   // Aperto da una combinazione di tasti (#2556) sull'icona che apre una scelta: la scelta è già aperta.
   function premiLIcona(verbo) {
     const b = document.querySelector(`.sn-menu-griglia [data-sn-verbo="${CSS.escape(verbo)}"]`);
