@@ -83,6 +83,20 @@ async function modifica(app, op) {
   return esito;
 }
 
+// Il cartellino riacceso riparte per tutti i tipi di contenuto.
+async function dimenticaConosciute() {
+  const cambiati = await inFila(async () => {
+    const salvati = await tutti();
+    const apps = Object.keys(salvati).filter((a) => P().catalogo(a) && salvati[a] && salvati[a].conosciuta);
+    if (!apps.length) return [];
+    const dopo = { ...salvati };
+    for (const a of apps) { dopo[a] = { ...salvati[a] }; delete dopo[a].conosciuta; }
+    await storage.set({ [CHIAVE]: dopo });
+    return apps.map((a) => [a, P().normalizza(a, dopo[a])]);
+  });
+  for (const [a, stato] of cambiati) annuncia(a, stato);
+}
+
 // A ogni pagina di Filo aperta, in ogni finestra: un pannello con la copia vecchia, alla prima mossa, la riscriverebbe.
 function annuncia(app, stato) {
   const tipo = globalThis.SN_MSG?.MSG?.PANNELLO_APP_CAMBIATO || 'pannello_app_cambiato';
