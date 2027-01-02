@@ -854,10 +854,12 @@
     .mg-and-seg:hover { opacity: 1; filter: brightness(1.08); }
     /* Un giorno a zero: una tacca alla base, che tiene il suo posto nella scala del tempo senza sembrare un uno. */
     .mg-and-zero { height: 2px; background: var(--sn-muted); opacity: 0.3; border-radius: 1px; }
-    /* Un giorno degli arrivi si apre sulle segnalazioni che conta; a zero non finge di farlo. */
-    .mg-and-col[data-and-arrivo][role="button"] { cursor: pointer; }
-    .mg-and-col[data-and-arrivo][role="button"]:hover .mg-and-seg { opacity: 1; }
-    .mg-and-col[data-and-arrivo]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
+    /* Un giorno di arrivi o priorità si apre sulle segnalazioni che conta; a zero non finge di farlo. */
+    .mg-and-col[data-and-apre][role="button"] { cursor: pointer; }
+    .mg-and-col[data-and-apre][role="button"]:hover .mg-and-seg { opacity: 1; }
+    /* Il giorno in corso è più tenue: non è ancora un giorno intero. */
+    .mg-and-col[data-finora] .mg-and-pila { opacity: 0.55; }
+    .mg-and-col[data-and-apre]:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 3px; }
     .mg-and-eta { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
     .mg-and-eta polyline { fill: none; stroke: var(--sn-fg); stroke-width: 1.5; vector-effect: non-scaling-stroke; opacity: 0.75; }
     .mg-and-asse { display: flex; justify-content: space-between; font-size: 11px; color: var(--sn-muted); margin-top: 5px; }
