@@ -15,7 +15,7 @@
   const el = (...a) => Elenco().el(...a);
   const icona = (n, s) => Elenco().icona(n, s);
 
-  const POSTI = { desktop: 'scrivania', documenti: 'fileDoc', download: 'download', immagini: 'image', musica: 'fileMusica', video: 'fileVideo' };
+  const POSTI = { desktop: 'uscitaSchermo', documenti: 'note', download: 'download', immagini: 'image', musica: 'fileMusica', video: 'lettore' };
   const STORIA_MAX = 60;
   // Una cartella che risponde prima di questo non fa vedere niente di mezzo.
   const ATTESA_MS = 180;
