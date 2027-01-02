@@ -635,7 +635,7 @@ async function comeVa() {
   const cfg = await config();
   const f = a.aspetta ? await leggi({ conTurno: false }) : null;
   const m = f ? R().motivi(f, cfg, _dip.adesso()) : [];
-  return { ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: cfg.acceso ? m : ['spento', ...m], aperti: f ? nomiDi(f.finestre) : [], programmato: st.permesso ? st.nonPrimaDi : null, ultimo: st.riga ? st.riga.quando : null };
+  return { ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: cfg.acceso ? m : ['spento', ...m], perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], programmato: st.permesso ? st.nonPrimaDi : null, ultimo: st.riga ? st.riga.quando : null };
 }
 async function vai(id) {
   const g = vivo.programmi.find((x) => x.chiave === id);
