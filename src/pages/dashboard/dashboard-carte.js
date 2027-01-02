@@ -1591,6 +1591,7 @@
       altroEl, layout: () => layout, el, icona, appDi, letteraDi, etichettaUso, usaTasto, apri, apriMenu, chiudiMenu, avviso,
       contaGesto, contaFine, contaRilascio, prendi, presa: () => presa, fineTrascinamento, ferma, muovi, muoviVoce, rimettiInVista, rimettiCarta,
       vociLettera, vociDisposizione, vociNelPiu, fraseTolta, decoraProfilo: deps.decoraProfilo, siAnnulla, annullaAvviso, prossimaSveglia, disegnaInCella,
+      apriFile: (o) => d.apriFile(o),
       lettere: () => (dati.impostazioni && dati.impostazioni.doppioTocco && dati.impostazioni.doppioTocco.lettere) || [],
       menuAperto: () => !!menuAperto,
       nascosteSinistra: () => C.nascosteSinistra(datiSinistra(), layout),
