@@ -37,9 +37,14 @@ function carica() {
 function salva() {
   const lista = [...voci.values()].filter((v) => !v.ambito).sort((a, b) => (b.alle || 0) - (a.alle || 0));
   for (const v of lista.slice(MAX)) voci.delete(v.id);
-  const righe = lista.slice(0, MAX).map(({ id, percorso, provenienza, da, posto, alle, ultima }) => ({
-    id, percorso, provenienza, da, posto, alle, ...(ultima && ultima.file.length <= IMPRONTE_MAX ? { ultima } : {}),
-  }));
+  const righe = lista.slice(0, MAX).map((v) => {
+    const { id, percorso, provenienza, da, posto, alle, ultima } = v;
+    // I nomi dei file aperti da qui: dopo un riavvio la loro scheda torna, e da che archivio venga lo dice questo ricordo.
+    const usciti = protetto(v) ? [] : [...new Set([...(v.usciti || []), ...(v.copie ? v.copie.keys() : [])])];
+    return {
+      id, percorso, provenienza, da, posto, alle, ...(ultima && ultima.file.length <= IMPRONTE_MAX ? { ultima } : {}), ...(usciti.length ? { usciti } : {}),
+    };
+  });
   scrive = scrive.then(() => disco().runNormale(() => disco().set({ [CHIAVE]: { voci: righe } }))).catch(() => {});
   return scrive;
 }
