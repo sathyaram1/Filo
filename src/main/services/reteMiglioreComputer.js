@@ -100,8 +100,8 @@ function computerVero() {
     },
     consumo: () => Comandi().retiAConsumo(),
     portale: () => Wifi().cercaPortale({ attesaMs: 0 }),
-    async collega(nome, voce) {
-      const r = await Comandi().passaARete(voce);
+    async collega(nome, voce, vale) {
+      const r = await Comandi().passaARete(voce, vale);
       if (r.ok) for (const ms of RILEGGI_MS) setTimeout(rileggi, ms).unref?.();
       return r;
     },
