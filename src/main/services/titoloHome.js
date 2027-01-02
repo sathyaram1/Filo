@@ -25,6 +25,8 @@ function metti(tm, tab, nuova) {
 
 const leggi = (id) => globalThis.SN_FILO_CHATS.get(id).catch(() => null);
 const daChat = (chat) => ({ chat: chat.id, titolo: titoloDi(chat), nascosta: !!chat.nascosta });
+// `daQui`: una Home nuova continua la conversazione dell'altra (filoCoda.js). Col titolo di quella le due si chiamerebbero
+// uguali: questa tiene le prime parole scritte da lei.
 const aggiorna = (ora, chat) => (ora.daQui ? { ...ora, nascosta: !!chat.nascosta } : daChat(chat));
 const scrittaPrimaDi = (chat, quando) => (chat.messages || []).some((m) => m && m.role === 'user' && Date.parse(m.ts) < quando);
 
