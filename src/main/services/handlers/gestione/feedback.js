@@ -644,4 +644,6 @@ module.exports = function registraFeedback(on, ctx, { copie, vista, app }) {
       return { ok: false, error: e?.message || String(e) };
     }
   }));
+
+  app.collega({ preparaLista, pagineVive: () => { liveIscritteValide(); return liveSubs.size > 0; } });
 };
