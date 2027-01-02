@@ -1571,38 +1571,7 @@ function indirizzoDaRifare(rec) {
   return /^https?:/i.test(u) ? u : '';
 }
 
-// Una copia nuova («Ri-scarica») si rifà come il clic che l'aveva fatto partire: dallo stesso indirizzo e paese
-// (#2301.1). La scarica Chromium; il main prende i byte da sé solo dove serve la pagina (#1684.1): per un «Salva
-// immagine come…», che li aveva presi così, o se il sito rifiuta il nuovo tentativo, perché a un download partito da
-// qui Chromium toglie il Referer. Torna { ses, indirizzo } per lo scaricamento normale, { conPagina } o { errore }.
 const SENZA_INDIRIZZO_TEXT = 'Questo file non ha un indirizzo da cui riscaricarlo';
-async function rifacimento(rec) {
-  const indirizzo = indirizzoDaRifare(rec);
-  if (!indirizzo) return { errore: SENZA_INDIRIZZO_TEXT };
-  const scope = scopeOf(rec);
-  const uscita = await require('./uscitaRifacimento').sessionePerRifare({ ses: sessioneDi(rec), url: indirizzo, paese: rec.paese || null, scope });
-  if (uscita.rifiuto) return { errore: PROXY_NON_DISPONIBILE_TEXT };
-  const ses = uscita.ses;
-  if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
-  if (rec._perConto) {
-    const nome = nomeChiesto(rec);
-    const copia = {
-      id: uuid(), filename: nome, url: indirizzo, mime: rec.mime || '', totalBytes: 0, receivedBytes: 0, state: 'progressing', savePath: '',
-      startedAt: new Date().toISOString(), endedAt: null, paused: false, canResume: false, exe: !!rec.exe, site: rec.site || '', siteUncertain: !!rec.siteUncertain,
-      servedBy: '', ...(uscita.paese || rec.paese ? { paese: uscita.paese || rec.paese } : {}), _scope: scope, _sessione: ses, _pagina: rec._pagina, _primo: indirizzo,
-      _perConto: rec._perConto, _nome: nome, _eraPagina: require('./riprovaConPagina').eraPagina(rec), _partitoDavanti: utenteDavanti(),
-    };
-    records.set(copia.id, copia);
-    broadcast('start', copia);
-    Riprese.riparti(copia);
-    annunciaPartenza(copia, null);
-    return { conPagina: true };
-  }
-  // Non rinominare `session`: la suite del server cerca questo nome (#3718).
-  const session = ses;
-  attachSession(session, { scope });
-  return { ses, indirizzo };
-}
 
 // Un video in streaming non ha un file da riscaricare: si rifà il salvataggio dalla pagina (#1488), anche da una
 // voce riuscita («Ri-scarica»), che resta com'è mentre ne nasce una nuova.
