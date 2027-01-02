@@ -1872,8 +1872,15 @@ async function tastiDellOwner(page) {
   });
 }
 
-test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tasti', async ({ openTab }) => {
+// La griglia delle app toglie 276 px alle colonne: la fila intera entra con la finestra più larga di altrettanto.
+async function allarga(app, page) {
+  await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs); win.setSize(1556, win.getSize()[1]); });
+  await page.waitForFunction(() => Math.abs(window.outerWidth - 1556) < 40);
+}
+
+test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tasti', async ({ openTab, app }) => {
   const page = await openTab(URL);
+  await allarga(app, page);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
   await stubFeedbackUpdate(page);
