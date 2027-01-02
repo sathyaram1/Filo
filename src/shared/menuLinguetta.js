@@ -59,7 +59,7 @@
     ]);
     // Un file del computer, nel lettore o in una scheda sua (#3493); la pagina e il disegno si leggono anche come codice.
     const url = String(tab.url || '');
-    const nelLettore = /^filo:\/\/editor\/codice\.html\?(?:.*&)?f=/i.test(url);
+    const nelLettore = /^filo:\/\/(?:editor\/codice|documento\/documento|foglio\/foglio|foto\/foto|contenuto\/contenuto)\.html\?(?:.*&)?(?:f|id)=/i.test(url);
     if (nelLettore || /^file:/i.test(url)) {
       gruppi.push([
         ...(/^file:[^?#]*\.(?:html?|xhtml|svg)(?:[?#]|$)/i.test(url) ? [{ label: 'Vedi il codice', verbo: 'show', action: 'tab-file-codice' }] : []),
