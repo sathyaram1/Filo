@@ -531,7 +531,7 @@ test('«portami alla musica» mette davanti la scheda già aperta col suo numero
   await expect.poll(async () => { const s = await schede(shell); return s.tabs.find((t) => t.id === s.activeId)?.url; }, { timeout: 15_000 }).toBe(url);
   expect((await schede(shell)).tabs.length).toBe(prima.tabs.length);
   const prompt = JSON.stringify((await chiamateAlModello(app))[0]);
-  expect(prompt, 'il numero è quello della barra che il modello legge').toContain(`${numero}. Musica`);
+  expect(prompt, 'il numero è quello della barra che il modello legge').toMatch(new RegExp(`n${numero}\\. (?:\\([^)]*\\) )?Musica`));
   await ripristina(app);
 });
 
