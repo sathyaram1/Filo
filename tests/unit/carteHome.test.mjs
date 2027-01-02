@@ -698,9 +698,10 @@ test('per il modello una voce del computer nascosta sta nel «+», e il suo post
   assert.deepEqual(C.descrivi(l, { visibili: { cerca: false } }).altro, []);
 });
 
-// #2781.2 — la griglia salvata dalla versione che dava un posto a tutte e cinque le voci, su un computer fisso.
+// #2781.2 — la griglia salvata dalla versione che dava un posto a tutte e cinque le voci, su un computer fisso. L'app
+// File sta nel «+»: senza, prenderebbe il primo posto libero.
 const IERI = {
-  versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
+  versione: 2, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: ['file'],sinistra: [], nascoste: [],
   griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
     'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null],
 };
