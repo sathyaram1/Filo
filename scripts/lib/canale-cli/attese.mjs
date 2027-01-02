@@ -18,7 +18,6 @@ export async function comandoVeglia({ args, data, canale }) {
   const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto, FETTA_MS } = await import('../veglia-worker.mjs');
   const { stopBeat } = await import('../routine-beat.mjs');
   const ticket = args[0];
-  const fetta = Number(process.env.FILO_VEGLIA_FETTA_MS);
   // Il rilascio è quello di sempre, dalla cartella che tiene il biglietto; della sua stampa passa solo l'esito.
   const rilascioForzato = (extra, mio, env = {}) => {
     const r = spawnSync(process.execPath, [canale, 'release', ticket, '--role', 'orchestrator', '--forza',
