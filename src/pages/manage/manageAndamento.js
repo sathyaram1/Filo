@@ -228,7 +228,7 @@
     if (daLeggere && !caricando) carica(f.dal, f.al);
     if (caricando && !foto.size) frasi.push('Lettura delle fotografie del giorno…');
     if (errore) frasi.push(`Le fotografie del giorno non si sono lette (${esc(errore)}): aperti e fermi restano senza barre. <button type="button" class="mg-fs-quanti" data-and-riprova>Riprova</button>`);
-    if (creatori.length) frasi.push('Il filtro per origine vale per gli arrivi: aperti, fusioni e fermi li contano tutti.');
+    if (creatori.length) frasi.push('Il filtro per origine vale per priorità e arrivi: aperti, fusioni e fermi li contano tutti.');
     hint.innerHTML = frasi.join(' ');
     hint.hidden = !frasi.length;
 
