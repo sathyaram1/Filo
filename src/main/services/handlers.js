@@ -207,7 +207,7 @@ async function eseguiAzioneFilo(action, {
       kept: true,
       needsConfirm: decisione.digita ? 3 : 2,
       ...(motivo ? { motivo } : {}),
-      ...(decisione.risposta === 'propone' ? { proposta: true } : {}),
+      ...(decisione.risposta === 'propone' ? { proposta: true, conto: { tipo: type, info: contati, seguito: decisione.seguito || null } } : {}),
       ...(decisione.esitoGuardiano === 'muto' ? { muto: true } : {}),
       // Subito sopra i tasti del riquadro: perché il guardiano non ha lasciato partire l'azione da sola.
       ...(decisione.riga ? { guardiano: decisione.riga } : {}),
