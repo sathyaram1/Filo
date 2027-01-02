@@ -75,6 +75,7 @@ async function modifica(app, op) {
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
     if (prima.griglia && op.op !== 'blocca') dellaMossaPrima.set(chiave, prima.griglia);
+    if (P().catalogo(app).ospite) require('./carteHome').ricordaLucchetto(prima.bloccato);
     return { stato: dopo, prima, cambiato: true, valida: true };
   });
   if (esito.cambiato) annuncia(app, esito.stato);
