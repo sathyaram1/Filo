@@ -362,6 +362,7 @@ function creaRegia(pc) {
     return {
       attivo: imp.cfg.attivo, inUso: con ? con.nome : null, inChiamata: mic.si, sceltaAMano: !!(con && dati && dati.scelta === con.nome),
       guasto: con && con.fermo && con.st.maleDa !== null ? { ...con.fermo, daS: Math.round((t - con.st.maleDa) / 1000), frase: R().fraseGuasto(con.fermo) } : null,
+      bene: con && con.st.v && !con.st.v.male && con.st.maleDa === null ? { ms: con.st.v.ms } : null,
       reti: nomi.map(di), tornaA: dati && dati.torna ? dati.torna.da : null,
       cambi: dati ? dati.sto.cambi.slice(-5).reverse().map((c) => ({ ora: c.ora, testo: R().fraseCambio(c, nomeDi) })) : [],
     };
