@@ -109,6 +109,7 @@ const CHIAMATE_LOCALI = {
   'src/main/services/fileDelComputer.js': 'net.fetch sui file del computer aperti in una scheda',
   'src/main/services/salute/poteri.js': 'net apre una pipe di questo computer, per parlare col PowerShell lanciato da amministratore',
   'src/main/test-servizi-chiusi.js': 'la fetch finta delle prove',
+  'src/main/services/reteDiSistema.js': 'il fetch del main: l’indirizzo è di chi lo chiama, e ogni chiamante si dichiara per sé',
   'src/shared/fotoRitocco.js': 'fetch solo su data:, blob: e filo: (la foto da ritoccare già nella pagina); una foto del web la scarica il main (IMAGE_BYTES)',
   'src/pages/foto/foto.js': 'fetch sul data: della foto che il main consegna col gettone, per farne un blob:',
   'src/pages/audio/attrezzi.js': 'fetch su filo://audio-file/, i byte dell’audio aperto che serve il main (un audio del web lo chiede lui: voce «audio-del-web»)',
