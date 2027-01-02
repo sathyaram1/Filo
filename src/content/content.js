@@ -2129,7 +2129,8 @@
         onMount: (_root, update) => {
           let stacca = null;
           if (errore.dubbio) {
-            segui((nuovo) => { giudicato = nuovo; update(riga(nuovo)); });
+            aggiorna = () => update(riga(errore));
+            segui((nuovo) => { giudicato = nuovo; nota = ''; update(riga(nuovo)); });
             if (!mandate.length && !lingua && unaParola(errore.segment)) {
               stacca = SpellCheck.onNativeSuggestions(errore.segment, (sugg) => {
                 if (giudicato || !sugg || !sugg.length) return;
