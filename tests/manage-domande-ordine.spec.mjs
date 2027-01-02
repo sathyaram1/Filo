@@ -1,6 +1,7 @@
 // #2976: le domande si riordinano come i feedback, dal ⇅ o col tasto destro sulla testa della lista, in ogni scheda;
 // la scelta si ricorda e «Ordine predefinito» rimette priorità e gruppi. Il main è finto.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 const ora = Date.now();
