@@ -26,7 +26,7 @@ async function apri(page) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate((d) => window.__mgTest.setDomande(d), DOMANDE);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 const righe = (page) => page.locator('#mgDomandeLista .mg-domanda').evaluateAll((ls) => ls.map((l) => l.dataset.id));
