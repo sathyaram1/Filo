@@ -45,7 +45,7 @@
     const spazio = { sotto: vh - gap - cimaSotto - sopraIlMenu, sopra: fondoSopra - Math.max(gap, sopraIlMenu + 8) };
     const vicino = { sotto: Math.abs(cimaSotto - y) <= distanza, sopra: Math.abs(y - fondoSopra) <= distanza };
     const minimo = Math.min(visH, MINIMO_ACCANTO);
-    const regge = (k) => vicino[k] && spazio[k] >= minimo;
+    const regge = (k) => vicino[k] && spazio[k] >= Math.max(minimo, serve);
     let l = lato;
     if (l !== 'sotto' && l !== 'sopra') {
       if (regge('sotto') && spazio.sotto >= visH) l = 'sotto';
