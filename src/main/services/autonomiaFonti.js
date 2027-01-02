@@ -138,7 +138,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori, v
   let motivo = '';
   try { motivo = Levels.motivoFor(action, contesto); } catch (_) {}
   const C = globalThis.SN_CMD_CLASSIFY;
-  if (!motivo && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
+  if (!motivo && !daDire && (!C || C.classify(cmd, action._perimetro) >= 3)) motivo = 'questo comando può cancellare o cambiare dei file, oppure Filo non sa dire cosa fa.';
   const dove = Levels.cartellaInFrase(displayCwd(cartellaDelComando(cwd)));
   const parti = [
     daFuori === false ? 'Il comando che hai scritto, nel terminale:\n' : 'Il comando da lanciare nel terminale:\n', { citazione: cmd, nuda: true },
