@@ -140,6 +140,28 @@ test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», u
   assert.deepEqual(await tm.riapriPulizia(azione.riapriPulizia), { ok: false, error: 'scaduta' });
 });
 
+// #349.3 — tornata e richiusa dall'utente, la scheda non è più della pulizia: «Riapri» e poi la scorciatoia ne farebbero due.
+for (const [strada, torna] of [
+  ['dal filo della home', (tm, voce) => { tm._pilaChiuse().archiviata(voce, { id: 'arch-rosso' }); tm.tornata({ id: 'arch-rosso' }); }],
+  ['scrivendo il suo indirizzo', () => {}],
+]) {
+  test(`«Riapri» non riporta la scheda già tornata ${strada} e richiusa; la scorciatoia la ridà una volta`, async () => {
+    const tm = gestore();
+    const aperte = [];
+    tm.openTab = (url) => { aperte.push(url); tm.tabs.push({ id: `r${aperte.length}`, url, view: {} }); return `r${aperte.length}`; };
+    await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive' })) }),
+      () => tm.runAutoTriage({ trigger: 'reopen' }));
+    torna(tm, tm._ultimaPulizia.schede.find((x) => /rosso/.test(x.riserva.url)).voce);
+    tm._ricordaChiusa({ id: 'richiusa', url: 'https://rosso.example/', _salvataPer: 'https://rosso.example/', title: 'rosso', view: {} });
+
+    assert.deepEqual(await tm.riapriPulizia(tm.azioni[0][0].riapriPulizia), { ok: true, riaperte: 1 });
+    assert.deepEqual(aperte, ['https://verde.example/']);
+    const pila = tm._pilaChiuse();
+    assert.equal(pila.prendi().url, 'https://rosso.example/');
+    assert.notEqual(pila.prendi()?.url, 'https://rosso.example/');
+  });
+}
+
 test('un giro che non chiude niente non offre «Riapri»', async () => {
   const tm = gestore();
   await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((_, i) => ({ i, action: 'keep' })) }),
