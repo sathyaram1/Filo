@@ -158,8 +158,8 @@ function deroga(pkg, nome, chiesto, semver) {
     && semver.intersects(chiesto, k.slice(nome.length + 1))) || null;
 }
 
-/** package.json e lock con ogni copia vulnerabile di `nome` alla sua versione corretta. null: una correzione non c'è. PURA. */
-export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, semver }) {
+/** package.json e lock con ogni copia vulnerabile di `nome` alla sua versione corretta, o `{ attesa }` o null come `versioneCorretta`. PURA. */
+export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, corrette, adesso, semver }) {
   const p = copia(pkg);
   const l = copia(lock);
   for (const c of L.copie(lock).filter((x) => x.nome === nome && rotte.includes(x.versione))) {
