@@ -15,8 +15,8 @@ const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const SOGLIA = 2000;
 const CODICE = /\.(js|mjs|cjs|html|css)$/;
 
-// I file di codice sopra la soglia il 9 dicembre 2026. Tiene i NOMI: uno che cresce restando sopra va bene (constants.js
-// cresce a ogni fusione). Uno nuovo non entra: l'impronta qui sotto è quella dell'elenco com'è nato, e la prova la ricalcola.
+// I file di codice sopra la soglia il 9 dicembre 2026, scesi poi o no. Uno nuovo non entra: l'impronta qui sotto è quella
+// dell'elenco com'è nato, e la prova la ricalcola.
 const NATI_GRANDI = Object.freeze([
   'scripts/dispatch.mjs',
   'scripts/manutentore.mjs',
