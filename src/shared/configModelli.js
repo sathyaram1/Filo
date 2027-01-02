@@ -58,7 +58,7 @@
     if (/ENOTFOUND|EAI_AGAIN/i.test(t)) return 'nome';
     if (/CERT|SSL|TLS|SELF_SIGNED|UNABLE_TO_VERIFY|UNABLE_TO_GET_ISSUER/i.test(t)) return 'certificato';
     if (/ECONNREFUSED/i.test(t)) return 'rifiutata';
-    if (/timeout|ETIMEDOUT|TIMED_OUT|AbortError/i.test(t)) return 'tempo';
+    if (/timeout|ETIMEDOUT|AbortError/i.test(t)) return 'tempo';
     return 'rete';
   }
 
