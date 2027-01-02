@@ -20,6 +20,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 // PNG 1×1 valido.
 const PNG = Buffer.from(
