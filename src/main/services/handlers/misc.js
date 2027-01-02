@@ -55,7 +55,12 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
     const filename = filenameFromHeaders({ 'content-disposition': res.headers.get('content-disposition') || '' }, res.url || url);
     let partPath;
     try {
-      partPath = onHeaders({ filename, totalBytes: total, contentType: res.headers.get('content-type') || '', servito: res.url || url });
+      // Di un corpo compresso in viaggio i byte su disco sono altri: quella versione non si può continuare.
+      const intero = !res.headers.get('content-encoding');
+      partPath = onHeaders({
+        filename, totalBytes: total, contentType: res.headers.get('content-type') || '', servito: res.url || url,
+        etag: (intero && res.headers.get('etag')) || '', lastModified: (intero && res.headers.get('last-modified')) || '',
+      });
     } catch (e) {
       try { await res.body?.cancel?.(); } catch (_) {}
       throw e instanceof Error ? e : new Error('destinazione non disponibile');
