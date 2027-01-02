@@ -52,9 +52,9 @@ export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = 
     s.on('close', () => prese.delete(s));
     s.on('error', () => {});
   });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  await new Promise((r) => srv.listen(0, host, r));
   return {
-    base: `http://127.0.0.1:${srv.address().port}`,
+    base: `http://${host}:${srv.address().port}`,
     richieste,
     cadi() { giu = true; for (const s of prese) s.destroy(); },
     torna() { giu = false; },
