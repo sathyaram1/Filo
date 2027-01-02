@@ -14,7 +14,7 @@ export const voce = (nome, segnale, o = {}) => ({ nome, mostrato: nome, segnale,
 
 export function computer({ attuale = 'Casa', reti, vista, mic = false }) {
   const c = { attuale, reti, vista, mic, cambi: [], ora: Date.parse('2027-01-04T10:00:00') };
-  const adesso = () => c.reti[c.attuale] || MORTA;
+  const adesso = () => (Object.hasOwn(c.reti, c.attuale) ? c.reti[c.attuale] : MORTA);
   const dopo = (ms) => ({ ok: ms !== null, ms });
   c.regia = creaRegia({
     ora: () => c.ora, presente: () => true, rete: () => ({ tipo: 'wifi', nome: c.attuale }), schede: () => ({ firma: c.attuale, vpn: false }),
