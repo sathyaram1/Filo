@@ -140,7 +140,6 @@ function windowsOf(scope) {
       .filter((w) => w && !w.isDestroyed?.() && scopeOfWindow(w) === String(scope || ''));
   } catch (_) { return []; }
 }
-const nelLettore = (rec, opz) => require('./fileDelComputer').apriNelLettore(rec.savePath, finestraDi(null, rec), opz).catch(() => false);
 
 const Riprese = require('./ripresaScaricamenti')({
   records, liveItems, scopeOf, daSoli: () => riprendiDaSoli, uniquePath, downloadsDir, quarantineDir, safeName, persist, broadcast, campiona,
