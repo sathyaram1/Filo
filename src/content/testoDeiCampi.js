@@ -253,9 +253,23 @@
     }
     if (!seguiti.size && controllo) { clearInterval(controllo); controllo = null; }
     // Anche senza niente di nuovo: la chiusura della scheda che aspetta questo testo deve sapere che non c'è altro.
-    if (campi.length || eraSospeso) send({ fase: 'scrivi', campi }).then(dopoScrittura);
+    if (campi.length || eraSospeso) {
+      send({ fase: 'scrivi', campi }).then((r) => {
+        for (const s of spediti) s.fuori = !r || r.troppo > 0;
+        dopoScrittura(r);
+      });
+    }
     sulGesto.forEach(spedisci);
   }
+
+  // Il testo che questo campo ha adesso torna, riaprendo la pagina? Lo chiede content.js per chi deve chiudere Filo da solo
+  // o spegnere il computer. Fra due editor uguali Filo non saprebbe in quale rimetterlo.
+  global.SN_TESTO_CHE_TORNA = (el) => {
+    clearTimeout(riposo);
+    manda();
+    const s = seguiti.get(el);
+    return !!s && !s.segreto && !s.voce && !s.fuori && s.ultimo === valoreDi(el) && !(eEditor(el) && haGemello(el, fotoPagina()));
+  };
 
   const partitoDa = (pagina, firma) => send({ fase: 'partito', pagina, firme: [firma] });
 
