@@ -51,7 +51,12 @@ async function conNpm({ pkg, lock }, argomenti, adesso) {
     await new Promise((ok, ko) => {
       execFile('npm', [...argomenti, '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', `--before=${prima}`],
         { cwd: dir, env, timeout: 600_000, maxBuffer: 32 * 1024 * 1024, shell: process.platform === 'win32' },
-        (e, _out, err) => (e ? ko(new Error((/npm error code (\w+)/.exec(String(err)) || [])[1] || 'npm non ha rifatto il lock')) : ok()));
+        (e, _out, err) => {
+          if (!e) { ok(); return; }
+          const [, nome, chiesto] = /No matching version found for (@?[^@\s]+)@(.+?) with a date before/.exec(String(err)) || [];
+          const no = new Error((/npm error code (\w+)/.exec(String(err)) || [])[1] || 'npm non ha rifatto il lock');
+          ko(Object.assign(no, nome ? { giovane: { nome, chiesto } } : {}));
+        });
     });
     return { pkg, lock: JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8')) };
   } finally { rmSync(dir, { recursive: true, force: true }); }
