@@ -188,7 +188,7 @@ test('«chiudi la seconda scheda» chiude la seconda della barra, «tutte quelle
   await chiedi(page, 'chiudi la seconda scheda');
   await expect.poll(() => pagineWeb(shell), { timeout: 10_000 }).toEqual(['Beta', 'Delta', 'Gamma']);
   const prompt = JSON.stringify((await chiamateAlModello(app))[0]);
-  expect(prompt).toMatch(/\\n2\. Alfa/);
+  expect(prompt).toMatch(/\\n2\. (?:\([^)]*\) )?Alfa/);
   expect(prompt).toContain('posizione nella barra');
   await expect(page.locator('#sendBtn')).toBeVisible({ timeout: 10_000 });
 
