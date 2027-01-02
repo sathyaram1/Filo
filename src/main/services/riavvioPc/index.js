@@ -99,7 +99,7 @@ const NIENTE_VISTO = { perche: [], aperti: [], perse: [], sveglia: null, scade: 
 let visto = NIENTE_VISTO;
 // `perse` esce senza i titoli delle pagine: lo leggono il modello e la carta a riposo.
 const senzaTitoli = (perse) => perse.map(({ passa, frase }) => ({ passa, frase }));
-const guardato = (f, m, cfg) => ({ perche: m, aperti: nomiDi(f.finestre), perse: senzaTitoli(f.perse), scade: f.scade, dopo: R().dopoPiuTardi(m, cfg) });
+const guardato = (f, m, cfg) => ({ perche: m, aperti: nomiDi(f.finestre), perse: senzaTitoli(f.perse), sveglia: f.sveglia, scade: f.scade, dopo: R().dopoPiuTardi(m, cfg) });
 // Ogni cosa che comincia o si ferma cambia giro: chi stava aspettando si accorge di non valere più.
 let corsa = 0;
 const IN_MOTO = new Set(['chiusura', 'attende', 'avviso', 'riavvio']);
