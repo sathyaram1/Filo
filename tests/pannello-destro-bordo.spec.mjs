@@ -95,7 +95,7 @@ test('fermo sul bordo destro il pannello si apre; nella fila delle schede e scor
     puntatore(passi.join(';'));
     expect(await aperto(ed), 'scorrendo lungo il bordo').toBe(false);
 
-    // Fermo contro il bordo: la striscia si accende mentre aspetta, poi il pannello si apre.
+    // Fermo contro il bordo: la carta è fuori mentre aspetta, poi il pannello si apre.
     puntatore(`move:${xDentro}:${y};wait:150;move:${destra - 1}:${y};wait:40;move:${destra}:${y + 1};wait:120`);
     await expect(ed.locator('.pd-striscia.pd-bordo')).toHaveCount(1);
     puntatore('wait:500');
