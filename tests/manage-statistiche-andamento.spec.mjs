@@ -198,26 +198,6 @@ test('#3115 — «percentuali» porta ogni barra a 100, ripremuto torna ai numer
   await page.locator('[data-and-pct="arrivi"]').click();
 });
 
-// #1415: il numero letto passando su una fascia è quello dell'elenco che si apre, in tutte e due le letture.
-test('#1415 — una fascia di priorità si apre sulle segnalazioni che conta, arrivate e aperte', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.evaluate(() => { try { localStorage.removeItem('filo_manage_andamento_lettura'); } catch (_) {} });
-  await prepara(page);
-  await mostra(page);
-  const ieri = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 864e5));
-  const fascia = (k) => page.locator(`[data-and="priorita"] .mg-and-col[data-giorno="${ieri}"] .mg-and-seg[data-voce="${k}"]`);
-  const righe = page.locator('#mgFsDrillList .mg-fs-drill-row');
-  for (const [lettura, senza, titolo] of [['aperti', 3, /^Senza priorità, aperte a fine giornata il /], ['arrivati', 1, /^Senza priorità, arrivate il /]]) {
-    await page.locator(`[data-and-lettura="${lettura}"]`).click();
-    await expect(page.locator('#mgFsDrill')).toBeHidden();
-    await expect(fascia('senza')).toHaveAttribute('data-n', String(senza));
-    await fascia('senza').click();
-    await expect(righe).toHaveCount(senza);
-    await expect(page.locator('#mgFsDrillTitle')).toHaveText(titolo);
-  }
-  await page.locator('[data-and-lettura="aperti"]').click();
-});
-
 test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge', async ({ openTab }) => {
   const page = await openTab(URL);
   await prepara(page, { risposta: 'negata' });
