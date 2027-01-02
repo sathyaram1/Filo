@@ -38,16 +38,20 @@ test('una bloccante aperta si vede dal numero delle Domande senza spostare l’o
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((items) => window.__mgTest.setData(items), [RICEVUTO]);
+  await apriScheda(page, 'automation');
+  await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE, IN_LAVORO]);
+  await conto(page, 'domande').toBe('1');
+  await urgente(page).toBe(false);
   await page.evaluate((d) => window.__mgTest.setDomande(d), [IMPORTANTE, BLOCCANTE, IN_LAVORO]);
-  const scelta = await page.evaluate(() => window.__mgTest.sceltaApertura());
-  expect(scelta).toMatchObject({ sezione: 'domande', scheda: 'domande', motivo: 'bloccante' });
 
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--urgente/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2)');
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (2)');
-  await expect(page.locator('.mg-tab[data-tab="domande-lavoro"]')).toHaveText('In lavorazione (1)');
-  await expect(page.locator('.mg-tab[data-tab="domande-archivio"]')).toHaveText('Archivio (0)');
+  await urgente(page).toBe(true);
+  await conto(page, 'domande').toBe('2');
+  await conto(page, 'domande-lavoro').toBe('1');
+  await conto(page, 'domande-archivio').toBe('0');
+  expect(await schedaAperta(page)).toBe('automation');
+  await expect(page.locator('#panel-automation')).toHaveClass(/mg-panel--active/);
+
+  await apriScheda(page, 'domande');
   const righe = page.locator('#mgDomandeLista .mg-domanda');
   await expect(righe).toHaveCount(2);
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-priorita="bloccante"]')).toContainText('D-7');
