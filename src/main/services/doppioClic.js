@@ -45,7 +45,7 @@ function eFilo(chi, p = piattaforma()) {
   return /^(appimagekit_[^-]*-)?filo([-.].*)?\.desktop$/i.test(c);
 }
 
-const cartelleVoci = () => [process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), ...(process.env.XDG_DATA_DIRS || '/usr/local/share:/usr/share').split(':')]
+const cartelleVoci = () => [Codice.datiLinux(),...(process.env.XDG_DATA_DIRS || '/usr/local/share:/usr/share').split(':')]
   .filter((d) => d && path.isAbsolute(d)).map((d) => path.join(d, 'applications'));
 const voceLinux = (id) => (/^[^/]+\.desktop$/.test(id) ? cartelleVoci().map((d) => path.join(d, id)).find((p) => fs.existsSync(p)) || null : null);
 function nomeLinux(id) {
