@@ -59,7 +59,7 @@
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
       ...link(r),
       ...percorso(r),
-      ...dinuovo(r),
+      ...perRiaverlo(r),
       'mostraNellaPagina',
       'rimuovi',
     ];
