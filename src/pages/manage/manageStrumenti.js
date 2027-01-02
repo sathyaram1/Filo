@@ -475,5 +475,5 @@
 
   window.__mgStrumenti = { apriAutomazioni, apriLog, caricaGiri };
   if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') apriAutomazioni();
-  else if (document.querySelector('.mg-tab[data-tab="log"].mg-tab--active')) apriLog();
+  else if (window.SN_MANAGE_SCHEDA.attiva() === 'log') apriLog();
 })();
