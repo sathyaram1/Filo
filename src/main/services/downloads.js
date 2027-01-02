@@ -1046,11 +1046,13 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     }, silenzio());
   }
 
+  // Chromium aggiorna il suo conto ogni mezzo secondo: fa fede il disco.
+  const sceso = () => { try { return item.getReceivedBytes() || fs.statSync(item.getSavePath()).size; } catch (_) { return 0; } };
   // Senza un byte e senza un rifiuto si aspetta quel momento: il rifiuto dice cosa fare.
   function caduto() {
     if (rec._final || Riprese.chiuso()) return;
     const come = rec.state === 'paused' ? { pausa: true } : null;
-    if (item.getReceivedBytes() || rifiuto()) finalize('interrupted', come);
+    if (sceso() || rifiuto()) finalize('interrupted', come);
     else setTimeout(() => finalize('interrupted', come), ESITO_DEL_SITO_MS);
   }
   const nonAscoltare = PrimoClic.quandoCade(ses, url, caduto);
