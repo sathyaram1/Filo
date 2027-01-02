@@ -15,7 +15,6 @@
   let f = null;
   // Cosa riprende Ctrl+Z, dall'ultima: una scelta persa o un'operazione sui file.
   const passi = [];
-  let prova = false;
 
   const percorsi = (voci) => voci.map((v) => v.p);
   const chiedi = async (type, q) => { try { return await f.send({ type, ...q }); } catch (_) { return null; } };
