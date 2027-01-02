@@ -502,7 +502,7 @@
     if (fermo || azioneInCorso || spento() || !r) return;
     // Il giudizio anche oltre il tetto dei link a schermo: il passaggio del mouse trova pronti anche quelli.
     if (r.giudizio === true) await giudicaAschermo();
-    if (fermo || spento()) return;
+    if (fermo || azioneInCorso || spento()) return;
     if (contati >= LIMITI.TETTO_VISIBILI) return;
     if (R.reteARisparmio(navigator.connection)) return;
     if (r.visibili !== true) {
