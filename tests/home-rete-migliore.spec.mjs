@@ -45,7 +45,7 @@ async function computerFinto(app) {
       R.registraVelocita(sto, 'TIM-1234', 10_000_000, S.ora - g * 86_400_000);
       if (g < 4) R.registraCaduta(sto, 'TIM-1234', S.ora - g * 86_400_000);
     }
-    process.mainModule.require('./services/reteMiglioreComputer').avvia({ computer: {
+    process.mainModule.require(a.modulo).avvia({ computer: {
       ora: () => S.ora, presente: () => true, letto: () => Infinity,
       rete: () => ({ online: true, tipo: 'wifi', nome: S.attuale }), schede: () => ({ firma: S.attuale, vpn: false }),
       router: async () => ({ ok: S.vivo, ms: S.vivo ? 3 : null }), trovaRouter: async () => ({ ip: '192.168.1.1', fisico: S.attuale }),
