@@ -28,7 +28,7 @@ async function unaChiamata(messages, ms, segnale, chi) {
   });
   scaduto.catch(() => {});
   try {
-    return await Promise.race([Gate.complete({ action: chi.azione, messages, signal: ctrl.signal }), scaduto]);
+    return await Promise.race([Gate.complete({ action: chi.azione, ...(await modelloDi(chi.azione)), messages, signal: ctrl.signal }), scaduto]);
   } finally {
     clearTimeout(timer);
     if (segnale) segnale.removeEventListener('abort', ferma);
