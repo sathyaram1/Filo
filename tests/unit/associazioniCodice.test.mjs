@@ -47,9 +47,9 @@ test('Windows: acceso registra la classe di Filo sotto HKCU, coi tipi e il coman
   assert.doesNotMatch(reg, /Classes\\\.(bat|cmd|html|txt)\]/, 'un .bat si esegue col doppio clic, una pagina la apre il browser');
 });
 
-test('Windows: spento toglie la classe e rimette il programma di prima dove c\'era', () => {
+test('Windows: spento rimette il programma di prima dove c\'era, e Filo resta in «Apri con»', () => {
   const reg = A.piano('win32', false, { ...ctx, precedenti: { py: 'Python.File', js: null } }).passi[0].contenuto;
-  assert.match(reg, /\[-HKEY_CURRENT_USER\\Software\\Classes\\Filo\.Codice\]/);
+  assert.doesNotMatch(reg, /\[-|OpenWithProgids/, 'l\'offerta non dipende dalla scelta');
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.py\]\r\n@="Python\.File"/);
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\]\r\n@=-/);
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\\OpenWithProgids\]\r\n"Filo\.Codice"=-/);
