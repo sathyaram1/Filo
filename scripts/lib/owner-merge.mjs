@@ -437,7 +437,7 @@ export function messageForServerMerge(reply, ramo = 'il ramo') {
   const r = reply || {};
   const sha = String(r.sha || '').slice(0, 9);
   switch (r.outcome) {
-    case 'merged': return `Il cancello ha portato ${ramo} su main di filo-security${sha ? ` (${sha})` : ''}. La pubblicazione la fa GitHub (deploy.yml).`;
+    case 'merged': return `Il cancello ha portato ${ramo} su main di filo-security${sha ? ` (${sha})` : ''}. La pubblicazione la fa GitHub (deploy.yml), insieme alle altre fusioni ed entro circa tre ore; subito se è a priorità 3 o di sicurezza.`;
     case 'conflitto': return `${ramo} va in conflitto con main di filo-security: nel ramo git merge origin/main, risolvi, spingi e rilancia.`;
     case 'rifiutata': return `Anche il cancello è stato rifiutato da GitHub (${String(r.detail || '')}): controlla il bypass della regola di main di filo-security.`;
     case 'chiedi_si': return `Il cancello non porta ${ramo} su main di filo-security senza il tuo sì: ${String(r.detail || 'il ramo tocca le guardie del server')}`;
