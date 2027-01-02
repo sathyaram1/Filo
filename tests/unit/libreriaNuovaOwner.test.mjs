@@ -35,7 +35,7 @@ test('la regola dice cosa non entra, come si chiede e quale sì vale', () => {
 });
 
 test('ogni verifica, e la lettura del diff, danno 3 a una libreria entrata senza il sì', () => {
-  const VOCE = /\*\*libreria di altri\*\* che il ramo aggiunge senza il sì dell'owner \(D-468\) vale 3/;
+  const VOCE = /\*\*libreria di altri\*\* che il ramo aggiunge senza il sì dell'owner \(D-468\) vale 3.*non se è una versione alzata di una che c'è già; il sì sta in `payload\.decisioni`/;
   for (const scope of VERIFICHE) assert.match(unito(readRoleInstructions('verifier', { scope })), VOCE, scope);
   const lettura = readFileSync(new URL('../../routines/roles/lettura-diff.md', import.meta.url), 'utf8');
   assert.match(lettura, /<!-- includi: _livelli-e-sede\.md -->/);
