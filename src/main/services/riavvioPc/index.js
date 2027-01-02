@@ -249,10 +249,14 @@ async function unGiro() {
   _dip.annuncia();
   return f.fermoS + 5 * 60 >= cfg.minuti * 60 ? GIRO_VICINO_MS : GIRO_MS;
 }
+function segnaDetta(ora) {
+  st.detti = { ...st.detti, giorno: R().giornoDi(ora), rimandaA: null, chiesta: !!st.detti.rimandaA };
+  if (st.saltato) st.saltato.detto = true;
+}
 // Il riavvio chiesto per quell'ora non è partito: da qui valgono di nuovo le regole di sempre.
 function saltato() {
-  const { quando, motivi, aperti = [], perse = [] } = st.permesso;
-  st.saltato = { quando: quando || st.nonPrimaDi, motivi: motivi || ['dormiva'], aperti, perse };
+  const { quando, motivi, aperti = [], perse = [], sveglia: suona = null } = st.permesso;
+  st.saltato = { quando: quando || st.nonPrimaDi, motivi: motivi || ['dormiva'], aperti, perse, sveglia: suona };
   st.permesso = null;
 }
 
