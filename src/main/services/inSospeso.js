@@ -156,9 +156,15 @@ async function tutte({ scartate = false } = {}) {
   return [...[...proposte, ...attese].sort(recenti), ...unite(ferme.sort(recenti))]
     .map((r) => ({ ...r, ...(mostrate.has(r.id) ? { testo: mostrate.get(r.id).testo, cambiata: mostrate.get(r.id).detto } : {}) }));
 }
+// Come il modello e la chat salvata nominano una riga: l'id vero può portare il testo di un ricordo fermato.
+const sigla = (id) => createHash('sha256').update(String(id)).digest('hex').slice(0, 8);
 // Alla pagina non servono l'azione né la riga dell'archivio.
-const perLaPagina = ({ azione, riga, ids, ...r }) => r;
-const elenco = async () => ({ ok: true, righe: (await tutte()).map(perLaPagina) });
+const perLaPagina = ({ azione, riga, ids, ...r }) => ({ ...r, sigla: sigla(r.id) });
+// `decise`: quelle decise in questa sessione che si possono ancora annullare, per chi ne mostra una in chat.
+const elenco = async () => ({
+  ok: true, righe: (await tutte()).map(perLaPagina),
+  decise: Disco.inIncognito() ? [] : [...disfare.values()].map((d) => ({ riga: perLaPagina(d.riga), esito: d.esito })),
+});
 
 // ── I gesti ─────────────────────────────────────────────────────────────────
 // → { ok, esito, detto?, annulla?, chat? }, o { ok: false, error, … }: 'conferma' con `digita` (la frase da scrivere),
