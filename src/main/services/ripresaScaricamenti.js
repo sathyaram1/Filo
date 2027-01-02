@@ -208,7 +208,7 @@ module.exports = function creaRiprese(D) {
   }
 
   // Fermo finché l'utente non fa qualcosa. `causa` vuota: la ripresa da sola è spenta, e decide «Riprova».
-  function ferma(rec, causa, { nota = '', manca = 0, riprovabile = true } = {}) {
+  function ferma(rec, causa, { nota = '', manca = 0, riprovabile = true, muto = false } = {}) {
     if (!records.has(rec.id)) { senzaFinestra.delete(rec); buttaPezzo(rec); salva(); return; }
     const gia = rec.state === 'interrupted' && rec.causa === causa && !!causa;
     if (causa === 'sparito') buttaPezzo(rec);
