@@ -12,6 +12,8 @@
   // Le fusioni che l'elenco disegna per volta: due anni sono migliaia di righe.
   const RIGHE_PER_VOLTA = 200;
   const ANNULLI = 50;
+  // Lista, dettaglio e mittente ai loro minimi: con meno spazio la griglia esce dal bordo invece di stare ferma.
+  const MIN_PAGINA = 720;
   const ICONE = Object.freeze({
     domande: 'question', 'domande-smistamento': 'sort', 'domande-lavoro': 'hourglass', 'domande-automatiche': 'sparkles', 'domande-archivio': 'folder',
     cerca: 'search', waiting: 'bell', inbox: 'mailOpen', priorita: 'sliders', oggi: 'calendar', fusioni: 'checklist', aggiornato: 'reload', queue: 'list',
