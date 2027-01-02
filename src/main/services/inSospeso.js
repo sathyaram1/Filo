@@ -314,9 +314,9 @@ async function gesto({ cosa, id, confermato = false, testo = '' }, sender) {
   inCorso.add(nome);
   try {
     if (cosa === 'annulla') {
-      const fn = disfare.get(nome);
-      if (!fn) return no('Non si può più annullare.');
-      const e = await fn();
+      const d = disfare.get(nome);
+      if (!d) return no('Non si può più annullare.');
+      const e = await d.fn();
       if (e.ok) disfare.delete(nome);
       return e.ok ? { ok: true } : no(e.error || NON_RIUSCITO);
     }
