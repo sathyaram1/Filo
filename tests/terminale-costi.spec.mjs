@@ -63,15 +63,19 @@ test('spedire un file delicato: il riquadro dice quale file esce e vuole la paro
 });
 
 test('la fiducia in un autore: la prima volta la parola, dopo il sì un OK, e in Preferenze si toglie', async ({ app, openTab }) => {
-  const dir = cartellaTemporanea('filo-1313-fiducia-');
-  const progetto = path.join(dir, 'progetto');
-  mkdirSync(progetto);
-  const script = path.join(progetto, 'ciao.js');
-  writeFileSync(script, 'console.log("ciao dal progetto")');
+  test.skip(!conGit, 'git non installato');
+  // Gli hook partono senza che il comando li nomini, e il guardiano degli script (#4503) non li legge: lì decide la fiducia.
+  const progetto = cartellaTemporanea('filo-1313-fiducia-');
+  execFileSync('git', ['init', '-q'], { cwd: progetto, stdio: 'ignore' });
+  for (const [k, v] of [['user.name', 'Prova'], ['user.email', 'prova@example.test'], ['commit.gpgsign', 'false']]) execFileSync('git', ['config', k, v], { cwd: progetto, stdio: 'ignore' });
+  const hooks = path.join(progetto, '.git', 'hooks');
+  mkdirSync(hooks, { recursive: true });
+  writeFileSync(path.join(hooks, 'pre-commit'), '#!/bin/sh\necho ciao dal progetto\n');
+  chmodSync(path.join(hooks, 'pre-commit'), 0o755);
   // Il progetto è arrivato col terminale da github.com/tizio: lo ricorda il main come dopo un clone.
   await app.evaluate((_e, [k, v]) => globalThis.SN_STORAGE.setRaw(k, v), [CHIAVE, { fidati: [], arrivati: [{ percorso: progetto, autore: 'github.com/tizio', cartella: true }] }]);
   await openTab('filo://newtab/');
-  const action = { type: 'ESEGUI_COMANDO', comando: `node "${script}"`, spiegazione: 'Lancio lo script del progetto appena scaricato' };
+  const action = { type: 'ESEGUI_COMANDO', comando: `git -C "${progetto}" commit --allow-empty -m prova`, spiegazione: 'Salvo il lavoro' };
 
   const primo = await esegui(app, action);
   expect(primo.executed, 'senza un sì non parte').toBe(false);
