@@ -362,9 +362,9 @@ async function chiedi({ da = 'carta', conferma: semprePrima = false, turno = nul
   await carica();
   corsa += 1;
   const mia = corsa;
-  vivo = { ...(vivo.chiuso ? vivo : FERMO()), fase: 'legge', da };
+  vivo = { ...(vivo.chiuso ? vivo : FERMO()), fase: 'legge', da, turno };
   await mostraCarta();
-  const g = await guarda(mia);
+  const g = await guarda(mia, { mostra: true });
   if (!g.ok) return g;
   if (g.righe.length || semprePrima) return elenco(g);
   lancia(mia);
