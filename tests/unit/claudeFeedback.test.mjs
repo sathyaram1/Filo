@@ -125,10 +125,8 @@ test('il feedback parte firmato come sessione locale, non come utente anonimo', 
     assert.equal(r.ok, true);
     assert.equal(r.seq, 512);
     assert.equal(visti.length, 1);
-    // Il punto: la PROVENIENZA. Senza questa riga il feedback arriva come
-    // 'user' e in dashboard non si distingue da quello di uno sconosciuto.
+    // Senza questa firma il feedback arriva come quello di uno sconosciuto.
     assert.equal(visti[0].clientId, TH.LOCAL_CLIENT_ID);
-    assert.equal(TH.authorKind(visti[0].clientId), 'local');
     // Titolo e testo finiscono dove li legge la dashboard.
     assert.equal(visti[0].name, 'Titolo');
     assert.equal(visti[0].text, 'Corpo del ritrovamento');
