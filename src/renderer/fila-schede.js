@@ -511,9 +511,9 @@
       const p = el._parti;
       // Un sito senza icona prende il globo, come nella home: il posto vuoto sembrava un'icona che non si è caricata.
       const senzaIcona = d.icona === '';
-      p.ico.className = d.icona === null ? 'spinner' : senzaIcona ? 'favicon senza-icona' : 'favicon';
+      p.ico.className = d.icona === null ? 'spinner' : senzaIcona ? 'favicon senza-icona' : d.disegnata ? 'favicon disegnata' : 'favicon';
       const nota = d.icona ? iconeNote.get(id) : null;
-      p.ico.style.backgroundImage = nota && nota.dato ? `url("${nota.dato}")` : '';
+      p.ico.style.backgroundImage = nota && nota.mostra ? `url("${nota.mostra}")` : '';
       p.ico.innerHTML = senzaIcona && typeof ICONS.globe === 'function' ? ICONS.globe(14) : '';
 
       // Indicatore "aperta da un altro paese": globo + codice paese accanto al
