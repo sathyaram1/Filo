@@ -95,7 +95,7 @@ test('il lucchetto tiene aperto il pannello e il foglio si restringe; sbloccato 
   const destroTesto = () => ed.evaluate(() => document.getElementById('doc').getBoundingClientRect().right);
   const prima = await destroTesto();
 
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.waitForTimeout(400);
   expect(await destroTesto(), 'sbloccato il pannello copre, il testo non si sposta').toBe(prima);
@@ -135,7 +135,7 @@ test('il «+» mostra tutti gli strumenti: uno trascinato dentro resta dopo il r
   };
   try {
     let { app, ed } = await avvia();
-    await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+    await ed.evaluate(() => document.querySelector('.pd-carta').click());
     await expect.poll(() => aperto(ed)).toBe(true);
     await ed.click('.pd-piu');
     await expect(ed.locator('.pd-catalogo')).toBeVisible();
@@ -170,7 +170,7 @@ test('il «+» mostra tutti gli strumenti: uno trascinato dentro resta dopo il r
     await ed.click('#doc');
     await ed.keyboard.type('forte');
     await ed.keyboard.press('Control+A');
-    await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+    await ed.evaluate(() => document.querySelector('.pd-carta').click());
     await ed.locator('.pd-elemento[data-elemento="bold"] .ed-fmt-btn').dispatchEvent('mousedown', { button: 0 });
     await expect(ed.locator('#doc b, #doc strong')).toHaveText('forte');
     // Col tasto destro si toglie.
@@ -232,7 +232,7 @@ test('la chat è l\'Aiuto: vede il documento e una richiesta ne cambia la format
   await expect(ed.locator('.ed-toast-action', { hasText: 'Annulla' })).toBeVisible();
 
   // Aiuto e pannello aperti insieme: il pannello sta alla sinistra dell'Aiuto.
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.waitForTimeout(350);
   const aiuto = await ed.locator('.sn-sidebar').boundingBox();
@@ -310,7 +310,7 @@ test('bloccato, con l\'Aiuto aperto accanto il foglio si stringe fino al pannell
     doc.innerHTML = Array.from({ length: 12 }, () => '<p>Una riga di testo abbastanza lunga da arrivare fino al bordo destro della colonna centrale del foglio, e anche oltre.</p>').join('');
     doc.dispatchEvent(new Event('input', { bubbles: true }));
   });
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await ed.click('.pd-lucchetto');
   await expect.poll(() => ed.evaluate(() => document.documentElement.classList.contains('pd-bloccato'))).toBe(true);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.barra.esegui('help'));
@@ -483,7 +483,7 @@ test('Commenta col testo già selezionato apre subito il commento su quel testo'
   await ed.click('#doc');
   await ed.keyboard.type('alfa beta gamma delta');
   await ed.keyboard.press('Control+A');
-  await ed.evaluate(() => document.querySelector('.pd-striscia').click());
+  await ed.evaluate(() => document.querySelector('.pd-carta').click());
   await expect.poll(() => aperto(ed)).toBe(true);
   await ed.locator('.pd-elemento[data-elemento="comment"] .ed-cm-nuovo').click();
   await expect(ed.locator('#cmText')).toBeVisible();
