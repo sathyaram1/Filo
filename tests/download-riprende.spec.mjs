@@ -355,6 +355,32 @@ test('un programma senza risposta la aspetta ancora dopo il riavvio, e fino al s
   } finally { await srv.close(); }
 });
 
+test('un programma già accettato che alla ripresa arriva da un altro sito si richiede, e prima del sì non scende niente', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = Buffer.concat([Buffer.from('MZ'), corpoACaso()]);
+  const voce = { corpo, riprese: true, etag: '"exe"', pezzo: 32 * 1024 };
+  const altro = await serverCheCade({ 'installa.exe': voce }, { host: '127.0.0.2' });
+  const file = { 'installa.exe': { ...voce } };
+  const srv = await serverCheCade(file);
+  const conferma = async () => filo.shell.evaluate((i) => window.filoShell.downloads.confirm(i, true), (await filo.voce('installa.exe')).id);
+  try {
+    await filo.clicca(srv, 'installa.exe');
+    await filo.diventa('installa.exe', 'pending');
+    await conferma();
+    await filo.oltre('installa.exe', 2 * MB);
+    file['installa.exe'].rispondi = (_q, res) => { res.writeHead(302, { Location: `${altro.base}/installa.exe` }); res.end(); return true; };
+    srv.singhiozza();
+    await filo.diventa('installa.exe', 'pending');
+    await new Promise((r) => setTimeout(r, 1500));
+    const scesi = (await filo.voce('installa.exe')).receivedBytes;
+    expect(scesi).toBeLessThan(corpo.length);
+    expect(readdirSync(filo.dir).filter((n) => !n.includes('filo-part'))).toEqual([]);
+    await conferma();
+    await filo.diventa('installa.exe', 'completed', 60_000);
+    expect(arrivato(filo, 'installa.exe')).toBe(impronta(corpo));
+  } finally { await srv.close(); await altro.close(); }
+});
+
 test('un altro clic sullo stesso link mentre quel download aspetta riprende quello: una riga e un file', async ({ filo }) => {
   test.setTimeout(150_000);
   const corpo = corpoACaso();
