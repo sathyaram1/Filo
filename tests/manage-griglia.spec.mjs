@@ -113,6 +113,7 @@ test('ogni vista è un’app, e una chiesta a parole resta dov’è e si aggiorn
     const spostata = await posto(page, mia);
     await page.keyboard.press('Control+z');
     await expect.poll(() => posto(page, mia)).toEqual(prima);
+    await expect.poll(async () => (await cella(page, mia).boundingBox()).y).toBe(a.y);
     await page.mouse.move(a.x + 30, a.y + 30);
     await page.mouse.down();
     await page.mouse.move(b.x + 40, b.y + 40, { steps: 12 });
