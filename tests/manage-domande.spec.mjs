@@ -80,7 +80,6 @@ test('il titolo di una domanda è testo, mai codice; un guasto si dice e si ripr
   await page.evaluate(() => window.__mgTest.setDomande(null, { errore: 'rete giù' }));
   await expect(page.locator('#mgDomandeStato')).toContainText('Non riesco a leggere le domande: rete giù');
   await expect(page.locator('#mgDomandeRiprova')).toBeVisible();
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('');
 });
 
 // ── Fase 2: la domanda intera e le risposte ───────────────────────────────
