@@ -176,7 +176,7 @@
     for (const c of cambiate) {
       const di = `${c.nome} ${c.versione}`;
       const f = fatti(c.nome, c.versione) || {};
-      if (f.integrity !== c.integrity) return no('fuori_regola', `${di}: l'impronta non è quella del registro`);
+      if (f.integrity !== c.integrity) return no('fuori_regola', `${di}: l'impronta non è quella del registro`, c.nome);
       const primaRotta = c.prima.some((v) => (fatti(c.nome, v) || {}).vulnerabile === true);
       if (f.vulnerabile !== false && !primaRotta) return no('vulnerabile', di);
       const corregge = primaRotta && f.vulnerabile === false;
