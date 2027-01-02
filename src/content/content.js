@@ -2398,7 +2398,7 @@
   // griglia per il loro verbo. Le icone delle azioni sulla pagina intera stanno nella barra laterale (#1246).
   function buildMenuItems({
     selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
-    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [],
+    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [], senzaControlla = false,
   }) {
     // Il contesto lo decide lo stesso ramo che sceglie le spiegazioni, qui sotto.
     const contesto = {};
