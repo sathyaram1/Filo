@@ -43,7 +43,7 @@ async function leggi() {
   for (const r of d.reti) {
     const x = elenco.find((e) => e.nome === r.rete) || {};
     const { rete, adesso, mai, ...misure } = r;
-    const perche = PERCHE_MAI[R().vietata(x, R().vuoto())] || (x.evitata ? 'Filo non ci passa da solo: l\'ha chiesto l\'utente' : '');
+    const perche = PERCHE_MAI[d.maiDaSola(x)] || (x.evitata ? 'Filo non ci passa da solo: l\'ha chiesto l\'utente' : '');
     nomi.push([`${d.nomeDi(rete)}${rete === d.inUso ? ' (in uso)' : ''}`, x.segnale != null ? `segnale ${x.segnale}%` : '', adesso || '',
       mai ? 'mai provata da Filo' : Object.entries(misure).filter(([, v]) => v !== '–').map(([k, v]) => `${k.toLowerCase()} ${v}`).join(', '), perche].filter(Boolean).join('; '));
   }
