@@ -190,7 +190,7 @@
   const offerte = {};
   for (const nome of [
     'autoreTesto', 'origineTesto', 'parolaOrigineHtml', 'senderKeyOf', 'chiaveServerMittente',
-    'mittenteDaChiave', 'reindexByClient', 'origineHover', 'vociLavoro', 'lavoroHtml', 'agganciaLavoro',
+    'mittenteDaChiave', 'reindexByClient', 'origineHover', 'vociLavoro', 'lavoroHtml', 'agganciaLavoro', 'aggiornaDomandeNominate',
     'roleLabel', 'renderWorkerLog', 'loadWorkerLog', 'renderChannelLog',
     'toast',
     'resolveBubbleImages', 'resolveBubbleFiles', 'apriBozza', 'openLightbox', 'closeLightbox',
