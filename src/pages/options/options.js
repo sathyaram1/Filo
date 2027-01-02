@@ -405,11 +405,12 @@
       lines.push(I18n.t('options_open_weights_switched', String(impact.substituted.length), modelli.join(', ')));
     }
     // Senza guardiano non si ferma niente: Filo torna a chiedere, e lo dice una riga sua.
-    const ferme = impact.unavailable.filter((u) => u.action !== C.ACTIONS.GUARDIANO);
+    const guardiani = [C.ACTIONS.GUARDIANO, C.ACTIONS.GUARDIANO_SCRIPT];
+    const ferme = impact.unavailable.filter((u) => !guardiani.includes(u.action));
     if (ferme.length) {
       lines.push(I18n.t('options_open_weights_unavailable', ferme.map((u) => ModelChain.etichetta(u.action)).join(', ')));
     }
-    if (ferme.length < impact.unavailable.length) lines.push(I18n.t('options_open_weights_guardiano', ModelChain.etichetta(C.ACTIONS.GUARDIANO)));
+    for (const u of impact.unavailable.filter((x) => guardiani.includes(x.action))) lines.push(I18n.t('options_open_weights_guardiano', ModelChain.etichetta(u.action)));
     if (!lines.length) { host.hidden = true; return; }
 
     for (const line of lines) {
