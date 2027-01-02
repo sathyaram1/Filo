@@ -220,7 +220,7 @@ Se la domanda è ambigua scegli tu l'interpretazione più utile e dilla in capit
   }
 
   /** La risposta del modello, pulita. Lancia una frase leggibile se non c'è un'app. PURA. → { gia } | { nome, capito, giudizio, codice } */
-  function appDa(o, { esistenti = [] } = {}) {
+  function appDa(o, { esistenti = [], nome = '' } = {}) {
     if (!o || typeof o !== 'object') throw new Error('la risposta non era un’app');
     const gia = String(o.gia || '').trim();
     if (gia && esistenti.some((e) => e.id === gia)) return { gia };
