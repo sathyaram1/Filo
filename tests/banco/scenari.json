@@ -134,11 +134,6 @@
       "gesto": [{ "passo": "chat", "testo": "Come sta andando?" }]
     },
     {
-      "nome": "provvisorio",
-      "prima": [{ "passo": "avvio" }, { "passo": "apri", "indirizzo": "filo://editor/editor.html", "pronta": "#doc" }],
-      "gesto": [{ "passo": "provvisorio", "selettore": "#doc" }]
-    },
-    {
       "nome": "scrivi-chat",
       "descrizione": "Una frase a velocità umana nella chat della home, a PC scarico e con tutti i core occupati",
       "numeri": ["letteraMs", "letteraPeggioreMs", "letteraCaricoMs", "letteraCaricoPeggioreMs", "mainCpuMs"],
