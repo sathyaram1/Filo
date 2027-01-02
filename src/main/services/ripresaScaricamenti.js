@@ -529,15 +529,7 @@ module.exports = function creaRiprese(D) {
     battezza(rec, x);
     rec._servito = servito;
     try { rec.servedBy = globalThis.SN_ESEGUIBILI.servitoDa(rec.site || sito(rec._primo || rec.url), servito); } catch (_) {}
-    if (vaChiesto(rec, servito)) {
-      await chiudiCorpo(x);
-      azzera(rec);
-      Object.assign(rec, { state: 'pending', _quarantena: true, _nomeChiesto: rec._nome || rec.filename });
-      if (!r.pezzo) rec.savePath = '';
-      racconta(rec);
-      D.chiediNellaFinestra(null, rec);
-      return { chiede: true };
-    }
+    if (vaChiesto(rec, servito)) { await chiudiCorpo(x); return chiediSi(rec); }
     const punto = l.come === 'continua' ? da : 0;
     if (!punto && r.pezzo && !grandezza(r.pezzo)) r.pezzo = '';
     if (!r.pezzo) r.pezzo = nuovoPezzo(rec);
