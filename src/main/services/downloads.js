@@ -1297,6 +1297,23 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
       else delete rec.paese;
       persist();
     },
+    // La rete è caduta: la voce resta viva e riparte da sola (#4307). `posto`: dove l'utente ha già scelto di salvare.
+    // Un'immagine o un filmato lasciano il pezzo sceso; un video in streaming si rifà, e riprende da sé se può.
+    attende({ pezzo = '', posto = '', etag = '', lastModified = '', totale = 0 } = {}) {
+      if (rec._final) return false;
+      rec._final = true;
+      liveManual.delete(rec.id);
+      rec._sblocca(false);
+      const r = Riprese.dati(rec);
+      if (posto) {
+        Object.assign(rec, { savePath: posto, filename: path.basename(posto), exe: marca(() => ESE().eEseguibile(posto), rec.exe) });
+        rec._consensoSito = rec._consenso ? marca(() => ESE().sito(rec._servito), '') : '';
+      }
+      Object.assign(r, { posto: posto || r.posto || '', etag, lastModified, totale: rec.via ? 0 : totale });
+      if (!rec.via) { rec.canPause = true; rec._annuncia = true; }
+      Riprese.adotta(rec, pezzo);
+      return true;
+    },
     // `perche`: la frase che resta sulla riga chiusa, per chi non ha visto l'avviso.
     fail(perche = '', { riprovabile = true } = {}) {
       rec.nota = String(perche || '');
