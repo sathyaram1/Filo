@@ -152,8 +152,10 @@ async function setteZipNuovo(ora, adesso, ferme) {
     }
     return { tipo: 'avviso', versione: '' };
   }
-  const v = dopo.filter((u) => L.matura(u.quando, adesso)).pop()?.v;
-  return v ? { tipo: 'ordinario', versione: v } : null;
+  for (const u of dopo.filter((x) => L.matura(x.quando, adesso)).reverse()) {
+    if (!(await L.fattiSetteZip(u.v, leggi, accettati)).vulnerabile) return { tipo: 'ordinario', versione: u.v };
+  }
+  return null;
 }
 
 /** La deroga di package.json che vale per chi chiede `nome` all'intervallo `chiesto`, o null. */
