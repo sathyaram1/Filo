@@ -325,7 +325,7 @@ test('#1685 comando confermato al bottone: riaperta dopo un riavvio, la riga dic
     await expect.poll(() => quanteChiamate(app), { timeout: 10_000 }).toBeGreaterThan(prima);
     const storia = (await chiamateAlModello(app)).at(-1);
     const risposta = rispostaA(storia, 'crea la cartella nuova');
-    expect(risposta, 'dopo un riavvio il modello sa che è fatta').toMatch(/(CONFERMATO e il sistema ha eseguito|fatta: )[\s\S]*nuova/);
+    expect(risposta, 'dopo un riavvio il modello sa che è fatta').toMatch(/fatta: Comando eseguito[^\n]*nuova/);
     expect(risposta).not.toMatch(/non l'aveva ancora data|azioni di questo turno/);
     expect(turniVuoti(storia)).toEqual([]);
   } finally {
