@@ -592,6 +592,7 @@ module.exports = function register(on, ctx) {
   on(MSG.FILO_CHAT_GET, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
     const chat = await FiloChats.get(msg.id);
+    if (msg.riaperta === true) TitoloHome.riaperta(sender, chat);
     // Riaperta (anche dopo un riavvio), la chat torna a dire cosa aveva letto da fuori prima di ogni clic (#810).
     try { ricordaLettoInChat([], (chat && chat.messages) || []); } catch (_) {}
     // …e i verdetti dei suoi collegamenti (#1505): chi chiedeva l'OK lo chiede ancora, i giudicati si aprono.
