@@ -25,6 +25,12 @@ async function provenienza(urls, settings) {
   return [...siti.values()];
 }
 
+// Un file appena arrivato, detto alla home. Se non si riesce a sapere da dove viene, il nome non parte.
+async function raccontaIlFile(testo, urls) {
+  const e = await provenienza(urls).then((da) => ({ testo, da }), () => ({ testo: 'un file' }));
+  try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', ...e }); } catch (_) {}
+}
+
 // Un file come lo legge il modello. `da`: la sua provenienza; vuota non si sa, e allora il nome esce solo se il livello
 // non è «Chiedi sempre».
 function nomeDelFile({ testo = '', da = [] } = {}, filtro) {
