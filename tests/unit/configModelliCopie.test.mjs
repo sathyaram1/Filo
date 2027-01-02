@@ -48,10 +48,10 @@ async function scena({ disco = '', installer = '', rete, ripiego = null, contato
     auth.getIdToken = async () => 'token-che-il-server-rifiuta';
     auth.isAdmin = () => false;
     globalThis.SN_CONTATORI_MAIN = contatori || undefined;
-    global.fetch = async (url, opts) => {
+    global.fetch = conLeDueReti(async (url, opts) => {
       chiamate.push({ url: String(url), auth: Boolean(opts && opts.headers && opts.headers.Authorization) });
       return rete.fn(String(url), opts || {});
-    };
+    }, { sistema: () => ripiego, diretto: async () => true });
     await fn({ p, esiti, chiamate, avanza: (ms) => { ora += ms; } });
   } finally {
     global.fetch = orig.fetch; auth.getIdToken = orig.token; auth.isAdmin = orig.admin;
