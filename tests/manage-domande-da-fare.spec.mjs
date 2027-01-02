@@ -174,8 +174,7 @@ test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da f
   const page = await openTab(MANAGE);
   const nonFidata = (d, numero, titolo) => ({ ...d, id: `D-${numero}`, numero, titolo, fiducia: 'non_fidato' });
   await apriDomande(page, [DA_DECIDERE, DA_FARE, DA_FARE_SOLO, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi'), nonFidata(DA_FARE_SOLO, 31, 'Rinnova la chiave')]);
-  const tab = page.locator('.mg-tab[data-tab="domande"]');
-  await expect(tab).toHaveText('Da rispondere (2 · 3 da fare)');
+  await conto(page).toBe('2 · 3 da fare');
   await page.locator('#mgDomandeFiduciaFiltro').click();
   await expect(page.locator('#mgDomandeFiduciaFiltro')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mgDomandeLista .mg-domanda')).toHaveCount(2);
