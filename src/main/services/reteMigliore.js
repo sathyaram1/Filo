@@ -222,7 +222,7 @@ function creaRegia(pc) {
     const prima = mic.si;
     mic = { ora: t, si: (await pc.microfono()) === true };
     // Una chiamata appena cominciata: l'alternativa si prepara adesso, perché al bisogno ci sono sei secondi.
-    if (mic.si && !prima && con && imp.cfg.attivo) { prepara(t); leggiConsumo(t); }
+    if (mic.si && !prima && con && imp.cfg.attivo) { prepara(t); leggiProfili(t); }
   }
   function prepara(t, vecchio = ELENCO_MS) {
     if (elenco.volo || t - elenco.ora < vecchio) return elenco.volo;
