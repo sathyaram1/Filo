@@ -230,14 +230,12 @@ async function decidiAttesa(r, tieni, testo) {
   if (d.rifiuto) return no(d.rifiuto);
   await Ricordi.decisoDalQuaderno(d.p, tieni ? d.w : null);
   if (tieni) return { ok: true, esito: 'salvato' };
-  return {
-    ok: true, esito: 'scartata', annulla: siDisfa(r.id, async () => {
-      const p = await Compattazione().rimettiProposta(id);
-      if (!p) return no('Non si può più rimettere: è stata scartata un\'altra dopo.');
-      await Ricordi.tornatoInAttesa(p);
-      return { ok: true };
-    }),
-  };
+  return conAnnulla(r, 'scartata', async () => {
+    const p = await Compattazione().rimettiProposta(id);
+    if (!p) return no('Non si può più rimettere: è stata scartata un\'altra dopo.');
+    await Ricordi.tornatoInAttesa(p);
+    return { ok: true };
+  });
 }
 
 async function salvaRicordo(r, testo) {
