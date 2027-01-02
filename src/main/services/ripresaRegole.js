@@ -82,6 +82,7 @@ function verdettoStato(stato) {
 }
 
 // Una pagina web al posto del file. `inizio`: i primi byte della pagina; `chiesto` e `arrivato`: prima e dopo i rimandi.
+const DI_INGRESSO = /(^|[/._-])(log-?in|log-?on|sign-?in|accedi|accesso|entra|auth\w*|oauth2?|sso|spid|cas|idp|saml2?|session[es]?)([/._-]|$)/i;
 const ORIGINE = (u) => { try { return new URL(u); } catch (_) { return null; } };
 function verdettoPagina({ inizio = '', chiesto = '', arrivato = '', stessoSito = () => true } = {}) {
   const c = ORIGINE(chiesto);
