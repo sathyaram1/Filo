@@ -119,22 +119,20 @@ function crea({
       const v = versioneDi(a);
       if (!v) continue;
       if (lentaDal(a)) consegna();
-      const prima = esiti.get(a.id);
       const g = v.giudizio;
-      const eraIntero = !!(g && prima && prima.intero === g.id);
+      // I conti sono quelli delle righe che entrano adesso: mentre l'app calcola ne possono arrivare altre.
+      const mancano = g ? mancanti(g).length : 0;
+      const dati = { al: feed.al, versione: v.creata, ...(g ? { su: feed.righe.length - mancano, di: feed.righe.length, incerti: incerti(g) } : {}) };
+      const intero = () => (g && (!mancano || (esiti.get(a.id) || {}).intero === g.id) ? { intero: g.id } : {});
       let dopo;
       try {
         // eslint-disable-next-line no-await-in-loop
         const risultato = await calcola(v);
-        const mancano = g ? mancanti(g).length : 0;
-        dopo = {
-          risultato, al: feed.al, versione: v.creata,
-          ...(g ? { su: feed.righe.length - mancano, di: feed.righe.length, incerti: incerti(g), ...(!mancano || eraIntero ? { intero: g.id } : {}) } : {}),
-        };
+        dopo = { risultato, ...dati, ...intero() };
       } catch (e) {
-        const stessa = prima && prima.versione === v.creata;
+        const prima = esiti.get(a.id);
         dopo = {
-          ...(stessa ? prima : { versione: v.creata, ...(eraIntero ? { intero: g.id } : {}) }),
+          ...(prima && prima.versione === v.creata ? prima : { versione: v.creata, ...intero() }),
           errore: e.lento ? 'Il calcolo non finisce.' : 'Il calcolo si è fermato.', dettaglio: String(e.message || e), sbaglio: sbaglioDi(e), lento: e.lento ? oggi() : '',
         };
       }
