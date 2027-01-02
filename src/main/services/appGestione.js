@@ -489,7 +489,7 @@ function crea({
         ...(e.di != null ? { su: e.su, di: e.di, incerti: e.incerti || 0 } : {}),
         ...(suoi && v.giudizio && e.intero === v.giudizio.id ? { intero: true } : {}),
         // eslint-disable-next-line no-await-in-loop
-        ...(g && mancano ? { avanza: { fatti: feed.righe.length - mancano, di: feed.righe.length, usd: (await stimaTotale(g, mancano)), ferma: !!a.ferma, nuova: a.inArrivo != null, errore: a.ferma ? '' : inciampo } } : {}),
+        ...(g && mancano ? { avanza: { fatti: feed.righe.length - mancano, di: feed.righe.length, usd: (await stimaTotale(g, mancano)), ferma: !!a.ferma, nuova: a.inArrivo != null, errore: a.ferma ? '' : guasto } } : {}),
       });
     }
     return { app, al: feed ? feed.al : 0 };
