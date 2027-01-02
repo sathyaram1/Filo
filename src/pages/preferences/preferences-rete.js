@@ -13,11 +13,15 @@
   const sua = (k) => k.slice('reteMigliore.'.length);
 
   // Un numero a metà o fuori scala non si salva com'è: torna nei limiti, e all'uscita il campo mostra quello in uso.
+  const secondi = (c, testo) => R.normalizza({ [c]: testo.trim() === '' ? null : Math.round(Number(testo)) })[c];
   function valoreDelCampo(k) {
-    if (!IDS[k]) return undefined;
-    const el = $(IDS[k]);
-    if (el.type === 'checkbox') return el.checked;
-    return R.normalizza({ [sua(k)]: el.value.trim() === '' ? null : Math.round(Number(el.value)) })[sua(k)];
+    switch (k) {
+      case 'reteMigliore.attivo': return $('reteDaSola').checked;
+      case 'reteMigliore.storico': return $('reteStorico').checked;
+      case 'reteMigliore.attesaS': return secondi('attesaS', $('reteAttesa').value);
+      case 'reteMigliore.attesaChiamataS': return secondi('attesaChiamataS', $('reteAttesaChiamata').value);
+      default: return undefined;
+    }
   }
   function valoreSalvato(s, k) {
     return IDS[k] ? R.normalizza(s.reteMigliore)[sua(k)] : undefined;
