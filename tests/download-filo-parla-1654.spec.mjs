@@ -217,7 +217,7 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
         rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js')).clearCompleted();
       });
       await dopoUnAvviso('Aggiornamento pronto, di nuovo');
-      // Come dopo un riavvio, che riapre le schede: del ricordo resta quello sul disco.
+      // Come dopo un riavvio, che riapre le schede: sul disco resta il ricordo dei soli file aperti.
       await expect.poll(() => app.evaluate(async () => {
         const { sn_scaricati_tolti: x } = await globalThis.chrome.storage.local.get('sn_scaricati_tolti');
         return (x || []).map((r) => r.nomi[0]).sort();
