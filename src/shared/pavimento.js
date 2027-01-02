@@ -1648,7 +1648,8 @@
       for (const x of trovaInUno(t, opzioni)) out.push(Number.isInteger(x.inizio) ? { ...x, inizio: x.inizio + prima } : x);
       prima += t.length;
     }
-    return out;
+    // Il segno che chiude la busta di una pagina non è la risposta alla domanda in fondo alla pagina.
+    return out.filter((x) => !(global.SN_ESTERNO && global.SN_ESTERNO.nomeDiMarcatura(x.valore)));
   }
   function trovaInUno(vero, { giro = 0 } = {}) {
     if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
