@@ -37,11 +37,30 @@
 
     // Riapertura di un fix già uscito. Come la gemella: chiede COSA manca e lo appende alla
     // conversazione come turno dell'utente, così il report di chi ci ha lavorato resta leggibile.
+    const bozzeRiapertura = new Map();
+    function scartaRiapertura(id) {
+      bozzeRiapertura.delete(id);
+      allegatiRiapertura.svuota(id);
+    }
     function chiudiRiapertura() {
+      if (mgReopen && mgReopen.dataset.per) scartaRiapertura(mgReopen.dataset.per);
+      nascondiRiapertura();
+    }
+    // Aprire un'altra pratica (#4395) o ridisegnare questa non butta il motivo scritto a metà né i suoi allegati.
+    function riprendiRiapertura(fb) {
+      nascondiRiapertura();
+      const testo = (fb && bozzeRiapertura.get(fb._id)) || '';
+      if (!mgReopen || !fb || !pagina.isAdmin || !(testo || allegatiRiapertura.di(fb._id).length || allegatiRiapertura.caricando(fb._id))) return;
+      if (!MR.ownerActionFor(fb, 'reopen', opzSezioni())) return;
+      mgReopen.hidden = false;
+      mgReopen.dataset.per = fb._id;
+      if (mgReopenText) { mgReopenText.value = testo; mgReopenText.dataset.ripresa = testo; }
+      disegnaAllegatiRiapertura();
+    }
+    function nascondiRiapertura() {
       if (!mgReopen) return;
       mgReopen.hidden = true;
-      if (mgReopenText) mgReopenText.value = '';
-      if (mgReopen.dataset.per) allegatiRiapertura.svuota(mgReopen.dataset.per);
+      if (mgReopenText) { mgReopenText.value = ''; mgReopenText.dataset.ripresa = ''; }
       delete mgReopen.dataset.per;
       disegnaAllegatiRiapertura();
       // I due bottoni del modulo vivono nell'HTML: senza riaccenderli qui, una riapertura riuscita li
@@ -122,6 +141,11 @@
     if (mgReopenCancel) mgReopenCancel.addEventListener('click', () => { chiudiRiapertura(); });
     if (mgReopenConfirm) mgReopenConfirm.addEventListener('click', confermaRiapertura);
     if (mgReopenText) {
+      mgReopenText.addEventListener('input', () => {
+        const per = mgReopen && mgReopen.dataset.per;
+        if (!per) return;
+        if (mgReopenText.value.trim()) bozzeRiapertura.set(per, mgReopenText.value); else bozzeRiapertura.delete(per);
+      });
       mgReopenText.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); chiudiRiapertura(); }
         else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); confermaRiapertura(); }
@@ -260,7 +284,7 @@
     }
 
     return {
-      mgReopenConfirm, mgReopenCancel, chiudiRiapertura, apriRiapertura, rispostaOfferta, setClarifyMsg, pannelloRisposta,
+      mgReopenConfirm, mgReopenCancel, chiudiRiapertura, riprendiRiapertura, scartaRiapertura, apriRiapertura, rispostaOfferta, setClarifyMsg, pannelloRisposta,
     };
   }
 

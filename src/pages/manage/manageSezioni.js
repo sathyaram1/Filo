@@ -9,7 +9,7 @@
       MR, schedaPerSezione, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
       mgTabs, mgSezioni, mgNoSections, closeSearch, salvaFraseAutomatico, collassaFrase, closeSidebar, renderList,
       updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza, impostaSoloNonFidate, sezioniAttendibili,
-      opzSezioni,
+      opzSezioni, aggiornaDomandeNominate,
     } = pagina;
 
     const SEZIONE_KEY = 'filo_manage_sezione';
@@ -65,7 +65,7 @@
       if (DOMANDE && DOMANDE_TABS.includes(e.detail.tab) && !e.detail.apertura) DOMANDE.carica();
     });
     if (DOMANDE) {
-      DOMANDE.alCambio(() => updateSezioniCounts());
+      DOMANDE.alCambio(() => { updateSezioniCounts(); aggiornaDomandeNominate(); });
       // Un feedback nominato da una domanda si apre nella sua scheda, come dall'avviso di una fusione.
       DOMANDE.collega({
         apriFeedback: (id, num) => apriFeedbackDi(id, num),

@@ -7,13 +7,15 @@
   function init(pagina) {
     const {
       TAB_LABELS, MR, FUSIONI, FILA, mgActions, mgActionsRow, mgSideBody, mgReopenConfirm, mgReopenCancel, FB,
-      FIDUCIA_SEGNA, mgDetail, mgDetailEmpty, mgManage, mgOwnerBar, chiudiRiapertura, chiudiConfermaSegno, setActionMsg,
+      FIDUCIA_SEGNA, mgDetail, mgDetailEmpty, mgManage, mgOwnerBar, chiudiRiapertura, riprendiRiapertura, scartaRiapertura, chiudiConfermaSegno, setActionMsg,
       opzSezioni, apriDomandaDelFeedback, apriRiapertura, aggiornaBottoneSegno, fraseAlSicuro, mostraFrase, sendToMain,
       updateTabCounts, fiduciaScritta, toast, renderList, collassaFrase, closeSidebar, setManageMsg, reflectManage,
       openDetail,
     } = pagina;
 
     const mgAcceptComment = document.getElementById('mgAcceptComment');
+    // Il commento scritto a metà, per pratica: aprirne un'altra (il lavoro di partenza, #4395) e tornare lo ritrova.
+    const bozzeCommento = new Map();
 
     // ── «💻 Lavoro server» sul rombo azzurro (#913, #1575) ────────────────────
     // Il segno a mano non c'è più: lo mette il server quando chi lavora lo chiede (#1358). Resta l'uscita dei rombi
@@ -76,7 +78,7 @@
     function renderActions(fb) {
       if (!mgActions || !mgActionsRow) return;
       disarmaCorrezione();
-      chiudiRiapertura();
+      riprendiRiapertura(fb);
       chiudiConfermaSegno();
       setActionMsg('', '');
       mgActionsRow.querySelectorAll('button').forEach((b) => b.remove());
@@ -104,7 +106,8 @@
       if (mgAcceptComment) {
         const conCommento = azioni.some((a) => a.kind === 'accept' || a.kind === 'reject');
         mgAcceptComment.hidden = !conCommento;
-        mgAcceptComment.value = '';
+        mgAcceptComment.value = bozzeCommento.get(fb._id) || '';
+        mgAcceptComment.dataset.ripresa = mgAcceptComment.value;
         mgAcceptComment.placeholder = azioni.some((a) => a.correzione)
           ? MR.CORREZIONE.segnaposto
           : MR.classifyBlock(fb)
@@ -154,6 +157,7 @@
       if (!r || r.ok === false) throw new Error(`il commento non si è salvato. ${(r && r.error) || 'Il server non ha risposto.'}`);
       const fb = pagina.allFeedbacks.find((f) => f._id === id);
       if (fb) Object.assign(fb, campi);
+      if ((bozzeCommento.get(id) || '').trim() === reviewComment) bozzeCommento.delete(id);
     }
     function ridisegnaTenendoIlCommento(fb) {
       const testo = mgAcceptComment ? mgAcceptComment.value : '';
@@ -215,7 +219,12 @@
       return true;
     }
     if (mgAcceptComment) {
-      mgAcceptComment.addEventListener('input', () => { if (correzioneArmata && mgAcceptComment.value.trim()) disarmaCorrezione(); });
+      mgAcceptComment.addEventListener('input', () => {
+        const testo = mgAcceptComment.value;
+        if (pagina.selectedId && testo.trim()) bozzeCommento.set(pagina.selectedId, testo);
+        else bozzeCommento.delete(pagina.selectedId);
+        if (correzioneArmata && testo.trim()) disarmaCorrezione();
+      });
       // Invio va a capo; Ctrl+Invio (Cmd sul Mac) manda la correzione passando dal tasto, avviso compreso.
       mgAcceptComment.addEventListener('keydown', (e) => {
         if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || e.isComposing) return;
@@ -291,6 +300,8 @@
           if (action.approva) locale.localApproval = { ...segno };
         }
         Object.assign(fb, locale);
+        bozzeCommento.delete(id);
+        scartaRiapertura(id);
         updateTabCounts();
         if (action.locale) {
           const num = FB.formatNum(fb.seq, fb.subSeq);
