@@ -293,6 +293,8 @@
     if (!global.SN_VOCI_PAGINA.includes(vociMenu)) global.SN_VOCI_PAGINA.push(vociMenu);
     document.addEventListener('dragstart', (e) => {
       const r = rigaDi(e.target);
+      // Il nome di un file trascina il file.
+      if (e.target.closest?.('.dash-nome-file')) return;
       if (!r || !e.dataTransfer || (r.a && r.a._output.stato)) return;
       e.dataTransfer.setData('text/plain', r.fermati ? testoTrascinato(r) : r.a._output.imparato.text);
       e.dataTransfer.effectAllowed = 'copy';
