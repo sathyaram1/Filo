@@ -118,6 +118,6 @@ module.exports = function registra(on) {
     if (!dallEditor(origin)) return vietato;
     const p = await FileCodice.percorsoDi(msg && msg.id);
     if (!p) return { ok: false, motivo: 'ignoto' };
-    try { require('electron').shell.showItemInFolder(p); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
+    try { await require('../cartelle/apri').mostra(p, s && s.win); return { ok: true }; } catch (_) { return { ok: false, motivo: 'altro' }; }
   });
 };
