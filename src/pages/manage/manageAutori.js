@@ -34,7 +34,7 @@
       const dove = doc && !MR.statusUnreadable(doc) ? MR.doveStaAtteso(doc, opzSezioni()) : '';
       const titolo = doc && (doc.name || FB.fallbackName(doc.text));
       return {
-        domanda: false, id, nome: `#${num}`, siApre: !!doc, ruolo: m.ruolo,
+        domanda: false, id, nome: `#${num}`, siApre: !!feedbackConId(id), ruolo: m.ruolo,
         info: titolo ? `«${titolo}»${dove ? ` (${dove})` : ''}` : '',
         // Solo con la lista intera in mano: su una lettura a metà sarebbe falso.
         sparito: !doc && pagina.dataLoaded && !loadHitCap(),
