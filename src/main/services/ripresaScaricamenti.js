@@ -384,7 +384,31 @@ module.exports = function creaRiprese(D) {
     const codice = e && e.code;
     if (codice === 'ENOSPC') return { causa: 'spazio', manca: Math.max(0, (rec.totalBytes || 0) - (rec.receivedBytes || 0)) };
     if (['EACCES', 'EPERM', 'EROFS', 'ENOENT', 'ENOTDIR', 'EIO', 'EFBIG'].includes(codice)) return { causa: 'disco' };
+    // Il sito dà il file solo compresso, anche a chi lo chiede com'è: si richiede intero, accettandolo così.
+    if (/CONTENT_DECODING_FAILED/.test(String(e && e.message)) && !dati(rec).compresso) {
+      dati(rec).compresso = true;
+      buttaPezzo(rec);
+      return { motivo: 'sito', subito: true };
+    }
     return { motivo: R.motivoDaErrore(e && e.message, { inRete: inRete(), volta: dati(rec).volta }) };
+  }
+
+  // Il collegamento cliccato non vale più: la pagina da cui era nato può averne uno nuovo per lo stesso file. null se la
+  // pagina non c'è o non si legge: non dice niente.
+  async function dallaPagina(rec, ses, signal) {
+    const pagina = delWeb(rec._pagina) ? rec._pagina : rec._apertaDa;
+    const vecchio = rec._primo || rec.url;
+    if (!delWeb(pagina) || !delWeb(vecchio)) return null;
+    const guardia = sorveglia({ signal, inattivitaMs: PAGINA_MS, totaleMs: PAGINA_MS });
+    try {
+      let ua = '';
+      try { ua = ses.getUserAgent(); } catch (_) {}
+      const x = await guardia.entro(require('./perContoDellaScheda').perConto({ ses, pagina, ua }, pagina, {
+        credenziali: 'include', accetta: 'text/html,application/xhtml+xml', signal: guardia.signal, lanSeLaPaginaCiSta: true, lanGiaServita: [new URL(pagina).origin], inPiu: {},
+      }));
+      if (!x.ok || !R.HTML.test(x.headers.get('content-type') || '') || !globalThis.SN_STESSO_SITO.stessoSito(x.url, pagina)) { await chiudiCorpo(x); return null; }
+      return R.collegamentoRinnovato({ html: await guardia.entro(inizioDi(x, PAGINA_MAX)), base: x.url, vecchio });
+    } catch (_) { return null; } finally { guardia.chiudi(); }
   }
 
   async function giro(rec, g) {
