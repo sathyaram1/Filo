@@ -120,6 +120,13 @@
     bigger: 'Le dà più posti nella griglia, e mostra di più.',
     smaller: 'Le dà meno posti nella griglia: quelli liberati restano vuoti.',
     quit: 'Chiude Filo con tutte le sue finestre.',
+    openOutside: 'Lo apre col programma che il tuo computer usa per questo tipo di file.',
+    newFolder: 'Crea una cartella vuota qui dentro, e ti fa scrivere il nome.',
+    details: 'Dice quanto pesa, quando è nato, quando è cambiato e dove sta.',
+    rotate: 'Gira la foto di un quarto, senza abbassarne la qualità.',
+    wallpaper: 'Mette questa foto come sfondo della home di Filo.',
+    eject: 'Finisce di scrivere sulla chiavetta: quando lo dice, puoi sfilarla.',
+    searchInside: 'Da adesso la ricerca guarda anche dentro i file di questa cartella. Il testo resta sul computer.',
   });
 
   // Le voci scritte che il verbo da solo racconterebbe male (#2556): [inizio dell'etichetta, frase], la più lunga vince.
