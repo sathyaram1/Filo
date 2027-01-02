@@ -2,7 +2,7 @@
 // …», «Come va», «Non passare mai…»), le Preferenze, la pagina d'errore. La regia è quella vera su un computer finto col
 // suo orologio; le regole con tutte le letture stanno in tests/unit/reteMigliore.test.mjs.
 
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { home, ripristina } from './helpers/chatFinta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
