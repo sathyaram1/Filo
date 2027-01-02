@@ -2,6 +2,7 @@
 // riprese, file cambiato. In pausa o annullato resta com'è; per spazio o accesso si ferma e lo dice una volta.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { test as base, expect, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
 import { lancio } from './helpers/appCondivisa.mjs';
