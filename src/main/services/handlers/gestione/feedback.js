@@ -360,9 +360,40 @@ module.exports = function registraFeedback(on, ctx, { copie, vista, app }) {
     return V.mergeUserFields(rows, cards);
   }
 
+  // La lista rimessa in pari e in chiaro, che alimenta anche le app (#4302): la chiedono l'apertura e il giro in sottofondo.
+  async function preparaLista({ campi = FEEDBACK().CAMPI_LISTA, progresso = null } = {}) {
+    const startedAt = Date.now();
+    const { rows, complete, readTime, pienoAt } = await listaInMano.carica({ chi: emailOwner(), campi });
+    scheduleViewSync({ rows });
+    const w = liveWatcherDi();
+    if (w && complete) w.allineato(startedAt, rows, readTime, pienoAt);
+    const chiare = await listaInChiaro(rows, { campi, complete, progresso });
+    app.nutri(chiare);
+    return { chiare, complete, readTime };
+  }
+  // Leggere (#3413): il resto lo ridà `interi`. Senza la riga in mano non ci sarebbe da dove, e resta intera.
+  async function aLeggere(righe) {
+    const inMano = new Set(listaInMano.righe(righe.map((r) => r._id)).map((r) => r._id));
+    const leggere = [];
+    const f = fetta();
+    for (const r of righe) {
+      leggere.push(inMano.has(r._id) ? globalThis.SN_RIGHE_RIDOTTE.riduci(r) : r);
+      if (f.scaduta()) await f.pausa();
+    }
+    return leggere;
+  }
+
   on(MSG.FEEDBACK_FETCH, ownerOnly(async (msg, sender) => {
     const FB = FEEDBACK();
     if (!FB) throw new Error('SN_FEEDBACK non caricato nel main process');
+    // `copia`: la lista già sul computer, senza rete e senza token (#4302). I voti arrivano con la lettura vera.
+    if (msg && msg.op === 'listAll' && msg.lista === true && msg.copia === true) {
+      const campi = (Array.isArray(msg.fields) && msg.fields.length) ? msg.fields : null;
+      const c = await listaInMano.subito({ chi: emailOwner(), campi });
+      if (!c) return { ok: true, rows: null };
+      const chiare = await listaInChiaro(c.rows, { campi, complete: false });
+      return { ok: true, rows: await aLeggere(chiare), complete: true, readTime: c.readTime };
+    }
     const idToken = await auth.getIdToken();
     if (!idToken) return { ok: false, error: 'Sessione scaduta: rifai l\'accesso.' };
     const op = String((msg && msg.op) || 'list');
