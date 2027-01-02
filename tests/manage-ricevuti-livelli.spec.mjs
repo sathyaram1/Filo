@@ -55,8 +55,8 @@ test('ogni pulsante filtra il suo livello, più pulsanti l’unione, spenti tutt
   await expect(pulsante(page, 'l4')).toHaveCount(0);
   await expect(pulsante(page, 'l5')).toHaveCount(0);
   expect(await livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (4)');
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (2)');
+  await conto(page, 'inbox').toBe('4');
+  await conto(page, 'waiting').toBe('2');
 
   await pulsante(page, 'l1').click();
   await expect(pulsante(page, 'l1')).toHaveAttribute('aria-pressed', 'true');
