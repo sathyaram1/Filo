@@ -403,13 +403,10 @@ test('un mittente che non si è potuto leggere non diventa «Utente»', () => {
     ],
     workerLog: [],
   });
-  assert.equal(S.creatoreDi({ clientId: cifrato }), S.CREATORE_ILLEGGIBILE);
   assert.equal(r.ricevuti.mittentiIgnoti, 2);
-  const perKind = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c.n]));
-  assert.equal(perKind.utente, 1, 'solo la segnalazione con un mittente leggibile è un utente');
-  assert.equal(perKind[S.CREATORE_ILLEGGIBILE], 2);
-  // E non entra fra le categorie filtrabili: non si filtra per «non lo so».
-  assert.equal(S.CREATORI.includes(S.CREATORE_ILLEGGIBILE), false);
+  const perOrigine = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c]));
+  assert.equal(perOrigine.utenti.n, 1, 'solo la segnalazione con un mittente leggibile è un utente');
+  assert.deepEqual(perOrigine.routine.autori, [{ autore: 'autore sconosciuto', n: 2 }]);
 });
 
 // ── Ogni numero che ha contato segnalazioni porta i suoi id ─────────────────
