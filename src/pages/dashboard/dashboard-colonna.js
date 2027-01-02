@@ -30,7 +30,10 @@
     }
     global.addEventListener('popstate', () => {
       if (tornando) { tornando = false; if (attuale) segna(attuale.nome); return; }
-      if (attuale && !nostra(attuale.nome)) { attuale.daCronologia = true; attuale.chiudi(); }
+      if (!attuale || nostra(attuale.nome)) return;
+      if (attuale.prima && attuale.prima('indietro')) { segna(attuale.nome); return; }
+      attuale.daCronologia = true;
+      attuale.chiudi();
     });
     document.addEventListener('pointerdown', (e) => {
       const a = attuale;
