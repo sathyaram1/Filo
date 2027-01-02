@@ -331,6 +331,8 @@
 
   function init(app) {
     f = app;
+    MAC = /mac/i.test(navigator.platform || '');
+    document.addEventListener('paste', incollato, true);
     Avvisi().init({ send: f.send, vai: (p) => f.vai(p) });
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     global.SN_VOCI_PAGINA.push(menu);
