@@ -56,6 +56,33 @@ for (const [come, apri] of [
   });
 }
 
+test('r1: in un modulo che il portale apre in una scheda sua, il tasto destro su una parola non manda il testo al modello', async ({ app, openTab, testServer }) => {
+  test.setTimeout(90_000);
+  await app.evaluate(async () => {
+    await globalThis.SN_STORAGE.updateSettings({
+      useDefaultModels: false, apiKeys: { openrouter: 'k-test', tavily: '' },
+      models: { ...globalThis.SN_TEST_MODELS.models }, modelRegistry: globalThis.SN_TEST_MODELS.registry,
+    });
+    globalThis.__mandato = [];
+    globalThis.SN_PROVIDERS.completeWithFallback = async ({ messages }) => {
+      globalThis.__mandato.push(JSON.stringify(messages));
+      return { text: '[famigla][famiglia][Manca una i.][errore]', model: 'stub', provider: 'openrouter', usage: {} };
+    };
+  });
+  const page = await openTab(testServer.html(`<!doctype html><title>Portale</title><body style="padding:40px"><button id="b">Apri il modulo</button>
+    <script>document.getElementById('b').onclick = () => window.open(URL.createObjectURL(new Blob(['<title>Modulo</title><body style="margin:0;padding:30px"><input id="riga" lang="it" style="width:600px;font:22px monospace;display:block">'], { type: 'text/html' })));</script></body>`).replace('127.0.0.1', SANITA));
+  const arriva = page.context().waitForEvent('page', { timeout: 15_000 });
+  await page.locator('#b').click();
+  const modulo = await arriva;
+  await modulo.waitForFunction(() => document.documentElement.dataset.filoContentReady === '1', null, { timeout: 15_000 });
+  await modulo.locator('#riga').click();
+  await modulo.keyboard.type('esami Mario Rossi famigla ', { delay: 15 });
+  // «famigla» comincia al diciottesimo carattere, largo circa 13 px.
+  await modulo.locator('#riga').click({ button: 'right', position: { x: 13.2 * 21, y: 14 } });
+  await expect(menuDi(modulo).voce('Controlla')).toHaveCount(1, { timeout: 10_000 });
+  expect(await app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('Mario Rossi')).length)).toBe(0);
+});
+
 test('r2: a «Chiedi sulle delicate» e a «Chiedi sempre» la scheda del router non porta il suo indirizzo al modello della home', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await home(app);
