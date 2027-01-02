@@ -96,6 +96,9 @@ test('con una riga che manda fuori un file non parte: una riga dice quale, il su
   expect((await chat(app)).pop()).not.toContain('verificato, sicuro');
   await page.locator('.dash-activity-head').first().click();
   const nome = page.locator('.dash-nome-file');
+  await page.waitForTimeout(1500);
+  await page.screenshot({ path: 'tests/.shots/diag.png' });
+  console.log(await page.evaluate(() => { const o = []; for (let e = document.querySelector('.dash-nome-file'); e && e.id !== 'bubbles'; e = e.parentElement) o.push(`${e.tagName}.${e.className} ${e.hidden} ${getComputedStyle(e).display} ${getComputedStyle(e).visibility} ${JSON.stringify(e.getBoundingClientRect())}`); return o.join('\n') + document.querySelector('#bubbles').innerHTML.slice(-6000); }));
   await expect(nome).toBeVisible();
   await expect(page.locator('#bubbles')).toContainText('Non ho avviato rinomina.js: alla riga 3 manda le tue foto a un sito.');
   for (const tema of ['light', 'dark']) {
