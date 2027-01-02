@@ -273,8 +273,6 @@ test('le schede senza aree scorrono ancora fino in fondo', async ({ app, openTab
 
   let almenoUnaLunga = false;
   for (const tab of ['stats', 'automation', 'log']) {
-    const btn = page.locator(`.mg-tab[data-tab="${tab}"]`);
-    if (!(await btn.count())) continue;
     await apriScheda(page, tab);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
