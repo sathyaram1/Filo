@@ -13,8 +13,8 @@
   };
   const icona = (nome, size) => (global.SN_ICONS[nome] ? global.SN_ICONS[nome](size) : '');
   const ICONE = {
-    cartella: 'folder', foto: 'image', pdf: 'filePdf', doc: 'fileDoc', foglio: 'fileFoglio', video: 'fileVideo', audio: 'fileMusica',
-    archivio: 'archive', pagina: 'globe', testo: 'fileTesto', programma: 'terminal', altro: 'fileAltro',
+    cartella: 'folder', foto: 'image', pdf: 'filePdf', doc: 'note', foglio: 'fileFoglio', video: 'lettore', audio: 'fileMusica',
+    archivio: 'archive', pagina: 'globe', testo: 'testoGrezzo', programma: 'terminal', altro: 'fileAltro',
   };
   const SCRITTO = /^(txt|md|markdown|log|rtf)$/;
   function iconaDi(v, size = 20) {
