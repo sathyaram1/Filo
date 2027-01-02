@@ -305,12 +305,15 @@ test('le letture vere: ciò che Windows, macOS e Linux scrivono davvero', () => 
   assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe', 'Zoom.exe')), true);
   assert.equal(S.ascolta(S.inAscolto(registro), processi('explorer.exe')), false, 'chiuso di colpo: non è una chiamata');
 
-  // Le reti a consumo: il profilo di Windows, e «connection.metered» davanti alla riga di nmcli.
+  // I profili salvati: quali sono a consumo, e quali si collegano solo con una protezione vera.
   const C = require('../../src/main/services/comandiSistema.js');
-  const consumo = (testo, dove) => require('../../src/main/services/wifiSistema.js').interpretaConsumo(C.leggiUscita(testo), dove);
-  assert.deepEqual(consumo('FILO:consumo=Chiavetta\r\nFILO:letto=1\r\n', 'win32'), ['Chiavetta']);
-  assert.deepEqual(consumo('FILO:blocco=reti\n| yes:802-11-wireless:0a1b2c3d-0000-4000-8000-000000000001:Sim\\: mia\n| unknown:802-11-wireless:0a1b2c3d-0000-4000-8000-000000000002:Casa\nFILO:letto=1\n', 'linux'), ['Sim: mia']);
-  assert.equal(consumo('FILO:errore=non-detto\n', 'darwin'), null, 'non detto non vuol dire nessuna');
+  const profili = (testo, dove) => require('../../src/main/services/wifiSistema.js').interpretaProfili(C.leggiUscita(testo), dove);
+  assert.deepEqual(profili(riga('FILO:protezione=WPA2PSK:Casa: 2', 'FILO:protezione=WPA3SAE:Studio', 'FILO:protezione=open:Bar', 'FILO:protezione=OWE:Treno', 'FILO:protezione=:Illeggibile',
+    'FILO:protezione=WPA2PSK:Doppia', 'FILO:protezione=open:Doppia', 'FILO:consumo=Chiavetta', 'FILO:letto=1', ''), 'win32'), { consumo: ['Chiavetta'], protette: ['Casa: 2', 'Studio'] });
+  const nm = (n, consumo, chiave, nome) => `| ${consumo}:${chiave}:802-11-wireless:0a1b2c3d-0000-4000-8000-00000000000${n}:${nome}`;
+  assert.deepEqual(profili(['FILO:blocco=reti', nm(1, 'yes', 'wpa-psk', 'Sim\\: mia'), nm(2, 'unknown', 'sae', 'Casa'), nm(3, 'unknown', '', 'Bar'), nm(4, 'unknown', 'none', 'Vecchia'), nm(5, 'unknown', 'owe', 'Treno'), 'FILO:letto=1', ''].join('\n'), 'linux'),
+    { consumo: ['Sim: mia'], protette: ['Sim: mia', 'Casa'] });
+  assert.equal(profili('FILO:errore=non-detto\n', 'darwin'), null, 'non detto non vuol dire nessuna');
   // Il permesso della posizione, che decide se Filo può guardare le reti da solo.
   assert.equal(S.permessa(riga('', 'HKEY_CURRENT_USER\\Software\\…\\location', '    Value    REG_SZ    Allow', '')), true);
   assert.equal(S.permessa(riga('', 'HKEY_CURRENT_USER\\Software\\…\\location', '    Value    REG_SZ    Deny', '')), false);
