@@ -585,7 +585,7 @@ module.exports = function creaRiprese(D) {
   let ultimo = 0;
   let rete = { si: true, firma: '' };
   let salvatoAlle = 0;
-  const daSeguire = (rec) => rec.state === 'waiting' || D.liveItems.has(rec.id) || (rec.state === 'interrupted' && ['spazio', 'accesso', 'modulo'].includes(rec.causa));
+  const daSeguire = (rec) => rec.state === 'waiting' || rec._aMano || D.liveItems.has(rec.id) || (rec.state === 'interrupted' && ['spazio', 'accesso', 'modulo'].includes(rec.causa));
 
   function sveglia() {
     if (orologio) return;
