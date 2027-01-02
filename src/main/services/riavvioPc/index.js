@@ -164,6 +164,12 @@ async function ostacoli(f, quando) {
   const m = R().motivi({ ...f, sveglia }, { ...(await config()), acceso: true, soloAvviso: false }, quando);
   return { sveglia, m: m.filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k)) };
 }
+/** Manca solo il tempo? Per un'ora chiesta dall'utente una sveglia conta solo se suona dopo il riavvio. */
+async function conviene(f, cfg, ora) {
+  const p = st.permesso;
+  if (!p || p.quando <= ora) return R().mancaSoloTempo(R().motivi(f, cfg, ora), !!p);
+  return R().mancaSoloTempo([...R().motivi({ ...f, sveglia: null }, cfg, ora), ...(await ostacoli(f, p.quando)).m], true);
+}
 
 // ── Il giro ─────────────────────────────────────────────────────────────────
 let sveglia = null;
