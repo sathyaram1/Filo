@@ -147,4 +147,9 @@ test('un aggiornamento rosso apre un lavoro solo, anche nei giorni dopo, e mai p
   const rossa = (versione, tipo) => allarmi({ esito: 'rossa', nome: 'uno', tipo, versione, prima: ['1.0.0'], corsa: { rossi: ['unit-windows'], url: 'u' } });
   assert.equal(rossa('1.1.0', 'ordinario').chiave, rossa('2.0.0', 'major').chiave);
   assert.notEqual(rossa('1.1.0', 'ordinario').chiave, rossa('1.1.0', 'avviso').chiave, 'un difetto di sicurezza non resta coperto');
+  // Chi riceve il lavoro non può chiedere agli avvisi di GitHub la versione corretta: gliela dice il comando.
+  assert.match(rossa('1.1.0, 2.0.1', 'avviso').testo, /prepara uno avviso 1\.1\.0,2\.0\.1 --scrivi/);
+  for (const esito of ['rossa', 'libreria_nuova', 'senza_correzione', 'rifiutata', 'non_riuscita']) {
+    assert.match(allarmi({ esito, nome: 'uno', tipo: 'avviso', versione: '1.1.0', avvisi: ['GHSA-69rp-mmxg-f33g'] }).titolo, /difetto di sicurezza/i);
+  }
 });
