@@ -493,8 +493,8 @@ test('Commenta col testo già selezionato apre subito il commento su quel testo'
   await expect(ed.locator('#doc [data-comment-id]').first()).toHaveText('alfa beta gamma delta');
 });
 
-// Un clic sulla striscia o sul vuoto del pannello lascia la selezione al foglio: gli strumenti di formattazione la usano.
-test('aperto con un clic sulla striscia o cliccato sul vuoto, il pannello formatta il testo selezionato nel foglio', async ({ app, openTab }) => {
+// Un clic sulla linguetta o sul vuoto del pannello lascia la selezione al foglio: gli strumenti di formattazione la usano.
+test('aperto dalla linguetta o cliccato sul vuoto, il pannello formatta il testo selezionato nel foglio', async ({ app, openTab }) => {
   const ed = await apriEditor(openTab);
   for (const el of ['bold', 'align']) await app.evaluate((_e, x) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'PANNELLO_APP', operazione: 'aggiungi', elemento: x }), el);
   await ed.waitForSelector('.pd-elemento[data-elemento="align"]', { state: 'attached' });
