@@ -274,6 +274,7 @@
     row.dataset.state = r.state;
     // File non più al suo posto: la voce si attenua e perde «Apri file», prima ancora del clic.
     if (r.missing) row.dataset.missing = '1';
+    if (r.causa) row.dataset.causa = r.causa;
     row.dataset.id = r.id;
     row.tabIndex = 0;
     row.setAttribute('role', 'listitem');
