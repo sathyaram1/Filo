@@ -551,6 +551,7 @@
         if (a._auto && String(a.type).toUpperCase() === 'CERCA_CHAT') return 'RICORDO_FILO';
         // Riaperta, la chat distingue l'elenco guardato dalla segnalazione ritirata (#1742).
         if (String(a.type).toUpperCase() === 'RITIRA_FEEDBACK' && a._output && Array.isArray(a._output.segnalazioni)) return 'ELENCO_SEGNALAZIONI';
+        if (String(a.type).toUpperCase() === 'IN_SOSPESO' && !a.scarta && !a.rimetti) return 'ELENCO_SOSPESI';
         return String(a.type);
       };
       out.actions = turn.actions.map((a) => (a && a.type ? nome(a) : '')).filter(Boolean);
