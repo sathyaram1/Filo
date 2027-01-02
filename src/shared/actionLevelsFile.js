@@ -80,6 +80,24 @@
     return t;
   }
 
+  const FUORI = 'Te lo chiedo perché tocca cartelle fuori dalla tua cartella personale.';
+  // `_verso.altre`: le cartelle col nome simile a quella scelta. Chi dice sì vede anche che non erano una sola.
+  function descriviSpostamento(a) {
+    const file = (Array.isArray(a && a._file) ? a._file : []).filter((f) => f && f.nome);
+    const saltati = Array.isArray(a && a._saltati) ? a._saltati : [];
+    const v = (a && a._verso) || {};
+    const verbo = a && a.copia === true ? 'Copiare' : 'Spostare';
+    const nome = (f) => `${nomeLeggibile(f.nome)}${f.tipo === 'cartella' ? ' (cartella)' : ''}`;
+    if (!file.length) return `${verbo} dei file in un'altra cartella`;
+    const t = file.length === 1 ? [`${verbo}:\n`, cit(nome(file[0]))] : [`${verbo} questi ${file.length} elementi:\n`, elenco(file.map(nome))];
+    t.push('\nNella cartella:\n', cit(v.p, true));
+    if (Array.isArray(v.altre) && v.altre.length) t.push('\nAltre hanno un nome simile, e non le tocco:\n', elenco(v.altre.map((x) => String((x && x.p) || ''))));
+    if (saltati.length) t.push('\n\nRestano dove sono:\n', elenco(saltati.map((x) => `«${nomeLeggibile(x && x.nome)}»: ${nomeLeggibile(x && x.perche)}`)));
+    if (a._oltre > 0) t.push(`\n\nNe restano altri ${Number(a._oltre)}: chiedimelo di nuovo dopo questi.`);
+    t.push('\n\nNiente viene sovrascritto: se un nome c\'è già, il nuovo prende un numero. Dopo puoi tornare indietro con «Annulla».');
+    return t;
+  }
+
   const REGISTRY = {
     // Mette in chat il bottone del file e basta: ad aprirlo è il clic dell'utente (#947) → resta in chat, costo 0.
     APRI_FILE: {
