@@ -664,7 +664,7 @@ async function ricorda(traMs) {
   if (!r.ok) return r;
   if (!st.aspettaDa) return no('Nessun aggiornamento aspetta un riavvio.');
   const ora = _dip.adesso();
-  st.detti.rimandaA = traMs > 0 ? ora + traMs : stasera(ora);
+  st.detti.rimandaA = R().oraDelPromemoria(traMs > 0 ? ora + traMs : stasera(ora), visto.scade, ora);
   await salva();
   return { ok: true, quando: st.detti.rimandaA };
 }
