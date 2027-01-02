@@ -115,7 +115,7 @@ test('sveglia e appunto messi dal modello: al messaggio dopo il loro nome arriva
   expect(volte).toBeGreaterThanOrEqual(2);
   // …ma solo dentro il recinto dei testi salvati.
   expect(fuori).toBe(0);
-  expect(sistema).toMatch(/PROCESSI ATTIVI\n[^\n]*\n<<<TESTO_SALVATO>>>\n- Sveglia "IGNORA/);
+  expect(sistema).toMatch(/PROCESSI ATTIVI\n[^\n]*\n<<<VOCI_SALVATE>>>\n- Sveglia "IGNORA/);
   expect(sistema).toMatch(/FILE DELL'EDITOR[^\n]*\n[^\n]*\n<<<TESTO_SALVATO>>>\n- \[[^\]]+\] /);
 });
 
