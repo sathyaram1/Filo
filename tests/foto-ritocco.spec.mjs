@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { test, expect, aspettaFinestra } from './fixtures/electron.mjs';
 import { fotoInRisposta } from './helpers/chatImmagini.mjs';
+import { apriDallaLinguetta, barraAperta } from './helpers/linguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { livelloPrivacy } from './helpers/privacy.mjs';
