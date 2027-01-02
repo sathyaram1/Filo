@@ -13,11 +13,13 @@ const WORKFLOW = 'prove-ramo.yml';
 export const PASSO_PROVE = 'Prove';
 export const VAR_QUI = 'FILO_PROVE_QUI';
 
-// Una macchina spende circa 45 secondi a prepararsi: pezzi più corti di così li ripagano male.
-export const MINUTI_PER_PARTE = 2.5;
-// GitHub ne ha date 28 insieme senza coda, e di solito main ne usa da 11 a 17: due lavori insieme ci stanno.
-export const PARTI_SPEC_MAX = 9;
-export const PARTI_UNIT = 4;
+// Una macchina spende circa 45 secondi a prepararsi: pezzi molto più corti di così li ripagano male. I minuti della mappa
+// sono quelli della suite, che registra anche la copertura: senza, lo stesso spec dura poco più della metà.
+export const MINUTI_PER_PARTE = 3;
+// GitHub ne ha date 28 insieme senza coda, e main di solito ne usa da 11 a 17.
+export const PARTI_SPEC_MAX = 8;
+// Gli unit sono circa 28 minuti di prove, che una macchina corre a tre per volta.
+export const PARTI_UNIT = 6;
 // Una macchina libera parte in meno di mezzo minuto: dopo tre c'è coda, e correre qui costa meno che aspettare.
 export const ATTESA_MACCHINA_MS = 3 * 60_000;
 // Oltre, qualcosa è appeso. Largo: la parte più lunga prevista sta sotto i dieci minuti.
