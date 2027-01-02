@@ -208,11 +208,10 @@ test('scritto a mano: il codice di un progetto arrivato da fuori vuole la parola
   await input.press('Enter');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
   const st = await confirmState(page);
-  expect(`${st.text || ''}\n${st.fuori || ''}`).toMatch(/ti fidi di chi l'ha scritto\?/);
-  expect(st.hasInput, 'la prima volta vuole la parola').toBe(true);
-  await fillConfirmInput(page, 'conferma');
-  await scrollConfirmToEnd(page);
-  await clickConfirm(page, 'danger');
+  expect(st.guardiano).toContain('Non sono riuscito a controllarlo.');
+  expect(`${st.text || ''}\n${st.fuori || ''}`, 'e dice da chi arriva').toContain('github.com/caio');
+  expect([st.hasInput, st.okLabel, st.cancelLabel]).toEqual([false, 'Avvia lo stesso', 'Non avviarlo']);
+  expect(existsSync(segno), 'prima del sì non parte').toBe(false);
+  await clickConfirm(page, 'ok');
   await expect.poll(() => existsSync(segno), { timeout: 12_000 }).toBe(true);
-  await expect.poll(async () => (await disco(app)).fidati).toEqual(['github.com/caio']);
 });
