@@ -27,9 +27,18 @@
     return !!t && t.type === 'color';
   }
 
-  // I token del movimento delle icone hanno una sezione loro, coi nomi a parole.
-  function diIcona(name) {
-    return name.startsWith('icone.');
+  // I token con una sezione loro, coi nomi a parole: il movimento delle icone e l'aspetto delle schede.
+  const SEZIONI = [
+    { inizio: 'icone.', box: 'iconeMovimento', hint: 'iconeSavedHint' },
+    { inizio: 'schede.', box: 'schedeAspetto', hint: 'schedeAspettoHint' },
+  ];
+  const sezioneDi = (name) => SEZIONI.find((s) => name.startsWith(s.inizio)) || null;
+
+  // L'hover di una riga a parole; del colore di una famiglia dice le sue pagine.
+  function aiutoDi(t) {
+    if (!t.famiglia) return t.aiuto || t.label;
+    const pagine = window.SN_ASPETTO_SCHEDE.pagineDi(t.famiglia);
+    return `Vale per ${pagine.slice(0, -1).join(', ')} e ${pagine[pagine.length - 1]}. Con un colore tuo, Filo lo schiarisce o scurisce sull'icona quanto serve per vederla.`;
   }
 
   function tokenErrorMsg(name) {
