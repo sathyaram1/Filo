@@ -60,12 +60,14 @@
     if (s.fase === 'ferma') return { ...c, principale: { etichetta: 'Continua', verbo: 'resume', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
     if (s.fase === 'riavvio' || s.fase === 'avviso') return { ...c, inCorso: true, principale: null, secondaria: null };
     if (s.fase) return { ...c, inCorso: true, principale: null, secondaria: LASCIA };
+    // Senza un aggiornamento la carta racconta solo un riavvio chiesto e non partito: niente da rimandare.
+    const aspetta = s.aggiornamento !== false;
     return {
       ...c,
       principale: { etichetta: 'Riavvia adesso', verbo: 'reload', forte: true, fai: fai('chiedi') },
-      secondaria: { etichetta: 'Più tardi', verbo: 'later', titolo: s.piuTardi, fai: fai('tardi') },
+      secondaria: aspetta ? { etichetta: 'Più tardi', verbo: 'later', titolo: s.piuTardi, fai: fai('tardi') } : { etichetta: 'Chiudi', verbo: 'cancel', fai: fai('tardi') },
       altreVoci: [
-        { etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') },
+        ...(aspetta ? [{ etichetta: 'Ricordamelo stasera', verbo: 'later', fai: fai('stasera') }] : []),
         { etichetta: 'Apri Windows Update', fai: fai('windows') },
         SPEGNI,
       ],
