@@ -713,7 +713,7 @@
     if (e.key !== 'Escape' || !aperta || document.querySelector('.mg-ctxmenu, .sn-menu')) return;
     if (!root.closest('.mg-panel--active')) return;
     e.preventDefault();
-    const tr = el.blocchi.querySelector('.mg-ct-riga--aperta');
+    const tr = el.dati.querySelector('.mg-ct-riga--aperta');
     if (tr) tr.click();
     else aperta = '';
   }, true);
