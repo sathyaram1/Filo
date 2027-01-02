@@ -84,6 +84,7 @@ export function leggiEsiti({ corsa, jobs, parti, sha }) {
   const nonVerdi = new Set(conSpec.filter((p) => p.esito !== 'verde').flatMap((p) => p.specs));
   const unit = esiti.filter((p) => p.unit);
   return {
+    esiti,
     verdi: [...new Set(conSpec.flatMap((p) => p.specs))].filter((s) => !nonVerdi.has(s)),
     rosse: esiti.filter((p) => p.esito === 'rossa'),
     unit: unit.some((p) => p.esito === 'rossa') ? 'rossi' : unit.length && unit.every((p) => p.esito === 'verde') ? 'verdi' : 'senza',
