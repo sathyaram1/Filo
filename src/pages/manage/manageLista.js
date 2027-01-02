@@ -12,7 +12,7 @@
       caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, parolaOrigineHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
       priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
-      disegnaNatiFidati,
+      disegnaNatiFidati, feedbackConId,
     } = pagina;
 
     const TAB_EMPTY = {
