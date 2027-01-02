@@ -182,7 +182,7 @@ test('chi aveva già sistemato la griglia la ritrova com’era, e File prende il
       riposti: ['suggerimenti', 'rapide', 'chatPura', 'scacchissimi', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'volume', 'bluetooth'] },
   }), griglia);
   const page = await casa(app);
-  expect(await posti(page)).toEqual({ cerca: '0 1x1', ora: '2 1x1', perDopo: '3 1x1', rete: '4 1x1', batteria: '6 1x1' });
+  expect(await posti(page)).toEqual({ cerca: '0 1x1', file: '1 1x1', ora: '2 1x1', perDopo: '3 1x1', rete: '4 1x1', batteria: '6 1x1' });
   await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('#tieni .dash-carta[data-chiave]')].map((c) => c.dataset.chiave).slice(0, 2))).toEqual(['mazzi', 'editor']);
 });
 
