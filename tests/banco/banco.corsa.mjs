@@ -200,6 +200,8 @@ test('banco delle prestazioni', async () => {
       return false;
     }
   };
+  // Su quale numero si decide se bastano le ripetizioni: il primo che lo scenario tiene, di serie il tempo del gesto.
+  const tempiDi = (s, ripetute) => ripetute.map((x) => x[s.numeri?.[0] || 'tempoMs']);
   // Oltre il tetto della corsa si tiene il minimo: il numero c'è, con la sua fascia più larga.
   const fuoriTempo = (n, min) => tetto && Date.now() - inizio > tetto && n >= min;
   try {
