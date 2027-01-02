@@ -268,7 +268,8 @@ test('un file chiesto da un altro paese, riaperto Filo senza quella connessione,
     await page.locator('a').first().click();
     await filo.oltre('fr.bin', 2 * MB);
     await impostaFornitore(filo.app, 0);
-    await filo.ammazza();
+    // Chiuso bene: ammazzato adesso, l'impostazione appena tolta può non essere ancora su disco.
+    await filo.chiudi();
     await filo.apri();
     await expect.poll(async () => (await filo.voce('fr.bin')).attesa?.motivo, { timeout: 40_000 }).toBe('paese');
     await new Promise((r) => setTimeout(r, 6000));
