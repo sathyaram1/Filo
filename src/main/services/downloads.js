@@ -783,7 +783,7 @@ function completa(rec) {
 }
 
 function annunciaArrivato(rec) {
-  if (!scopeOf(rec)) ricordaProvenienza(rec, daRaccontare(rec, utenteDavanti()) ? rec.filename : '');
+  if (!scopeOf(rec)) Provenienza.ricorda(rec, daRaccontare(rec, utenteDavanti()) ? rec.filename : '', persist);
   // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
   require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
     if (!aperto) avvisaArrivato(rec);
