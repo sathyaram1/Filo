@@ -24,7 +24,7 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
 2. Da quell'ora, `npm run db:conta`: salva il conteggio di ogni raccolta e il numero del prossimo feedback.
 3. L'esportazione.
 4. In una seconda finestra, `npm run db:manutenzione accendi-nuovo`, che resta in attesa. Poi si cancella il database e
-   lo si ricrea in eur3. Senza database server e app si comportano come in manutenzione; quello appena nato invece è
+   lo si ricrea in europe-west1. Senza database server e app si comportano come in manutenzione; quello appena nato invece è
    vuoto e aperto, e `accendi-nuovo` lo chiude prima che un'app ci scriva.
 5. L'importazione. Riporta anche `config/manutenzione` com'era: accesa.
 6. `npm run regole:pubblica`: regole e indici sul database nuovo.
