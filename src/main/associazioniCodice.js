@@ -144,7 +144,7 @@ function piano(piattaforma, acceso, ctx) {
     const perProgramma = {};
     for (const m of t.mime) {
       const p = ctx.precedenti && ctx.precedenti[m];
-      if (p && p !== DESKTOP && p !== DESKTOP_APRI) (perProgramma[p] = perProgramma[p] || []).push(m);
+      if (p && ![DESKTOP, DESKTOP_APRI, integrata].includes(p)) (perProgramma[p] = perProgramma[p] || []).push(m);
     }
     return {
       passi: [
