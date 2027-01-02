@@ -41,8 +41,7 @@ beforeEach(() => {
 });
 
 // Quanti download racconta un giro: un nome per evento, o il conto scritto nel riassunto.
-const raccontati = (eventi) => eventi.filter((e) => e.tipo === 'download')
-  .reduce((n, e) => n + (Number((/\((\d+) in tutto\)$/.exec(e.testo) || [])[1]) || 1), 0);
+const raccontati = (eventi) => eventi.filter((e) => e.tipo === 'download').reduce((n, e) => n + (e.n || 1), 0);
 
 async function scorri(ms) {
   mock.timers.tick(ms);
