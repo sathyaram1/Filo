@@ -24,9 +24,6 @@
         { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
         { testo: 'Un pulsante che Filo non riconosce non fa più comparire sempre una domanda: il secondo modello guarda cosa fa, e Filo chiede solo se resta il dubbio o se il pulsante paga, cancella o dà un accesso.', segnalazione: 4501 },
         { testo: 'Selezioni un testo straniero lungo e apri il tasto destro: se la traduzione non ci sta, Filo comincia con «In breve:», mette prima divieti e avvertenze e ti dice se ne mancano. Il testo intero lo dà «Traduci», nello stesso menu. E nella chat dei mazzi cerca le carte prima di consigliartele.', segnalazione: 4316 },
-        { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
-        { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },
-        { testo: 'Se Filo ti chiede il permesso di premere un pulsante dal nome lunghissimo, il nome finisce coi puntini e lo leggi intero passandoci sopra.', segnalazione: 349 },
       ],
     },
     {
