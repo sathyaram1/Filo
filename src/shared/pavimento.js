@@ -1845,20 +1845,32 @@
   }
   function oscura(valore, segno = () => SEGNAPOSTO) {
     const s = global.SN_GUARDIANO_STATICO.composto(testo(valore));
-    const trovati = trova(s);
-    if (!trovati.length) return valore;
     const alSuoPosto = (x) => x.regola === 'password' && Number.isInteger(x.inizio) && SENZA_FORMA(String(x.valore));
-    const ovunque = new Set(trovati.filter((x) => !alSuoPosto(x)).map((x) => String(x.valore)));
-    const posti = trovati.filter((x) => alSuoPosto(x) && !ovunque.has(String(x.valore)))
-      .sort((a, b) => b.inizio - a.inizio);
-    let t = s;
-    let fine = Infinity;
-    for (const x of posti) {
-      const v = String(x.valore);
-      if (x.inizio + v.length > fine || s.slice(x.inizio, x.inizio + v.length) !== v) continue;
-      t = t.slice(0, x.inizio) + segno(v) + t.slice(x.inizio + v.length);
-      fine = x.inizio;
-    }
+    const diTutti = new Set();
+    let niente = true;
+    const pezzi = testiDi(s).map((p) => {
+      const trovati = trovaInTesto(p.t);
+      if (!trovati.length) return p.t;
+      niente = false;
+      const ovunque = new Set(trovati.filter((x) => !alSuoPosto(x)).map((x) => String(x.valore)));
+      const posti = trovati.filter((x) => alSuoPosto(x) && !ovunque.has(String(x.valore)))
+        .sort((a, b) => b.inizio - a.inizio);
+      let t = p.t;
+      let fine = Infinity;
+      for (const x of posti) {
+        const v = String(x.valore);
+        if (x.inizio + v.length > fine || p.t.slice(x.inizio, x.inizio + v.length) !== v) continue;
+        t = t.slice(0, x.inizio) + segno(v) + t.slice(x.inizio + v.length);
+        fine = x.inizio;
+      }
+      if (p.voce) return togli(t, ovunque, segno);
+      for (const v of ovunque) diTutti.add(v);
+      return t;
+    });
+    return niente ? valore : togli(pezzi.join(''), diTutti, segno);
+  }
+  function togli(intero, ovunque, segno) {
+    let t = intero;
     // L'ordine è quello della copia col solo \n (trova): un \r in più non fa passare un valore davanti a un altro.
     const lungo = (v) => v.length - (v.match(/\r\n/g) || []).length;
     const valori = [...ovunque].sort((a, b) => lungo(b) - lungo(a));
