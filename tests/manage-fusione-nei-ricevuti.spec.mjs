@@ -3,7 +3,7 @@
 // schiaccia il titolo della scheda, e un vecchio segno «fondi senza chiedermelo» nel dato non si mostra più (#1148).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 const RICHIESTA = 'abcdefabcdefabcdefabcdef';
