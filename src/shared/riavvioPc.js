@@ -46,7 +46,7 @@
     incognito: { passa: false, perche: 'c’è una finestra in incognito, che non tornerebbe' },
     testi: { passa: false, perche: 'in Filo c’è qualcosa che non tornerebbe' },
     lavora: { passa: true, perche: 'un programma vicino all’orologio sta lavorando' },
-    sveglia: { passa: true, perche: 'una sveglia o un timer suona fra poco' },
+    sveglia: { passa: true, perche: 'c’è una sveglia o un timer che dopo il riavvio potrebbe non suonare' },
     batteria: { passa: true, perche: 'il computer non è alla corrente' },
     bios: { passa: false, perche: 'il riavvio aggiorna il BIOS, e quello lo decidi tu' },
     ripetuto: { passa: false, perche: 'l’ho già riavviato per questo aggiornamento' },
