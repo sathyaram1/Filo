@@ -1866,48 +1866,9 @@ function fuoriDaiFogli(rec, opts) {
   return r && typeof r.then === 'function' ? r.then(async (x) => (x.ok || !(await nelLettore(rec)) ? x : { ok: true, lettore: true })) : r;
 }
 
-// Da dove è arrivato un file, per la domanda sui programmi che contiene: come per un programma scaricato da solo.
-const provenienza = (rec) => ({ id: String(rec.id), sito: cliccatoDi(rec), incerto: !!rec.siteUncertain, servito: servitoDi(rec) });
-
-// Cancellato un file, un altro può prenderne il nome da un altro sito: vale l'ultimo arrivato.
-function provenienzaDi(percorso, scope = '') {
-  let ultimo = null;
-  for (const rec of records.values()) {
-    if (scopeOf(rec) !== scope || !rec.savePath || !stessoPercorso(rec.savePath, percorso)) continue;
-    if (!ultimo || String(rec.startedAt || '') > String(ultimo.startedAt || '')) ultimo = rec;
-  }
-  return ultimo && provenienza(ultimo);
-}
-
-function openFolder(id, scope = '', opts = {}) {
-  const rec = recordIn(id, scope);
-  if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco' };
-  if (!rec.savePath) return { ok: false, missing: true, error: MISSING_TEXT };
-  forgetExists(rec.savePath);
-  const here = fileExists(rec.savePath);
-  if (!here && rec.state === 'completed' && !opts.cercato) {
-    return ritrova(rec).then((c) => openFolder(id, scope, { cercato: true, scaduto: c === 'scaduto' }));
-  }
-  if (!here) broadcast('missing', rec);
-  try {
-    if (here) { electron().shell.showItemInFolder(rec.savePath); return { ok: true }; }
-    // Il file non c'è più ma la cartella spesso sì: aprirla è comunque il passo avanti che
-    // l'utente cercava. Solo se manca anche quella non resta niente da aprire.
-    const dir = path.dirname(rec.savePath);
-    let dirThere = false;
-    try { dirThere = fs.existsSync(dir); } catch (_) {}
-    if (!dirThere) return { ok: false, missing: true, missingFolder: true, error: opts.scaduto ? CERCATO_TROPPO_TEXT : MISSING_FOLDER_TEXT };
-    const r = electron().shell.openPath(dir);
-    // ok:true + missing:true = «cartella aperta, ma il file dentro non c'è più»; `avviso` lo dice alle superfici.
-    // Se la cartella c'è e il sistema non l'ha aperta è un'altra storia, e va detta com'è.
-    const aperta = { ok: true, missing: true, avviso: `${opts.scaduto ? CERCATO_TROPPO_TEXT : 'Il file non c’è più'}: ho aperto la cartella dov’era` };
-    const done = (msg) => (msg
-      ? { ok: false, missing: true, error: 'Non è stato possibile aprire la cartella' }
-      : aperta);
-    if (r && typeof r.then === 'function') return r.then(done);
-    return aperta;
-  } catch (e) { return { ok: false, error: e?.message || 'apertura cartella fallita' }; }
-}
+const { openFile, openFolder, provenienzaDi } = creaApri({
+  records, recordIn, scopeOf, downloadsDir, persist, broadcast, shellToast, finestraDi, chiedeConferma, cliccatoDi, servitoDi, contaProgramma,
+});
 
 function cancel(id, scope = '') {
   const rec = recordIn(id, scope);
