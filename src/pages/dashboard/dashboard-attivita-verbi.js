@@ -52,6 +52,7 @@
     LEGGI_IMPOSTAZIONI: () => 'letto le impostazioni',
     LEGGI_GESTIONE: () => 'letto le impostazioni di Gestione',
     IMPOSTA_GESTIONE: (n) => (n > 1 ? `cambiato ${n} impostazioni di Gestione` : 'cambiato un\'impostazione di Gestione'),
+    APP_GESTIONE: () => 'lavorato alle app di Gestione',
     TOGLI_PERMESSO_SITO: () => 'tolto un permesso a un sito',
     POSTA_MEMORIA: () => 'guardato la memoria della posta',
     POSTA_VECCHIE: () => 'cominciato a leggere le mail più vecchie',
