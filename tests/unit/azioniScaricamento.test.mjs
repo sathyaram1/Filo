@@ -72,8 +72,8 @@ test('in attesa e in corso: le risposte e i comandi; Rimuovi resta nel tasto des
 });
 
 test('quali stati non sono finiti lo sa un elenco solo: carte della home, registro e comandi a parole lo chiedono qui (#2097)', () => {
-  assert.deepEqual(['progressing', 'paused', 'pending', 'completed', 'interrupted', 'cancelled', undefined]
-    .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'pending']);
+  assert.deepEqual(['progressing', 'paused', 'waiting', 'pending', 'completed', 'interrupted', 'cancelled', undefined]
+    .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'waiting', 'pending']);
   for (const f of [['shared', 'carteHome.js'], ['main', 'services', 'downloads.js'], ['main', 'services', 'scaricamentiAParole.js']]) {
     const testo = readFileSync(join(ROOT, 'src', ...f), 'utf8');
     assert.match(testo, /nonFinito/, f.at(-1));
