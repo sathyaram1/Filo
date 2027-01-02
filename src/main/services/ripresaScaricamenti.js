@@ -31,7 +31,7 @@ const RIFA_VIDEO_MS = 60_000;
 const COPIA_IN_USCITA_MAX = 256 * 1024 * 1024;
 
 const PRIVATI = ['_pagina', '_apertaDa', '_presentata', '_nome', '_nomeChiesto', '_perConto', '_quarantena', '_consenso', '_consensoSito',
-  '_arrivato', '_primo', '_servito', '_eraPagina', '_partitoDavanti', '_annuncia', '_riprovabile', '_filoEsito', '_filoInizio', '_avvisata'];
+  '_arrivato', '_primo', '_servito', '_eraPagina', '_partitoDavanti','_riprovabile', '_filoEsito', '_filoInizio', '_avvisata'];
 
 const delWeb = (u) => /^https?:/i.test(String(u || ''));
 const electron = () => require('electron');
