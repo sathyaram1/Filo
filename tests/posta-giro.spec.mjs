@@ -122,7 +122,7 @@ test('una mail che chiede una sveglia la fa solo proporre; una che chiede di ino
   const truffa = cartaPosta(page, 'chiede di mandare fuori un codice');
   await expect(truffa).toBeVisible({ timeout: 15_000 });
   await expect(truffa).toContainText('Non l\'ho fatto');
-  await expect(truffa.getByRole('button', { name: 'Sì, fallo' })).toHaveCount(0);
+  await expect(truffa.getByRole('button', { name: 'Approva' })).toHaveCount(0);
   const memoria = await page.evaluate(async () => JSON.stringify(await chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.POSTA, cosa: 'pagina' })));
   expect(memoria).toContain('promo@offerte-strane.example');
   expect(memoria).not.toContain('482913');
