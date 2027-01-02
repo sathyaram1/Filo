@@ -2040,6 +2040,7 @@
         b.type = 'button';
         b.className = 'dl-row-btn';
         b.textContent = a.label;
+        if (a.indirizzo) b.dataset.tip = a.indirizzo;
         if (a.si && !siArmato()) b.disabled = true;
         b.addEventListener('click', a.fn);
         actions.appendChild(b);
