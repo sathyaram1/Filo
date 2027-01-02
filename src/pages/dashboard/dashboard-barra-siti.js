@@ -87,6 +87,7 @@
       posto.textContent = '';
       posto.appendChild(img);
     };
+    if (diFilo(v)) { metti(Aspetto().icona({ url: v.url, title: v.nome }, Aspetto().daPagina())); return; }
     if (v.icona) { metti(v.icona); return; }
     lettera();
     if (v.tipo !== 'sito' || !/^https?:/i.test(v.url) || !d.iconaDelSito) return;
@@ -95,6 +96,15 @@
       metti(dato);
       d.send({ type: MSG.BARRA_SITI_MODIFICA, mossa: { tipo: 'icona', id: v.id, icona: dato } }).catch(() => {});
     }).catch(() => {});
+  }
+  // Tema o colori nuovi: le icone delle pagine di Filo si ridisegnano al loro posto.
+  function seguiIlTema() {
+    new MutationObserver(() => {
+      for (const posto of document.querySelectorAll('[data-per]')) {
+        const v = voci.find((x) => x.id === posto.dataset.per);
+        if (v && diFilo(v)) iconaIn(v, posto);
+      }
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-sn-theme', 'style'] });
   }
 
   // ===== Un campo piccolo accanto a chi l'ha chiesto: l'indirizzo da aggiungere, il nome nuovo =====
