@@ -243,7 +243,7 @@ test('se la rete cade a metà, il video aspetta senza avvisi e riparte da solo n
   const page = await testServer.openReady(openTab, PAGINA);
   await salvaDalMenu(page);
   await expect.poll(async () => (await elenco(shell)).find((x) => x.via === 'streaming')?.state, { timeout: 15000 }).toBe('waiting');
-  await expect((await avvisi()).locator('.shell-notif', { hasText: 'La connessione non risponde' })).toHaveCount(0);
+  await expect(shell.locator('.shell-notif-msg', { hasText: 'non risponde' })).toHaveCount(0);
   ilCaso({ titolo: 'Canzone della segnalazione', pausaMs: 20 });
   await expect.poll(() => (existsSync(dir) ? readdirSync(dir) : []), { timeout: 20000 }).toContain('Canzone della segnalazione.mp4');
   const righe = (await elenco(shell)).filter((x) => x.via === 'streaming');
