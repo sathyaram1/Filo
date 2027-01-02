@@ -175,7 +175,7 @@ test('dal «+» un clic usa un’app senza tenerla, trascinarla nella griglia la
   await expect.poll(() => posti(page)).toEqual(messa);
 });
 
-test('chi aveva già sistemato la griglia la ritrova com’era, posti vuoti compresi', async ({ app }) => {
+test('chi aveva già sistemato la griglia la ritrova com’era, e File prende il primo posto vuoto', async ({ app }) => {
   const griglia = ['cerca', null, 'ora', 'perDopo', 'rete', null, 'batteria', ...new Array(13).fill(null)];
   await app.evaluate((_, g) => chrome.storage.local.set({
     [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: { v: 2, griglia: g, destra: ['mazzi', 'editor'], tolte: ['suggerimenti', 'rapide', 'chatPura', 'scacchissimi'],
