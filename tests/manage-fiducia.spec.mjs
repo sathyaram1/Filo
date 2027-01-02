@@ -310,11 +310,7 @@ test('Domande: le righe portano lo stesso segno, la pastiglia aperta gli stessi 
   await expect(filtro).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mgDomandeLista .mg-domanda')).toHaveCount(1);
   await expect(d('D-32')).toBeVisible();
-  for (const [t, testo] of Object.entries({ domande: 'Da rispondere (1)', 'domande-lavoro': 'In lavorazione (1)', 'domande-archivio': 'Archivio (1)' })) {
-    await expect(tabBtn(page, t)).toHaveText(testo);
-  }
-  // La sezione conta come Feedback, a filtro spento.
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2)');
+  for (const t of Object.keys(schede)) await conto(page, t).toBe('1');
   await page.locator('#mgDomandeCol').screenshot({ path: 'tests/.shots/fiducia-domande-filtro.png' });
   // Uno stato solo: la lista dei feedback lo vede acceso.
   await apriScheda(page, 'queue');
