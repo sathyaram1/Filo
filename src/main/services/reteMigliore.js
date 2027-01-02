@@ -196,8 +196,8 @@ function creaRegia(pc) {
   async function misura(c, t, fitto) {
     const conRouter = fitto || t - lettoRouter >= ROUTER_MS || mic.si;
     const [router, primi, traffico, siti] = await Promise.all([
-      conRouter ? routerDi(c) : null, internet(c, fitto ? 3 : 1), pc.traffico(fitto || mic.si), conRouter ? nomi() : null]);
-    const l = { router, internet: primi, traffico, nomi: siti, segnale: pc.segnale ? pc.segnale() : null };
+      conRouter ? routerDi(c) : null, internet(c, fitto ? 3 : 1), pc.traffico(fitto || mic.si), conRouter && pc.nomi ? pc.nomi() : null]);
+    const l = { router, internet: primi, traffico, nomi: null, segnale: pc.segnale ? pc.segnale() : null };
     if (conRouter) lettoRouter = t;
     // Un indirizzo solo che tace non vuol dire niente: prima di dirlo si chiede agli altri, e al router.
     if (!fitto && sospetta(l)) [l.internet, l.router] = await Promise.all([internet(c, 3), conRouter ? router : routerDi(c)]);
