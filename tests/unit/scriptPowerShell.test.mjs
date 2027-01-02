@@ -187,9 +187,12 @@ test('Windows: in «Apri con» si legge «Filo», una volta sola, anche dove Win
   // Com'era: una classe per tutto, senza nome, e il nome vecchio già letto. `.filoprova` ha Filo già scelto.
   importa(['Windows Registry Editor Version 5.00', '',
     `[${CLASSI}\\Filo.Pagina\\shell\\open\\command]`, `@="\\"${exe.replace(/\\/g, '\\\\')}\\" \\"%1\\""`, '',
-    `[${CLASSI}\\.png\\OpenWithProgids]`, '"Filo.Pagina"=hex(0):', '', `[${CLASSI}\\.filoprova]`, '@="Filo.Pagina"', '',
-    `[${CLASSI}\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache]`, `${s(`${exe}.FriendlyAppName`)}=${s(LUNGO)}`, ''].join('\r\n'));
-  assert.deepEqual(nomi('png'), [`.png ${LUNGO}`], 'il guasto si riproduce');
+    `[${CLASSI}\\.png\\OpenWithProgids]`, '"Filo.Pagina"=hex(0):', '', `[${CLASSI}\\.filoprova]`, '@="Filo.Pagina"', ''].join('\r\n'));
+  // La prima lettura è di Windows, che si segna il nome trovato nel programma: lì sotto quello di una volta.
+  nomi('png');
+  const ricordati = `${CLASSI}\\Local Settings\\Software\\Microsoft\\Windows\\Shell\\MuiCache`;
+  importa(['Windows Registry Editor Version 5.00', '', `[${ricordati}]`, `${s(`${exe}.FriendlyAppName`)}=${s(LUNGO)}`, ''].join('\r\n'));
+  assert.deepEqual(nomi('png'), [`.png ${LUNGO}`], `il guasto si riproduce: ${spawnSync('reg', ['query', ricordati], { encoding: 'utf8' }).stdout}`);
   importa(Apertura.regWindows({ eseguibile: exe, impacchettato: true, icone: dir }));
   await Programmi.avvisa();
   assert.deepEqual(nomi('png pdf txt md'), ['.png Filo', '.pdf Filo', '.txt Filo', '.md Filo']);
