@@ -88,6 +88,12 @@
           daFuori(nomi.join('\n'), "dall'inizio dei file da rinominare");
         }
       }
+      if (['APRI_CARTELLA', 'CREA_CARTELLA', 'SPOSTA_FILE'].includes(type)) {
+        // I nomi di file e cartelle li ha scelti chi li ha fatti, anche un sito da cui arrivano.
+        const o = (a && a._output) || {};
+        const nomi = [].concat((a._file || []).map((f) => f && f.nome), o.nomi, ...[o.quali, o.altre, a._verso && a._verso.altre].map((l) => (l || []).map((x) => x && x.p))).map(testo).filter(Boolean);
+        if (nomi.length) { nonFidato = true; daFuori(nomi.join('\n'), 'dai nomi dei file del computer'); }
+      }
       const out = a && a._output;
       if (!out || typeof out !== 'object') continue;
       // Testo venuto da fuori che il filo riporta (#868), da qualunque azione: la lettura che era.
