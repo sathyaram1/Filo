@@ -869,7 +869,7 @@ async function main() {
   if (unitRossi || androidRosso) process.exit(1);
   const mossa = cartellaMossa(shaProvato);
   if (checkOnly) {
-    console.log(testoCheckPassato(branch, shaProvato, mossa));
+    console.log(testoCheckPassato(branch, shaProvato, mossa, solo));
     return;
   }
   // Si spedisce e si chiede di fondere solo il commit provato.
