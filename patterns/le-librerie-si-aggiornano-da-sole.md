@@ -33,7 +33,7 @@ alza `RICETTA`, e l'indirizzo nuovo lo stampa la corsa.
 **Perché.** Una versione manomessa si scopre di solito in ore o giorni: prenderla subito porta codice ostile a tutti gli
 utenti. Dependabot e Renovate fondono da soli su main, dove scrive solo il server, e non fermano un'indiretta nuova.
 
-**Fuori.** Le librerie Android (le loro impronte si riscrivono in diciotto minuti, da un deposito che rifiuta metà delle
-richieste), i sorgenti copiati in `src/vendor` e le librerie del server.
+**Fuori.** Gli aggiornamenti delle librerie Android (le impronte si riscrivono in diciotto minuti, da un deposito che
+rifiuta metà delle richieste: di loro si guardano solo gli avvisi), i sorgenti copiati in `src/vendor` e le librerie del server.
 
 **Quando.** Si tocca il lock, un workflow che installa, o un lavoro aperto dal controllo.
