@@ -401,14 +401,41 @@ function crea({
   function nutri(lista, { al = adesso() } = {}) {
     return inGiro(async () => {
       await pronto();
-      const righe = [];
-      const f = fetta();
-      for (const fb of lista) {
-        const r = A().rigaPerApp(fb);
-        if (r.id) righe.push(r);
-        if (f.scaduta()) await f.pausa(); // eslint-disable-line no-await-in-loop
-      }
-      feed = { righe, ids: new Set(righe.map((r) => r.id)), al };
+      documenti = new Map(lista.filter((fb) => fb && fb._id).map((fb) => [String(fb._id), fb]));
+      await rifaiRighe(null, al);
+    });
+  }
+  // Le righe dei feedback in mano. `nuovi`: gli id da rifare, null per tutti; degli altri si guarda il gruppo, che può
+  // cambiare perché è cambiato un altro feedback. Torna falso se non è cambiata nessuna riga.
+  async function rifaiRighe(nuovi, al) {
+    const opts = { ...(sfondo || {}), trovaAtteso: (id) => documenti.get(String(id)) || null };
+    opts.memo = globalThis.SN_MEMO_GESTIONE.creaMemo(opts);
+    const prima = new Map(nuovi && feed ? feed.righe.map((r) => [r.id, r]) : []);
+    let cambiate = prima.size !== documenti.size;
+    const righe = [];
+    const f = fetta();
+    for (const [id, fb] of documenti) {
+      const gruppo = A().gruppoDi(fb, opts, documenti);
+      const era = nuovi && !nuovi.has(id) ? prima.get(id) : null;
+      const r = !era ? A().rigaPerApp(fb, gruppo) : era.gruppo === gruppo ? era : { ...era, gruppo };
+      if (r !== era) cambiate = true;
+      righe.push(r);
+      if (f.scaduta()) await f.pausa(); // eslint-disable-line no-await-in-loop
+    }
+    if (cambiate) feed = { righe, ids: new Set(righe.map((r) => r.id)), al };
+    return cambiate;
+  }
+  /**
+   * Ciò che la pagina usa per dividere le liste e che non è in un feedback: la versione di Filo, le richieste di fusione,
+   * i lavori che restano locali. Resta coi risultati, così vale anche a pagina chiusa.
+   */
+  function ambiente(v) {
+    return inGiro(async () => {
+      await pronto();
+      if (JSON.stringify(v) === JSON.stringify(sfondo)) return false;
+      sfondo = v;
+      salvaEsiti([]);
+      return feed ? rifaiRighe(new Set(), feed.al) : false;
     });
   }
   /** I soli feedback cambiati, dentro quelli che ci sono già. */
