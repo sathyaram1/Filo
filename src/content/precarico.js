@@ -360,7 +360,7 @@
   // Un clic che porta via la pagina: gli altri precarichi non servono più e si fermano, quello del link cliccato resta.
   function suClic(e) {
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (!a || !/^https?:/i.test(a.href) || !R.apreQui(a.getAttribute('target'))) return;
     const url = R.indirizzoDaPrecaricare(a.href);
     const qui = R.indirizzoDaPrecaricare(location.href);
