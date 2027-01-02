@@ -19,7 +19,7 @@ test('ogni tipo che Filo sa mostrare è offerto al sistema, e ogni tipo offerto 
   const g = globalThis;
   const apre = new Set([
     ...F.VISIBILI, ...F.CONTENITORI, ...g.SN_FOGLIO_LETTURA.ESTENSIONI, ...g.SN_LETTORE_AUDIO.ESTENSIONI, ...g.SN_LETTORE_VIDEO.ESTENSIONI,
-    ...g.SN_NOMI_FILE.SCRITTI, ...Object.values(g.SN_LINGUAGGI_CODICE.LINGUE).flatMap((l) => l.ext),
+    ...[...g.SN_NOMI_FILE.SCRITTI].map((e) => e.slice(1)), ...Object.values(g.SN_LINGUAGGI_CODICE.LINGUE).flatMap((l) => l.ext),
   ]);
   for (const e of T.MAI_OFFERTI) assert.ok(apre.delete(e), `.${e} è un'eccezione di un tipo che Filo non apre`);
   const offerti = new Set(T.ESTENSIONI);
