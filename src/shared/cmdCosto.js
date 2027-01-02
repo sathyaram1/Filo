@@ -428,6 +428,8 @@
       for (const f of note.esce) c.note.esce.add(f);
       for (const [a, cosa] of note.fiducia) c.note.fiducia.set(a, cosa);
       c.note.arrivati.push(...note.arrivati.filter((a) => !c.note.arrivati.includes(a)));
+      // Una riga intera scritta fra virgolette lancia i suoi file; di una parola sola non si sa se è lei il comando.
+      if (!altro.nellaCoda) for (const [f, tipo] of note.lanciati) c.note.lanciati.set(f, tipo);
     };
     const scritte = parole.map((t) => fraVirgolette(t, c));
     parole.forEach((t, i) => { if (t && !t.startsWith('-')) misura([scritte.slice(i).join(' ')], { nellaCoda: true }); });
