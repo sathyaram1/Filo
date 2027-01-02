@@ -68,9 +68,8 @@ module.exports = function register(on, ctx) {
     const tm = win && win._filoTabs;
     if (!tm) return { ok: false };
     const c = (msg && msg.casella) || {};
-    // La chat accanto a una pagina non è una scheda, e alla riapertura non c'è: di lei si sa solo se c'è qualcosa dentro.
-    if (sender.accanto) { if (!msg.leggi && tm.chatAccanto) tm.chatAccanto.piena = c.piena === true; return { ok: true, casella: null }; }
-    const tab = sender.tab && tm.tabs.find((t) => t.id === sender.tab.id);
+    // La chat accanto a una pagina non è una scheda, e la sua casella non torna.
+    const tab = !sender.accanto && sender.tab && tm.tabs.find((t) => t.id === sender.tab.id);
     if (!tab) return { ok: true, casella: null };
     if (msg.leggi) return { ok: true, casella: tm.casellaDaConservare(tab) };
     tm.segnaCasella(tab, c);
