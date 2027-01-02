@@ -126,6 +126,7 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await c.click({ button: 'right', position: { x: 10, y: 10 } });
     await menuDi(casa).scegli('Apri nel filo');
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_CHATS.list()).flatMap((x) => x.messages || []).filter((m) => /Excel ti chiede/.test(m.text)).map((m) => m.esterno))).toEqual(['dal nome di un programma del computer']);
+    await (await pagina('ricorrenti')).locator('#detto').fill('ogni lunedì guarda le strade chiuse');
     // L'utente salva, e Excel si chiude.
     await app.evaluate(() => { globalThis.__pc.finestre = []; });
     await expect.poll(() => pc(app, 'riavvii'), { timeout: 20_000 }).toBe(1);
