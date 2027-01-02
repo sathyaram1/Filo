@@ -78,7 +78,7 @@ test('il classificatore della ricerca mai impostato parte con Jev; svuotato rest
   const prima = { ...EFFECTIVE, models: { ...EFFECTIVE.models, [A.MANAGE_SEARCH_CLASSIFY]: 'mio/clf' } };
   assert.equal((await settingsForOwnerAction(prima, A.MANAGE_SEARCH_CLASSIFY, cfg({}))).models[A.MANAGE_SEARCH_CLASSIFY], 'mio/clf');
   // L'editor mostra quello che la ricerca usa davvero, come lettura e non come scelta.
-  const ed = fillMovedSlots({ manageSearch: '' }, EFFECTIVE);
+  const ed = fillMovedSlots({ manageSearch: '', ...APP }, EFFECTIVE);
   assert.equal(ed.manageSearchClassifier, 'typesafe/jev-1.13');
   assert.deepEqual(ed.movedUnset, ['manageSearchClassifier']);
 });
