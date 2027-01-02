@@ -1,0 +1,431 @@
+/* L'app File (#4486): nella colonna come le altre app, e con gli stessi nodi a tutta scheda in tre fasce. Nessun riquadro
+   attorno agli elenchi: le fasce le separa il fondo del lato. Prove: tests/file-app.spec.mjs. */
+.file-app {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  color: var(--dash-ink);
+  font-size: 13.5px;
+  --file-scelta: color-mix(in srgb, var(--dash-accent) 17%, transparent);
+}
+/* La maniglia sta fuori dalla colonna: a scorrere è l'elenco, non lei. */
+.dash-right[data-app="file"] { overflow: visible; padding-top: 0; }
+
+/* ── La riga in alto ── */
+.file-testa { order: 0; flex: none; display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 0 6px; }
+.file-ib {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--dash-ink-soft);
+  cursor: pointer;
+  transition: background calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.file-ib svg { display: block; }
+.file-ib:hover:not(:disabled),
+.file-ib:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
+.file-ib:disabled { opacity: 0.3; cursor: default; }
+.file-strada { flex: 1; min-width: 0; display: flex; align-items: center; overflow: hidden; }
+.file-pezzo {
+  flex: 0 100 auto;
+  min-width: 26px;
+  padding: 5px 7px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dash-ink-mute);
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: background calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+/* Si accorciano i pezzi in mezzo: dove si è, e da dove si parte, si leggono. */
+.file-pezzo:first-child { flex-shrink: 20; }
+.file-pezzo[aria-current] { flex-shrink: 1; color: var(--dash-ink); font-weight: 600; }
+.file-pezzo:hover,
+.file-pezzo:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
+.file-va { flex: none; color: var(--dash-ink-mute); opacity: 0.6; }
+
+/* ── I posti ── */
+.file-posti { display: none; order: 1; flex-direction: column; gap: 1px; min-width: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.file-posti:hover { scrollbar-color: var(--dash-line-strong) transparent; }
+.file-app.ai-posti > .file-posti,
+.file-app.scheda > .file-posti { display: flex; }
+.file-posto {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.file-posto svg { flex: none; display: block; color: var(--dash-ink-soft); }
+.file-posto > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-posto.staccato { margin-top: 14px; }
+.file-posto:hover,
+.file-posto:focus-visible { background: var(--dash-line); outline: none; }
+.file-app.scheda .file-posto[aria-current] { font-weight: 600; }
+.file-app.scheda .file-posto[aria-current] svg { color: var(--dash-accent); }
+
+/* ── L'elenco ── */
+.file-mezzo { display: contents; }
+.file-ordine, .file-trovati, .file-elenco, .file-stato { order: 2; }
+.file-elenco {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 0 0 20px;
+  outline: none;
+  user-select: none;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dash-line-strong) transparent;
+}
+.file-app.ai-posti .file-elenco { display: none; }
+.file-tela { position: relative; }
+.file-riga, .file-mini {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  border-radius: 9px;
+  cursor: default;
+  contain: layout style;
+}
+.file-riga {
+  width: 100%;
+  height: 36px;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 10px;
+  padding: 0 10px;
+}
+.file-app.in-ricerca .file-riga { height: 48px; }
+.file-riga:hover, .file-mini:hover { background: var(--dash-line); }
+.file-riga.scelta, .file-mini.scelta { background: var(--file-scelta); }
+.file-riga.tagliata, .file-mini.tagliata { opacity: 0.45; }
+.file-riga.sopra, .file-mini.sopra, .file-posto.sopra, .file-pezzo.sopra { background: var(--file-scelta); box-shadow: inset 0 0 0 1.5px var(--dash-accent); }
+.file-elenco.sopra { box-shadow: inset 0 0 0 1.5px var(--dash-accent); border-radius: 11px; }
+.file-ico { display: inline-flex; color: var(--dash-ink-soft); }
+.file-ico svg { display: block; }
+.file-riga.cartella .file-ico, .file-mini.cartella .file-riquadro { color: var(--dash-accent); }
+.file-nome { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.file-iniziale { color: var(--dash-accent); font-weight: 700; }
+.file-sotto { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--dash-ink-mute); }
+.file-sotto em { text-decoration: underline dotted; text-underline-offset: 2px; }
+.file-data, .file-peso { display: none; font-size: 12.5px; color: var(--dash-ink-mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.file-elenco[data-ordine="data"] .file-data,
+.file-elenco[data-ordine="peso"] .file-peso { color: var(--dash-ink); }
+/* Il cerchietto che ne sceglie più d'uno: sta sull'angolo dell'icona, e si vede passandoci o se la riga è scelta. */
+.file-scegli {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px solid var(--dash-ink-mute);
+  border-radius: 50%;
+  background: var(--dash-paper);
+  color: transparent;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.file-scegli svg { display: block; }
+.file-riga:hover .file-scegli, .file-mini:hover .file-scegli, .scelta > .file-scegli { opacity: 1; }
+.file-scegli:hover { border-color: var(--dash-accent); }
+.scelta > .file-scegli { border-color: var(--dash-accent); background: var(--dash-accent); color: var(--dash-card); }
+.file-rinomina {
+  width: 100%;
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 6px;
+  border: 1px solid var(--dash-accent);
+  border-radius: 7px;
+  background: var(--dash-card);
+  color: var(--dash-ink);
+  font: inherit;
+  outline: none;
+  user-select: text;
+}
+.file-riquadro-scelta { position: absolute; z-index: 2; border: 1px solid var(--dash-accent); border-radius: 4px; background: var(--file-scelta); pointer-events: none; }
+
+/* ── Le miniature ── */
+.file-mini { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.file-riquadro { display: flex; align-items: center; justify-content: center; min-height: 0; color: var(--dash-ink-mute); }
+.file-mini .file-riquadro { flex: none; height: var(--file-mini-alta, 108px); }
+.file-riquadro img { display: block; max-width: 100%; max-height: 100%; border-radius: 5px; object-fit: contain; }
+.file-mini .file-nome { font-size: 12.5px; text-align: center; }
+.file-mini .file-scegli { top: 8px; left: 8px; width: 18px; height: 18px; }
+
+/* ── Ordine, risultati e frasi ── */
+.file-ordine {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px 72px;
+  column-gap: 10px;
+  padding: 0 20px 6px;
+}
+.file-ordine button {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: -9px;
+  padding: 3px 9px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dash-ink-mute);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: background calc(0.12s * var(--sn-motion, 1)) ease, color calc(0.12s * var(--sn-motion, 1)) ease;
+}
+.file-ordine button:first-child { justify-self: start; margin: 0 0 0 -9px; }
+.file-ordine button:hover, .file-ordine button:focus-visible { background: var(--dash-line); outline: none; }
+.file-ordine button[aria-pressed="true"] { color: var(--dash-ink); font-weight: 650; }
+.file-ordine svg { display: none; color: var(--dash-accent); stroke-width: 3; }
+.file-ordine [aria-pressed="true"] svg { display: block; }
+.file-ordine .giu svg { transform: rotate(180deg); }
+.file-trovati { flex: none; padding: 0 10px 6px; font-size: 12.5px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+.file-stato { flex: none; padding: 10px; color: var(--dash-ink-soft); line-height: 1.5; }
+.file-stato p { margin: 0 0 4px; }
+.file-link { padding: 0; border: none; background: none; color: var(--dash-accent); font: inherit; cursor: pointer; }
+.file-link:hover, .file-link:focus-visible { text-decoration: underline; outline: none; }
+.file-stato.aspetta::before, .file-strato.aspetta::before, .file-ante.aspetta::after {
+  content: '';
+  display: block;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--dash-line-strong);
+  border-top-color: var(--dash-accent);
+  border-radius: 50%;
+  animation: file-gira 0.9s linear infinite;
+}
+.file-ante.aspetta::after { position: absolute; top: calc(50% - 9px); left: calc(50% - 9px); }
+@keyframes file-gira { to { transform: rotate(1turn); } }
+
+/* ── Il bordo che si tira ── Fuori dalla pagina (barra delle app a scomparsa) il bordo è del pannello. */
+.file-maniglia { display: none; }
+.dash .file-app:not(.scheda) > .file-maniglia {
+  display: block;
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: -17px;
+  width: 12px;
+  cursor: col-resize;
+  touch-action: none;
+}
+.file-maniglia::after {
+  content: '';
+  position: absolute;
+  top: calc(50% - 22px);
+  left: 4px;
+  width: 3px;
+  height: 44px;
+  border-radius: 2px;
+  background: var(--dash-line-strong);
+  transition: height calc(0.15s * var(--sn-motion, 1)) ease, top calc(0.15s * var(--sn-motion, 1)) ease, background calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.file-maniglia:hover::after, .tirata > .file-maniglia::after { top: calc(50% - 42px); height: 84px; background: var(--dash-accent); }
+.dash:has(> .dash-destra .file-app) > .dash-destra { margin-left: calc(-1 * var(--file-tira, 0px)); transition: margin-left calc(0.22s * var(--sn-motion, 1)) ease; }
+.dash:has(.file-app.tirata) > .dash-destra { z-index: 3; background: var(--dash-paper); transition: none; }
+
+/* ── A tutta scheda: posti, elenco, e il lato col documento sopra la barra ── */
+.dash[data-file="scheda"] {
+  --file-lato: clamp(320px, 31%, 760px);
+  grid-template-columns: minmax(0, 1fr) var(--file-lato);
+  grid-template-rows: minmax(0, 1fr) auto auto auto;
+  column-gap: 0;
+  padding: 0;
+  background: var(--dash-paper);
+}
+.dash[data-file="scheda"]::before {
+  content: '';
+  grid-column: 2;
+  grid-row: 1 / -1;
+  border-left: 1px solid var(--dash-line);
+  background: color-mix(in srgb, var(--dash-ink) 3%, transparent);
+}
+.dash[data-file="scheda"] > .dash-left,
+.dash[data-file="scheda"] .dash-destra-piede { display: none; }
+.dash[data-file="scheda"] > .dash-destra { grid-column: 1; grid-row: 1 / -1; }
+.file-app.scheda { flex-direction: row; }
+.file-app.scheda > .file-posti { order: 0; flex: 0 0 166px; box-sizing: border-box; padding: 14px 8px; }
+.file-app.scheda > .file-mezzo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.file-app.scheda .file-testa { padding: 12px 14px 8px 8px; gap: 6px; }
+.file-app.scheda .file-elenco { padding: 2px 10px 20px; }
+.file-app.scheda .file-riga { grid-template-columns: 24px minmax(0, 1fr) 96px 72px; }
+.file-app.scheda .file-data, .file-app.scheda .file-peso { display: block; }
+.file-app.scheda .file-trovati { padding: 3px 20px 9px; }
+.file-app.scheda .file-stato { padding: 10px 20px; }
+
+.dash[data-file="scheda"] > .file-doc {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 10px;
+  box-sizing: border-box;
+}
+/* La chat prende solo lo spazio dei messaggi nuovi; quelli di prima stanno sopra, scorrendo. */
+.dash[data-file="scheda"] > .dash-center {
+  grid-column: 2;
+  grid-row: 2;
+  height: var(--file-chat, 0px);
+  max-height: calc(60vh / var(--sn-zoom, 1));
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+}
+.dash[data-file="scheda"] .dash-bubbles { padding: 8px 14px 14px; }
+.file-proposta { grid-column: 2; grid-row: 3; text-align: center; padding: 0 14px 6px; }
+.file-proposta button { padding: 3px 9px; border: none; border-radius: 8px; background: transparent; color: var(--dash-accent); font: inherit; font-size: 13px; cursor: pointer; }
+.file-proposta button:hover, .file-proposta button:focus-visible { background: var(--dash-line); outline: none; }
+.dash[data-file="scheda"] > .dash-input-wrap { grid-column: 2; grid-row: 4; width: auto; max-width: none; margin: 4px 14px 14px; }
+
+@container dash-pagina (max-width: 1050px) {
+  .file-app.scheda > .file-posti { flex-basis: 140px; }
+}
+@container dash-pagina (max-width: 900px) {
+  .file-app.scheda .file-riga { grid-template-columns: 24px minmax(0, 1fr); }
+  .file-app.scheda .file-data, .file-app.scheda .file-peso { display: none; }
+  .file-app.scheda .file-ordine { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@container dash-pagina (max-width: 720px) {
+  .dash[data-file="scheda"] { --file-lato: 44%; }
+  .file-app.scheda > .file-posti { flex-basis: 50px; padding: 14px 6px; }
+  .file-app.scheda .file-posto > span { display: none; }
+}
+
+/* ── Il documento ── */
+.file-ante { position: relative; flex: 1; min-height: 0; }
+.file-strato { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; visibility: hidden; }
+.file-strato.vista { visibility: visible; }
+.file-foto { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.file-pagine { width: 100%; height: 100%; overflow: auto; scrollbar-width: thin; }
+.file-pagina { position: relative; margin: 0 auto 12px; aspect-ratio: var(--r, 0.707); background: #fffefb; border-radius: 4px; box-shadow: 0 1px 8px rgba(0, 0, 0, calc(0.14 * var(--sn-ombra, 1))); overflow: hidden; }
+.file-pagina > canvas { display: block; width: 100%; height: 100%; }
+.file-segno { position: absolute; background: color-mix(in srgb, #e8a06a 45%, transparent); border-radius: 2px; mix-blend-mode: multiply; }
+.file-foglio { width: 100%; height: 100%; overflow: auto; scrollbar-width: thin; border-radius: 6px; background: var(--dash-card); }
+.file-foglio table { border-collapse: collapse; font-size: 12px; }
+.file-foglio td { max-width: 260px; padding: 4px 8px; border: 1px solid var(--dash-line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.file-foglio td.numero { text-align: right; font-variant-numeric: tabular-nums; }
+.file-testo { width: 100%; height: 100%; box-sizing: border-box; margin: 0; padding: 14px 16px; overflow: auto; scrollbar-width: thin; border-radius: 6px; background: var(--dash-card); font: inherit; font-size: 13px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.file-testo.codice { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
+.file-archivio { white-space: normal; }
+.file-archivio > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+.file-archivio > div > span:last-child { flex: none; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+/* Una pagina salvata si guarda e basta: il velo prende i gesti al posto suo. */
+.file-web { width: 100%; height: 100%; border: none; border-radius: 6px; background: #fff; }
+.file-web-velo { position: absolute; inset: 0; }
+.file-scena { position: relative; width: 100%; display: flex; align-items: center; justify-content: center; max-height: 100%; }
+.file-video { max-width: 100%; max-height: 100%; border-radius: 8px; background: #000; }
+.file-audio { position: absolute; bottom: -56px; left: 0; width: 100%; }
+.file-play {
+  position: absolute;
+  top: calc(50% - 28px);
+  left: calc(50% - 28px);
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background: var(--dash-accent);
+  color: #fffaf2;
+  cursor: pointer;
+  transition: transform calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.file-play:hover, .file-play:focus-visible { transform: scale(1.07); outline: none; }
+.file-iconona { color: var(--dash-ink-mute); opacity: 0.7; }
+.file-strato:has(> .file-frase) { flex-direction: column; gap: 14px; }
+.file-frase { margin: 0; max-width: 30ch; text-align: center; line-height: 1.5; color: var(--dash-ink-soft); }
+.file-pila { position: relative; width: 240px; max-width: 100%; height: 190px; }
+.file-carta {
+  position: absolute;
+  inset: 20px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--dash-card);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, calc(0.16 * var(--sn-ombra, 1)));
+  overflow: hidden;
+  transform: rotate(var(--giro));
+}
+.file-carta .file-riquadro { width: 100%; height: 100%; }
+.file-carta .file-riquadro img { width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; border-radius: 0; }
+.file-sotto-doc { flex: none; display: flex; flex-direction: column; gap: 2px; padding-top: 10px; text-align: center; font-size: 12.5px; color: var(--dash-ink-mute); overflow-wrap: anywhere; }
+.file-sotto-doc b { font-size: 14px; font-weight: 600; color: var(--dash-ink); }
+::highlight(file-trova) { background: #e8a06a; color: #221e19; }
+
+/* ── Dettagli e avvisi ── */
+.file-dettagli-fondo { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; }
+.file-dettagli-box {
+  min-width: 260px;
+  max-width: min(460px, 90%);
+  padding: 16px 18px;
+  border: 1px solid var(--dash-line-strong);
+  border-radius: var(--dash-radius);
+  background: var(--dash-card);
+  box-shadow: 0 10px 34px rgba(0, 0, 0, calc(0.2 * var(--sn-ombra, 1)));
+  font-size: 13px;
+  user-select: text;
+}
+.file-dettagli-box > b { display: block; margin-bottom: 8px; font-size: 14px; overflow-wrap: anywhere; }
+.file-dettagli-box > div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 10px; padding: 3px 0; }
+.file-dettagli-box > div > span:first-child { color: var(--dash-ink-mute); }
+.file-dettagli-box > div > span:last-child { overflow-wrap: anywhere; }
+.file-avviso { overflow: hidden; }
+.file-avviso-dove { margin-left: 0; }
+.file-avviso-barra { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--dash-accent); transform: scaleX(0); transform-origin: left; transition: transform calc(0.3s * var(--sn-motion, 1)) linear; }
+
+/* ── Da una misura all'altra ── I nomi ci sono solo durante il passaggio: fuori di lì non creano strati. */
+.file-passa .file-elenco { view-transition-name: file-elenco; }
+.file-passa .file-testa { view-transition-name: file-testa; }
+.file-passa .dash-input-wrap { view-transition-name: file-barra; }
+.file-passa .file-doc { view-transition-name: file-documento; }
+.file-passa::view-transition-group(*) { animation-duration: calc(0.38s * var(--sn-motion, 1)); animation-timing-function: cubic-bezier(0.3, 0.7, 0.2, 1); }
+.file-passa::view-transition-old(root), .file-passa::view-transition-new(root) { animation-duration: calc(0.2s * var(--sn-motion, 1)); }
+.file-passa::view-transition-old(file-elenco), .file-passa::view-transition-new(file-elenco),
+.file-passa::view-transition-old(file-testa), .file-passa::view-transition-new(file-testa) { width: 100%; height: 100%; object-fit: none; object-position: left top; overflow: clip; }
+.file-passa::view-transition-new(file-documento):only-child { animation: file-scopre calc(0.38s * var(--sn-motion, 1)) cubic-bezier(0.3, 0.7, 0.2, 1) both; }
+@keyframes file-scopre { from { opacity: 0; transform: translateX(60px); } }
+@media (prefers-reduced-motion: reduce) {
+  .file-maniglia::after, .dash > .dash-destra, .file-play { transition: none; }
+}
