@@ -115,6 +115,7 @@ async function ripetizione(scenario, modello, radiceApp) {
       heapMainKB: Math.round(s2.mainHeap / 1024),
       memoriaKB: processi.reduce((a, p) => a + p.kb, 0),
       processi: processi.length,
+      ...(ctx.lettere || {}),
       // Come i canali per i messaggi: dice quale processo è in più fra due ripetizioni.
       tipiProcessi: processi.reduce((t, p) => ({ ...t, [p.tipo]: (t[p.tipo] || 0) + 1 }), {}),
       // Senza quiete prima o dopo, i conteggi dipendono dall'attimo in cui si leggono: lo scenario va corretto.
