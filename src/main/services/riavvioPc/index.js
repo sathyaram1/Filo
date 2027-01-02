@@ -741,7 +741,7 @@ async function riprendi() {
   await salva();
   _dip.annuncia();
   if (acceso) prossimo(1000);
-  return { ok: true, fermo: !!fino, daSolo: await riavviaDaSolo() };
+  return { ok: true, fermo: !!fino, ...(await daPreferenze()) };
 }
 /** «Perché non hai riavviato?»: i fatti, riletti adesso. */
 async function comeVa({ turno = null } = {}) {
