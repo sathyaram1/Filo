@@ -317,7 +317,7 @@ async function mandaNonConvince(r, testo) {
       type: MSG.SUBMIT_FEEDBACK,
       payload: { text: `[Riapertura #${r.num || r.id}] ${testo}`, parentId: r.id, url: '', title: '' },
     });
-    if (f && f.ok) return { ok: true, partita: !f.queued };
+    if (f && f.ok) return { ok: true, partita: !f.queued, manutenzione: !!f.manutenzione };
     return { ok: false, error: f && f.frase ? f.error : '' };
   } catch (_) { return { ok: false }; }
 }
