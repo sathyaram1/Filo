@@ -914,12 +914,6 @@ async function moduloDellaHome(home, { analizza = null } = {}) {
   }
 }
 
-function urlConParole(modulo, parole) {
-  const u = new URL(modulo.url);
-  u.searchParams.set(modulo.campo, String(parole || '').replace(/\s+/g, ' ').trim());
-  return u.href;
-}
-
 // Il testo intero di una scheda aperta, con la stessa lettura di LEGGI_PAGINA ma senza la rete: chi osserva una scheda
 // (#2876) lo confronta con la lettura prima. → { ok, url, titolo, testo } | { ok: false }; lancia se la scheda tace.
 async function testoDellaScheda(wc) {
