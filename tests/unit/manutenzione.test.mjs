@@ -93,14 +93,16 @@ test('eManutenzione riconosce il rifiuto delle funzioni dal motivo o dalla frase
   assert.equal(M.eManutenzione(null), false);
 });
 
-test('un feedback in manutenzione si ferma al primo rifiuto, senza provare i ripieghi che gli tolgono firma e numero', async () => {
+test('un feedback in manutenzione si ferma al primo rifiuto: quello dell’owner non riparte da anonimo, senza firma', async () => {
   for (const m of ['manutenzione', 'senza-db']) {
     modo = m;
     await assert.rejects(FB.submit({ text: 'ciao', name: 'Titolo' }), (e) => M.eManutenzione(e), m);
+    assert.equal(ingresso.ricevuti.length, 1, m);
     await assert.rejects(FB.submit({ text: 'ciao', clientId: 'owner:x' }, { idToken: 't', soloAdmin: true }), (e) => M.eManutenzione(e) && !e.accessoOwner, `${m}, owner`);
+    await assert.rejects(FB.submit({ text: 'ciao' }, { idToken: 't' }), (e) => M.eManutenzione(e), `${m}, col token`);
+    assert.equal(ingresso.ricevuti.length, 1, `${m}: niente passa dalla funzione senza la firma`);
+    ingresso.ricevuti.length = 0;
   }
-  assert.ok(viste.create.every((f) => f.name !== undefined && f.updatedAt === undefined && f.clientIdHash), 'nessuna create senza titolo');
-  assert.ok(viste.create.length <= 2, `una scrittura provata per invio, non cinque: ${viste.create.length}`);
 });
 
 test('con degli allegati la manutenzione si chiede prima di caricarli', async () => {
