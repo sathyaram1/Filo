@@ -484,8 +484,8 @@
     },
     PROGRAMMA_PREDEFINITO: {
       via: ['computer', 'programma_predefinito'],
-      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
-      properties: {}, required: [],
+      description: 'quali tipi di file si aprono con Filo col doppio clic. scegli: Filo; rimetti: il programma di prima; stato: chi li apre adesso. Solo i tipi che l\'utente nomina. Su Windows apre la pagina dove sceglie lui.',
+      properties: { operazione: S({ enum: ['scegli', 'rimetti', 'stato'] }), famiglie: LISTA(S({ enum: TIPI_DI_FILE })) }, required: ['operazione'],
     },
     REGISTRA_SCHERMO: {
       via: ['computer', 'registra'],
