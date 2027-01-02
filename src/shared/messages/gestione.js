@@ -245,7 +245,7 @@
     GESTIONE_APP: 'gestione_app',
     // Broadcast main → pagine di Filo: un'app è cambiata, o i suoi conti. Senza dati: chi ascolta richiede l'elenco.
     GESTIONE_APP_CAMBIATA: 'gestione_app_cambiata',
-    // Broadcast main → pagine di Filo: { id, filtro? } apri questa app di Gestione (dalla chat).
+    // Broadcast main → pagine di Filo: { id } apri questa app di Gestione (dalla chat).
     GESTIONE_APP_APRI: 'gestione_app_apri',
     // Broadcast main → pagine di Filo: { scheda } dopo un'impostazione di Gestione cambiata dalla chat (#2249).
     GESTIONE_CAMBIATA: 'gestione_cambiata',
