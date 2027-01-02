@@ -960,6 +960,6 @@
     }, ospite).then((x) => x === true);
   }
 
-  global.SN_CONFERMA_AZIONE = { chiedi, manda: mandaDopoIlSi };
+  global.SN_CONFERMA_AZIONE = { chiedi, manda: mandaDopoIlSi, perComando };
   global.SN_CONFIRM_UI = { confirm, confirmTyped, dopoRilettura, notify, chiudi, _test };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
