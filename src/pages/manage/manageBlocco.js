@@ -60,7 +60,7 @@
     // L'approvazione È scrivere `todo`: la modalità automatica di oggi non sposta
     // più nulla nelle liste, quindi i blu si mettono in coda da qui (o uno a uno
     // dal dettaglio).
-    // `tutti`: anche quelli che il filtro della fiducia nasconde, per chi li conta fuori dalla lista (Automazioni).
+    // `tutti`: anche quelli che i filtri nascondono, per chi li conta fuori dalla lista (Automazioni).
     function alignedFeedbacks(tutti) {
       // Stesso motivo dei bianchi: "allineato" è una lettura dello status, e
       // approvare in blocco quello che non si è potuto leggere è la scrittura
