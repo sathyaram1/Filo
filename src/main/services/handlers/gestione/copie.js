@@ -138,6 +138,6 @@ module.exports = function creaCopie() {
   }
   const aspettaChiaroInVolo = async () => { if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {}); };
 
-  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo };
+  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, versioniDiTutti, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo };
 };
 module.exports.copieAllAvvio = copieAllAvvio;
