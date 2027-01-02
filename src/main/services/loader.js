@@ -174,6 +174,7 @@ require(path.join(SHARED, 'filaQuanto.js')); // #3034 — quanto manca in fila: 
 require(path.join(SHARED, 'memoGestione.js')); // #3413 — prima di manageReview, che lo usa
 require(path.join(SHARED, 'righeRidotte.js')); // #3413 — la riga leggera che la lista della Gestione riceve
 require(path.join(SHARED, 'manageReview.js'));
+require(path.join(SHARED, 'appGestione.js')); // #4302 — le app di Gestione scritte da un modello: dati che entrano, dati che escono
 require(path.join(SHARED, 'manageSearch.js')); // #1118 — la ricerca fra i feedback: il classificatore gira nel main
 require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPublicView: l'impronta della scheda (#583)
 require(path.join(SHARED, 'feedbackPublicView.js')); // dopo manageReview: lo usa
