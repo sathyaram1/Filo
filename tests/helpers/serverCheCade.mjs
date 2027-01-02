@@ -33,7 +33,7 @@ export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = 
       ...(f.etag ? { ETag: f.etag } : {}), ...(f.riprese ? { 'Accept-Ranges': 'bytes' } : {}), ...f.altre,
     };
     const m = /^bytes=(\d+)-$/.exec(r.range);
-    const da = f.riprese && m && (!r.ifRange || r.ifRange === f.etag) ? Number(m[1]) : 0;
+    const da = f.riprese && m && (!r.ifRange || r.ifRange === f.etag || f.distratto) ? Number(m[1]) : 0;
     const corpo = f.corpo.subarray(da);
     if (da) res.writeHead(206, { ...intestazioni, 'Content-Length': corpo.length, 'Content-Range': `bytes ${da}-${f.corpo.length - 1}/${f.corpo.length}` });
     else res.writeHead(200, { ...intestazioni, 'Content-Length': corpo.length });
