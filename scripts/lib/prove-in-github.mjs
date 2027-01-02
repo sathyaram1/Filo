@@ -180,5 +180,37 @@ export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero
   return { id, parti, url: `https://github.com/${repo}/actions/runs/${id}`, attendi, chiudi };
 }
 
-/** Il sorgente di uno spec nell'albero provato, '' se non si legge. */
-export const testoIn = (dir) => (file) => { try { return readFileSync(join(dir, file), 'utf8'); } catch (_) { return ''; } };
+/**
+ * Manda in GitHub gli unit e gli spec scelti che nessun lancio ha già visto verdi. → la corsa aperta, o null se si corre
+ * tutto qui (il perché si stampa). `spingi()` porta il commit in GitHub, '' o il perché no; `dir` è l'albero provato.
+ */
+export function proveInGithub({ env = process.env, checkOnly, repo, branch, sha, blocking = [], informative = [], verdi = new Set(), tempi, dir, cartella, spingi, scrivi = console.log, ...prove }) {
+  if (motivoPerQui({ env, checkOnly }) || !repo) return null;
+  const qui = (perche) => { scrivi(`\n▸ Le prove girano tutte qui, in fila: ${perche}.`); return null; };
+  const fermo = spingi();
+  if (fermo) return qui(`GitHub non ha questo commit (${primaRiga(fermo)})`);
+  const testoDi = (file) => { try { return readFileSync(join(dir, file), 'utf8'); } catch (_) { return ''; } };
+  const restano = (specs) => specs.filter((s) => !verdi.has(s));
+  const spec = dividiSpec(restano(blocking), { tempi, testoDi });
+  // I rossi noti stanno in macchine loro: il loro rosso non ferma.
+  const noti = dividiSpec(restano(informative), { nome: 'rossi noti', tempi, testoDi, max: 2 }).map((p) => ({ ...p, noti: true }));
+  const parti = [...spec, ...noti, ...dividiUnit()];
+  const corsa = lanciaInGithub({ repo, branch, sha, parti, cartella, ...prove });
+  if (corsa.errore) return qui(`GitHub non le ha fatte partire (${corsa.errore})`);
+  const quanti = new Set([...spec, ...noti].flatMap((p) => p.specs)).size;
+  scrivi(`\n▸ Le prove girano in GitHub su ${parti.length} macchine insieme: gli unit${quanti ? ` e ${quanti} spec` : ''}. Di solito bastano 5 minuti. ${corsa.url}`);
+  return corsa;
+}
+
+/** Il racconto degli esiti, coi rossi degli spec per esteso. PURA. */
+export function testoEsiti({ esiti, verdi, rosse, unit, nota, minuti }) {
+  const conSpec = esiti.filter((p) => p.specs);
+  const quanti = new Set(conSpec.flatMap((p) => p.specs)).size;
+  const righe = [`▸ GitHub, in ${minuti.toFixed(1)} minuti: unit ${unit === 'senza' ? 'senza esito' : unit}${quanti ? `, spec verdi ${verdi.length} su ${quanti}` : ''}.`];
+  for (const p of rosse.filter((x) => x.specs)) {
+    righe.push('', `✗ ${p.nome}${p.noti ? ', fra i rossi noti (non ferma)' : ''}: ${p.specs.join(', ')}`, ...(p.righe || []), ...(p.registro ? [`  Registro intero: ${p.registro}`] : []));
+  }
+  const senza = unit === 'senza' || conSpec.some((p) => p.esito !== 'verde' && p.esito !== 'rossa');
+  if (nota || senza) righe.push('', `▸ ${nota || 'Una macchina non ha dato un esito'}: quello che manca lo corro qui.`);
+  return righe.join('\n');
+}
