@@ -692,6 +692,7 @@ body[data-state="thread"] .dash-onb-notice[data-tipo="aperta"] { display: none; 
   transition: background calc(0.16s * var(--sn-motion, 1)) ease, color calc(0.16s * var(--sn-motion, 1)) ease;
 }
 .dash-pagina:hover, .dash-pagina:focus-visible { background: var(--dash-line); color: var(--dash-ink); outline: none; }
+.dash-pagina-ico { flex: none; align-self: center; display: inline-flex; width: 13px; height: 13px; }
 .dash-pagina-titolo { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dash-pagina-sito { flex: none; font-size: 11px; color: var(--dash-ink-mute); }
 /* Il segno invisibile in fondo a un elenco lungo: quando arriva a schermo, entrano le pagine dopo (#1095). */
