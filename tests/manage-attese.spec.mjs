@@ -106,7 +106,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
   await conto(page, 'waiting').toBe('0');
   await conto(page, 'queue').toBe('2');
-  await tabBtn(page, 'queue').click();
+  await apriScheda(page, 'queue');
   const riga = page.locator('.mg-item[data-id="f903"]');
   await expect(riga).toBeVisible();
   await expect(riga.locator('.mg-attesa-badge')).toHaveText('⏳ #12');
