@@ -146,7 +146,7 @@ module.exports = function registra(on, ctx) {
     R.salva();
     return { ok: true };
   }));
-  on(MSG.CONTENUTO_MOSTRA, con(async (v, msg) => {
+  on(MSG.CONTENUTO_MOSTRA, con(async (v, msg, sender) => {
     const p = msg.estratto === true && v.ultima ? v.ultima.radice : R.radice(v).percorso;
     if (!fs.existsSync(p)) return { ok: false, frase: 'Non è più lì: forse è stato spostato o cancellato.' };
     require('electron').shell.showItemInFolder(p);
