@@ -214,16 +214,18 @@ function creaRegia(pc) {
     sceltaAMano: dati.scelta === con.nome, inChiamata: mic.si, scaricoDaCapo: pc.scaricoDaCapo() === true,
   });
 
-  async function collega(nome) {
-    const v = (elenco.reti || []).find((x) => x.nome === nome) || { nome };
-    try { return await pc.collega(nome, v); } catch (_) { return { ok: false }; }
-  }
+  // 'si' | 'no' | 'superato': intanto l'utente ha scelto una rete lui, e vale la sua.
   async function passaA(nome) {
+    const v = (elenco.reti || []).find((x) => x.nome === nome) || { nome };
+    const scelte = aMano;
+    const vale = () => aMano === scelte;
     inCambio = true;
     try {
-      const r = await collega(nome);
-      if (r && r.ok) nuova(nome, pc.schede().firma, ora());
-      return !!(r && r.ok);
+      const r = await pc.collega(nome, v, vale).catch(() => null);
+      if (!vale()) return 'superato';
+      if (!r || !r.ok) return 'no';
+      nuova(nome, pc.schede().firma, ora());
+      return 'si';
     } finally { inCambio = false; prossimo = ora(); }
   }
 
@@ -231,36 +233,42 @@ function creaRegia(pc) {
     const da = con.nome;
     const prima = R().riassunto(con.st.ultime);
     const c = { ora: ora(), da, a: d.cambia.nome, motivo: d.motivo, daS: d.daS };
+    const scelta = dati.scelta === da;
+    const esito = await passaA(c.a);
+    if (esito === 'superato') return;
     ultimoCambio = c;
     R().registraCambio(dati.sto, c);
     segna();
-    if (!(await passaA(c.a))) { await torna(c); return; }
-    dati.scelta = null;
+    if (esito === 'no') { await torna(c, scelta); return; }
     dati.torna = c;
     ferme[da] = ora() + R().NON_TORNARE_MS;
-    prova = { inizio: ora(), prima, letture: [], cambio: c, portale: null };
+    prova = { inizio: ora(), prima, letture: [], cambio: c, scelta, portale: null };
     pc.cambiato({ tipo: 'cambio', cambio: c });
     await salvaAdesso();
   }
-  async function torna(c) {
+  async function torna(c, scelta) {
     prova = null;
     c.esito = 'tornata';
     ferme[c.a] = ora() + R().NON_RIPROVARE_MS;
     delete ferme[c.da];
     tornata = ora();
-    await passaA(c.da);
+    const esito = await passaA(c.da);
     tornata = ora();
+    if (esito === 'superato') return;
     dati.torna = null;
+    if (scelta && esito === 'si') dati.scelta = c.da;
     pc.cambiato({ tipo: 'ritorno', cambio: c });
     await salvaAdesso();
   }
 
   async function inProva(v, t) {
-    if (con.telefono) return torna(prova.cambio);
-    if (v.misurata) prova.letture.push({ persi: v.persi, ms: v.ms, male: v.male, senzaInternet: v.senzaInternet });
+    const p = prova;
+    if (con.telefono) return torna(p.cambio, p.scelta);
+    if (v.misurata) p.letture.push({ persi: v.persi, ms: v.ms, male: v.male, senzaInternet: v.senzaInternet });
     // Una pagina d'accesso davanti: senza rispondere a lei Internet non c'è, e Filo non apre schede da solo.
-    if (prova.portale === null) prova.portale = !!(await pc.portale().catch(() => null));
-    const e = R().esitoProva(prova, t, { portale: prova.portale });
+    if (p.portale === null && v.misurata && !v.senzaInternet) p.portale = !!(await pc.portale().catch(() => null));
+    if (prova !== p) return null;
+    const e = R().esitoProva(p, t, { portale: p.portale === true });
     if (e === 'torna') return torna(prova.cambio);
     if (e === 'tieni') prova = null;
     return null;
