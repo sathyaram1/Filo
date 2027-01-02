@@ -1028,10 +1028,9 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain, filename, exe }));
   if (!attesa && !paginaInvece) annunciaPartenza(rec, webContents);
 
-  // Il segnale di una caduta lo dà Chromium: pochi secondi perché si riprenda da solo, poi il pezzo passa a
-  // ripresaScaricamenti.js. Il TEMPO senza byte conta solo a lungo: un server lento non è caduto.
+  // Alla caduta il pezzo passa subito a ripresaScaricamenti.js: Chromium riprenderebbe da sé senza guardare se ciò che
+  // arriva è ancora quel file. Il TEMPO senza byte conta solo a lungo: un server lento non è caduto.
   const silenzio = () => (!Riprese.daSoli() ? 3 * 60_000 : rec.receivedBytes && Riprese.riprendibile(rec) ? Riprese.SILENZIO_MS : Riprese.SILENZIO_DA_CAPO_MS);
-  const grazia = () => (Riprese.daSoli() ? 3000 : 20_000);
   // Il rifiuto del sito (primoClicDelFile.js) può arrivare qualche millisecondo dopo la caduta che ha causato.
   const ESITO_DEL_SITO_MS = 200;
   let maxRecv = 0;
