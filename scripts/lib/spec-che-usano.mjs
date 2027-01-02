@@ -53,6 +53,7 @@ export const PROVE_DI_CHI_DECIDE = new Map([
   ['src/shared/cmdPacchetti.js', PROVE_COMANDI],
   ['src/shared/cmdGravi.js', PROVE_COMANDI],
   ['src/shared/cmdCosto.js', PROVE_COMANDI],
+  ['src/shared/cmdScript.js', PROVE_COMANDI],
   ['src/shared/cmdPorte.js', PROVE_COMANDI],
   ['src/main/services/terminaleFiducia.js', PROVE_COMANDI],
   ['src/shared/cmdUscita.js', PROVE_COMANDI],
