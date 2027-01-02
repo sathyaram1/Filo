@@ -142,7 +142,7 @@
     if (!global.SN_CARTE_HOME.APP_IN_COLONNA.includes(id)) return;
     aParole = true;
     try {
-      if (id === 'cerca') Carte().usa(id);
+      if (id === 'cerca' || id === 'file') Carte().usa(id);
       else global.SN_DASH_SISTEMA.usa(id);
     } finally { aParole = false; }
   }
