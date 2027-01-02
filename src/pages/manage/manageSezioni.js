@@ -114,7 +114,8 @@
     }, true);
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || occupato || e.defaultPrevented) return;
-      if (indietro()) e.preventDefault();
+      // La ricerca si chiude anche quando è la prima vista della pagina.
+      if (indietro() || (pagina.searchMode && selectTab('waiting'))) e.preventDefault();
     });
 
     // ── Le domande ────────────────────────────────────────────────────────────
