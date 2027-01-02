@@ -66,4 +66,4 @@ async function pagineSalvate(pagine, filtro) {
   return fuori;
 }
 
-module.exports = { provenienza, nomeDelFile, testoDelDownload, pagineSalvate };
+module.exports = { provenienza, raccontaIlFile,nomeDelFile, testoDelDownload, pagineSalvate };
