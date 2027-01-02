@@ -196,7 +196,7 @@
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
         muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
-      }, { ogniScheda: true });
+      }, { ogniScheda: true, sopra: (x) => global.SN_DASH_BARRA_APP.avvicina(x) });
     }
     chrome.runtime.onMessage.addListener((msg) => {
       if (msg && msg.type === MSG.BARRA_SITI_CAMBIATA && Array.isArray(msg.voci)) aggiorna(msg.voci);

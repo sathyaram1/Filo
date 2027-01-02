@@ -740,7 +740,9 @@
     barraLaterale: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false },
     // Il pannello di destra delle app di Filo (#1433): lo stesso meccanismo della barra laterale, sul bordo destro delle
     // pagine filo:// che ne hanno uno. `bloccato`: resta aperto e spinge il contenuto invece di coprirlo.
-    pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false },
+    // `striscia`: il bordo di carta che ha preso il posto della striscia (#4300), con quanto `sporge` (px) e `da` che
+    // punto della larghezza (%) compare. `cartellino`: l'invito per i tipi di contenuto mai aperti.
+    pannelloDestro: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false },
     // Il lettore audio (#3492). `partenza`: cosa parte da solo all'apertura (musica, sempre, mai). `trascriviDaSolo` è
     // spento: manderebbe a un modello la voce di altre persone senza un gesto. `spente`: le proposte «Non proporlo più».
     // Limiti e lettura: SN_LETTORE_AUDIO.opzioni.
@@ -775,6 +777,8 @@
     riflessione: { acceso: true, ora: '22:00', pausaMin: 15, batteriaMin: 40, spesaMax: 0.5, argomenti: {} },
     // Uguale a SN_SALUTE.PREDEFINITA (#4268, #4269, #4270).
     salute: { acceso: true, ogniGiorni: 3, windows: true, driver: true, bios: true, daTogliere: true, ricerca: true, spesaMax: 0.3, spazio: true, aggiornamenti: true, programmi: true, password: true },
+    // Uguale a SN_RIAVVIO_PC.PREDEFINITA (#4308).
+    riavvioPc: { acceso: true, minuti: 30, soloAvviso: false },
     // Le parole che la barra della home ha imparato: «parola = a cosa risponde» → peso (src/shared/paroleBarra.js).
     paroleBarra: {},
     // Ora, batteria, rete, Bluetooth e volume nella colonna destra della home (#873, #874): ognuna si toglie da sé
@@ -1255,14 +1259,15 @@
       return testo.trim() ? `${testo}\n${nota}` : nota;
     },
   });
+  // Un numero salvato: intero e dentro i limiti, o quello di serie se non è un numero.
+  function interoDentro(v, [min, max], diSerie) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && v !== null && v !== '' ? Math.max(min, Math.min(max, n)) : diSerie;
+  }
   function opzioniBarraLaterale(v) {
     const d = DEFAULT_SETTINGS.barraLaterale;
     const o = v && typeof v === 'object' ? v : {};
-    const ms = (k) => {
-      const n = Math.round(Number(o[k]));
-      const [min, max] = BARRA_LATERALE_LIMITI[k];
-      return Number.isFinite(n) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, n)) : d[k];
-    };
+    const ms = (k) => interoDentro(o[k], BARRA_LATERALE_LIMITI[k], d[k]);
     return {
       spinta: o.spinta !== false,
       attesaMs: ms('attesaMs'),
@@ -1280,11 +1285,7 @@
   function opzioniMenuIcone(v) {
     const o = v && typeof v === 'object' ? v : {};
     const d = DEFAULT_SETTINGS.menuIcone;
-    const n = (k) => {
-      const x = Math.round(Number(o[k]));
-      const [min, max] = MENU_ICONE_LIMITI[k];
-      return Number.isFinite(x) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, x)) : d[k];
-    };
+    const n = (k) => interoDentro(o[k], MENU_ICONE_LIMITI[k], d[k]);
     return {
       icona: n('icona'),
       colonne: n('colonne'),
@@ -1296,26 +1297,24 @@
 
   // Quante righe dal puntatore può stare il menu aperto accanto a una selezione (#1450): intero, dentro i limiti.
   const RIGHE_SELEZIONE_LIMITI = Object.freeze([0, 20]);
-  function righeSelezione(v) {
-    const x = Math.round(Number(v));
-    const [min, max] = RIGHE_SELEZIONE_LIMITI;
-    return v !== null && v !== '' && Number.isFinite(x) ? Math.max(min, Math.min(max, x)) : DEFAULT_SETTINGS.menuNelloStrato.righeSelezione;
-  }
+  const righeSelezione = (v) => interoDentro(v, RIGHE_SELEZIONE_LIMITI, DEFAULT_SETTINGS.menuNelloStrato.righeSelezione);
 
-  // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più il lucchetto.
+  // Il pannello di destra delle app: stessi limiti e stessa lettura della barra, più la carta sul bordo e il lucchetto.
+  // Meno di 8 px non si mirano, più di 36 coprirebbero il contenuto; sotto il 40% la carta uscirebbe col mouse al centro.
+  const PANNELLO_DESTRO_LIMITI = Object.freeze({ attesaMs: BARRA_LATERALE_LIMITI.attesaMs, uscitaMs: BARRA_LATERALE_LIMITI.uscitaMs, sporge: [8, 36], da: [40, 95] });
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
     const d = DEFAULT_SETTINGS.pannelloDestro;
-    const ms = (k) => {
-      const n = Math.round(Number(o[k]));
-      const [min, max] = BARRA_LATERALE_LIMITI[k];
-      return Number.isFinite(n) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, n)) : d[k];
-    };
+    const num = (k) => interoDentro(o[k], PANNELLO_DESTRO_LIMITI[k], d[k]);
     return {
       spinta: o.spinta !== false,
-      attesaMs: ms('attesaMs'),
-      uscitaMs: ms('uscitaMs'),
+      attesaMs: num('attesaMs'),
+      uscitaMs: num('uscitaMs'),
       striscia: o.striscia !== false,
+      // Chi ha tolto la carta non vuole segni sul bordo: nemmeno l'invito.
+      cartellino: o.cartellino !== false && o.striscia !== false,
+      sporge: num('sporge'),
+      da: num('da'),
       bloccato: o.bloccato === true,
     };
   }
@@ -1932,6 +1931,7 @@
     nomeVelocita,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
+    PANNELLO_DESTRO_LIMITI,
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     MENU_ICONE_NOME,

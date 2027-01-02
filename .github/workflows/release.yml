@@ -148,12 +148,6 @@ jobs:
         with:
           node-version: ${{ steps.versione-node.outputs.versione }}
 
-      # Prima della scelta, che puo' fermare il lavoro: l'avviso che Electron e' indietro non dipende da cosa esce oggi.
-      - name: Electron e' all'ultima patch della sua major?
-        env:
-          FILO_BUILD_PASSPHRASE: ${{ secrets.FILO_BUILD_PASSPHRASE }}
-        run: node scripts/motore-ultima-patch.mjs || echo "::warning::non so se Electron e' indietro, il controllo non e' riuscito"
-
       # Il server non risponde: questa corsa resta sul canale veloce, la minor la recupera la corsa dopo.
       - name: La minor del canale stabile e' dovuta?
         id: minor

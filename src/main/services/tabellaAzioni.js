@@ -1,5 +1,5 @@
 // Le azioni di Filo per tipo, lette da sé dai moduli di services/azioni/: un'azione nuova tocca solo il suo modulo (#3041).
-// Ogni modulo esporta tipo -> esecuzione, più `primaDellUscita` e `prepara` (tipo -> preparazione) se gli servono.
+// Ogni modulo esporta tipo -> esecuzione, più le fasi qui sotto (tipo -> preparazione) se gli servono.
 // Regole: tests/unit/tabellaAzioni.test.mjs.
 
 const fs = require('node:fs');
@@ -7,7 +7,8 @@ const path = require('node:path');
 
 // `primaDellUscita` gira prima della porta delle uscite: scrive ciò che la porta giudica (l'indirizzo vero).
 // `prepara` gira dopo la porta e prima del gate dei livelli: ciò che il popup mostra e il livello misura.
-const FASI = Object.freeze(['primaDellUscita', 'prepara']);
+// `sePaga` gira quando è il guardiano a dire che l'azione paga, prima di chiederlo all'utente.
+const FASI = Object.freeze(['primaDellUscita', 'prepara', 'sePaga']);
 
 function carica(cartella = path.join(__dirname, 'azioni')) {
   const esegui = Object.create(null);

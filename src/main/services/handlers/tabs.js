@@ -63,6 +63,19 @@ module.exports = function register(on, ctx) {
     return { ok: true };
   }));
 
+  on(MSG.CASA_CASELLA, soloFilo(async (msg, sender) => {
+    const win = winOf(sender);
+    const tm = win && win._filoTabs;
+    if (!tm) return { ok: false };
+    const c = (msg && msg.casella) || {};
+    // La chat accanto a una pagina non è una scheda, e la sua casella non torna.
+    const tab = !sender.accanto && sender.tab && tm.tabs.find((t) => t.id === sender.tab.id);
+    if (!tab) return { ok: true, casella: null };
+    if (msg.leggi) return { ok: true, casella: tm.casellaDaConservare(tab) };
+    tm.segnaCasella(tab, c);
+    return { ok: true };
+  }));
+
   on(MSG.TAB_IDENTITY_COLOR, async (msg, sender) => {
     // Colore identità del sito (§1.2) → cachato per dominio dal TabManager e
     // mescolato col fondo della barra nelle tab inattive.

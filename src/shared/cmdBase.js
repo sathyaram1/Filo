@@ -61,6 +61,12 @@
     return rest.every((t) => VERSION_TOKENS.has(t) || (t === '/?' && !!(c && c.win)) || (nude && (t === 'version' || t === 'help')));
   }
 
+  // Guardare contenitori, immagini e quanto spazio occupano (#4502). `inspect`, `logs`, `history`, `compose config` e gli
+  // elenchi con `--no-trunc` no: stampano variabili o comandi interi, password comprese. Un'opzione prima del sotto-comando
+  // può indicare un altro computer.
+  const GUARDA_CONTENITORI = /^(?!.* --no-trunc)(?:(?:docker|podman) (?:ps|images|info|version|system (?:df|info)|(?:container|image|volume|network) (?:ls|list)|container ps)|docker compose (?:ps|ls|images|version)|docker-compose (?:ps|images|version))(?: |$)/;
+  const guardaContenitori = (cmd) => GUARDA_CONTENITORI.test([programOf(cmd), ...tokens(cmd).slice(1)].join(' ').toLowerCase());
+
   // `test -v nome[indice]` valuta l'indice come un calcolo, che in bash può eseguire comandi (#3782): legge solo con un
   // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`; un jolly fuori dalle
   // virgolette può diventare un file che si chiama `-v`, e da solo (`test *`) anche il nome che lo segue.
@@ -276,7 +282,7 @@
     }
     const prog = programOf(norm);
     if (!prog) return false;
-    if (ALWAYS_3.has(prog) || ARBITRARY_CODE.has(prog)) return false;
+    if (ALWAYS_3.has(prog) || (ARBITRARY_CODE.has(prog) && !(inPipeline && guardaContenitori(norm)))) return false;
     // Where-Object da solo (`where node`, `-InputObject`) filtra come in pipeline: esegue solo il blocco, già
     // preteso inerte qui sopra. ForEach-Object no: senza pipeline resta da chiedere.
     if (PS_PIPE_ONLY.has(prog)) {
@@ -409,7 +415,7 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, SHELL, PRIMA_DI_UN_COMANDO, SOLO_POSIX, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
+    CHAIN_RE, CANCELLANO, SHELL, PRIMA_DI_UN_COMANDO, SOLO_POSIX, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, guardaContenitori, provaCalcola, calcoloVecchio, LEVEL1,
     LEVEL1_MUTATES, LEVEL1_ESEGUE, OPZIONI_DI_FIND,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,

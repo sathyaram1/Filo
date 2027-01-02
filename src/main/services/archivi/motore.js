@@ -1,4 +1,4 @@
-// Legge ed estrae gli archivi con 7-Zip in WebAssembly (pacchetto 7z-wasm). Solo Node: gira nel processo a parte
+// Legge ed estrae gli archivi con 7-Zip in WebAssembly (filo-7-zip, da scripts/7-zip). Solo Node: gira nel processo a parte
 // (motoreFiglio.js). 7-Zip non vede mai il disco: legge un solo file e scrive in un file system suo, dove ogni voce
 // diventa un pezzo numerato. I nomi dell'archivio li rende sicuri destinazione.js, dopo. La sua licenza: README.md.
 'use strict';
@@ -8,7 +8,7 @@ const path = require('node:path');
 
 let modulo = null;
 function compilato() {
-  if (!modulo) modulo = WebAssembly.compile(fs.readFileSync(require.resolve('7z-wasm/7zz.wasm')));
+  if (!modulo) modulo = WebAssembly.compile(fs.readFileSync(require.resolve('filo-7-zip/7zz.wasm')));
   return modulo;
 }
 
@@ -123,8 +123,18 @@ function parti(file) {
   return { primo, sorgenti: prendi([...new Set([primo, ...delle.filter((a) => VECCHIE.test(a))])]), manca: '' };
 }
 
+// A un terminale 7-Zip scrive «_» al posto dei segni di controllo, e un nome mascherato nell'elenco non è più quello che si
+// estrae. L'uscita smette di dirsi un terminale, ma le righe le compone ancora lui: i nomi non UTF-8 restano gli stessi.
+function nonTerminale(uscita) {
+  const { tty } = uscita;
+  const svuota = () => tty.ops.fsync(tty);
+  uscita.tty = null;
+  uscita.stream_ops = { ...uscita.stream_ops, close: svuota, fsync: svuota,
+    write: (_s, buf, da, quanti) => { for (let i = 0; i < quanti; i++) tty.ops.put_char(tty, buf[da + i]); return quanti; } };
+}
+
 async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sola lettura'); }, limite = 0, avanza = null, elenco = null }) {
-  const Crea = require('7z-wasm');
+  const Crea = require('filo-7-zip');
   const wasm = await compilato();
   const righe = [];
   const errori = [];
@@ -135,6 +145,8 @@ async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sol
     instantiateWasm: (importi, fatto) => { WebAssembly.instantiate(wasm, importi).then((i) => fatto(i, wasm)); return {}; },
   });
   const { FS } = M;
+  nonTerminale(FS.getStream(1));
+  nonTerminale(FS.getStream(2));
   let radice = null;
   FS.mkdir('/a');
   const tipo = fileSystem(FS, { sorgenti, esce, limite, avanza });

@@ -910,6 +910,8 @@ module.exports = function register(on, ctx) {
       await markUpdateSeen(current);
       return { ok: true, current, lastSeen: null, punti: [] };
     }
+    // Dopo un riavvio del computer la home racconta quello: le novità aspettano la volta dopo (#4308).
+    if (await require('../riavvioPc').appenaRiavviato()) return { ok: true, current, lastSeen, punti: [] };
     // Niente da raccontare: la versione NON passa per vista, o i punti delle notti saltate prima di un'uscita immediata
     // non li vedrebbe più nessuno (#4295).
     const { punti, mese } = PN.riquadro(lastSeen, current);

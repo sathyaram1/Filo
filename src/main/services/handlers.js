@@ -113,6 +113,7 @@ async function eseguiAzioneFilo(action, {
   const conRiquadro = !soloConferma && !(confirmed && action._confirm && action._confirm.level < 3);
   const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro });
   delete action._segretoLetto;
+  delete action._effetto;
   if (u.letto && conRiquadro) action._segretoLetto = u.regola;
   else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
@@ -170,6 +171,7 @@ async function eseguiAzioneFilo(action, {
     const g = await Guardate.guarda(action, {
       ing, decidi, origine, segnale, domanda: domanda || parole, ricordo, posto: azioniDelTurno || (sender && sender.wc), insiste: assistente ? type : '',
       voci: () => require('./guardiano').conversazione({ chatId, parole, azioni: azioniViste || [] }),
+      sePaga: () => TabellaAzioni.prepara(TABELLA, 'sePaga', type, action, opzioni),
     });
     if (g.fermo) {
       if (g.fermo.output) contaSe('confermaDecisa', type, ingressiContati(ing, { ...decisione, risposta: 'no' }, { origine }), 'negata');

@@ -131,7 +131,7 @@ test('#1592 — Bacheca e Deck builder in pausa non esistono per l’agente: né
   const aperte = { bacheca: true, mazzi: true };
   assert.ok(CAP.get('board', aperte) && CAP.get('deck-builder', aperte));
   assert.match(CAP.get('segnalazioni-mie', aperte).invoke, /Menu App → "Bacheca"/);
-  assert.match(CAP.get('home-cards', aperte).desc, /i Mazzi coi mazzi \(filo:\/\/decks\/decks\.html\)/);
+  assert.match(CAP.get('home-cards', aperte).desc, /i Mazzi \(filo:\/\/decks\/decks\.html\)/);
   assert.match(CAP.get('home-cards', aperte).desc, /la Bacheca \(filo:\/\/board\/board\.html\)/);
 });
 

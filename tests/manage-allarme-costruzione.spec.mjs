@@ -1,6 +1,6 @@
-// #1334 (#1002, #1035): l'allarme della pubblicazione (agent:costruzione con la prova del server) in Gestione ha il
-// suo mittente, il suo posto «per creatore» e il suo filtro (nelle statistiche è la classe `server`, §10); il solo
-// nome non è un allarme. In Automazioni gli interruttori sono per fiducia: allarmi ed esplorazione entrano comunque.
+// #1334 (#1002, #1035): l'allarme della pubblicazione (agent:costruzione con la prova del server) in Gestione si legge
+// come allarme del server, di origine Routine (#4389); il solo nome non è un allarme. In Automazioni gli interruttori
+// sono per fiducia: allarmi ed esplorazione entrano comunque.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
@@ -34,83 +34,29 @@ async function apri(page, lista, tab) {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
-test('l’allarme della pubblicazione si legge col suo mittente, non come «Claude (ruolo non indicato)»', async ({ openTab }) => {
+test('l’allarme della pubblicazione si legge come allarme del server, il suo solo nome no', async ({ openTab }) => {
   const page = await openTab(URL);
   const finto = fb({ _id: 'al-2', seq: 1001, name: 'Finto allarme', clientId: 'agent:costruzione', status: 'aligned' });
   await apri(page, [ALLARME, finto], 'queue');
 
   const autore = page.locator('.mg-item[data-id="al-1"] .mg-item-author');
-  await expect(autore).toHaveText('🏗️');
-  await expect(autore).toHaveAttribute('title', 'Scritto da: Allarme della pubblicazione');
+  await expect(autore).toHaveText('Routine');
+  await expect(autore).toHaveAttribute('title', 'Scritto da: allarme del server');
 
   await page.evaluate(() => window.__mgTest.openDetail('al-1'));
   const link = page.locator('#senderLink');
-  await expect(link).toHaveText('🏗️ Allarme della pubblicazione');
-  await expect(link).toHaveAttribute('title', 'agent:costruzione');
+  await expect(link).toHaveText('Routine');
+  await expect(link).toHaveAttribute('title', 'Scritto da: allarme del server');
   await expect(page.locator('#mgThread')).toContainText('Allarme aperto dal server: i giudici non servono.');
   await page.screenshot({ path: 'tests/.shots/manage-allarme-1334.png' });
 
-  // Lo stesso nome senza la prova del server è un utente qualunque.
+  // Lo stesso nome senza la prova del server non è un allarme.
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   const finta = page.locator('.mg-item[data-id="al-2"] .mg-item-author');
-  await expect(finta).toHaveText('👤');
-  await expect(finta).toHaveAttribute('title', 'Scritto da: Utente');
+  await expect(finta).toHaveAttribute('title', 'Scritto da: collaudo');
   await page.evaluate(() => window.__mgTest.openDetail('al-2'));
-  await expect(page.locator('#senderLink')).not.toContainText('Allarme');
+  await expect(page.locator('#senderLink')).toHaveAttribute('title', 'Scritto da: collaudo');
   await expect(page.locator('#mgThread')).not.toContainText('Allarme aperto dal server');
-});
-
-test('«per creatore» mette l’allarme fra le routine, dopo l’esplorazione e prima delle automazioni senza ruolo', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await apri(page, [
-    fb({ _id: 'F', seq: 4, clientId: 'filo:chat', createdAt: g(1) }),
-    fb({ _id: 'C', seq: 3, clientId: 'agent:gemma-4', senderProof: 'admin', createdAt: g(2) }),
-    { ...ALLARME, _id: 'A', seq: 2, createdAt: g(3) },
-    fb({ _id: 'P', seq: 1, clientId: 'routine:prober', senderProof: 'server', createdAt: g(4) }),
-  ], 'queue');
-  await expect(page.locator('.mg-item')).toHaveCount(4);
-
-  await page.locator('#mgSortBtn').click();
-  await page.locator('.mg-ctxmenu .sn-select-option', { hasText: 'Per creatore' }).click();
-  await expect(page.locator('.mg-item .mg-item-author')).toHaveText(['🔍', '🏗️', '🤖', '🧵']);
-});
-
-test('il filtro per creatore ha la pasticca dell’allarme, e il gruppo delle routine lo conta', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady && window.filo);
-  await page.evaluate(() => window.__mgTest.whenReady());
-  await page.evaluate(() => { window.__mgTest.setAdmin(true); window.__mgTest.setData([]); });
-  await apriScheda(page, 'fbstats');
-  await page.evaluate((d) => window.__mgTest.setFsData(d), {
-    feedbacks: [
-      { ...ALLARME, _id: 'a1', seq: 1, createdAt: g(1) },
-      { ...ALLARME, _id: 'a2', seq: 2, createdAt: g(2) },
-      fb({ seq: 3, clientId: 'routine:prober', senderProof: 'server', createdAt: g(2) }),
-      fb({ seq: 4, clientId: 'utente-vero', createdAt: g(2) }),
-      // Il finto non conta fra gli allarmi: un `agent:` senza prova è un collaudo (§10).
-      fb({ seq: 5, clientId: 'agent:costruzione', createdAt: g(2) }),
-    ],
-    workerLog: [],
-  });
-  await expect(page.locator('#mgFsBody')).toBeVisible();
-  await page.locator('[data-fs-range="30g"]').click();
-  const ricevuti = page.locator('[data-fs-id="ricevuti"] .mg-tile-n');
-  await expect(ricevuti).toHaveText('5');
-
-  const chip = page.locator('[data-fs-creator="server"]');
-  await expect(chip).toContainText('Allarmi del server');
-  await expect(chip.locator('.mg-chip-n')).toHaveText('2');
-  await chip.click();
-  await expect(ricevuti).toHaveText('2');
-  await page.locator('[data-fs-creator="__tutti"]').click();
-  await expect(ricevuti).toHaveText('5');
-
-  const routine = page.locator('[data-fs-creator="__routine"]');
-  await expect(routine).toHaveAttribute('title', /Allarmi del server/);
-  await expect(routine.locator('.mg-chip-n')).toHaveText('4');
-  await routine.click();
-  await expect(ricevuti).toHaveText('4');
 });
 
 test('in Automazioni niente interruttore per l’esplorazione e gli allarmi: la descrizione dice che entrano comunque', async ({ openTab }) => {

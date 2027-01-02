@@ -272,7 +272,8 @@ test('Log: le righe di prima restano leggibili, con tutto quello che era stato s
   // Il feedback è a un click.
   await page.locator('#mgMergeApprovalsPreapproved .sn-mac-origin-link').click();
   await expect(page.locator('#mgDetail')).toBeVisible();
-  await expect(page.locator('#mgDetail')).toContainText('tester@e');
+  await expect(page.locator('#mgDetail')).toContainText('Segnalazione di sicurezza: tocca firestore.rules.');
+  await expect(page.locator('#senderLink')).toHaveText('Utenti');
   await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
 });
 

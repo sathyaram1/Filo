@@ -173,7 +173,7 @@ test('salvata e archiviata: riaperto Filo, home, «Aperti per dopo» e chat most
     // ── Secondo avvio, stesso profilo: la home con i suggerimenti e la chat, poi «Aperti per dopo».
     ({ app, shell } = await avvia(userData));
     const home = await apri(app, shell, 'filo://newtab/');
-    const voce = home.locator('#tieni .dash-carta[data-tipo="suggerimenti"] .dash-carta-voce').filter({ hasText: 'Il negozio di dischi' });
+    const voce = home.locator('#right .dash-carta[data-tipo="suggerimenti"] .dash-carta-voce').filter({ hasText: 'Il negozio di dischi' });
     await expect(voce.locator('.dash-carta-voce-ico img')).toHaveAttribute('src', /^data:image\/png;base64,/, { timeout: 15_000 });
     const chip = await rigaDiChat(home, 'riga-blog', `${blog}?altra=1`);
     await expect(chip.locator('img')).toHaveAttribute('src', `data:image/png;base64,${PNG_BLOG.toString('base64')}`, { timeout: 10_000 });
@@ -187,7 +187,7 @@ test('salvata e archiviata: riaperto Filo, home, «Aperti per dopo» e chat most
         await p.locator(sel).first().screenshot({ path: join(SHOTS, `copie-icone-${nome}-${tema}.png`) });
       }
     };
-    await foto(home, '#tieni .dash-carta[data-tipo="suggerimenti"]', 'home');
+    await foto(home, '#right .dash-carta[data-tipo="suggerimenti"]', 'home');
 
     const salvate = await apri(app, shell, 'filo://home/home.html');
     const carta = salvate.locator('.sn-card', { hasText: 'Il negozio di dischi' });

@@ -13,47 +13,46 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'feedbackStatus.js'));
 require(join(ROOT, 'src', 'shared', 'feedbackThread.js'));
+require(join(ROOT, 'src', 'shared', 'mittenti.js'));
 require(join(ROOT, 'src', 'shared', 'manageReview.js'));
 const TH = globalThis.SN_FEEDBACK_THREAD;
 const MR = globalThis.SN_MANAGE_REVIEW;
+const MT = globalThis.SN_MITTENTI;
 
+// [feedback, è provato un processo dell'owner, origine che si vede]
 const CASI = [
-  [{ clientId: 'owner:qualcuno' }, 'user'],
-  [{ clientId: 'Owner:qualcuno' }, 'user'],
-  [{ clientId: 'local:claude' }, 'user'],
-  [{ clientId: 'routine:verifier' }, 'user'],
-  [{ clientId: 'agent:gemma-4' }, 'user'],
-  [{ clientId: 'owner:qualcuno', senderProof: 'owner' }, 'user'],
-  [{ clientId: 'routine:verifier', senderProof: 'Server' }, 'user'],
+  [{ clientId: 'owner:qualcuno' }, false, 'utenti'],
+  [{ clientId: 'Owner:qualcuno' }, false, 'utenti'],
+  [{ clientId: 'local:claude' }, false, 'utenti'],
+  [{ clientId: 'routine:verifier' }, false, 'utenti'],
+  [{ clientId: 'agent:gemma-4' }, false, 'routine'],
+  [{ clientId: 'owner:qualcuno', senderProof: 'owner' }, false, 'utenti'],
+  [{ clientId: 'routine:verifier', senderProof: 'Server' }, false, 'utenti'],
   // Quello che il server lascia sul documento quando rifiuta il nome.
-  [{ clientId: 'non-provato:owner:qualcuno' }, 'user'],
-  [{ clientId: 'non-provato:routine:verifier', senderProof: 'server' }, 'user'],
-  [{ clientId: 'owner:sathya', senderProof: 'admin' }, 'owner'],
-  [{ clientId: 'local:claude', senderProof: 'admin' }, 'local'],
-  [{ clientId: 'routine:verifier', senderProof: 'server' }, 'verifier'],
-  [{ clientId: 'agent:gemma-4', senderProof: 'admin' }, 'claude'],
-  [{ clientId: 'agent:costruzione', senderProof: 'server' }, 'costruzione'],
-  [{ clientId: 'agent:costruzione' }, 'user'],
-  [{ clientId: 'agent:costruzione', senderProof: 'Server' }, 'user'],
-  [{ clientId: 'non-provato:agent:costruzione', senderProof: 'server' }, 'user'],
-  [{ clientId: 'filo:chat' }, 'filo'],
-  [{ clientId: 'c-utente' }, 'user'],
-  [{}, 'user'],
+  [{ clientId: 'non-provato:owner:qualcuno' }, false, 'utenti'],
+  [{ clientId: 'non-provato:routine:verifier', senderProof: 'server' }, false, 'utenti'],
+  [{ clientId: 'owner:sathya', senderProof: 'admin' }, true, 'tu'],
+  [{ clientId: 'local:claude', senderProof: 'admin' }, true, 'tu'],
+  [{ clientId: 'routine:verifier', senderProof: 'server' }, true, 'routine'],
+  [{ clientId: 'agent:costruzione', senderProof: 'server' }, true, 'routine'],
+  [{ clientId: 'agent:costruzione' }, false, 'routine'],
+  [{ clientId: 'agent:costruzione', senderProof: 'Server' }, false, 'routine'],
+  [{ clientId: 'non-provato:agent:costruzione', senderProof: 'server' }, false, 'routine'],
+  [{ clientId: 'filo:chat' }, false, 'utenti'],
+  [{ clientId: 'c-utente' }, false, 'utenti'],
+  [{}, false, 'routine'],
 ];
 
-test('categoria d’autore, origine e lato della bolla dalla prova, non dal nome', () => {
-  for (const [fb, kind] of CASI) {
+test('origine, processo dell’owner e lato della bolla dalla prova, non dal nome', () => {
+  for (const [fb, processo, origine] of CASI) {
     const chi = JSON.stringify(fb);
-    assert.equal(TH.authorKind(fb), kind, chi);
-    const daUtente = kind === 'user' || kind === 'filo';
-    if (daUtente) {
-      assert.equal(TH.originOf(fb), 'user', chi);
+    assert.equal(MT.origineDi(fb), origine, chi);
+    assert.equal(MT.diProcesso(fb), processo, chi);
+    if (!processo) {
       assert.equal(TH.isFromModel(fb), false, chi);
-      assert.equal(TH.isFromOwner(fb), false, chi);
       assert.equal(TH.parse({ ...fb, text: 'x' })[0].role, 'user', chi);
     }
   }
-  assert.equal(TH.isFromOwner({ clientId: 'owner:sathya', senderProof: 'admin' }), true);
   assert.equal(TH.parse({ clientId: 'routine:verifier', senderProof: 'server', text: 'x' })[0].role, 'model');
 });
 
@@ -63,7 +62,7 @@ test('il mittente efficace dell’app è lo stesso di Gestione e del server', ()
 
 // Chi passa il `clientId` grezzo di un feedback a queste funzioni legge il solo nome: è il buco del rilievo di #595.
 test('nessuno classifica un feedback passando il clientId grezzo', () => {
-  const RE = /\b(authorKind|originOf|isFromModel|isFromOwner)\(\s*[^()]*\.clientId\s*\)/;
+  const RE = /\b(origineDi|autoreDi|isFromModel)\(\s*[^()]*\.clientId\s*\)/;
   const trovati = [];
   const visita = (dir) => {
     for (const nome of readdirSync(dir)) {

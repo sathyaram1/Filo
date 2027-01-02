@@ -70,11 +70,11 @@ test('mettere nel carrello costa 1; leggere e navigare costano 0', () => {
 });
 
 test('#3783 un pulsante che Filo non riconosce chiede; ciò che agisce verso altri pesa come un invio, in ogni lingua principale', () => {
-  for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Chiudi account', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
+  for (const s of ['Procedi', 'OK', 'Accetta', 'Consenti', 'Freischalten', 'Mostra a tutti', 'Leggi e accetta', 'Vai online', '+', '', 'Übernehmen']) {
     assert.deepEqual([A.classifica(bottone(s)).genere, A.classifica(bottone(s)).costo], ['ignoto', 3], s || 'senza scritta');
   }
   for (const [s, verbo] of [['Autorizza', 'Autorizzare'], ['Authorize app', 'Autorizzare'], ['Freigeben', 'Autorizzare'], ['Trasferisci', 'Trasferire'], ['Überweisen', 'Trasferire'],
-    ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'],
+    ['Condividi', 'Condividere'], ['Partager', 'Condividere'], ['Approva', 'Approvare'], ['Aprobar', 'Approvare'], ['Disattiva', 'Disattivare'], ['Turn off', 'Disattivare'], ['Chiudi account', 'Disattivare'],
     ['Löschen', 'Eliminare'], ['Supprimer', 'Eliminare'], ['Excluir', 'Eliminare'], ['Elimina', 'Eliminare'], ['Senden', undefined], ['Envoyer', undefined], ['Enviar', undefined]]) {
     const g = A.classifica(bottone(s));
     assert.deepEqual([g.genere, g.costo, g.verbo], ['invio', 3, verbo], s);
@@ -123,6 +123,48 @@ test('#3783 un interruttore o una casella fuori da un modulo chiede, premuto o c
   for (const s of ['Annulla', 'Mostra dettagli']) for (const valore of ['', s]) assert.equal(A.classifica(bottone(s, { ...consenso, valore })).costo, 0, s);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: 'Freischalten', sito: 'portale.example' } }), /Non so cosa fa questo pulsante: .*Freischalten.*portale\.example/);
   assert.match(L.describe({ type: 'CLICCA', _bersaglio: { genere: 'ignoto', costo: 2, etichetta: '', sito: 'portale.example' } }), /un pulsante senza scritta su .*portale\.example/);
+});
+
+test('#4502 in un modulo che invia, o con una carta in pagina, né la scritta né il menu bastano a dire innocuo un pulsante', () => {
+  const invia = { modulo: { metodo: 'post', azione: '', ruolo: '', campi: [campo('text')] } };
+  const ricerca = { modulo: { metodo: 'get', azione: '', ruolo: 'search', campi: [campo('text', { ricerca: true })] } };
+  const carta = { modulo: { metodo: 'post', azione: '', ruolo: '', campi: [campo('text', { auto: 'cc-number' })] } };
+  for (const t of [bottone('Chiudi', invia), bottone('19:00', invia), bottone('Opzioni', { ...invia, apreMenu: true }), bottone('Opzioni', { cartaSalvata: true, ruolo: 'tab' }), bottone('Mostra', carta)]) {
+    assert.deepEqual([A.classifica(t).genere, A.gravitaIncerta(A.classifica(t))], ['ignoto', true], t.testo);
+  }
+  for (const t of [bottone('19:00', ricerca), link('Condizioni', undefined, invia), bottone('', { ...invia, campo: campo('text') }), bottone('', { ...carta, vista: 'lettore' })]) assert.equal(A.classifica(t).costo, 0, t.testo);
+  for (const s of ['Avanti (cambia solo la vista)', 'Weiter', 'Continua']) assert.equal(A.classifica(bottone(s, carta)).costo, 4, s);
+  // Il riquadro di PayPal sta in tante schede di negozi: lì solo il passo avanti può pagare.
+  const rapido = { riquadri: ['https://www.paypal.com/smart/buttons?x=1'] };
+  for (const t of [bottone('Chiudi', rapido), bottone('42', { ...rapido, ruolo: 'tab' })]) assert.equal(A.classifica(t).costo, 0, t.testo);
+  assert.equal(A.classifica(bottone('Avanti', rapido)).costo, 3);
+  for (const s of ['Visa •••• 4242', 'Carta Mastercard che termina con 1881', 'VISA\n**** **** **** 4242', 'Karte endet auf 1234', 'Cartão terminada em 4242']) assert.ok(A.haCartaSalvata(s), s);
+  for (const s of ['Carta regalo 2026', 'Ordine 1234', '12 · 2026']) assert.ok(!A.haCartaSalvata(s), s);
+  for (const s of ['Permessi\nPosta Facile vuole accedere al tuo Account', 'Mail App wants access to your Google Account', 'App möchte auf Ihr Konto zugreifen', 'Consenti a Posta Facile di accedere']) assert.ok(A.chiedeAccesso(s), s);
+  assert.equal(A.chiedeAccesso('Ciao. Posta Facile vuole accedere alla tua posta'), 'posta facile vuole accedere alla tua posta', 'al guardiano arriva la frase');
+  for (const s of ['Accedi al tuo account', 'Accesso gratuito', 'Access your account', 'Questo contenuto richiede l\'accesso', 'Request access']) assert.equal(A.chiedeAccesso(s), '', s);
+});
+
+test('#4502 ogni invio lo pesa il guardiano: se la scritta dice che qualcosa parte può solo salire; un link con una parola grave lo guarda anche lui', () => {
+  const invia = { inviaModulo: true, modulo: { metodo: 'post', azione: '', ruolo: '', campi: [] } };
+  const casella = { ...bottone('Vista compatta'), tag: 'input', tipo: 'checkbox', campo: campo('checkbox'), alCambio: true };
+  const pesa = (t) => { const g = A.classifica(t); return [A.gravitaIncerta(g), A.gravitaMinima(t, g)]; };
+  for (const t of [bottone('Attiva piano', invia), bottone('Consenti', invia), bottone('Cerca treni', invia), casella, bottone('Elimina')]) assert.deepEqual(pesa(t), [true, 0], t.testo);
+  for (const t of [bottone('Conferma'), bottone('Prenota', invia), bottone('Condividi')]) assert.deepEqual(pesa(t), [true, 3], t.testo);
+  for (const s of ['Elimina definitivamente', 'Disattiva account', 'Autorizza', 'Svuota il cestino']) assert.deepEqual([A.classifica(link(s)).costo, ...pesa(link(s))], [3, true, 0], s);
+  for (const s of ['× Rimuovi', 'Sì, elimina', 'Genehmigen']) assert.equal(A.classifica(link(s)).costo, 3, s);
+  // Più in là nella scritta la parola è il titolo di una notizia o di una guida.
+  for (const s of ['Articoli', 'Condividi', 'Rimuovi filtro', 'Conferme e avvisi', 'La Camera approva la manovra', 'Come eliminare le macchie: cancella tutto', 'How to disable cookies', 'Sì alla manovra']) assert.equal(A.classifica(link(s)).costo, 0, s);
+});
+
+test('#4502 dove un\'app chiede di entrare in un account, né «Continua» né un link che acconsente sono innocui; gli altri link sì', () => {
+  const chiede = { chiedeAccesso: 'posta facile vuole accedere alla tua posta' };
+  const scritti = [campo('text', { nome: 'nome' })];
+  for (const t of [bottone('Continua', chiede), bottone('Avanti', chiede), link('Consenti', undefined, chiede), link('Continua come Anna', undefined, chiede),
+    link('Allow', 'https://negozio.example/#/ok', chiede), link('Consenti', undefined, { ...chiede, gestore: true }), link('Accetta', undefined, { ...chiede, scritti })]) {
+    assert.deepEqual([A.classifica(t).genere, A.gravitaIncerta(A.classifica(t))], ['ignoto', true], t.testo);
+  }
+  for (const t of [link('Informativa', undefined, chiede), link('Annulla', undefined, chiede), link('Consenti'), link('Continua a leggere')]) assert.equal(A.classifica(t).costo, 0, t.testo);
 });
 
 test('#3783 il sì vale per lo stesso pulsante nella stessa pagina; un contatore e la query non contano', () => {

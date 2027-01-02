@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
   const P = global.SN_CMD_PARTI;
-  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, peggiore, costoDi } = P;
+  const { dove, dentroCasa, nomeNorm, argomenti, programOf, dequote, assolutoDi, MOTIVI, ESEGUONO, peggiore, costoDi } = P;
 
   const M = Object.freeze({
     filo: 'copia sul computer il codice di Filo',
@@ -258,7 +258,6 @@
     return autore ? metti(det, 2, M.clona) : det;
   }
   const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
-  const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
   // Il repo di Filo è quello che la chat dà a chi lo chiede (SN_CONST.CODICE_DI_FILO): senza le costanti resta un clone come gli altri.
   function diFilo(autore, nome) {
     const codice = global.SN_CONST && global.SN_CONST.CODICE_DI_FILO;
@@ -370,7 +369,8 @@
     // Senza niente di riconosciuto (un sotto-comando strano) resta il costo del livello.
     if (!voci.length) return det;
     const [costo, motivo] = voci.reduce((a, b) => (b[0] > a[0] ? b : a));
-    return metti(det, costo, motivo);
+    // Un pacchetto lanciato fa ciò che vuole lui, qualunque sia il motivo che si mostra.
+    return inst.lancio ? { ...metti(det, costo, motivo), ignoto: motivo, noto: costo } : metti(det, costo, motivo);
   }
 
   // ── lanciare quello che sta scritto dopo (`npx tsx f.ts`, `yarn exec …`, `npx -c "…"`), #3782 ───────────────

@@ -43,7 +43,7 @@ const _dip = {
   poteri: (voci, o) => require('./poteri').apri(voci, o),
   corrente: () => Offerte.corrente(),
   difesa: () => Offerte.difesa(),             // l'antivirus di Windows è acceso? null se non si sa
-  riavvia: () => Offerte.riavvia(),
+  riavvia: (da) => require('../riavvioPc').chiedi({ da }),
   avviato: () => Date.now() - os.uptime() * 1000,
   sveglio: () => { const b = electron().powerSaveBlocker; if (!b) return () => {}; const n = b.start('prevent-app-suspension'); return () => b.stop(n); },
   adesso: () => Date.now(),
@@ -338,7 +338,13 @@ async function riavvia(id) {
   const p = pianoDi(id);
   if (!p || !daRiavviare(p)) return no('non c\'è più niente che aspetta un riavvio');
   if (inLavoro()) return no(OCCUPATO);
-  return await _dip.riavvia() ? { ok: true } : no('Windows non ha voluto: riavvialo dal menu Start');
+  const r = await _dip.riavvia('salute');
+  return r && r.ok ? { ok: true } : no((r && r.error) || 'Windows non ha voluto: riavvialo dal menu Start');
+}
+// Un BIOS pronto aspetta il riavvio, e quello non lo fa Filo da solo (#4308).
+async function biosAspetta() {
+  await carica();
+  return stato.piani.some((p) => p.genere === 'bios' && p.finito && daRiavviare(p) && _dip.avviato() < p.finito);
 }
 const daRiavviare = (p) => p.fatte.some((v) => v.riavvio && !v.tornata);
 // Il driver che sta tornando: { id, voce, attende }. Non si scrive: a Filo chiuso a metà il resoconto è quello di prima.
@@ -532,7 +538,7 @@ async function finisci(p) {
     await salva(p.id);
     await scrivi(p.resoconto, { id: p.id, tipo: 'resoconto' });
     // Il sì al BIOS era «Aggiorna e riavvia»: il riavvio ne fa parte.
-    if (p.genere === 'bios' && daRiavviare(p)) await _dip.riavvia();
+    if (p.genere === 'bios' && daRiavviare(p)) await _dip.riavvia('bios');
     else await prossimoDubbio(pianoDi(p.di));
     return;
   }
@@ -990,7 +996,7 @@ async function rimettiTutto() {
 
 module.exports = {
   imposta, avvia, controlla, guarda, proponi, daConfermare, sistema, ferma, annulla, rifai, tolti, rimetti, lascia, riammetti, rifiuta, dubbio,
-  scegli, rimanda, riavvia, indietro, riprova, guardaCorrente, vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
+  scegli, rimanda, riavvia, biosAspetta, indietro, riprova, guardaCorrente, vista, dove, aperta, perPreferenze, toglieDaNonToccare, inBreve, rimettiTutto,
   guardaAdesso: lunga.guardaAdesso, esportato: lunga.esportato, rispondi: lunga.rispondi, leggiTutto: lunga.comincia, fermaLettura: lunga.ferma, chiHaPreso: lunga.chiHaPreso, dimmi: lunga.dimmi, buttato: lunga.buttato,
   _azzera() { stato = null; inAttesa = null; alLavoro = false; trovataAMeta = null; tornando = null; prossimaDifesa = 0; fermate.clear(); lunga._azzera(); },
 };

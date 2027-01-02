@@ -377,7 +377,7 @@ test('livello 1 — interrogazioni di versione/help dei tool comuni (sola lettur
 test('livello 3 — gli stessi interpreti restano 3 quando eseguono codice', () => {
   for (const cmd of [
     'node', 'node app.js', 'python -c "print(1)"', 'go run main.go', 'go build',
-    'docker run alpine', 'docker ps', 'cargo build', 'npx create-react-app x',
+    'docker run alpine', 'docker -H tcp://x.example ps', 'cargo build', 'npx create-react-app x',
     'java -jar app.jar', 'make all', 'code .',
   ]) {
     assert.equal(lvl(cmd), 3, `"${cmd}" (esecuzione) dovrebbe restare livello 3`);

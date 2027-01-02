@@ -247,13 +247,16 @@
       const da = s.pagina;
       s.pagina = qui;
       if (vuoto && da !== qui) { if (inviato(el, true)) partitoDa(da, s.firma); s.mano = 0; continue; }
-      campi.push({ firma: s.firma, valore: s.segreto ? '' : v });
-    }
+      campi.push({ firma: s.firma, valore: s.segreto ? '' : v });    }
     if (!seguiti.size && controllo) { clearInterval(controllo); controllo = null; }
     // Anche senza niente di nuovo: la chiusura della scheda che aspetta questo testo deve sapere che non c'è altro.
     if (campi.length || eraSospeso) send({ fase: 'scrivi', campi }).then(dopoScrittura);
     sulGesto.forEach(spedisci);
   }
+
+  // Il testo di questo campo torna, riaprendo la pagina? (content.js) Di due editor uguali Filo non saprebbe in quale.
+  global.SN_TESTO_CHE_TORNA = (el) => { manda(); const s = seguiti.get(el); return !!s && !s.segreto && !s.voce && !avvisato
+    && s.ultimo === valoreDi(el) && !(eEditor(el) && haGemello(el, fotoPagina())); };
 
   const partitoDa = (pagina, firma) => send({ fase: 'partito', pagina, firme: [firma] });
 

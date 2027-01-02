@@ -9,14 +9,15 @@ const { fraseAccesso } = require('../../erroriChiamate');
 const FUNCTIONS_BASE = require('../../../variabiliDiProva').variabileDiProva('FILO_FUNCTIONS_BASE')
   ||'https://europe-west1-filo-8b9cb.cloudfunctions.net';
 
-// Protocollo onCall con l'ID token admin: lancia su errore di auth, rete o HTTP.
-async function callSecurityFunction(name, data = {}) {
+// Protocollo onCall con l'ID token admin: lancia su errore di auth, rete o HTTP. `timeoutMs` per chi ha un'altra strada.
+async function callSecurityFunction(name, data = {}, { timeoutMs = 0 } = {}) {
   const idToken = await auth.getIdToken();
   if (!idToken) throw new Error('Sessione scaduta: rifai l\'accesso.');
   const res = await fetch(`${FUNCTIONS_BASE}/${name}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${idToken}` },
     body: JSON.stringify({ data }),
+    ...(timeoutMs > 0 ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
   });
   if (!res.ok) {
     let detail = '';

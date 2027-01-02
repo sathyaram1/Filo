@@ -40,6 +40,9 @@ const DECORATIVE = [
   { file: 'src/styles/highlight.css', nome: 'sn-highlight-shimmer', perche: 'il riflesso della stessa cornice' },
   { file: 'src/pages/manage/manage.html', nome: 'mg-eval-pulse', perche: 'il bordo della carta: il lavoro lo dicono i pallini accanto' },
   { file: 'src/pages/dashboard/dashboard.css', nome: 'sn-refine-va', perche: 'il pallino che mostra la velocità scelta: a 0 deve stare fermo' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-oscilla', perche: 'il cartellino che invita ad aprire la barra: fermo si vede lo stesso' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-penzola', perche: 'la carta dello stesso cartellino' },
+  { file: 'src/styles/pannelloDestro.css', nome: 'pd-onda', perche: 'il filo dello stesso cartellino' },
 ];
 
 const senzaCommentiCss = (css) => css.replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, ' '));
@@ -204,6 +207,7 @@ const GIRI_JS = [
   { file: 'src/shared/schedeInChat.js', nome: 'veglia', attesa: false, perche: 'controlla il testo scritto dal codice, non disegna movimento' },
   { file: 'src/content/lettoreVideo.js', nome: 'tic', attesa: false, perche: 'il pallino della barra segue il video mentre va: è il tempo vero, non un\'attesa' },
   { file: 'src/shared/fotoVista.js', nome: 'fai', attesa: false, perche: 'la foto che si stringe con la barra: una corsa che finisce, non un\'attesa' },
+  { file: 'src/shared/linguettaDestra.js', nome: 'passo', attesa: false, perche: 'la linguetta che esce e rientra: una corsa che finisce, non un\'attesa' },
 ];
 const SEGNO_ATTESA_JS = /\|\|\s*2\.5\b/;
 

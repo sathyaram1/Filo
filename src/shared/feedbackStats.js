@@ -5,7 +5,7 @@
 //   quanti ne sono arrivati, quanti ne sono stati lavorati, quante
 //   esplorazioni sono partite, quanti giri di verifica è costato ogni lavoro,
 //   più i tempi e le ripartizioni. Tutto su una FINESTRA di tempo scelta
-//   dall'owner e su un filtro per creatore.
+//   dall'owner e su un filtro per origine.
 //
 // DUE SORGENTI, DUE DATE DIVERSE — e non sono intercambiabili:
 //   · i FEEDBACK (`allFeedbacks` in pagina) hanno la data di INVIO
@@ -173,7 +173,7 @@
   // Si risolvono al momento della chiamata, non al caricamento: così l'ordine
   // degli script in pagina può cambiare senza rompere niente, e se manca
   // davvero il guasto si sente (un ripiego muto direbbe «utente» per tutti e
-  // la ripartizione per creatore sarebbe una bugia).
+  // la ripartizione per origine sarebbe una bugia).
   function deps() {
     var MR = global.SN_MANAGE_REVIEW;
     var ST = global.SN_FB_STATUS;
@@ -187,62 +187,11 @@
     return { MR: MR, ST: ST, MT: MT };
   }
 
-  // Il mittente non si è potuto leggere: la chiave privata dell'owner non c'è
-  // su questo computer, e al posto del `clientId` è arrivato il segnaposto.
-  // NON è una categoria d'autore come le altre: sta fuori dall'elenco dei
-  // creatori apposta, così non diventa una pasticca del filtro (non si filtra
-  // per «non lo so»), ma compare nella ripartizione col suo nome.
-  var CREATORE_ILLEGGIBILE = '__illeggibile';
-  var ETICHETTA_ILLEGGIBILE = 'Non leggibile con questa chiave';
-
-  /**
-   * La classe del mittente di un feedback (SPEC-DOMANDE.md §10): quella scritta dal server, o calcolata dal mittente
-   * in chiaro coi documenti nati prima della migrazione. → { classe, ruolo }, con la classe CREATORE_ILLEGGIBILE se
-   * né scritta né leggibile (il segnaposto della chiave assente non è un utente). PURA.
-   */
-  function mittenteDi(fb) {
-    var d = deps();
-    var scritta = fb && fb.mittenteClasse;
-    if (!(typeof scritta === 'string' && CREATORI.indexOf(scritta) >= 0)) {
-      var id = fb && fb.clientId;
-      if (d.MR.valueUnreadable && d.MR.valueUnreadable(id)) return { classe: CREATORE_ILLEGGIBILE, ruolo: '' };
-    }
-    return d.MT.mittenteDi(fb || {}) || { classe: CREATORE_ILLEGGIBILE, ruolo: '' };
-  }
-
-  function creatoreDi(fb) {
-    return mittenteDi(fb).classe;
-  }
-
   /** Il ruolo di una routine ('prober', 'residuo', …), '' per ogni altra classe. PURA. */
   function ruoloDi(fb) {
-    var m = mittenteDi(fb);
-    return m.classe === 'routine' ? m.ruolo : '';
+    var m = deps().MT.mittenteDi(fb || {});
+    return m && m.classe === 'routine' ? m.ruolo : '';
   }
-
-  // Le classi, nell'ordine del modulo dei mittenti: prima le persone, poi i processi.
-  var MT0 = global.SN_MITTENTI || (typeof require === 'function' ? (require('./mittenti.js'), global.SN_MITTENTI) : null);
-  var CREATORI = MT0 ? MT0.CLASSI.slice() : [];
-
-  // Nome e icona di ogni classe, per le pasticche e le ripartizioni.
-  var CLASSI_META = {
-    owner: { icon: '👑', label: 'Owner' },
-    utente: { icon: '👤', label: 'Utenti' },
-    filo_per_utente: { icon: '🧵', label: 'Filo (per conto di un utente)' },
-    sessione_locale: { icon: '💻', label: 'Sessioni locali' },
-    routine: { icon: '🤖', label: 'Routine' },
-    server: { icon: '🔔', label: 'Allarmi del server' },
-    test: { icon: '🧰', label: 'Prove e collaudi' },
-  };
-
-  // ── Le due domande che ci si fa davanti a questa scheda ──────────────────
-  // «Quanto è arrivato dalle persone» e «quanto hanno prodotto le automazioni»: un gruppo ciascuna, così non serve
-  // sapere quali classi sono processi. `filo_per_utente` sta con le PERSONE: è la voce di un utente vero filtrata da
-  // un modello. La sessione locale sta con le automazioni: è un'istanza di Claude.
-  var GRUPPI_CREATORI = [
-    { key: '__persone', label: 'Persone', kinds: ['owner', 'utente', 'filo_per_utente'] },
-    { key: '__routine', label: 'Automazioni', kinds: ['sessione_locale', 'routine', 'server', 'test'] },
-  ];
 
   // ── Il registro dei worker ────────────────────────────────────────────────
 
@@ -391,7 +340,7 @@
    *   feedbacks  la lista dei feedback (già decifrata)
    *   workerLog  il registro dei worker (`{ role, startedAt, num, motivo? }`)
    *   range      la finestra (da `rangeOf`)
-   *   creatori   array di classi di mittente da tenere; vuoto/assente = tutte
+   *   creatori   array di origini da tenere (ORIGINI di shared/mittenti.js); vuoto/assente = tutte
    *   feedbackParziali  true se la lista dei feedback ha toccato il tetto di
    *                     caricamento (allora i conti sui feedback sono minimi)
    *   registroLetto  false se la lettura del registro dei worker è FALLITA
@@ -427,7 +376,8 @@
     // nessun riquadro finge di potersi aprire su quello che avrebbe contato.
     var log = normalizeLog(registroLetto ? p.workerLog : []);
 
-    // ── Indice numero → feedback, e il filtro per creatore ──────────────────
+    // ── Indice numero → feedback, e il filtro per origine ───────────────────
+    var MT = deps().MT;
     var perNumero = Object.create(null);
     var idsPerCreatore = Object.create(null);
     var tenuto = Object.create(null);   // numero → passa il filtro?
@@ -442,7 +392,7 @@
       var f2 = feedbacks[i];
       var n2 = numeroDi(f2);
       if (!n2) continue;
-      tenuto[n2] = !filtro || filtro.indexOf(creatoreDi(f2)) >= 0;
+      tenuto[n2] = !filtro || filtro.indexOf(MT.origineDi(f2)) >= 0;
       if (ruoloDi(f2) === 'residuo') {
         var padre = numeroPadre(n2);
         if (padre && padre !== n2) derivatiDi[padre] = (derivatiDi[padre] || 0) + 1;
@@ -459,7 +409,7 @@
 
     // ── Ricevuti (data d'INVIO) ─────────────────────────────────────────────
     // `perCreatoreTutti` conta SENZA il filtro: è il numero che sta nella
-    // pasticca di ogni mittente, e serve proprio a decidere quale accendere
+    // pasticca di ogni origine, e serve proprio a decidere quale accendere
     // dopo. Calcolarlo col filtro attivo mandava a zero tutte le pasticche
     // spente, cioè proprio quelle che si stava per scegliere.
     var ricevutiTot = 0;
@@ -467,8 +417,8 @@
     var perCreatore = Object.create(null);
     var perCreatoreTutti = Object.create(null);
     var idsPerCreatoreTutti = Object.create(null);
-    // Le routine, per ruolo (`mittenteRuolo`): il dettaglio della classe che ne ha uno.
-    var perRuoloRoutine = Object.create(null);
+    // Dentro ogni origine quanti ne ha aperti ogni autore: si legge passando sulla sua riga.
+    var autoriPerOrigine = Object.create(null);
     var attesePresa = [];
     var attesePresaIds = [];
     var senzaData = 0;
@@ -480,19 +430,20 @@
       // Una data d'arrivo che non si legge non cade in nessuna finestra, «Tutto»
       // compreso: si CONTA a parte, così la scheda può dirlo invece di far
       // sparire la segnalazione in silenzio (CLAUDE.md § Limiti). Il filtro per
-      // mittente vale anche qui: contarle tutte faceva dire «una segnalazione
+      // origine vale anche qui: contarle tutte faceva dire «una segnalazione
       // non ha una data leggibile» anche a chi stava guardando le sole persone,
       // con quella segnalazione mandata da una routine.
       if (ms(f && f.createdAt) == null) {
-        if (!filtro || filtro.indexOf(creatoreDi(f)) >= 0) {
+        if (!filtro || filtro.indexOf(MT.origineDi(f)) >= 0) {
           senzaData += 1;
           if (f && f._id) senzaDataIds.push(f._id);
         }
         continue;
       }
       if (!inRange(f && f.createdAt, range)) continue;
-      var kind = creatoreDi(f);
-      if (kind === CREATORE_ILLEGGIBILE) {
+      var kind = MT.origineDi(f);
+      var autore = MT.autoreDi(f);
+      if (autore === MT.AUTORE_SCONOSCIUTO) {
         mittentiIgnoti += 1;
         if (f && f._id) mittentiIgnotiIds.push(f._id);
       }
@@ -508,12 +459,8 @@
       conta(perCreatore, kind);
       if (!idsPerCreatore[kind]) idsPerCreatore[kind] = [];
       if (f && f._id) idsPerCreatore[kind].push(f._id);
-      if (kind === 'routine') {
-        var ruolo = ruoloDi(f);
-        if (!perRuoloRoutine[ruolo]) perRuoloRoutine[ruolo] = { key: ruolo, n: 0, ids: [] };
-        perRuoloRoutine[ruolo].n += 1;
-        if (f && f._id) perRuoloRoutine[ruolo].ids.push(f._id);
-      }
+      if (!autoriPerOrigine[kind]) autoriPerOrigine[kind] = Object.create(null);
+      conta(autoriPerOrigine[kind], autore);
       // Quanto è rimasto nei Ricevuti prima che l'owner lo prendesse in mano.
       var presa = ms(f && f.reviewedAt);
       var inviato = ms(f && f.createdAt);
@@ -567,12 +514,9 @@
     // mandato nella finestra. Non è «quante esplorazioni hanno trovato
     // qualcosa» (un giro può mandarne più d'uno), ed è detto così in pagina.
     //
-    // Il filtro per mittente vale anche QUI. Il numero grande del riquadro
-    // (quante volte è partita l'esplorazione) non ha un mittente e il filtro
-    // non lo tocca; queste sono SEGNALAZIONI, un mittente ce l'hanno, e
-    // contarle con l'esploratore escluso dal filtro faceva dire alla scheda
-    // «3 segnalazioni dall'esploratore» proprio mentre stavi guardando le sole
-    // segnalazioni delle persone.
+    // Il filtro per origine vale anche QUI. Il numero grande del riquadro (quante volte è partita l'esplorazione) non ha
+    // un'origine e il filtro non lo tocca; queste sono SEGNALAZIONI delle routine, e chi guarda le sole Utenti non le
+    // deve contare.
     var proberRitrovamenti = 0;
     var proberIds = [];
     var proberNelFiltro = !filtro || filtro.indexOf('routine') >= 0;
@@ -742,14 +686,11 @@
         totale: seNotoFb(ricevutiTot),
         ids: idsRicevuti(perCategoria),
         categorie: ordinaPerN(perCategoria),
-        creatori: creatoriOrdinati(perCreatore, idsPerCreatore),
-        ruoliRoutine: ruoliOrdinati(perRuoloRoutine),
-        creatoriTutti: creatoriOrdinati(perCreatoreTutti, idsPerCreatoreTutti),
+        creatori: origini(perCreatore, idsPerCreatore, autoriPerOrigine),
+        creatoriTutti: origini(perCreatoreTutti, idsPerCreatoreTutti),
         senzaData: senzaData,
         senzaDataIds: senzaDataIds,
-        // Quante segnalazioni della finestra hanno un mittente che non si è
-        // potuto leggere: chi disegna lo dichiara, invece di lasciar credere
-        // che la ripartizione per mittente sia completa.
+        // Di quante della finestra non si ricostruisce l'autore: stanno fra le Routine, e chi disegna lo dichiara.
         mittentiIgnoti: mittentiIgnoti,
         mittentiIgnotiIds: mittentiIgnotiIds,
       },
@@ -831,31 +772,16 @@
     return out;
   }
 
-  function creatoriOrdinati(mappa, ids) {
-    var out = [];
-    function voce(k) { return { kind: k, n: mappa[k], ids: (ids && ids[k]) || [] }; }
-    for (var i = 0; i < CREATORI.length; i++) {
-      var k = CREATORI[i];
-      if (mappa[k]) out.push(voce(k));
-    }
-    // Una categoria d'autore che non è nell'elenco (non dovrebbe succedere: la
-    // lista è chiusa) si mostra lo stesso, in fondo. Sparire sarebbe un conto
-    // che non torna, e nessuno saprebbe perché.
-    var chiavi = Object.keys(mappa);
-    for (var j = 0; j < chiavi.length; j++) {
-      if (CREATORI.indexOf(chiavi[j]) < 0) out.push(voce(chiavi[j]));
-    }
-    return out;
-  }
-
-  // I ruoli nell'ordine del modulo dei mittenti, `ignoto` in fondo.
-  function ruoliOrdinati(mappa) {
-    var ordine = (MT0 ? MT0.RUOLI.concat([MT0.RUOLO_IGNOTO]) : []);
-    var out = [];
-    for (var i = 0; i < ordine.length; i++) if (mappa[ordine[i]]) out.push(mappa[ordine[i]]);
-    var chiavi = Object.keys(mappa);
-    for (var j = 0; j < chiavi.length; j++) if (ordine.indexOf(chiavi[j]) < 0) out.push(mappa[chiavi[j]]);
-    return out;
+  // Le origini che hanno contato qualcosa, nell'ordine di shared/mittenti.js; `autori` dal più numeroso.
+  function origini(mappa, ids, autori) {
+    return deps().MT.ORIGINI.filter(function (o) { return mappa[o.key]; }).map(function (o) {
+      var a = (autori && autori[o.key]) || {};
+      return {
+        kind: o.key, n: mappa[o.key], ids: (ids && ids[o.key]) || [],
+        autori: Object.keys(a).map(function (k) { return { autore: k, n: a[k] }; })
+          .sort(function (x, y) { return y.n - x.n || x.autore.localeCompare(y.autore); }),
+      };
+    });
   }
 
   /** Tutti gli id raccolti in una mappa di voci: il numero grande di un riquadro. PURA. */
@@ -892,11 +818,10 @@
   }
 
   global.SN_FEEDBACK_STATS = {
-    PRESETS, CREATORI, CLASSI_META, GRUPPI_CREATORI, RUOLI_LAVORO, mestiereDi, MOTIVO_RIALLINEAMENTO,
-    CREATORE_ILLEGGIBILE, ETICHETTA_ILLEGGIBILE,
+    PRESETS, RUOLI_LAVORO, mestiereDi, MOTIVO_RIALLINEAMENTO,
     presetOf, rangeOf, inRange, giornoDi, dataBreve, durata, mediana,
     normNum, numeroDi, numeroPadre, normalizeLog,
-    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
+    ruoloDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
     ETICHETTE_FETTE, ORDINE_FETTE,
     compute,
   };

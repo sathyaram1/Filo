@@ -24,6 +24,7 @@ const Salute = require(join(SERVIZI, 'salute', 'lettura.js'));
 for (const m of ['saluteComputer.js', 'saluteSistema.js']) require(join(ROOT, 'src', 'shared', m)); // gli elenchi che il copione porta con sé
 const Offerte = require(join(SERVIZI, 'salute', 'offerte.js'));
 const Poteri = require(join(SERVIZI, 'salute', 'poteriScript.js'));
+const Riavvio = require(join(SERVIZI, 'riavvioPc', 'sistema.js'));
 const Schermo = require(join(SERVIZI, 'schermoIntero.js'));
 const Rimasti = require(join(SERVIZI, 'processiRimasti.js'));
 const Guardiano = require(join(ROOT, 'src', 'main', 'guardianoAggiornamento.js'));
@@ -34,13 +35,14 @@ const salta = !WINDOWS && !POWERSHELL && 'niente PowerShell su questa macchina: 
 
 // I file con del PowerShell dentro. I nomi interi servono anche alla prova veloce su Windows della fusione, che sceglie
 // gli unit da lanciare cercandoci i nomi dei file cambiati.
-const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'processiRimasti.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'schermoIntero.js', 'statoSistema.js', 'wifiSistema.js'];
+const FILE = ['audioSistema.js', 'batteriaSistema.js', 'bluetoothNuovi.js', 'comandiSistema.js', 'iconeDesktop.js', 'processiRimasti.js', 'riavvioPc/sistema.js', 'salute/lettura.js', 'salute/offerte.js', 'salute/poteriScript.js', 'schermoIntero.js', 'statoSistema.js', 'wifiSistema.js'];
 
 const SCRIPT = {
   ...Object.fromEntries(Object.entries(Sistema.SCRIPT.win32).map(([n, s]) => [`comando ${n}`, s])),
   ...Object.fromEntries(Object.entries(Icone.SCRIPT.win32).map(([n, s]) => [`icone ${n}`, s])),
   ...Object.fromEntries(Object.entries(Salute.scripts()).map(([n, s]) => [`salute ${n}`, s])),
   ...Object.fromEntries([Offerte, Poteri].flatMap((m) => Object.entries(m.scripts())).map(([n, s]) => [`salute da amministratore ${n}`, s])),
+  ...Object.fromEntries(Object.entries(Riavvio.scripts()).map(([n, s]) => [`riavvio ${n}`, s])),
   'lettore di sistema': Lettore.scriptWindows(1234),
   'schermo intero': Schermo.PS_STATO,
   'programmi lasciati accesi': Rimasti.psFigli([1234, 5678]),

@@ -26,6 +26,7 @@ const FILE_ESCLUSI = {
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
   'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
   'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
+  'src/shared/librerie.js': 'il controllo giornaliero delle librerie: gira in GitHub e nel server, mai nell’app dell’utente (#4394)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
 
@@ -121,6 +122,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/documento/manda.js', funzione: 'apri', testo: 'x.src = di[i].src;', perche: 'l’anteprima della prima pagina: la stessa immagine già a schermo' },
   { file: 'src/pages/documento/firma.js', funzione: 'scegli', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/documento/firma.js', funzione: 'immagine', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/dashboard/dashboard-riavvio.js', funzione: 'icona', testo: 'img.src = src;', perche: 'l\'icona di un programma del computer: la riga sopra lascia passare solo un data: PNG' },
   { file: 'src/pages/preferences/preferences-documenti.js', funzione: 'riga', testo: 'im.src = v.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'mostra', testo: 'url("${rif}")', perche: 'lo sfondo della home, una copia di Filo (filo://icone/): la riga sopra lo passa da Tokens.validate' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'voceDelGiro', testo: 'src = i.src;', perche: 'un\'immagine del carosello: SN_SFONDO_HOME.giro lascia passare solo le copie di Filo (filo://icone/)' },
@@ -137,7 +139,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/decks/decks.js', funzione: 'flipCardImage', testo: 'img.src = toBack ? card.backImage : card.image;', servizio: 'scryfall' },
   { file: 'src/pages/home/home.js', funzione: 'renderCard', testo: 'img.src = page.favicon;', perche: 'la copia dell’icona che Filo tiene (filo://icone/), o un data: in incognito: la riga sopra non lascia passare altro' },
   { file: 'src/pages/home/home.js', funzione: 'renderCard', testo: 'url(${JSON.stringify(page.thumbnail)})', perche: 'la miniatura della pagina salvata, un data: fatto dal main (miniature.accettabile)' },
-  { file: 'src/pages/dashboard/dashboard.avvio.js', funzione: 'applyAccountProfile', testo: 'img.src = profile.picture;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },
+  { file: 'src/pages/dashboard/dashboard.avvio.js', funzione: 'mostraProfilo', testo: 'img.src = profile.picture;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },
   { file: 'src/shared/schedeInChat.js', funzione: 'icona', testo: 'img.src = s.icona;', perche: 'l’icona della scheda già scaricata dal main, un data: (normalizza non lascia passare altro)' },
   { file: 'src/renderer/shell.js', funzione: 'renderAccount', testo: 'img.src = authProfile.picture;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },
   { file: 'src/renderer/barra.js', funzione: 'disegnaAccount', testo: 'img.src = a.foto;', perche: 'la copia della foto del profilo (filo://icone/), controllata sopra' },

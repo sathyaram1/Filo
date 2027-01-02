@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home as homeAperta, modelloFinto, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { grigliaDiPrima } from './helpers/tastiHome.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { clickConfirm, confirmText } from './helpers/confirm.mjs';
@@ -19,6 +20,15 @@ const SHOTS = path.join(path.dirname(fileURLToPath(import.meta.url)), '.shots');
 const scatta = async (page, nome) => {
   try { fs.mkdirSync(SHOTS, { recursive: true }); await page.screenshot({ path: path.join(SHOTS, `newtab-barra-siti-${nome}.png`) }); } catch (_) {}
 };
+
+// La griglia coi posti vuoti di chi l'aveva già sistemata (#4310): quella di partenza è piena.
+async function home(app) {
+  const ricarica = await grigliaDiPrima(app);
+  const page = await homeAperta(app);
+  if (!ricarica) return page;
+  await page.reload();
+  return homeAperta(app);
+}
 
 const schede = (shell) => shell.evaluate(async () => (await window.filoShell.tabs.snapshot()).tabs);
 const attiva = (shell, id) => shell.evaluate((i) => window.filoShell.tabs.activate(i), id);
@@ -65,6 +75,7 @@ const imposta = (page, settings) => page.evaluate((s) => new Promise((ok) => chr
   { type: window.SN_MSG.MSG.UPDATE_SETTINGS, settings: s }, ok)), settings);
 const salvate = (app) => app.evaluate(async () => (await chrome.storage.local.get('filo_barra_siti')).filo_barra_siti || []);
 async function conCollegamenti(app, voci) {
+  await grigliaDiPrima(app);
   await app.evaluate(async (_e, v) => { await chrome.storage.local.set({ filo_barra_siti: v }); }, voci);
   const page = await home(app);
   await page.reload();
@@ -139,7 +150,7 @@ test('#1657 una scheda trascinata sulla griglia diventa un\'app: resta al riavvi
   const menu = menuDi(p);
   await expect(menu.principale).toBeVisible();
   const voci = await menu.vociScritte();
-  for (const v of ['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Metti nel «+»', 'Elimina']) expect(voci).toContain(v);
+  for (const v of ['Apri Ricette di casa', 'Rinomina…', 'Copia l\'indirizzo', 'Togli dalla griglia', 'Elimina']) expect(voci).toContain(v);
   await scatta(p, 'menu-collegamento');
   await menu.scegli('Elimina');
   await expect(collegamento(p, 'Ricette di casa')).toHaveCount(0);
@@ -199,14 +210,14 @@ test('#1657 «Aggiungi sito…» dal «+» e da un posto vuoto, rinomina, sposta
 
   // Nel «+» e di nuovo in vista, come ogni app.
   await collegamento(page, 'wikipedia.org').click({ button: 'right' });
-  await menuDi(page).scegli('Metti nel «+»');
+  await menuDi(page).scegli('Togli dalla griglia');
   await expect(collegamento(page, 'wikipedia.org')).toHaveCount(0);
   await page.locator('#altroPiu').click();
   const fuori = page.locator('#altroFuori .dash-altro-app[aria-label="wikipedia.org"]');
   await expect(fuori).toBeVisible();
   await scatta(page, 'nel-piu');
   await fuori.click({ button: 'right' });
-  await menuDi(page).scegli('Rimetti in vista');
+  await menuDi(page).scegli('Metti nella griglia');
   await expect(collegamento(page, 'wikipedia.org')).toBeVisible();
   expect((await salvate(app)).map((v) => v.nome)).toEqual(['wikipedia.org', '<b>Esempio</b>']);
 });
@@ -378,10 +389,9 @@ test('#1803.2 una mossa a parole che lascia le app com\'erano: né la riga, né 
 test('#2711 tanti collegamenti: quelli che non stanno nella griglia sono tutti nel «+»; Canc lo mette lì; trascinato nel campo scrive l\'indirizzo', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await conCollegamenti(app, Array.from({ length: 40 }, (_, i) => ({ id: `v${i}`, tipo: 'sito', url: `https://sito${i}.example.org/`, nome: `Sito ${i}`, icona: '' })));
-  const inVista = await collegamenti(page).count();
-  expect(inVista).toBeGreaterThan(0);
+  await expect(collegamenti(page)).not.toHaveCount(0);
   await page.locator('#altroPiu').click();
-  await expect(page.locator('#altroFuori .dash-altro-app[data-collegamento]')).toHaveCount(40 - inVista);
+  await expect(page.locator('#altroFuori .dash-altro-app[data-collegamento]')).toHaveCount(40);
   await expect(page.locator('#altroFuori .dash-altro-app[aria-label="Sito 39"]')).toBeVisible();
   await page.locator('#altroPiu').click();
 

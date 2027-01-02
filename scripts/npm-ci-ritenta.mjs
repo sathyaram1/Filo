@@ -38,8 +38,9 @@ export function esegui(comando, argomenti, { shell = false } = {}) {
   });
 }
 
-// Su Windows `npm` è un .cmd e Node non lo lancia senza shell; altrove si lancia diretto.
-export const npmCi = () => esegui('npm', ['ci'], { shell: process.platform === 'win32' });
+// Su Windows `npm` è un .cmd e Node non lo lancia senza shell; altrove si lancia diretto. Gli script di installazione
+// delle librerie restano fermi: a Filo non servono, e sono la prima cosa che una versione manomessa fa girare (#4394).
+export const npmCi = () => esegui('npm', ['ci', '--ignore-scripts'], { shell: process.platform === 'win32' });
 
 export async function installa({ prova = npmCi, aspetta = (ms) => new Promise((r) => setTimeout(r, ms)), attese = ATTESE_S, log = console.log } = {}) {
   const tentativi = attese.length + 1;

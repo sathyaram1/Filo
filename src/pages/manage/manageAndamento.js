@@ -6,6 +6,7 @@
   'use strict';
 
   const A = window.SN_FEEDBACK_ANDAMENTO;
+  const { ORIGINI } = window.SN_MITTENTI;
   const MSG = (window.SN_MSG && window.SN_MSG.MSG) || {};
   const GET = MSG.STATISTICHE_GIORNI_GET || 'statistiche_giorni_get';
   const $ = (id) => document.getElementById(id);
@@ -163,7 +164,7 @@
     if (daLeggere && !caricando) carica(f.dal, f.al);
     if (caricando && !foto.size) frasi.push('Lettura delle fotografie del giorno…');
     if (errore) frasi.push(`Le fotografie del giorno non si sono lette (${esc(errore)}): aperti e fermi restano senza barre. <button type="button" class="mg-fs-quanti" data-and-riprova>Riprova</button>`);
-    if (creatori.length) frasi.push('Il filtro per mittente vale per gli arrivi: aperti, fusioni e fermi li contano tutti.');
+    if (creatori.length) frasi.push('Il filtro per origine vale per gli arrivi: aperti, fusioni e fermi li contano tutti.');
     hint.innerHTML = frasi.join(' ');
     hint.hidden = !frasi.length;
 
@@ -198,8 +199,8 @@
         },
       }),
       grafico({
-        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: A.ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
-        cols: A.colonne(giorni, A.ORIGINI, (g) => arr[g] || null),
+        id: 'arrivi', titolo: 'Arrivati, per origine', elenco: ORIGINI, chip: true, percentuali: pct.arrivi, apribile: true,
+        cols: A.colonne(giorni, ORIGINI,(g) => arr[g] || null),
         extra: (g, c) => `Arrivati: ${num(c.totale)}`,
       }),
       grafico({

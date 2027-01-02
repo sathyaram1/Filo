@@ -125,6 +125,7 @@
       if (!n || !f) return;
       inModifica = n;
       n.contentEditable = 'plaintext-only';
+      n.setAttribute('data-si-conserva', '');
       n.classList.add('modifica');
       n.focus();
       const qui = e && document.caretRangeFromPoint ? document.caretRangeFromPoint(e.clientX, e.clientY) : null;

@@ -177,8 +177,14 @@ test('dati rovinati sul disco: restano solo le voci valide', () => {
   assert.deepEqual(B.normalizza('rotta'), []);
 });
 
-test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla chat si leggono come dalla home', async () => {
+// La griglia di sole icone, coi posti liberi in fondo: in quella di partenza i posti li prendono anche le app grandi.
+function grigliaDiIcone() {
   storageFinto();
+  disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME] = globalThis.SN_CARTE_HOME.predefinitaDiPrima();
+}
+
+test('la chat e i gesti passano dallo stesso salvataggio: aggiungi e togli dalla chat si leggono come dalla home', async () => {
+  grigliaDiIcone();
   const S = Servizio();
   const dalGesto = await S.modifica({ tipo: 'aggiungi', url: 'https://www.wikipedia.org/', nome: 'Wikipedia' });
   assert.equal(dalGesto.cambiato, true);
@@ -465,7 +471,7 @@ test('i canali della barra rispondono solo alle pagine di Filo, e la chiave sta 
 });
 
 test('#2711 un collegamento aggiunto con un posto va proprio lì, da ogni gesto che lo dice', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const vista = () => globalThis.SN_CARTE_HOME.vista(disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]);
   const r = await S.modifica({ tipo: 'aggiungi', url: 'youtube.com', nome: 'YouTube', cella: 12 });
@@ -501,7 +507,7 @@ test('#2711 a griglia piena il nuovo collegamento va nel «+», e chi lo mostra 
 });
 
 test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e con un posto libero torna in vista', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const CH = globalThis.SN_CARTE_HOME;
   for (const m of ['contenutoEsterno.js', 'actionLevels.js', 'azioniPerModello.js']) require(join(ROOT, 'src', 'shared', m));
@@ -521,7 +527,7 @@ test('#3927 chiesto di nuovo un sito che sta nel «+»: si dice che è lì, e co
 });
 
 test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende il posto di Memorie, come trascinandolo lì', async () => {
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   const CH = globalThis.SN_CARTE_HOME;
   const salvata = () => disco[globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME];
@@ -550,13 +556,13 @@ test('#3927 «aggiungi wikipedia.org prima di Memorie» a griglia piena prende i
 
 test('#2711 le parole del verso valgono uguali per le carte e per i collegamenti', async () => {
   const CH = globalThis.SN_CARTE_HOME;
-  const l0 = CH.predefinita();
+  const l0 = CH.predefinitaDiPrima();
   for (const [verso, dove] of [['inizio', 0], ['primo', 0], ['cima', 0], ['fine', CH.CELLE - 1], ['ultima', CH.CELLE - 1], ['Fondo', CH.CELLE - 1]]) {
     const e = CH.applica(l0, { tipo: 'sposta', carta: 'impostazioni', verso });
     assert.equal(e.errore, undefined, verso);
     assert.equal(CH.vista(e.layout)[dove], 'impostazioni', verso);
   }
-  storageFinto();
+  grigliaDiIcone();
   const S = Servizio();
   await S.daChat({ type: 'BARRA_SITI', operazione: 'aggiungi', elemento: 'youtube.com', nome: 'YouTube' });
   const r = await S.daChat({ type: 'BARRA_SITI', operazione: 'sposta', elemento: 'YouTube', verso: 'inizio' });

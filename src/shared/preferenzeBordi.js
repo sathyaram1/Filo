@@ -47,6 +47,19 @@
     return { partial: { barraLaterale: { [campo]: n } }, label: etichetta(cifre(n)) };
   }
 
+  // Le misure della carta sul bordo destro (#4300): quanto sporge, e da quanto lontano compare.
+  function misuraCarta(v, campo, unita, etichetta) {
+    const n = Math.round(parseItalianNumber(v));
+    if (!Number.isFinite(n)) return null;
+    const [min, max] = global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+    if (n < min || n > max) return { rifiuto: `${cifre(n)}${unita} è fuori dai limiti: da ${min} a ${max}${unita}` };
+    return { partial: { pannelloDestro: { [campo]: n } }, label: etichetta(n) };
+  }
+  const limitiCarta = (campo) => {
+    const l = global.SN_CONST && global.SN_CONST.PANNELLO_DESTRO_LIMITI && global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+    return l ? `${l[0]}-${l[1]}` : '';
+  };
+
   function msAvvisoSchermoPieno(v) {
     return msSecondiDentro(v, global.SN_CONST.AVVISO_SCHERMO_PIENO_LIMITI.durataMs,
       (n) => ({ partial: { avvisoSchermoPieno: { durataMs: n } }, label: `Avviso del sito a schermo intero → ${cifre(n)} ms` }));
@@ -252,13 +265,39 @@
     {
       scrive: ['pannelloDestro.striscia'],
       costo: 1,
-      aiuto: 'true | false (la striscia sottile sul bordo destro delle app di Filo che indica il pannello degli strumenti)',
-      keys: ['pannello_striscia', 'pannello striscia', 'striscia sul bordo destro', 'striscia del pannello'],
+      aiuto: 'true | false (il bordo di carta, o linguetta, che sulle app di Filo esce dal bordo destro quando il mouse si avvicina e apre il pannello degli strumenti; spento, non compare nemmeno il cartellino)',
+      keys: ['pannello_striscia', 'bordo di carta', 'linguetta', 'la linguetta', 'linguetta a destra', 'carta sul bordo destro', 'pannello striscia', 'striscia sul bordo destro', 'striscia del pannello'],
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
-        return { partial: { pannelloDestro: { striscia: b } }, label: `Striscia del pannello degli strumenti → ${b ? 'visibile' : 'nascosta'}` };
+        return { partial: { pannelloDestro: { striscia: b } }, label: `Bordo di carta a destra → ${b ? 'compare' : 'non compare'}` };
       },
+    },
+    {
+      scrive: ['pannelloDestro.cartellino'],
+      costo: 1,
+      aiuto: 'true | false (il cartellino col filo che la prima volta invita ad aprire il pannello degli strumenti; true lo fa ripartire per tutti i tipi di contenuto, anche se era già acceso, e riaccende il bordo di carta)',
+      keys: ['pannello_cartellino', 'cartellino', 'il cartellino', 'cartellino la prima volta', 'cartellino del pannello', 'invito della barra destra'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        // Senza carta il cartellino non esce: chi lo chiede li vuole tutti e due.
+        return { partial: { pannelloDestro: b ? { cartellino: true, striscia: true } : { cartellino: false } }, label: `Cartellino del pannello degli strumenti → ${b ? 'torna la prossima volta' : 'non compare più'}` };
+      },
+    },
+    {
+      scrive: ['pannelloDestro.sporge'],
+      costo: 1,
+      aiuto: `pixel ${limitiCarta('sporge')} (quanto sporge dal bordo destro la carta che apre il pannello degli strumenti; di serie 20)`,
+      keys: ['pannello_sporge', 'quanto sporge la linguetta', 'quanto sporge', 'sporgenza della linguetta', 'sporgenza del bordo di carta'],
+      build(v) { return misuraCarta(v, 'sporge', ' px', (n) => `Il bordo di carta sporge di ${n} px`); },
+    },
+    {
+      scrive: ['pannelloDestro.da'],
+      costo: 1,
+      aiuto: `percento ${limitiCarta('da')} (a che punto della larghezza della finestra, da sinistra, deve arrivare il mouse perché esca il bordo di carta; di serie 65, più basso compare prima)`,
+      keys: ['pannello_da', 'da dove compare la linguetta', 'da dove compare', 'distanza della linguetta', 'da dove esce il bordo di carta'],
+      build(v) { return misuraCarta(v, 'da', '%', (n) => `Il bordo di carta compare dal ${n}% della larghezza`); },
     },
     {
       scrive: ['pannelloDestro.bloccato'],

@@ -70,7 +70,8 @@ export async function modelloFinto(app, giri) {
   }, giri);
 }
 
-/** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic. */
+/** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic.
+ *  `ignota`: cosa dice di un'azione non riconosciuta, il costo o la risposta intera; ciò che ha letto sta in `__guardiano_ignota`. */
 export const guardianoPassa = (app, { ignota = 'tre' } = {}) => app.evaluate(async (_e, ignota) => {
   const S = globalThis.SN_STORAGE;
   const P = globalThis.SN_PROVIDERS;
@@ -83,8 +84,9 @@ export const guardianoPassa = (app, { ignota = 'tre' } = {}) => app.evaluate(asy
     P[nome] = async (a) => {
       const sistema = String(a.messages[0]?.content || '');
       const text = sistema.startsWith('Sei il guardiano di Filo') ? '{"esito":"passa","motivo":""}'
-        : sistema === globalThis.SN_GUARDIANO.ISTRUZIONI_IGNOTA ? JSON.stringify({ costo: ignota, motivo: '' }) : null;
+        : sistema === globalThis.SN_GUARDIANO.ISTRUZIONI_IGNOTA ? JSON.stringify(typeof ignota === 'string' ? { costo: ignota, motivo: '' } : ignota) : null;
       if (text === null) return prima(a);
+      if (!sistema.startsWith('Sei il guardiano')) globalThis.__guardiano_ignota = String(a.messages[1]?.content || '');
       return { model: a.attempts[0].model, provider: a.attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop', text };
     };
   }

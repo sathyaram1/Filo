@@ -7,23 +7,21 @@
 // ===== Il tasto del Profilo =====
 // È un tasto di «altro» come gli altri (#2372): lo disegna dashboard-carte.js, qui gli si mette la foto. Il clic
 // aziona il comando REALE della shell via MSG.SHELL_ACTION, che apre il suo menu nativo.
-let accountCtrlBtn = null; // il tasto del profilo, se è disegnato (anche nel «+»)
-let accountIco = null;
+let tastiProfilo = []; // dove il profilo è disegnato adesso: la griglia e l'elenco di tutte le app
 let ultimoProfilo;
-function decoraProfilo(btn, ic) {
-  accountCtrlBtn = btn;
-  accountIco = ic;
-  if (ultimoProfilo !== undefined) applyAccountProfile(ultimoProfilo);
+function decoraProfilo(btn, ico) {
+  tastiProfilo = [...tastiProfilo.filter((t) => t.btn.isConnected), { btn, ico }];
+  // Il tasto ridisegnato arriva qui prima di entrare nella pagina: la foto la prende lo stesso.
+  if (ultimoProfilo !== undefined) mostraProfilo(btn, ico, ultimoProfilo);
 }
 
 // L'icona profilo mostra la foto Google quando sei loggato, con fallback all'icona utente. Lo
 // stato auth vive nel main: ci si iscrive a `auth_changed` per aggiornarla dal vivo.
 function applyAccountProfile(profile) {
   ultimoProfilo = profile || null;
-  // Il tasto ridisegnato arriva qui prima di entrare nella pagina: la foto la prende lo stesso.
-  if (!accountCtrlBtn || !accountIco) return;
-  const btn = accountCtrlBtn;
-  const ico = accountIco;
+  for (const t of tastiProfilo) mostraProfilo(t.btn, t.ico, ultimoProfilo);
+}
+function mostraProfilo(btn, ico, profile) {
   const ICONS = self.SN_ICONS || {};
   const userIcon = typeof ICONS.user === 'function' ? ICONS.user(20) : '';
   // La foto è la copia che il main tiene nella cartella dati (#1273): un indirizzo di rete qui non si carica.
@@ -562,6 +560,7 @@ async function richiestaDellAvviso(inAccoglienza) {
 // La home pronta (#1128) arriva davanti con quello che gli annunci le hanno portato: rilegge solo ciò che una home
 // nuova chiede aprendosi e che nessun annuncio porta.
 function allaComparsa() {
+  riprendiCasella().catch(() => {});
   richiestaDellAvviso(Accoglienza.isActive()).catch(() => {});
   if (Accoglienza.isActive()) Accoglienza.riprendiAllaComparsa().catch(() => {});
   else {

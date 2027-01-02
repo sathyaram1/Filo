@@ -1,0 +1,98 @@
+# 7-Zip costruito da noi (#4394): dal codice ufficiale a un pacchetto npm nel ramo `filo-7-zip`, da una versione
+# dichiarata. Parte quando cambia la ricetta, e da librerie.yml quando esce una versione nuova di 7-Zip.
+# Regole: patterns/le-librerie-si-aggiornano-da-sole.md
+
+name: 7-Zip
+
+on:
+  push:
+    paths: ['scripts/7-zip/**']
+  workflow_dispatch:
+    inputs:
+      versione:
+        description: "La versione di 7-Zip, per esempio 26.06. Vuota: quella di package.json"
+        type: string
+        default: ''
+  workflow_call:
+    inputs:
+      versione:
+        type: string
+        required: true
+    outputs:
+      url:
+        value: ${{ jobs.conserva.outputs.url }}
+
+permissions:
+  contents: read
+
+jobs:
+  # Il codice di 7-Zip e il compilatore girano qui, dove non c'è niente da rubare e niente da riscrivere.
+  costruisci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      file: ${{ steps.build.outputs.file }}
+      artefatto: ${{ steps.build.outputs.artefatto }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Costruisci
+        id: build
+        env:
+          CHIESTA: ${{ inputs.versione }}
+        shell: bash
+        run: |
+          VERSIONE=${CHIESTA:-$(node -p 'require("./package.json").dependencies["filo-7-zip"].match(/filo-7-zip-(\d\d\.\d\d)-/)[1]')}
+          bash scripts/7-zip/costruisci.sh "$VERSIONE" pacchetto
+          FILE=$(ls pacchetto)
+          # L'impronta nel nome: il server chiede a GitHub se una corsa di main ha prodotto proprio questi byte.
+          echo "file=$FILE" >> "$GITHUB_OUTPUT"
+          echo "artefatto=${FILE%.tgz}-$(sha256sum "pacchetto/$FILE" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Passa il pacchetto
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.build.outputs.artefatto }}
+          path: pacchetto/
+          if-no-files-found: error
+          retention-days: 90
+
+  conserva:
+    needs: costruisci
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      url: ${{ steps.conserva.outputs.url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: .node-version
+
+      - name: Prendi il pacchetto
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ needs.costruisci.outputs.artefatto }}
+          path: pacchetto
+
+      - name: Conserva
+        id: conserva
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE: ${{ needs.costruisci.outputs.file }}
+        run: node scripts/release-sette-zip.mjs "pacchetto/$FILE"

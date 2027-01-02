@@ -70,7 +70,7 @@ async function lunghezzaNoteSalvate(id) {
 
 module.exports = function registraFeedback(on, ctx, { copie, vista }) {
   const { MSG } = ctx;
-  const { PUBLIC_VIEW, FEEDBACK, publicCards, liveToken, listaInMano, inChiaro, listaInChiaro } = copie;
+  const { PUBLIC_VIEW, FEEDBACK, publicCards, liveToken, versioniDiTutti, listaInMano, inChiaro, listaInChiaro } = copie;
   const { scheduleViewSync, syncOneCard } = vista;
 
   // «Aspetta #N» (#903): la pagina manda il gesto, non l'elenco: `waitsAggiungi` (i numeri come li ha scritti l'owner) e
@@ -474,11 +474,7 @@ module.exports = function registraFeedback(on, ctx, { copie, vista }) {
       controlloLeggero: async () => FB.controlloLeggero({ timeoutMs: 20000, idToken: await liveToken() }),
       avviiRoutine: async () => Defaults.getWorkerLog(await liveToken(), { severo: true }),
       idDelNumero: async (num) => FB.idDelNumero(num, { timeoutMs: 20000, idToken: await liveToken() }),
-      listVersions: async () => {
-        // La data d'invio costa pochi byte e serve a chi tiene solo i più recenti (nellaFinestra).
-        const { rows, complete, readTime } = await FB.listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['createdAt'] });
-        return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime, createdAt: r.createdAt })), complete, readTime };
-      },
+      listVersions: versioniDiTutti,
       listChangedSince: async ({ since }) => {
         const out = await FB.listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields: campi });
         const rows = await mergeCardFields(await inChiaro(out.rows), { mirate: true });

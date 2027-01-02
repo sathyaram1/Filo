@@ -237,7 +237,8 @@ function createMainWindow() {
   const tCrea = Date.now();
   const contatori = () => globalThis.SN_CONTATORI_MAIN || null;
   // Solo la prima finestra torna com'era dopo un aggiornamento fatto da solo (#4296).
-  const ripresa = finestraDellAvvio ? null : Riapertura.segno();
+  const prima = !finestraDellAvvio;
+  const ripresa = prima ? Riapertura.segno() : null;
   const win = new BrowserWindow({
     width: 1280,
     height: 840,
@@ -285,17 +286,19 @@ function createMainWindow() {
     await avvioPronto;
     if (win.isDestroyed()) return;
     const tSessione = Date.now();
+    // Anche il computer che Filo ha riavviato ritrova la finestra com'era (#4308); si sa solo ad avvio pronto.
+    const comeEra = ripresa || (prima && await require('./services/riavvioPc').comeEra().catch(() => null));
     let restored = false;
-    try { restored = await tabs.restoreSession({ comeEra: ripresa }); } catch (_) { restored = false; }
+    try { restored = await tabs.restoreSession({ comeEra }); } catch (_) { restored = false; }
     if (!restored) tabs.openTab('filo://newtab/');
-    if (ripresa && ripresa.accanto) tabs.chatAccanto.riapri();
+    if (comeEra && comeEra.accanto) tabs.chatAccanto.riapri();
     pronta({ ripristinata: restored });
     passo('sessione_ripristinata', tSessione);
     if (ripresa && ripresa.quieta) Riapertura.mostra(win, ripresa);
     else {
-      if (ripresa) Riapertura.rimetti(win, ripresa);
+      if (comeEra) Riapertura.rimetti(win, comeEra);
       revealWindow(win);
-      if (ripresa && ripresa.finestra.massimizzata) win.maximize();
+      if (comeEra && comeEra.finestra.massimizzata) win.maximize();
     }
     if (avvio) {
       avvio.visto();

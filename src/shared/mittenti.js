@@ -1,4 +1,4 @@
-// Mittenti (SPEC-DOMANDE.md §10): dal clientId a una classe normalizzata, per statistica e lettura. Nessun permesso
+// Mittenti (SPEC-DOMANDE.md §10): dal clientId a una classe, e alle tre origini che si vedono. Nessun permesso
 // nasce da qui (li decide `fiducia`); è l'unico posto, app e server (bake-shared → functions/src/mittente.js), che
 // legge il prefisso del mittente. Prove: tests/unit/mittenti.test.mjs e functions/test/mittenti-solo-statistica.test.js.
 
@@ -16,7 +16,8 @@
   // #912: il server riscrive così un nome riservato arrivato senza prova.
   const NON_PROVATO = 'non-provato:';
   const RISERVATO_RE = /^(owner|routine|agent|local):/i;
-  const CIFRATO_RE = /^FENC1:/;
+  // Il testo cifrato, o il segnaposto che l'app mette dove la chiave dell'owner manca.
+  const CIFRATO_RE = /^(FENC|\[cifrato)/;
   const TEST_RE = /^(test|verifica)([:_-]|$)/i;
   // L'allarme della costruzione, l'unico mittente che il server scrive a nome suo.
   const SERVER_AGENTE = 'costruzione';
@@ -115,9 +116,91 @@
     }
   }
 
+  // ── Le tre origini che si vedono in Gestione (#4389) ──────────────────────
+  // Raggruppano classi e ruoli per chi guarda: dicono chi ha aperto il feedback, mai quanto fidarsi. Ogni classe e ogni
+  // ruolo ha qui la sua riga, [origine, autore]; una che manca fa fallire mittenti.test.mjs.
+  const ORIGINI = Object.freeze([
+    Object.freeze({ key: 'utenti', label: 'Utenti' }),
+    Object.freeze({ key: 'tu', label: 'Tu' }),
+    Object.freeze({ key: 'routine', label: 'Routine' }),
+  ]);
+  const AUTORI = Object.freeze({
+    utente: ['utenti', 'utente'],
+    filo_per_utente: ['utenti', 'Filo, per conto di un utente'],
+    owner: ['tu', 'owner'],
+    sessione_locale: ['tu', 'sessione sul PC'],
+    server: ['routine', 'allarme del server'],
+    test: ['routine', 'collaudo'],
+  });
+  const AUTORI_ROUTINE = Object.freeze({
+    risposta: ['tu', 'lavoro nato da una tua risposta'],
+    manutentore: ['routine', 'manutentore'],
+    'new-work': ['routine', 'chi lavora'],
+    fixer: ['routine', 'chi corregge'],
+    verifier: ['routine', 'chi verifica'],
+    secaudit: ['routine', 'controllo di sicurezza'],
+    residuo: ['routine', 'residuo di una verifica'],
+    smistamento: ['routine', 'smistamento'],
+    compito: ['routine', 'compito ricorrente'],
+    perizia: ['routine', 'perizia'],
+    prober: ['routine', 'esploratore'],
+    [RUOLO_IGNOTO]: ['routine', 'routine, ruolo non indicato'],
+  });
+  const AUTORE_SCONOSCIUTO = 'autore sconosciuto';
+  const SCONOSCIUTO = Object.freeze(['routine', AUTORE_SCONOSCIUTO]);
+
+  // Senza classe e senza un mittente leggibile non si indovina: il resto sta in Routine, che è «tutto il resto».
+  function rigaDi(doc) {
+    const m = mittenteDi(doc);
+    const scritta = !!doc && CLASSI.indexOf(doc.mittenteClasse) >= 0;
+    if (!m || (!scritta && !String((doc && doc.clientId) || '').trim())) return SCONOSCIUTO;
+    return (m.classe === 'routine' ? AUTORI_ROUTINE[m.ruolo] : AUTORI[m.classe]) || SCONOSCIUTO;
+  }
+
+  /** L'origine di un feedback, la `key` di una delle tre. PURA. */
+  function origineDi(doc) {
+    return rigaDi(doc)[0];
+  }
+
+  function etichettaOrigine(key) {
+    const o = ORIGINI.find((x) => x.key === key);
+    return o ? o.label : '';
+  }
+
+  /** Filo che scrive dalla copia dell'owner, con la sua prova (#953): `filo:` e `auto:`, anche dopo `owner:`. PURA. */
+  function filoDellOwner(doc) {
+    return !!doc && doc.senderProof === 'admin' && /^(owner:)?(filo|auto):/i.test(String(doc.clientId || ''));
+  }
+
+  /** L'autore preciso, per l'hover. PURA. */
+  function autoreDi(doc) {
+    const autore = rigaDi(doc)[1];
+    if (filoDellOwner(doc)) {
+      if (autore === AUTORI.owner[1]) return 'owner, scritto da Filo';
+      if (autore === AUTORI.filo_per_utente[1]) return 'Filo, per conto dell\'owner';
+    }
+    // «Ancora rotto?» crea un feedback nuovo, collegato a quello di prima. I figli delle routine hanno già il loro nome.
+    const persona = autore === AUTORI.owner[1] || autore === AUTORI.utente[1];
+    return persona && doc.parentId ? `${autore}, riapertura dalla bacheca` : autore;
+  }
+
+  /** Gli autori che un'origine raccoglie, per l'hover di un filtro. PURA. */
+  function autoriDi(key) {
+    return [AUTORI, AUTORI_ROUTINE].flatMap((t) => Object.values(t)).concat([SCONOSCIUTO])
+      .filter((r) => r[0] === key).map((r) => r[1]);
+  }
+
+  /** Nessuna origine scelta = tutti; più d'una = l'unione. PURA. */
+  function filtraOrigini(lista, scelte) {
+    const items = Array.isArray(lista) ? lista : [];
+    const vere = (Array.isArray(scelte) ? scelte : []).filter((k) => ORIGINI.some((o) => o.key === k));
+    return vere.length ? items.filter((fb) => vere.indexOf(origineDi(fb)) >= 0) : items.slice();
+  }
+
   global.SN_MITTENTI = {
-    CLASSI, RUOLI, RUOLO_IGNOTO, PROCESSI, PROVE, NON_PROVATO,
+    CLASSI, RUOLI, RUOLO_IGNOTO, PROCESSI, PROVE, NON_PROVATO, ORIGINI, AUTORI, AUTORI_ROUTINE, AUTORE_SCONOSCIUTO,
     classifica, mittenteDi, campiDi, diProcesso, nomeRiservato, provenienza,
+    origineDi, etichettaOrigine, autoreDi, autoriDi, filoDellOwner, filtraOrigini,
   };
 
 })(typeof globalThis !== 'undefined' ? globalThis : self);

@@ -48,7 +48,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   test.setTimeout(60_000);
   const page = await home(app);
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
   expect(await visibili(page)).toEqual(['crediti']);
   // L'orologio non è una carta: resta, al suo posto nella griglia, con le altre voci del computer e nient'altro.
@@ -65,7 +65,7 @@ test('al primo avvio senza crediti la home mostra solo la carta dei Crediti', as
   // Riaperta, è ancora il primo incontro.
   await page.reload();
   await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
 });
 
 test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette', async ({ app }) => {
@@ -75,14 +75,12 @@ test('tolta la carta dei Crediti torna la home intera, e dal «+» la si rimette
   await crediti(page).click({ button: 'right' });
   await menuDi(page).scegli('Togli dalla home');
   await expect(crediti(page)).toHaveCount(0);
-  await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible();
-  const rimetti = page.locator('#altro .dash-altro-app[data-id="crediti"][data-tolta="1"] + .dash-altro-rimetti');
-  // Quello che è fuori vista sta nel «+» (#2372).
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible();
   await page.locator('#altroPiu').click();
-  await expect(rimetti).toBeVisible();
-  await rimetti.click();
+  await page.locator('#altroFuori .dash-altro-app[data-id="crediti"]').click({ button: 'right' });
+  await menuDi(page).scegli('Rimetti nella home');
   await expect(crediti(page)).toBeVisible();
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
 });
 
@@ -99,16 +97,16 @@ test('arrivati i crediti l’intervista resta sola, e chiusa l’accoglienza com
   await expect(page.locator('body')).toHaveAttribute('data-state', 'thread', { timeout: 20_000 });
   await expect(page.locator('.dash-bubble-filo').first()).toContainText('Ciao, sono Filo', { timeout: 10_000 });
   await expect(crediti(page)).toHaveCount(0, { timeout: 10_000 });
-  await expect(page.locator('#tieni')).toBeHidden();
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeHidden();
   await expect(page.locator('#altroPiu')).toBeHidden();
   await page.screenshot({ path: 'tests/.shots/1661-primo-incontro-intervista.png' });
 
   await page.locator('#skipOnboarding').click();
-  await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#altroPiu')).toBeVisible();
   // Una scheda nuova, dopo, è la home di sempre.
   await page.reload();
-  await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
 });
 
 test('con la chiave ma senza un modello da chiamare la home resta intera: la strada è fra i suggerimenti', async ({ app }) => {
@@ -123,7 +121,7 @@ test('con la chiave ma senza un modello da chiamare la home resta intera: la str
   });
   await page.reload();
   await expect(page.locator('#homeMessage')).toContainText(/nessun modello/i, { timeout: 15_000 });
-  await expect(page.locator('#tieni .dash-carta-voce', { hasText: /Opzioni/ }).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#altro .dash-carta-voce', { hasText: /Opzioni/ }).first()).toBeVisible({ timeout: 15_000 });
 });
 
 // #2650 — chi non era ancora accolto la ritrovava a ogni finestra incognito nuova: lì dentro niente di detto resta.
@@ -138,7 +136,7 @@ test('in incognito l\'intervista non si apre, a ogni finestra; la finestra norma
     await shell.evaluate(() => window.filoShell.openIncognito());
     const inc = await home(app, aperte);
     aperte.push(inc);
-    await expect(inc.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
+    await expect(inc.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
     await expect(inc.locator('#input')).toBeVisible();
     await expect(inc.locator('body')).not.toHaveAttribute('data-state', 'thread');
     await expect(inc.locator('.dash-bubble-filo', { hasText: 'Ciao, sono Filo' })).toHaveCount(0);
@@ -166,13 +164,13 @@ test.describe('chi è già stato accolto', () => {
     test.setTimeout(60_000);
     const page = await home(app);
     await expect(crediti(page)).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible();
+    await expect(page.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible();
     await expect(page.locator('#altro')).toBeVisible();
     // In incognito del disco si legge solo il segno dell'accoglienza: la home deve saperlo lo stesso.
     await shell.evaluate(() => window.filoShell.openIncognito());
     const inc = await home(app, page);
     await expect(inc.locator('#accade .dash-carta[data-chiave="crediti"]')).toBeVisible({ timeout: 15_000 });
-    await expect(inc.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible();
+    await expect(inc.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible();
     await expect(inc.locator('#altro')).toBeVisible();
   });
 
@@ -199,7 +197,7 @@ test.describe('chi è già stato accolto', () => {
     });
     await shell.evaluate(() => window.filoShell.openIncognito());
     const inc = await home(app, page);
-    await expect(inc.locator('#tieni .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
+    await expect(inc.locator('#altro .dash-carta[data-chiave="editor"]')).toBeVisible({ timeout: 15_000 });
     await expect(inc.locator('#input')).toBeVisible();
     await expect(inc.locator('body')).not.toHaveAttribute('data-state', 'thread');
     await expect(inc.locator('.dash-bubble-filo', { hasText: 'Ciao, sono Filo' })).toHaveCount(0);
