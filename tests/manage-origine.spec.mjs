@@ -94,8 +94,9 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
   const page = await apri(openTab);
   await page.evaluate((l) => {
     window.__mgTest.setData(l);
-    window.__mgTest.setDomande([{ id: 'D-12', numero: 12, stato: 'in_smistamento', priorita: 'importante', titolo: 'Bordo caldo o freddo?', creataIl: l[0].createdAt, fiducia: 'fidato', opzioni: [], conversazione: [] }]);
     window.__mgTest.setTab('inbox');
+    // Le domande arrivano a lista già disegnata, come quando si apre Gestione.
+    window.__mgTest.setDomande([{ id: 'D-12', numero: 12, stato: 'in_smistamento', priorita: 'importante', titolo: 'Bordo caldo o freddo?', creataIl: l[0].createdAt, fiducia: 'fidato', opzioni: [], conversazione: [] }]);
   }, lista);
   const hover = (id) => page.locator(`.mg-item[data-id="${id}"] .mg-item-author`).getAttribute('title');
   const ruolo = (await hover('vec')).replace('Scritto da: ', '');
