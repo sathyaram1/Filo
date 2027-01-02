@@ -103,7 +103,7 @@ async function conAvviso(app, testo) {
   let trovato = null;
   await expect.poll(async () => {
     for (const w of app.windows()) {
-      const t = w.locator('.sn-toast', { hasText: testo }).first();
+      const t = w.locator('.sn-toast, .shell-notif.show', { hasText: testo }).first();
       if (await t.isVisible().catch(() => false)) { trovato = t; return true; }
     }
     return false;
