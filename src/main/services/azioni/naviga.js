@@ -19,7 +19,16 @@ const {
   apriPaginaSalvata, leggiPaginaDa, tuttiICommenti, contoRestano,
 } = require('../osservazioniPerModello');
 
-async function azioneNaviga(action, { sender, assistente, parole, schedeViste }) {
+async function azioneNaviga(action, contesto) {
+  const r = await naviga(action, contesto);
+  // Il percorso l'ha scritto l'utente: forse quel tipo lo vorrebbe sempre in Filo (#4487).
+  if (r.executed && typeof action._fileDelComputer === 'string' && action._fileNonScritto !== true) {
+    require('../doppioClic').proponi([action._fileDelComputer], winOf(contesto.sender));
+  }
+  return r;
+}
+
+async function naviga(action, { sender, assistente, parole, schedeViste }) {
   // #162 — Filo apre il link DIRETTAMENTE in una nuova scheda, invece di
   // limitarsi a mostrare un bottone che l'utente deve cliccare. La chat di
   // Filo vive nella dashboard (scheda interna): apriamo nel TabManager
