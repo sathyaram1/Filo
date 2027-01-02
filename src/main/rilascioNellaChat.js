@@ -114,6 +114,7 @@ async function audio(win, percorsi) {
   if (suoi.length > AUDIO_MAX) {
     win.webContents.send('shell:toast', { text: `Aperti i primi ${AUDIO_MAX} audio di ${suoi.length}: gli altri della stessa cartella sono nella coda del lettore`, opts: { unica: 'rilascio-audio', tipo: 'audio_rilasciati' } });
   }
+  proponi(win, suoi);
 }
 
 // Dalla fila delle schede o dalla barra laterale. Audio e video vanno nel loro lettore. File senza neanche un'immagine:
