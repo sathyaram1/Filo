@@ -1530,6 +1530,8 @@
     const t = String(testo || '').trim();
     if (!CERCA.cercaDomande([], t)) { finisciRicerca(); disegna(); return false; }
     ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false, nuova: true };
+    // I risultati di un altro testo sono un'altra lista, anche se le righe sono le stesse: si riparte dalla prima.
+    firmaLista = '';
     scheda = TROVATE;
     const ids = trovate().ids;
     apri(ids.length ? [ids.includes(id) ? id : ids[0]] : null);
