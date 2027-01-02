@@ -147,7 +147,7 @@
     const interi = piatto(titolo).replace(/^[*●•]\s*/, '');
     for (const p of Array.isArray(recenti) ? recenti : []) {
       const n = piatto(nomeFile(p));
-      if (!n || !/\.[^.]{1,8}$/.test(n)) continue;
+      if (!n || !/\.[^.]{1,8}$/.test(n) || !siRiapre(p)) continue;
       // Un nome con « - » dentro non sta in un pezzo solo.
       if (pezzi.includes(n) || interi.startsWith(`${n} - `)) return p;
       if (senzaEst(n).length > 2 && pezzi[0] === senzaEst(n) && pezzi.length > 1) return p;
