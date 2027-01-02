@@ -69,4 +69,4 @@ function riquadroDaRimandare(tabId) {
   return true;
 }
 
-module.exports = { chiudiBene, allAvvio, ultimoAggiornamento, riquadroDaRimandare };
+module.exports = { chiudiBene, comeEra, allAvvio, ultimoAggiornamento, riquadroDaRimandare };
