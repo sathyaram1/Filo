@@ -545,9 +545,9 @@ test('senza i moduli condivisi il conto si ferma dicendo cosa manca', () => {
   }
 });
 
-// ── Per classe di mittente (SPEC-DOMANDE.md §10) ────────────────────────────
+// ── Per origine (#4389) ─────────────────────────────────────────────────────
 
-test('le statistiche contano per classe: quella scritta dal server, o calcolata sui documenti di prima', () => {
+test('le statistiche contano per origine: dalla classe scritta dal server, o calcolata sui documenti di prima', () => {
   const r = S.compute({
     range: S.rangeOf('30g', ORA),
     feedbacks: [
