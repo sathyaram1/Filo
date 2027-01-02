@@ -4,6 +4,7 @@
 
 const Giudizio = require('../precaricoGiudizio');
 const PaginaPrecostruita = require('../../tabs/paginaPrecostruita');
+const PrecaricoScaduto = require('../../tabs/precaricoScaduto');
 
 // La spina la sa il lettore dello stato del sistema, che su Linux la legge dai file.
 function sullaBatteria() {
