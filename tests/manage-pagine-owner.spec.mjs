@@ -95,7 +95,8 @@ test('il vecchio indirizzo della posta dei feedback e /feedback dell\'owner apro
   // Prima l'indirizzo vecchio, con Gestione chiusa: una scheda già aperta su Gestione verrebbe solo riportata davanti.
   expect(await schedeSu(GESTIONE)).toBe(0);
   const page = await apriIndirizzo(app, shell, 'filo://feedback/feedback.html');
-  await aspettaAperta(page, 'inbox');
+  // La prima volta Gestione si apre su ciò che aspetta l'owner.
+  await aspettaAperta(page, 'waiting');
   await expect.poll(() => page.url()).toBe(GESTIONE);
   await shell.evaluate(async (g) => {
     for (const t of (await window.filoShell.tabs.snapshot()).tabs) if (String(t.url || '').startsWith(g)) await window.filoShell.tabs.close(t.id);
