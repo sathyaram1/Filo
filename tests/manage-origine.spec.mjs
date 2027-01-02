@@ -89,6 +89,9 @@ test('un filtro che svuota la lista lo dice, e aprire un feedback nascosto lo fa
 
 test('un filtro delle statistiche salvato con le voci di prima torna a mostrare tutto', async ({ openTab }) => {
   const page = await apri(openTab);
-  const chiave = await page.evaluate(() => Object.keys(localStorage).find((k) => /fs|stat/i.test(k)) || '');
-  test.skip(!chiave, 'nessuna vista salvata da cui partire');
+  await page.evaluate(() => localStorage.setItem('filo_manage_fs_scelta', JSON.stringify({ range: '7g', creatori: ['owner', 'sessione_locale'] })));
+  await page.reload();
+  await page.waitForFunction(() => window.__mgTest && window.__mgTest.getFsState);
+  expect(await page.evaluate(() => window.__mgTest.getFsState())).toMatchObject({ rangeKey: '7g', creatori: [] });
+  await page.evaluate(() => localStorage.removeItem('filo_manage_fs_scelta'));
 });
