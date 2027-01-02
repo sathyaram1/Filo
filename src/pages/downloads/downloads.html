@@ -117,6 +117,8 @@
       height: 100%; background: var(--sn-accent);
       width: 0%; transition: width calc(0.2s * var(--sn-motion, 1)) ease;
     }
+    /* In attesa (#4307): la barra resta dov'era arrivata, ferma e quieta, mai il colore di un errore. */
+    .dl-item[data-state="waiting"] .dl-fill { background: color-mix(in srgb, var(--sn-muted) 55%, transparent); }
     .dl-bar.indeterminate .dl-fill {
       width: 40%; animation: dl-indet calc(1.1s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))) ease-in-out infinite;
     }
