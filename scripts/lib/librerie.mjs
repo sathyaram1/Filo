@@ -95,8 +95,11 @@ export async function elenco({ pkg, lock, ferme, adesso, semver }) {
   const voci = rotte.map((nome) => ({ nome, tipo: 'avviso' }));
   for (const nome of CAMPI.flatMap((c) => Object.keys(pkg[c] || {}))) {
     if (rotte.includes(nome) || nome === L.SETTE_ZIP) continue;
-    const v = ultimaMatura(await scheda(nome), adesso, semver, ferme.ferme[nome]?.sotto);
-    if (v && semver.gt(v, installata(lock, nome))) voci.push({ nome, tipo: 'ordinario' });
+    const s = await scheda(nome);
+    // La major a parte: se rompe le prove e resta in attesa, le correzioni della major di adesso continuano ad arrivare.
+    for (const tipo of ['ordinario', 'major']) {
+      if (ultimaMatura(s, { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto })) voci.push({ nome, tipo });
+    }
   }
   voci.push({ nome: 'indirette', tipo: 'indirette' });
   const sz = await setteZipNuovo(installata(lock, L.SETTE_ZIP), adesso, ferme);
