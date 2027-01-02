@@ -198,6 +198,8 @@
     const dollari = (v) => `${Number(v).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
     const riga = (...pezzi) => { const r = nodo('div', 'ga-stato-riga'); r.append(...pezzi.filter(Boolean)); return r; };
 
+    const puntini = () => { const p = nodo('span', 'mg-eval-dots'); p.append(nodo('i'), nodo('i'), nodo('i')); return p; };
+
     function stato(a) {
       const out = [];
       if (a.scrive) out.push(riga(puntini(),nodo('span', '', 'Filo la sta riscrivendo…')));
