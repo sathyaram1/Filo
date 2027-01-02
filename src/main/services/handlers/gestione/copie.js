@@ -82,6 +82,21 @@ module.exports = function creaCopie() {
     });
   }
 
+  // Le versioni di tutti i feedback. Le dà il server dal suo riassunto, poche letture (#4272); un server di prima o
+  // guasto non le ha, e allora si leggono dal database, una lettura per feedback.
+  async function versioniDiTutti() {
+    try {
+      const r = await callSecurityFunction('ownerVersioni', {}, { timeoutMs: 30000 });
+      const v = r && r.ok && r.readTime && Array.isArray(r.versioni) ? r.versioni : [];
+      if (v.length && v.every((x) => Array.isArray(x) && x[0] && typeof x[0] === 'string')) {
+        return { versions: v.map(([id, ora, inviato]) => ({ _id: id, _updateTime: ora || null, createdAt: inviato || '' })), complete: true, readTime: String(r.readTime) };
+      }
+    } catch (e) { console.warn('[feedback] versioni dal server:', e?.message || e); }
+    // La data d'invio costa pochi byte e serve a chi tiene solo i più recenti (nellaFinestra).
+    const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['createdAt'] });
+    return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime, createdAt: r.createdAt })), complete, readTime };
+  }
+
   // La lista della Gestione fra un'apertura e l'altra: la copia di quell'account, i cambiati e il conto (#2470).
   const listaInMano = ListaGestione.creaLista({
     leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
