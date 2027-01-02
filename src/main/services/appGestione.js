@@ -460,4 +460,19 @@ function crea({
   };
 }
 
-module.exports = { crea };
+// I modelli li dà chiamateModello, che carica questo file: letti quando servono, l'ordine di caricamento non conta.
+const modelli = {};
+const modello = (nome) => ({
+  chiama: (x) => modelli[nome].chiama(x),
+  stima: (x) => modelli[nome].stima(x),
+});
+// Il motore in uso: lo registra handlers/gestione/app.js, lo usano la chat e «Esporta dati».
+let inUso = null;
+
+module.exports = {
+  crea,
+  imposta: (m) => { Object.assign(modelli, m); },
+  deiModelli: () => ({ scrive: modello('scrive'), classifica: modello('classifica'), leggiJson: (t) => modelli.leggiJson(t) }),
+  registra: (m) => { inUso = m; },
+  attuale: () => inUso,
+};
