@@ -335,7 +335,7 @@
 
   function suPressione(e) {
     if (!dito(e) && e.button !== 0) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (!dito(e)) {
       tocco = null;
       if (a) precarica(a, 'pressione');
