@@ -45,8 +45,11 @@
       if (sortMode === 'num') return ordinaPer(list, seqKey, (a, b) => b - a);
       if (sortMode === 'priority') return ordinaPer(list, MR.priorityOf, (a, b) => b - a);
       if (sortMode === 'creator') {
-        return ordinaPer(list, (fb) => ({ rango: AUTHOR_RANK[authorKindOf(fb)] ?? 99, chi: senderKeyOf(fb) }),
-          (a, b) => (a.rango - b.rango) || a.chi.localeCompare(b.chi));
+        // Le tre nel loro ordine; dentro ognuna chi ha lo stesso autore, e lo stesso mittente, sta vicino.
+        const M = window.SN_MITTENTI;
+        return ordinaPer(list, (fb) => ({
+          rango: M.ORIGINI.findIndex((o) => o.key === M.origineDi(fb)), chi: `${M.autoreDi(fb)}|${senderKeyOf(fb)}`,
+        }), (a, b) => (a.rango - b.rango) || a.chi.localeCompare(b.chi));
       }
       return list.slice();
     }
