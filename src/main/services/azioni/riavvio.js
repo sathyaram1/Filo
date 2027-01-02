@@ -69,7 +69,7 @@ function perModello(o) {
       : `${spento}, quindi Filo da solo non riavvia: chiedigli se vuole cambiarlo.`;
   }
   if (!o.adatto) return 'Su questo computer non si può sapere se un aggiornamento aspetta un riavvio: Filo lo fa solo su Windows.';
-  const perche = [sveglia, frasi(ferma.filter((k) => !(k === 'sveglia' && sveglia)))].filter(Boolean).join(', e ');
+  const perche = frasi(ferma);
   const righe = [
     o.aspetta === null ? 'Non riesco a leggere se un aggiornamento di Windows aspetta un riavvio.' : o.aspetta ? 'Un aggiornamento di Windows aspetta un riavvio.' : 'Nessun aggiornamento di Windows aspetta un riavvio.',
     o.scade ? `Windows si riavvia da sé ${quando(o.scade)}.` : '',
