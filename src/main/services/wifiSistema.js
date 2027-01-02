@@ -814,12 +814,25 @@ async function wifi(q, aiuti) {
     await segnaNome(rete.nome, q.rinomina);
     return { ok: true, cosa: 'wifi', rete: rete.nome, rinominato: q.rinomina, prima: rete.mostrato || rete.nome, ...segno };
   }
+  // #4309 — il cambio da solo: la rete scelta qui resta finché risponde, e di una dimenticata non resta lo storico.
+  const daSola = globalThis.SN_RETE_MIGLIORE_MAIN && globalThis.SN_RETE_MIGLIORE_MAIN.regia();
+  const scelta = async () => { try { if (daSola) await daSola.sceltaAMano(rete.nome, letto.attuale); } catch (e) { console.warn('[Filo] scelta della rete non ricordata:', e && e.message ? e.message : e); } };
+  if (q.evita != null) {
+    if (rete.nuova) return { ...fallito('nessuna-rete', { ...q, nomi }), chiesto: q.nome };
+    await require('./reteMiglioreHome').evita(rete.nome, rete.mostrato, q.evita);
+    W.avvisa();
+    return { ok: true, cosa: 'wifi', rete: rete.nome, evitata: q.evita };
+  }
   if (q.dimentica) {
     const r = await computer().wifiDimentica({ rete: rete.nome, uuid: rete.id });
     if (!r.ok) return { ...fallito(r.errore, { ...q, nome: rete.nome }), rete: rete.nome };
+    if (daSola) await daSola.dimenticata(rete.nome);
     return { ok: true, cosa: 'wifi', rete: rete.nome, dimenticata: true };
   }
-  if (rete.attiva) return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  if (rete.attiva) {
+    await scelta();
+    return { ok: true, cosa: 'wifi', rete: rete.nome, confermato: true, gia: true };
+  }
   const male = (errore) => ({ ...fallito(errore, { ...q, nome: rete.nome }), rete: rete.nome, ...segno });
   if (rete.nuova) {
     // Protetta ma senza una password da scrivere nell'app (aziendale, WEP): si configura nelle impostazioni del sistema.
