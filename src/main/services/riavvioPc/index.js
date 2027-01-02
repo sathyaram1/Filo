@@ -579,7 +579,8 @@ async function dopoIlRiavvio() {
     ...[...programmi.filter((g) => !nonCi.has(g.chiave)), ...cartelle.tornate].map(tornato),
   ];
   st.riga.mancano = [...(mancano || []).map(daRicordare), ...cartelle.mancano];
-  st.riga.controllato = tutto && !!mancano && _dip.quanteSchede() >= r.schede;
+  st.riga.meno = contati ? contati.meno : [];
+  st.riga.controllato = tutto && !!mancano && !st.riga.meno.length && _dip.quanteSchede() >= r.schede;
   st.ricordo = null;
   st.acceso = _dip.adesso();
   await salva();
