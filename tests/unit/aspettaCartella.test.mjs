@@ -68,14 +68,15 @@ test('esce 0 appena il processo finisce, senza aspettare il resto della fetta', 
   assert.match(r.testo, /Finito: nessun tuo processo lavora più nella cartella e nessun tuo sotto-agente è al lavoro/);
 });
 
-test('a fetta finita esce 5, dice chi lavora e di rilanciare', async () => {
+test('a fetta finita esce 5 con una riga corta: chi lavora e di rilanciare', async () => {
   const o = orologio();
-  const r = await aspettaCartella({ controlla: () => vivo(42), ...o, fetta: 12000, passo: 5000 });
+  const suite = { ...vivo(42), commit: { ramo: 'worker/x', sha: 'abc1234', quando: '2 minutes ago', titolo: 'auto' } };
+  for (let i = 0; i < 9; i += 1) suite.segni.push({ tipo: 'processo', pid: 50 + i, ppid: 42, cmd: `node --test f${i}.mjs`, cwd: '/w' });
+  const r = await aspettaCartella({ controlla: () => suite, ...o, fetta: 12000, passo: 5000 });
   assert.equal(r.uscita, USCITA_LAVORO_VIVO);
   assert.equal(o.adesso(), 12000, 'l’ultimo passo si accorcia sulla fetta');
-  assert.match(r.testo, /processo 42 «npm run finish:check»/);
-  assert.match(r.testo, /Rilancia lo stesso comando, subito: ogni chiamata aspetta al massimo 12 secondi/);
-  assert.match(r.testo, /Da solo nel messaggio/, '#3262: due aspetta nello stesso messaggio girano in fila');
+  // #3262: due aspetta nello stesso messaggio girano in fila. #4474: ogni riga in più si rilegge a ogni turno.
+  assert.equal(r.testo, 'Lavora ancora: processo 42 «npm run finish:check» in /w; e altri 9 processi. Rilancia lo stesso comando, da solo nel messaggio.');
 });
 
 test('dove i processi non si leggono non finge di aver visto la fine', () => {
