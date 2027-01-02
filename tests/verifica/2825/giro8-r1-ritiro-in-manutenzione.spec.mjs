@@ -22,7 +22,7 @@ async function serverFinto(app, { acceso }) {
       if (/\/accounts:signUp\b/.test(u)) return j(200, { idToken: 'tok-installazione', refreshToken: 'r', expiresIn: '3600', localId: 'uid-installazione' });
       const nome = (/\/(feedbackSubmit|feedbackRitira|bachecaRiapri)$/.exec(u) || [])[1];
       if (!nome) return vera(input, init);
-      if (s.acceso) return chiuso();
+      if (s.acceso) { s.respinti = (s.respinti || 0) + 1; return chiuso(); }
       const { data } = JSON.parse(init.body);
       if (nome === 'feedbackSubmit') { s.feedback.push(data.id); return j(200, { result: { ok: true, stato: 'in_coda', id: data.id, num: 2901 } }); }
       if (nome === 'feedbackRitira') { s.ritiri.push(data.id); return j(200, { result: { ok: true, stato: 'ritirata' } }); }
