@@ -902,7 +902,7 @@
   });
   el.apri.addEventListener('click', () => (stato.modifica.has(NUOVO) ? chiudiModulo(NUOVO, false) : apriModulo(NUOVO)));
 
-  const attiva = () => !!document.querySelector('.mg-tab[data-tab="ricorrenti"].mg-tab--active');
+  const attiva = () => window.SN_MANAGE_SCHEDA.attiva() === 'ricorrenti';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'ricorrenti') { stato.avviso = ''; carica(); } });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed')) carica(); });
