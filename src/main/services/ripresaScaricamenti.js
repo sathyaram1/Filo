@@ -196,20 +196,6 @@ module.exports = function creaRiprese(D) {
     else if (!D.daSoli()) ferma(rec, '', { nota });
     else aspetta(rec, stato ? R.verdettoStato(stato).motivo || 'sito' : R.motivoDaErrore('', { inRete: inRete() }));
   }
-  // Dopo una caduta Chromium può aver ripreso dalla pagina d'ingresso di un wi-fi: quella non è il file.
-  function paginaDopoCaduta(rec, p) {
-    if (!rec._caduto || R.HTML.test(rec.mime || '')) return false;
-    try {
-      const fd = fs.openSync(p, 'r');
-      try { const b = Buffer.alloc(1024); return R.sembraPagina(b.toString('utf8', 0, fs.readSync(fd, b, 0, 1024, 0))); } finally { fs.closeSync(fd); }
-    } catch (_) { return false; }
-  }
-  function rifiutaPagina(rec, p) {
-    try { fs.unlinkSync(p); } catch (_) {}
-    Object.assign(dati(rec), { pezzo: '', sicuri: 0, etag: '', lastModified: '', totale: 0 });
-    Object.assign(rec, { receivedBytes: 0, totalBytes: 0 });
-    if (D.daSoli()) aspetta(rec, 'rete'); else ferma(rec, '');
-  }
   // Il file è al suo posto: del pezzo non resta niente da ricordare.
   function finito(rec) { rec._r = null; senzaFinestra.delete(rec); libera(rec); salva(); }
 
