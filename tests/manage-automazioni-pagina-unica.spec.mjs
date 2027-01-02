@@ -81,7 +81,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
   });
   for (const k of ['routine', 'chiave', 'cap3']) expect(vista[k].bottom, k).toBeLessThan(vista.h);
 
-  // Tutta la larghezza: due colonne di impostazioni affiancate e i modelli a destra, fino al bordo.
+  // Tutta la larghezza: due colonne di impostazioni affiancate e i modelli a destra, fino alla griglia delle app.
   expect(vista.colonne).toHaveLength(2);
   expect(vista.colonne[1].left).toBeGreaterThan(vista.colonne[0].right);
   expect(vista.modelli.left).toBeGreaterThan(vista.colonne[1].right);
