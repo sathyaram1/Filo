@@ -499,7 +499,7 @@
     }
     if (!reteFerma()) { pianifica(); return; }
     const r = await chiediPermesso();
-    if (fermo || spento() || !r) return;
+    if (fermo || azioneInCorso || spento() || !r) return;
     // Il giudizio anche oltre il tetto dei link a schermo: il passaggio del mouse trova pronti anche quelli.
     if (r.giudizio === true) await giudicaAschermo();
     if (fermo || spento()) return;
