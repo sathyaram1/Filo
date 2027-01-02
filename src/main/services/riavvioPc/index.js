@@ -204,7 +204,10 @@ async function unGiro() {
     visto = NIENTE_VISTO;
     if (st.aspettaDa) { st.aspettaDa = null; st.quali = []; st.detti = {}; await salva(); if (!vivo.fase) await togliAvviso(CARTA); _dip.annuncia(); }
     await unaVolta(false);
-    return GIRO_LENTO_MS;
+    const s = st.saltato;
+    if (s && R().daDire({ aspetta: false, fermoS: _dip.fermoS(), saltato: !s.detto }, [], cfg, st.detti, ora)) { segnaDetta(ora); await salva(); await mostraCarta(); }
+    else if (!s && !vivo.fase) await togliAvviso(CARTA);
+    return s && !s.detto ? GIRO_MS : GIRO_LENTO_MS;
   }
   st.aspettaDa = a.aspetta ? st.aspettaDa || ora : null;
   st.quali = a.quali;
