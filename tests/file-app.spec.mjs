@@ -38,7 +38,7 @@ async function apriFile(p) {
   await expect(posto(p, 'Documenti')).toBeVisible();
 }
 
-test('dalla griglia si entra in una cartella, un clic su un file lo porta a tutta scheda già scelto, Esc ridà la home con la frase a metà', async ({ app }) => {
+test('dalla griglia si entra in una cartella, un clic su un file lo porta a tutta scheda già scelto, e tornando la frase a metà è ancora lì', async ({ app }) => {
   const p = await home(app);
   await p.locator('#input').fill('una frase a metà, zqx');
   await apriFile(p);
