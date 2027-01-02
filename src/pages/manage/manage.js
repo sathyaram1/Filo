@@ -816,7 +816,6 @@
     await loadData();
     await impostazioni;
     await domandePronte;
-    sceltaApertura();
     apriDomandaDallIndirizzo();
     apriFeedbackDallIndirizzo();
     startLive();
