@@ -4,8 +4,9 @@
 const Riavvio = require('../riavvioPc');
 
 const R = () => globalThis.SN_RIAVVIO_PC;
-const OPERAZIONI = ['riavvia', 'quando', 'ricorda', 'annulla', 'perche'];
+const OPERAZIONI = ['riavvia', 'quando', 'ricorda', 'annulla', 'riprendi', 'perche'];
 const MAX_MINUTI = 7 * 24 * 60; // oltre una settimana l'aggiornamento è un altro
+const MAX_FERMO = 60 * 24 * 60; // «fino a dopo le vacanze» sì; per sempre è l'interruttore nelle Preferenze
 const MINUTO = 60 * 1000;
 
 async function azioneRiavvio(action) {
