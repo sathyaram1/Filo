@@ -48,7 +48,8 @@ function inizia({ tipo, chat = null, testo = '', wc = null, ambito = '' } = {}) 
     if (lavori.delete(id)) annuncia();
   };
   try { if (wc && typeof wc.once === 'function') wc.once('destroyed', fine); } catch (_) {}
+  fine.id = id;
   return fine;
 }
 
-module.exports = { inizia, elenco, qualcuno };
+module.exports = { inizia, elenco, tutti, dentro, mio };
