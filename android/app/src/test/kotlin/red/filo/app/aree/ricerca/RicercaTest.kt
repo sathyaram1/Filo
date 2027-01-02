@@ -250,8 +250,8 @@ class RicercaTest {
             scrivi(lettere)
             schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
             barra.performClick()
-            riga(lettere).assertIsDisplayed()
-            for (frase in frasi) riga(frase).assertIsDisplayed()
+            siVede(lettere)
+            for (frase in frasi) siVede(frase)
         }
         riga("wh").assertDoesNotExist()
         riga(frasi[0]).performClick()
