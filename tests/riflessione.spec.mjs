@@ -355,8 +355,8 @@ test('se l’utente torna si ferma entro un paio di secondi, Filo intanto rispon
   expect(await parole(app)).toEqual({ 'bollette = enel energia': 2 });
 });
 
-test('quello che vuole un sì aspetta nella riga: «Fallo» lo fa, «No» lo lascia stare', async ({ app }) => {
-  test.setTimeout(90_000);
+test('quello che vuole un sì aspetta nella home e nelle Preferenze: deciso in un posto è deciso in tutti e due, e si annulla', async ({ app, openTab }) => {
+  test.setTimeout(120_000);
   await prepara(app, [[impara('bollette = enel energia'), impara('luce = enel energia')]], { settings: { autonomia: { livello: 'conservativo' } } });
   await visita(app, 'Enel Energia, la tua fornitura');
   await aVuoto(app, 'bollette');
