@@ -66,24 +66,10 @@
     return { dal: dal, al: al, giorni: giorniFra(dal, al) };
   }
 
-  function FS() {
-    var f = global.SN_FEEDBACK_STATS;
-    if (!f || typeof f.mittenteDi !== 'function') throw new Error('feedbackAndamento: manca SN_FEEDBACK_STATS (va caricato prima)');
-    return f;
-  }
-
-  /** L'origine di un feedback per il grafico degli arrivi. PURA. */
-  function origineDi(fb) {
-    var m = FS().mittenteDi(fb);
-    switch (m.classe) {
-      case 'owner': return 'owner';
-      case 'utente': case 'filo_per_utente': return 'utenti';
-      case 'sessione_locale': return 'sessione_locale';
-      case 'routine':
-        if (m.ruolo === 'manutentore') return 'manutentore';
-        return RUOLI_AUDIT.indexOf(m.ruolo) >= 0 ? 'audit' : 'routine';
-      default: return 'altro';
-    }
+  function MT() {
+    var m = global.SN_MITTENTI;
+    if (!m) throw new Error('feedbackAndamento: manca SN_MITTENTI (va caricato prima)');
+    return m;
   }
 
   /** Il primo giorno con un arrivo o una fusione: dove comincia «Tutto». PURA. */
