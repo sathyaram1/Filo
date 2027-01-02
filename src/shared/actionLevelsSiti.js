@@ -30,6 +30,7 @@
       return ['Dare il consenso a un\'altra app', ...dove, ...(cosa ? [' premendo ', cosa] : []), '\n\nL\'app riceve gli accessi elencati nella pagina: leggili prima di dire sì.'];
     }
     if (b.genere === 'ignoto') {
+      if (a._effetto && a._effetto.motivo) return cosa ? ['Premere ', cosa, ...dove] : ['Premere un pulsante senza scritta', ...dove];
       return cosa ? ['Non so cosa fa questo pulsante: ', cosa, ...dove] : ['Non so cosa fa un pulsante senza scritta', ...dove];
     }
     if (b.genere === 'accesso') {
