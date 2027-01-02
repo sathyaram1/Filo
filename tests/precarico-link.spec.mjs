@@ -441,36 +441,53 @@ test('un link di un menu aperto al passaggio del mouse si fa giudicare, e parte 
 });
 
 // #349.3 — la copia di prima dell'azione mostrerebbe il carrello vuoto, e c'è chi ricompra.
-test('dopo «Metti nel carrello» il carrello già precaricato si butta e si richiede a risposta arrivata, e il clic lo apre col prodotto dentro', async ({ app, openTab }) => {
-  let prodotti = 0;
-  const sito = await sitoCheConta({
-    pagine: {
-      '/negozio': `<a id="carrello" href="/p/borsa" style="display:block;height:30px">La borsa</a>
-        <button id="metti" style="height:30px" onclick="fetch('/metti', { method: 'POST' })">Metti nel carrello</button>`,
-      '/p/borsa': () => `<h1 id="arrivato">prodotti: ${prodotti}</h1>`,
-      '/metti': async () => { await new Promise((ok) => setTimeout(ok, 1500)); prodotti++; return 'ok'; },
-    },
-  });
-  try {
-    await modelloFinto(app);
-    await aBatteria(app);
-    const page = await openTab(`${sito.origin}/negozio`);
-    await pronta(page);
-    await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
-    await page.hover('#carrello');
-    await expect.poll(() => sito.precarichi(), { timeout: 5000 }).toEqual(['/p/borsa']);
+test('dopo «Metti nel carrello» il carrello già precaricato si butta e si richiede a risposta arrivata, e il clic lo apre col prodotto dentro: anche se il sito lo fa con una lettura, e se a premere è Filo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  for (const { metodo, preme } of [{ metodo: 'POST', preme: 'mano' }, { metodo: 'GET', preme: 'mano' }, { metodo: 'GET', preme: 'Filo' }]) {
+    const caso = `${metodo}, preme ${preme}`;
+    let prodotti = 0;
+    const sito = await sitoCheConta({
+      pagine: {
+        '/negozio': `<a id="carrello" href="/p/borsa" style="display:block;height:30px">La borsa</a>
+          <button id="metti" style="height:30px" onclick="fetch('/metti', { method: '${metodo}' })">Metti nel carrello</button>`,
+        '/p/borsa': () => `<h1 id="arrivato">prodotti: ${prodotti}</h1>`,
+        '/metti': async () => { await new Promise((ok) => setTimeout(ok, 1500)); prodotti++; return 'ok'; },
+      },
+    });
+    try {
+      await modelloFinto(app);
+      await aBatteria(app);
+      const url = `${sito.origin}/negozio`;
+      const page = await openTab(url);
+      await pronta(page);
+      await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
+      await page.hover('#carrello');
+      await expect.poll(() => sito.precarichi(), { timeout: 5000 }).toEqual(['/p/borsa']);
 
-    await page.click('#metti');
-    await page.hover('#carrello');
-    // Finché il sito non ha risposto niente si prepara: sarebbe di nuovo il carrello di prima.
-    await page.waitForTimeout(800);
-    expect(prodotti).toBe(0);
-    expect(sito.precarichi()).toEqual(['/p/borsa']);
-    await expect.poll(() => sito.precarichi(), { timeout: 10_000 }).toEqual(['/p/borsa', '/p/borsa']);
-    await page.click('#carrello');
-    await expect(page.locator('#arrivato')).toHaveText('prodotti: 1');
-    expect(sito.arrivate('/p/borsa').length).toBe(2);
-  } finally { await sito.chiudi(); }
+      if (preme === 'mano') await page.click('#metti');
+      else {
+        const fatta = await app.evaluate(async (_e, u) => {
+          await globalThis.SN_EXECUTE_FILO_ACTION({ type: 'ELEMENTI_PAGINA', url: u }, {});
+          return globalThis.SN_EXECUTE_FILO_ACTION({ type: 'CLICCA', url: u, elemento: 2 }, { confirmed: true });
+        }, url);
+        expect(fatta.executed, caso).toBe(true);
+      }
+      if (preme === 'mano') {
+        await page.hover('#carrello');
+        // Finché il sito non ha risposto niente si prepara: sarebbe di nuovo il carrello di prima.
+        await page.waitForTimeout(800);
+        expect(prodotti, caso).toBe(0);
+        expect(sito.precarichi(), caso).toEqual(['/p/borsa']);
+      }
+      await expect.poll(() => prodotti, { timeout: 10_000, message: caso }).toBe(1);
+      await page.hover('#metti');
+      await page.hover('#carrello');
+      await expect.poll(() => sito.precarichi(), { timeout: 10_000, message: caso }).toEqual(['/p/borsa', '/p/borsa']);
+      await page.click('#carrello');
+      await expect(page.locator('#arrivato'), caso).toHaveText('prodotti: 1');
+      expect(sito.arrivate('/p/borsa').length, caso).toBe(2);
+    } finally { await sito.chiudi(); }
+  }
 });
 
 test('dentro i componenti della pagina, anche uno nell\'altro, i link si precaricano a schermo e al passaggio, e quello d\'uscita scritto fuori dal link no', async ({ app, openTab }) => {
