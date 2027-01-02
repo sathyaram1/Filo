@@ -391,7 +391,7 @@
       var f2 = feedbacks[i];
       var n2 = numeroDi(f2);
       if (!n2) continue;
-      tenuto[n2] = !filtro || filtro.indexOf(creatoreDi(f2)) >= 0;
+      tenuto[n2] = !filtro || filtro.indexOf(MT.origineDi(f2)) >= 0;
       if (ruoloDi(f2) === 'residuo') {
         var padre = numeroPadre(n2);
         if (padre && padre !== n2) derivatiDi[padre] = (derivatiDi[padre] || 0) + 1;
