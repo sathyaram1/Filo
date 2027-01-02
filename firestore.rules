@@ -1327,7 +1327,7 @@ service cloud.firestore {
           && m.values().join('#').size() <= tetto && m.values().join('#').matches('^([0-9]{1,9}(#[0-9]{1,9})*)?$');
       }
       function contatoriSicurezza(d) {
-        // `guardiano` manca nelle copie nate prima di #4500: ammesso, non richiesto.
+        // `guardiano` lo mandano solo le copie da #4500 a #4508, che gli ha dato un documento suo: ammesso, non richiesto.
         return d.keys().hasOnly(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato', 'uscita_fermata', 'tetto_toccato', 'guardiano'])
           && d.keys().hasAll(['v', 'pseudonimo', 'giorno', 'mese', 'ora', 'app', 'os', 'sito_verdetto', 'sito_approfondito', 'avviso_scelta', 'pagina_delicata', 'segreto_oscurato', 'uscita_fermata', 'tetto_toccato'])
           && d.v == 1
