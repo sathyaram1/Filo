@@ -400,8 +400,42 @@
 
   function disegnaBlocchi() {
     el.blocchi.innerHTML = '';
-    for (const def of BLOCCHI) el.blocchi.appendChild(blocco(def));
+    for (const def of BLOCCHI) if (def !== AZIONI) el.blocchi.appendChild(blocco(def));
+    disegnaAzioni();
   }
+
+  const AZIONI = BLOCCHI.find((b) => b.id === 'conferme');
+  function disegnaAzioni() {
+    INT.numeri(el.numeri, somme, ordine, { ordina, copia, menu: menuConto, frase: fraseGuasto, rileggi: () => { carica({ forza: true }).catch(() => {}); } });
+    const fuoco = el.azioni.contains(document.activeElement) ? document.activeElement.dataset.ordina : '';
+    el.azioni.replaceChildren(blocco(AZIONI));
+    const b = fuoco && el.azioni.querySelector(`[data-ordina="${fuoco}"]`);
+    if (b) b.focus({ preventScroll: true });
+  }
+  function ordina(id) { ordine = ordine === id ? '' : id; disegnaAzioni(); }
+  // Il tasto destro su un numero o su una colonna del guardiano: cosa copiare, e come si calcola.
+  function menuConto(ev, voci, spiegazione) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (!window.SN_MANAGE_MENU) return;
+    window.SN_MANAGE_MENU.apri(ev.clientX, ev.clientY, [...voci, { testo: 'Rileggi', azione: () => { carica({ forza: true }).catch(() => {}); } }], { spiegazione });
+  }
+  function intestazioneOrdinabile(th, def, col) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mg-ct-ord';
+    b.dataset.ordina = col.id;
+    b.textContent = col.titolo;
+    b.title = col.spiega;
+    b.setAttribute('aria-pressed', ordine === col.id ? 'true' : 'false');
+    b.addEventListener('click', () => ordina(col.id));
+    th.addEventListener('contextmenu', (ev) => menuConto(ev, [{
+      testo: 'Copia',
+      azione: () => copia([`Azione\t${col.titolo}`, ...righeDi(def).filter((r) => !sotto(r.principale)).map((r) => `${r.etichetta}\t${testoCella(col, r)}`)].join('\n')),
+    }], col.spiega));
+    th.appendChild(b);
+  }
+  const righeDi = (def) => (def === AZIONI ? INT.ordinate(def.righe(somme) || [], ordine) : def.righe(somme) || []);
 
   function blocco(def) {
     const sez = document.createElement('section');
