@@ -421,8 +421,8 @@ function creaRegia(pc) {
     daSalvare: () => (sporco ? dati : null),
     inCambio: () => inCambio,
     taciSimbolo: () => inCambio || ora() - tornata < RITORNO_TACE_MS,
-    // Perché Filo ha appena cambiato, per chi chiede di un simbolo uscito adesso.
-    motivoAdesso: (nomeDi = stesso) => (ultimoCambio && ora() - ultimoCambio.ora < MOTIVO_AVVISO_MS ? R().fraseCambio(ultimoCambio, nomeDi) : ''),
+    // Il simbolo uscito adesso è di un cambio fatto da Filo.
+    haAppenaCambiato: () => !!ultimoCambio && ora() - ultimoCambio.ora < MOTIVO_AVVISO_MS,
     // La pagina d'errore: Filo sta per spostarsi da una rete che non dà Internet.
     staPerCambiare: () => !!(imp.cfg.attivo && con && con.st.mortoDa !== null && (inCambio || (con.fermo && con.fermo.fermo === 'aspetta' && dati && (elenco.reti || []).length
       && R().scegli(elenco.reti, { ...contesto(), v: con.st.v, ora: ora() })))),
