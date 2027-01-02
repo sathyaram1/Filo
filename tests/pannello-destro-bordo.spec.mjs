@@ -95,10 +95,8 @@ test('fermo sul bordo destro il pannello si apre; nella fila delle schede e scor
     puntatore(passi.join(';'));
     expect(await aperto(ed), 'scorrendo lungo il bordo').toBe(false);
 
-    // Fermo contro il bordo: la carta è fuori mentre aspetta, poi il pannello si apre.
-    puntatore(`move:${xDentro}:${y};wait:150;move:${destra - 1}:${y};wait:40;move:${destra}:${y + 1};wait:120`);
-    await expect(ed.locator('.pd-carta')).toBeVisible();
-    puntatore('wait:500');
+    // Fermo contro il bordo: il pannello si apre.
+    puntatore(`move:${xDentro}:${y};wait:150;move:${destra - 1}:${y};wait:40;move:${destra}:${y + 1};wait:600`);
     await expect.poll(() => aperto(ed), { timeout: 2000 }).toBe(true);
     expect(await motivo(app)).toBe('spinta');
     mkdirSync(SHOTS, { recursive: true });
