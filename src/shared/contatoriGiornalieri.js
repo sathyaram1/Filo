@@ -19,17 +19,9 @@
   const COLLEZIONE = 'contatori-giornalieri';
   // Le misure delle chiamate ai modelli (#1464) partono in un documento a parte, con lo stesso id dell'ora: le regole
   // dell'ora sono già vicine al tetto di mille espressioni che Firestore valuta per scrittura.
-  const VERSIONE_CHIAMATE = 1;
   const COLLEZIONE_CHIAMATE = 'contatori-chiamate';
 
-  // Il tipo di guasto di una chiamata: l'elenco chiuso della decisione dell'owner (#969).
-  const ERRORI = Object.freeze(['rete', 'tempo', 'crediti', 'chiave', 'nessun_host', 'fornitore']);
   const OS = Object.freeze(['win', 'mac', 'linux', 'altro']);
-  // L'attesa in fasce, e non una mediana: le fasce di cento installazioni si sommano, le mediane no.
-  const FASCE = Object.freeze([
-    ['ms500', 500], ['s1', 1000], ['s2', 2000], ['s5', 5000], ['s10', 10000], ['s30', 30000], ['oltre', Infinity],
-  ]);
-  const NOMI_FASCE = Object.freeze(FASCE.map(([k]) => k));
   // La posizione della voce scelta in un pannello di ricerca, in fasce come le attese.
   const POSIZIONI = Object.freeze([['p1', 1], ['p2', 2], ['p3', 3], ['p5', 5], ['p10', 10], ['oltre', Infinity]]);
   const NOMI_POSIZIONI = Object.freeze(POSIZIONI.map(([k]) => k));
