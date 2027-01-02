@@ -275,10 +275,6 @@
     const ruolo = norma(x.ruolo);
     if (x.modulo && (x.inviaModulo || INTERRUTTORE.test(ruolo)) && moduloDiRicerca(x.modulo)) return true;
     if (/^(tab|option|slider)$/.test(ruolo) || (OPZIONE.test(ruolo) && !x.modulo) || (norma(x.tag) === 'input' && /^(range|color|file)$/.test(norma(x.tipo)))) return true;
-    if (norma(x.tag) === 'a') {
-      const a = uri(x.href);
-      if (linkAltraPagina({ ...x, gestore: false }) || (a && (/^(mailto|tel):$/.test(a.protocol) || /^#[/!]/.test(a.hash)))) return true;
-    }
     if (x.cookie && (ACCETTA_COOKIE.test(scritta) || RIFIUTA_COOKIE.test(scritta))) return true;
     if (INTERRUTTORE.test(ruolo)) return false;
     if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
