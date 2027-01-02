@@ -26,7 +26,7 @@
     ['Condividere', /\b(condividi|condividere|share|teilen|partager|partagez|compartir|compartilhar)\b/],
     ['Approvare', /\b(approva(re)?|approve|genehmigen|approuver|approuvez|aprobar|aprovar)\b/],
     ['Disattivare', /\b(disattiva(re)?|disabilita(re)?|deactivate|disable|(turn|switch) off|disdici|disdire|revoca(re)?|revoke|(chiudi|close) (l'|il |my |your )?(account|conto)|deaktivieren|ausschalten|desactiver|desactivez|desactivar|desativar)\b/],
-    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|delete|remove|erase|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
+    ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|svuota(re)?|delete|remove|erase|empty (the )?(trash|bin)|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
