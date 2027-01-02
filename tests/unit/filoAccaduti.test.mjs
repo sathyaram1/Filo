@@ -476,7 +476,7 @@ test('ogni azione del catalogo dice dove nasce il suo segno quando la fa l\'uten
 // lo segna, e il nome e l'instradamento nascono dove si fanno.
 test('aprire un file, dargli un nome e instradare una scheda lasciano l\'azione dal punto che lo fa, per tutte le strade', () => {
   const tutti = sorgenti();
-  const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(/.test(s.testo)).map((s) => s.p);
+  const apronoFile = tutti.filter((s) => s.p.startsWith('src/main/') && /shell\.openPath\(|\.apriFuori\(/.test(s.testo)).map((s) => s.p);
   // Il calendario apre il suo .ics, la cartella di uno scaricamento è una cartella, i test non aprono niente. Dopo un
   // riavvio (#4308) tornano programmi e cartelle, e lo racconta la riga del riavvio.
   const nonFile = ['src/main/services/calendarioDelComputer.js','src/main/test-window-mode.js', 'src/main/services/riavvioPc/sistema.js'];
