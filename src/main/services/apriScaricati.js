@@ -140,13 +140,17 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
     return ultimo && provenienza(ultimo);
   }
 
+  async function apriCartella(dir = downloadsDir()) {
+    const msg = await electron().shell.openPath(dir);
+    return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
+  }
+
   // Di un file che non è ancora intero si mostra il pezzo, o la cartella dove arriverà: non è «sparito».
   async function cartellaDelPezzo(rec) {
     const p = rec._quarantena ? '' : (rec._r && rec._r.pezzo) || '';
     try {
       if (p && fs.existsSync(p)) { electron().shell.showItemInFolder(p); return { ok: true }; }
-      const msg = await electron().shell.openPath(rec._quarantena || !rec.savePath ? downloadsDir() : path.dirname(rec.savePath));
-      return msg ? { ok: false, error: 'Non è stato possibile aprire la cartella' } : { ok: true };
+      return await apriCartella(rec._quarantena || !rec.savePath ? undefined : path.dirname(rec.savePath));
     } catch (_) { return { ok: false, error: 'Non è stato possibile aprire la cartella' }; }
   }
 
