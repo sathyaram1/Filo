@@ -42,9 +42,9 @@ test('#509 — le sezioni si contano con la regola della macchina a stati', asyn
   await mg.evaluate((v) => window.__mgTest.setReleasedVersion(v), VERSIONE);
 
   for (const tab of Object.keys(ATTESI)) {
-    const el = mg.locator(`.mg-tab[data-tab="${tab}"]`);
-    const testo = (await el.innerText()).trim().replace(/\s+/g, ' ');
-    expect(testo, `sezione "${tab}"`).toBe(`${NOMI[tab]} (${ATTESI[tab]})`);
+    expect(await contoScheda(mg, tab), `sezione "${tab}"`).toBe(String(ATTESI[tab]));
+    await apriScheda(mg, tab);
+    await expect(mg.locator('#mgListHead')).toHaveText(`${NOMI[tab]} (${ATTESI[tab]})`);
   }
 });
 
