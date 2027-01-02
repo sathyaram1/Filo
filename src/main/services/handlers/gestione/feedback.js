@@ -564,6 +564,7 @@ module.exports = function registraFeedback(on, ctx, { copie, vista, app }) {
     const w = liveWatcherDi();
     if (!w) return { ok: false, error: 'giro non disponibile' };
     const esito = await w.tick({ force: msg.force === true });
+    if (esito && Array.isArray(esito.rows) && esito.rows.length) app.aggiorna(esito.rows);
     if (esito && esito.kind !== 'skipped') liveAvvisaAltre(esito, wc);
     return { ...base, giro: esito };
   }));
