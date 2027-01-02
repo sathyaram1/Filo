@@ -552,7 +552,7 @@ async function dopoIlRiavvio() {
   const quando = _dip.avviato();
   const a = await _dip.esito(r.quando);
   if (r.da === 'fuori' && a.aspetta !== false) { st.ricordo = null; await salva(); return; }
-  st.riga = { quando, aggiornamento: r.aggiornamento, fallito: a.male > 0, mancano: [], tornati: [], controllato: false, vista: 0 };
+  st.riga = { quando, aggiornamento: r.aggiornamento, fallito: a.male > 0, mancano: [], meno: [], tornati: [], controllato: false, vista: 0 };
   await togliAvviso(RIGA);
   await togliAvviso(CARTA); // la proposta di prima del riavvio
   const n = await normale(() => Mem().addNotification({ kind: 'info', text: testoRiga(), action: { tipo: RIGA } }));
