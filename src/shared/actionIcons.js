@@ -8,6 +8,9 @@
   const AZIONI = {
     NAVIGA: 'openTab',
     APRI_FILE: 'folder',
+    APRI_CARTELLA: 'folder',
+    CREA_CARTELLA: 'cartellaNuova',
+    SPOSTA_FILE: 'folder',
     RINOMINA_FILE: 'pencil',
     TIMER: 'timer',
     SVEGLIA: 'alarm',
