@@ -84,6 +84,70 @@ test('l’ora si ingrandisce dall’angolo e dal menu, e Ctrl+Z la riporta com�
   await expect.poll(async () => (await posti(page)).ora).toBe('0 2x2');
   await page.keyboard.press('ControlOrMeta+z');
   await expect.poll(() => posti(page)).toEqual(prima);
+  // A una casella la data è una sola.
+  await cella(page, 'ora').locator('.dash-sis-voce').click({ button: 'right' });
+  await page.locator('.dash-sis-box').getByText('Più piccola').click();
+  await expect.poll(async () => (await posti(page)).ora).toBe('0 1x1');
+  await expect.poll(() => cella(page, 'ora').evaluate((c) => c.innerText.trim().split('\n').filter(Boolean).length)).toBe(2);
+});
+
+test('Ctrl+Z, l’«Annulla» dell’avviso e «annulla» a parole disfano una mossa alla volta, da qualunque strada sia venuta', async ({ app }) => {
+  const page = await casa(app);
+  const sciolta = () => page.evaluate(() => document.getElementById('dash').classList.contains('sciolta'));
+  const partenza = await posti(page);
+  await trascina(page, cella(page, 'scaricamenti').locator('button'), cella(page, 'batteria'));
+  await expect.poll(async () => (await posti(page)).scaricamenti).toBe(partenza.batteria);
+  const scambiate = await posti(page);
+  await trascina(page, cella(page, 'batteria').locator('.dash-sis-voce'), page.locator('#altroPiu'));
+  await expect(cella(page, 'batteria')).toHaveCount(0);
+  await page.locator('#lucchettoApp').click();
+  await expect.poll(sciolta).toBe(true);
+
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(sciolta).toBe(false);
+  await expect(cella(page, 'batteria')).toHaveCount(0);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => posti(page)).toEqual(scambiate);
+
+  await cella(page, 'batteria').locator('.dash-sis-voce').click({ button: 'right' });
+  await page.locator('.dash-sis-box').getByText('Nascondi').click();
+  await expect(cella(page, 'batteria')).toHaveCount(0);
+  await page.locator('#dashFlash').getByText('Annulla').click();
+  await expect.poll(() => posti(page)).toEqual(scambiate);
+  await chiedi(app, page, 'annulla', 'CARTA_HOME', { operazione: 'annulla' });
+  await expect.poll(() => posti(page), { timeout: 15_000 }).toEqual(partenza);
+
+  // Chiesta a parole, e una voce nascosta ripresa dall'elenco: ognuna è un gesto solo.
+  await chiedi(app, page, 'togli la batteria', 'CARTA_HOME', { operazione: 'togli', carta: 'batteria' });
+  await expect(cella(page, 'batteria')).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator('#sendBtn')).toBeVisible();
+  const senza = await posti(page);
+  await page.locator('#altroPiu').click();
+  await trascina(page, page.locator('#altroFuori [data-id="batteria"]'), cella(page, 'scaricamenti'));
+  await expect(cella(page, 'batteria')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => posti(page)).toEqual(senza);
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => posti(page)).toEqual(partenza);
+});
+
+test('le app che elencano qualcosa mostrano solo voci intere, e dicono quante ne restano', async ({ app }) => {
+  await app.evaluate(async () => {
+    const g = ['ora', null, null, 'rapide', null, null, 'suggerimenti', ...new Array(16).fill(null)];
+    await chrome.storage.local.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME]: { versione: 3, unica: true, tolte: [], destra: [], riposti: [], griglia: g, misure: { rapide: [3, 1], suggerimenti: [3, 1] } } });
+  });
+  await larga(app, 1366, 760);
+  const { page } = await homeConSuggerimenti(app, ['Uno', 'Due', 'Tre', 'Quattro'].map((text) => ({ text, action: { type: 'chat', prompt: text } })));
+  for (const [id, voce] of [['suggerimenti', '.dash-carta-voce'], ['rapide', '.dash-pastiglia']]) {
+    await expect.poll(() => cella(page, id).evaluate((c, sel) => {
+      const voci = [...c.querySelectorAll(sel)];
+      const r = voci[0].closest('.dash-carta-voci, .dash-carta-pastiglie').getBoundingClientRect();
+      const q = voci.map((v) => v.getBoundingClientRect());
+      const fuori = q.filter((x) => x.top > r.bottom - 1).length;
+      return { tagliate: q.filter((x) => x.right > r.right + 8 || (x.top < r.bottom - 1 && x.bottom > r.bottom + 1)).length, viste: voci.length - fuori >= 2,
+        detto: (c.querySelector('.dash-carta-altre') || {}).textContent === (fuori ? `+${fuori}` : '') };
+    }, voce), { message: id }).toEqual({ tagliate: 0, viste: true, detto: true });
+  }
 });
 
 test('dal «+» un clic usa un’app senza tenerla, trascinarla nella griglia la tiene, anche dopo il riavvio', async ({ app }) => {
