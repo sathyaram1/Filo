@@ -1737,6 +1737,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   if (type === 'CANCELLA_SVEGLIA' && res.output && Array.isArray(res.output.removed)) {
     return res.output.removed.length ? `Tolte:\n${nomiSalvati(res.output.removed)}` : 'Nessuna sveglia o timer corrispondeva: niente da togliere. Non ripetere uguale: chiedi all\'utente quale intende.';
   }
+  if (type === 'APP_GESTIONE' && res.executed && res.output) return require('./azioni/gestione').perModello(res.output);
   if (type === 'SALUTE_COMPUTER' && res.output) return require('./azioni/salute').perModello(res.output);
   if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
     const o = res.output;
