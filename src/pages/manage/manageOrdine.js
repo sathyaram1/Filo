@@ -16,7 +16,7 @@
       smart:    'Ordine predefinito',
       num:      'Per numero (recenti prima)',
       priority: 'Per priorità',
-      creator:  'Per creatore',
+      creator:  'Per origine',
       // Solo fra i «fuori dalla fila» della Fila (#3114): l'ordine del giro di lettura. Altrove vale il predefinito.
       lettura:  'Per prossimo letto',
     };
