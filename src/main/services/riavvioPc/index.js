@@ -307,7 +307,7 @@ function conChiusi(adesso) {
     if (!vivo.chiuso) return { ...g, resta: p.resta };
     const vie = p.finestre.filter((h) => !g.finestre.includes(h));
     const docVia = p.documenti.filter((d) => !g.documenti.includes(d));
-    return { ...g, resta: p.resta, finestre: [...g.finestre, ...vie], documenti: [...g.documenti, ...docVia], senza: g.senza + (p.senza ? Math.max(0, vie.length - docVia.length) : 0) };
+    return { ...g, resta: p.resta, ...(g.browser ? { incognito: Math.max(p.incognito, g.incognito) } : {}), finestre: [...g.finestre, ...vie], documenti: [...g.documenti, ...docVia], senza: g.senza + (p.senza ? Math.max(0, vie.length - docVia.length) : 0) };
   });
   const chiavi = new Set(ora.map((g) => g.chiave));
   return vivo.chiuso ? [...ora, ...vivo.programmi.filter((g) => !chiavi.has(g.chiave))] : ora;
