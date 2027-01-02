@@ -112,7 +112,7 @@ test('il filtro legge l\'indirizzo come il controllo in uscita: il «+» è uno 
 });
 
 // #1403.114 — una pagina piena di collegamenti codificati costa quanto la stessa coi collegamenti in chiaro.
-test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a loro una password codificata si toglie', () => {
+test('i collegamenti codificati qualunque non rallentano il filtro, e accanto a loro una password codificata si toglie', async () => {
   const pagine = [
     [(i) => `<a href="https://it.wikipedia.org/wiki/Citt%C3%A0_${i}">voce ${i}</a>`, (i) => `<a href="https://it.wikipedia.org/wiki/Città_${i}">voce ${i}</a>`],
     [(i) => `<a href="https://news.example/a-${i}?utm_campaign=autunno%202026&ref=https%3A%2F%2Fsocial.example%2Fpost%2F${i}">Titolo ${i}</a>`,
