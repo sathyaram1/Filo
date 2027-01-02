@@ -823,7 +823,7 @@
     PRESETS, RUOLI_LAVORO, mestiereDi, MOTIVO_RIALLINEAMENTO,
     presetOf, rangeOf, inRange, giornoDi, dataBreve, durata, mediana,
     normNum, numeroDi, numeroPadre, normalizeLog,
-    creatoreDi, ruoloDi, mittenteDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
+    ruoloDi, categoriaDi, fermato, passato, statoIlleggibile, esitoAudit, fettaGiri,
     ETICHETTE_FETTE, ORDINE_FETTE,
     compute,
   };
