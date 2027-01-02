@@ -12,6 +12,7 @@
 //   - la "x" e il tasto Esc chiudono la ricerca e riportano alla lista.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
