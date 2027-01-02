@@ -177,6 +177,7 @@ async function leggiPrecedenti(piattaforma, t) {
       out[e] = r.ok ? leggiRegQuery(r.stdout) : null;
     }));
   } else if (piattaforma === 'linux') {
+    const mie = ['', DESKTOP, DESKTOP_APRI, voceIntegrata()];
     await Promise.all(t.mime.map(async (m) => {
       const r = await esegui('xdg-mime', ['query', 'default', m]);
       const v = r.ok ? r.stdout.trim() : '';
