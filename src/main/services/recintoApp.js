@@ -133,7 +133,7 @@ function esegui({ codice, righe, categorie = null, adesso = Date.now(), ms = TEM
         w.webContents.executeJavaScript(`__esegui(${JSON.stringify({ codice: String(codice), categorie, adesso, ms })})`),
         ms + 15000, 'il recinto non risponde',
       ).catch((e) => { chiudi(); throw e; });
-      if (!r || r.errore !== undefined) throw Object.assign(new Error((r && r.errore) || 'il codice si è fermato'), { app: true, lento: !!(r && r.lento) });
+      if (!r || r.errore !== undefined) throw Object.assign(new Error((r && r.errore) || 'il codice si è fermato'), { app: true, lento: !!(r && r.lento), nome: r && r.nome, riga: r && r.riga });
       if (typeof r.testo !== 'string' || r.testo.length > USCITA_MAX) throw Object.assign(new Error('l’app ha tornato troppi dati'), { app: true });
       return JSON.parse(r.testo);
     } finally {
