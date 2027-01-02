@@ -10,7 +10,7 @@
   --x: -7px;
   position: fixed;
   top: 42%;
-  right: var(--pd-destra, 0px);
+  right: 0;
   width: 90px;
   height: 64px;
   z-index: 2147482000;
