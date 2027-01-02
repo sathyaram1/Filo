@@ -572,7 +572,7 @@
       chiediDi(voci) { if (lista.scelti().length !== voci.length || voci.some((v) => !lista.scelti().some((x) => x.p === v.p))) lista.metti(voci.map((v) => v.p)); aFuoco(); },
       nascosti(v) { if (v === undefined) return S.nascosti; S.nascosti = v; ricarica(); return v; },
       grandezza(l) { Ricordi().lato(l); S.vista = 'miniature'; Ricordi().scrivi(S.qui, { vista: 'miniature' }); disegna(); },
-      spegniProposta() { d.proposta.hidden = true; send({ type: MSG().UPDATE_SETTINGS, patch: { appFile: { nomi: false } } }).catch(() => {}); },
+      spegniProposta() { d.proposta.hidden = true; send({ type: MSG().UPDATE_SETTINGS, settings: { appFile: { nomi: false } } }).catch(() => {}); },
     };
     Azioni().init(app);
     Barra().init(app);
