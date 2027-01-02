@@ -75,7 +75,7 @@ function perModello(o) {
     o.scade ? `Windows si riavvia da sé ${quando(o.scade)}.` : '',
     o.daSolo ? `Filo riavvia da solo dopo ${o.minuti} minuti senza nessuno al computer.` : `${spento}, quindi Filo da solo non riavvia.`,
     o.programmato ? `L'utente ha chiesto di farlo ${quando(o.programmato)} o dopo.` : '',
-    o.fermo ? `L'utente l'ha fermato, a parole o con un gesto nell'ultimo minuto: ${R().finoA(o.fermo)} Filo non riavvia da solo.` : '',
+    o.fermo && o.fallito ? `Filo ha provato a riavviare da solo, ma ${R().percheSaltato({ motivi: [o.fallito] })}: non ci riprova ${R().finoA(o.fermo)}.` : o.fermo ? `L'utente l'ha fermato, a parole o con un gesto nell'ultimo minuto: ${R().finoA(o.fermo)} Filo non riavvia da solo.` : '',
     o.saltato ? `Chiesto per ${quando(o.saltato.quando).replace(/^alle/, 'le')}, non è partito: ${R().percheSaltato({ ...o.saltato, aperti: [] })}.` : '',
     perche ? `${o.programmato > Date.now() ? 'A quell\'ora non potrebbe, se restasse com\'è' : 'Adesso non può'}: ${perche}.` : '',
     o.ultimo ? `Ultimo riavvio: ${quando(o.ultimo)}.` : '',
