@@ -1654,6 +1654,8 @@ function riprova(id, scope = '') {
   if (!indirizzoDaRifare(rec)) return { ok: false, error: SENZA_INDIRIZZO_TEXT, ...elenco(scope) };
   Object.assign(rec, { startedAt: new Date().toISOString(), _partitoDavanti: utenteDavanti() });
   Riprese.riparti(rec);
+  // Qui l'ha chiesto l'utente: il via si dice come per un clic. Una ripresa da sola resta muta.
+  annunciaPartenza(rec);
   return { ok: true, ...elenco(scope) };
 }
 
