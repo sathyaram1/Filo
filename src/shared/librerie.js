@@ -200,7 +200,8 @@
     for (const c of npm) {
       if (!schede.has(c.nome)) schede.set(c.nome, oggetto(await leggi(REGISTRO + c.nome.replace('/', '%2f'))));
       const s = schede.get(c.nome);
-      const daCorreggere = [...new Set(c.prima.flatMap((v) => male.get(`${c.nome}@${v}`) || []))];
+      // Chi ha già fatto i sette giorni non deve saltarli: GitHub, che dalle sessioni delle routine non risponde, non serve.
+      const daCorreggere = matura(oggetto(s.time)[c.versione], adesso) ? [] : [...new Set(c.prima.flatMap((v) => male.get(`${c.nome}@${v}`) || []))];
       const buone = indicate[c.nome] || await corrette(c.nome, daCorreggere, leggi, accettati);
       for (const v of [c.versione, ...c.prima]) {
         note.set(`${c.nome}@${v}`, {
