@@ -97,6 +97,8 @@
     INVIA_FEEDBACK: ['Preparata una segnalazione', (k) => `Preparate ${n(k)} segnalazioni`, 'segnalazione'],
     RITIRA_FEEDBACK: ['Ritirata una segnalazione', (k) => `Ritirate ${n(k)} segnalazioni`, 'segnalazione ritirata'],
     ELENCO_SEGNALAZIONI: ['Guardate le tue segnalazioni', (k) => `Guardate le tue segnalazioni ${n(k)} volte`, 'segnalazioni'],
+    IN_SOSPESO: ['Cambiata una cosa in attesa', (k) => `Cambiate ${n(k)} cose in attesa`, 'in attesa'],
+    ELENCO_SOSPESI: ['Guardato cosa aspetta te', (k) => `Guardato ${n(k)} volte cosa aspetta te`, 'in attesa'],
     ONBOARDING: ['Proseguita l\'accoglienza', (k) => `Proseguita l'accoglienza ${n(k)} volte`, 'accoglienza'],
     PROXY_TAB: ['Aperta la scheda da un altro paese', (k) => `Aperte ${n(k)} schede da un altro paese`, 'paese'],
     RIMUOVI_PROXY: ['Riportata la scheda in Italia', (k) => `Riportate ${n(k)} schede in Italia`, 'paese'],
