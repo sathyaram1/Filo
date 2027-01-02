@@ -987,25 +987,41 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   }
 
   // Chiude UNA volta sola il ciclo di vita del download, successo o fallimento.
-  function finalize(state) {
-    if (rec._final) return;
+  function finalize(state, come = null) {
+    // Uscendo, Chromium annulla i suoi: l'utente non ha annullato niente, e il pezzo è già in salvo.
+    if (rec._final || Riprese.chiuso()) return;
     rec._final = true;
     if (rec._stallTimer) { clearTimeout(rec._stallTimer); rec._stallTimer = null; }
     clearInterruptGrace();
-    liveItems.delete(id);
     rec.endedAt = new Date().toISOString();
     rec.paused = false;
     rec.canResume = false;
-    try { rec.savePath = item.getSavePath() || rec.savePath; } catch (_) {}
-    rec.filename = rec.savePath ? path.basename(rec.savePath) : rec.filename;
+    // Caduto, non annullato: il pezzo passa di mano e la riga aspetta. Un `data:` o un `blob:` non si può richiedere.
+    if (state === 'interrupted' && /^https?:/i.test(String(rec.url || ''))) {
+      if (rec._nomeDelLink && rifiuto()) { rec._nome = rec._nomeDelLink; rec.filename = rec._nomeDelLink; }
+      Riprese.subentra(rec, item, come || { stato: paginaInvece ? 400 : rec.receivedBytes ? 0 : rifiuto() ? statoDelSito() : 0 });
+      return;
+    }
+    liveItems.delete(id);
+    let arrivo = '';
+    try { arrivo = item.getSavePath() || ''; } catch (_) {}
+    if (!parte && arrivo) { rec.savePath = arrivo; rec.filename = path.basename(arrivo); }
 
     if (state === 'completed') {
+      if (Riprese.paginaDopoCaduta(rec, arrivo)) { Riprese.rifiutaPagina(rec, arrivo); return; }
       // I byte sono arrivati ma il programma aspetta ancora una risposta: resta
       // in quarantena, e nessun avviso dice "scaricato" per un file che non è
       // nella cartella Download (#588). Ci pensa confirm(), quando l'utente
       // risponde.
-      if (rec.state === 'pending') { rec._arrivato = true; persist(); broadcast('progress', rec); return; }
-      completa(rec);
+      if (rec.state === 'pending') {
+        rec._arrivato = true;
+        Object.assign(Riprese.dati(rec), { pezzo: arrivo, sicuri: rec.receivedBytes, totale: rec.receivedBytes });
+        Riprese.salva();
+        persist();
+        broadcast('progress', rec);
+        return;
+      }
+      if (parte && !rec._quarantena) consegna(rec, arrivo); else completa(rec);
     } else {
       // Rifiutato, caduto o annullato: il pezzo in quarantena non deve restare.
       rimuoviQuarantena(rec);
