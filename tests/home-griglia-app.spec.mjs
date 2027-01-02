@@ -258,7 +258,7 @@ const FISSO = { batteria: null, rete: { online: true, tipo: 'wifi', nome: 'Casa'
 // #2781.2 — anche con un posto già salvato, una voce che il computer non dice non lascia un buco, e Filo conta i posti
 // che si vedono. L'esito che il modello legge lo si chiede con un nome che non c'è.
 const SALVATA_IERI = {
-  versione: 3, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: [], sinistra: [], nascoste: [],
+  versione: 3, destra: ['editor', 'mazzi', 'suggerimenti', 'rapide'], tolte: [], riposti: ['file'], sinistra: [], nascoste: [],
   griglia: ['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'ora',
     'rete', 'bluetooth', 'volume', 'batteria', null, null, null, null, null, null, null],
 };
