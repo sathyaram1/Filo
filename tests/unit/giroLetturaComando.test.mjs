@@ -276,7 +276,7 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.equal(corpi[0].dati.ambito, 'giro_lettura', 'il compito legge col biglietto suo, non con la chiave del manutentore');
   assert.equal(corpi[0].dati.istruzioni, G.istruzioniCompito(), 'istruzioni fisse, scritte dal codice');
   assert.match(lancia.testo, /Compito C-77 nato/);
-  const stato = await cattura(() => main(['giro'], { env, root: ROOT }));
+  const stato = await cattura(() => main(['giro'], { env, root }));
   assert.equal(stato.codice, 0, stato.testo);
   assert.match(stato.testo, /Esito g1 consegnato il 2026-12-11T10:00:00\.000Z: 3 voci, 3 schede\./);
   assert.match(stato.testo, /In fila, nell'ordine: #3030\./);
