@@ -334,7 +334,7 @@ test('una risposta gestita da un agente: chiarimento e resoconto nella conversaz
   await dq.screenshot({ path: 'tests/.shots/manage-domande-principio-scuro.png' });
 });
 
-// #1790: appena nata la domanda la smista un agente. Non è da rispondere e non apre Gestione da bloccante, ma si vede
+// #1790: appena nata la domanda la smista un agente. Non è da rispondere e non conta come bloccante, ma si vede
 // nella sua scheda (#1791), e chi la apre legge cosa sta succedendo; una smistata come guasto dice com'è finita.
 test('una domanda in smistamento sta nella sua scheda e lo dice; una smistata come guasto lo dice in archivio', async ({ openTab }) => {
   const page = await openTab(MANAGE);
