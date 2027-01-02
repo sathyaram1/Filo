@@ -483,14 +483,8 @@
     explanationForReporter,
     reportUnreadable,
     isFromModel,
-    isFromOwner,
-    originOf,
-    authorKind,
     senderOf,
-    filoPerConto,
-    // Il clientId con cui si firma una sessione locale. Sta qui perché chi lo
-    // SCRIVE (scripts/claude-feedback.mjs) e chi lo LEGGE (authorKind) non
-    // possano divergere su una stringa copiata a mano.
+    // Il clientId con cui si firma una sessione locale: lo scrive scripts/claude-feedback.mjs, lo legge mittenti.js.
     LOCAL_CLIENT_ID: 'local:claude',
     MODEL_PREFIXES,
     // L'automatica per fiducia (§10): specchio di filo-security functions/src/autoApprove.js.
