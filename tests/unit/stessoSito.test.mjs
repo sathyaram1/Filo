@@ -121,6 +121,8 @@ const SUFFISSI_AMMESSI = {
   'src/shared/compitiRicorrenti.js': ['gov.it', 'gov.uk', 'gouv.fr', 'gob.es', 'gov.pt', 'gov.ie', 'gv.at'],
   // Il link di una bozza: la forma esatta di un caricamento di Filo, non un giudizio sul sito (#2124).
   'src/shared/domande.js': ['firebasestorage.googleapis.com'],
+  // L'indirizzo esatto da cui si installa il 7-Zip costruito da noi (#4394).
+  'src/shared/librerie.js': ['raw.githubusercontent.com'],
 };
 
 test('una sola lista di suffissi: la Public Suffix List di src/shared/stessoSito.js', () => {
