@@ -54,8 +54,46 @@ test('con un avviso si va subito alla versione corretta, non all\'ultima', () =>
   const dopo = correggi(prima, 'due', { rotte: ['1.0.0'], schedaDi: scheda, avvisi: [{ vulnerable_versions: '<1.1.0' }], corrette: ['1.1.0'], adesso: ADESSO, semver });
   assert.equal(dopo.lock.packages['node_modules/due'].version, '1.1.0');
   assert.deepEqual(dopo.pkg.overrides, { 'due@~1.0.0': '^1.1.0' });
-  assert.equal(giudica(prima, dopo, { 'due@1.0.0': { rotta: true }, 'due@1.1.0': { giorni: 0 } }).ok, true, 'uscita oggi, ma corregge');
-  assert.equal(giudica(prima, dopo, { 'due@1.0.0': { rotta: true }, 'due@1.1.0': { giorni: 0, rotta: true } }).ok, false, 'uscita oggi e ancora rotta');
+  const conDue = (note) => giudica(prima, dopo, { 'due@1.0.0': { rotta: true }, 'due@1.1.0': { giorni: 0, ...note } });
+  assert.equal(conDue({ corretta: true }).ok, true, 'uscita oggi, ma corregge');
+  assert.equal(conDue({ corretta: true, rotta: true }).ok, false, 'uscita oggi e ancora rotta');
+  // Chi si impossessa di una libreria senza correzione pubblica una versione che l'avviso «fino alla 1.0.1» non tocca.
+  assert.equal(conDue({}).motivo, 'troppo_giovane', 'uscita oggi, e l\'avviso non la indica');
+});
+
+test('la versione corretta la dicono gli avvisi sulla versione di prima, anche per 7-Zip', async () => {
+  const GHSA = 'GHSA-69rp-mmxg-f33g';
+  const corretta = async (prima, nuova, first, accettati = []) => {
+    const leggi = async (url, corpo) => {
+      if (corpo) return corpo.uno[0] === '1.0.0' ? { uno: [{ url: `https://github.com/advisories/${GHSA}` }] } : {};
+      if (url === `https://api.github.com/advisories/${GHSA}`) return { vulnerabilities: [{ package: { ecosystem: 'npm', name: 'altra' }, first_patched_version: '1.1.0' }, { package: { ecosystem: 'npm', name: 'uno' }, first_patched_version: first }] };
+      if (url.startsWith(L.REGISTRO)) return { time: {}, versions: {} };
+      if (url.includes('/releases/tags/')) return { published_at: giorniFa(0) };
+      const rotta = url.endsWith(':26.06');
+      return { vulnerabilities: rotta ? [{ cve: { id: 'CVE-2027-1234', configurations: [{ nodes: [{ cpeMatch: [{ criteria: 'cpe:2.3:a:7-zip:7-zip:*:*:*:*:*:*:*:*', ...(first && { versionEndExcluding: first }) }] }] }] } }] : [] };
+    };
+    const nome = prima.startsWith('26') ? L.SETTE_ZIP : 'uno';
+    const f = (await L.raccogli([{ nome, versione: nuova, prima: [prima] }], leggi, { improntaSetteZip: async () => 'x', accettati }))(nome, nuova);
+    return f.corretta;
+  };
+  assert.equal(await corretta('1.0.0', '1.1.0', '1.1.0'), true);
+  assert.equal(await corretta('1.0.0', '1.1.0', null), false);
+  assert.equal(await corretta('1.0.0', '1.0.9', '1.1.0'), false);
+  assert.equal(await corretta('1.0.0', '1.1.0', '1.1.0', [GHSA]), false);
+  assert.equal(await corretta('26.6.0', '26.7.0', '26.07'), true);
+  assert.equal(await corretta('26.6.0', '26.7.0', ''), false);
+  assert.equal(await corretta('26.6.0', '26.7.0', '26.07', ['CVE-2027-1234']), false, 'un avviso accettato non conta nemmeno qui');
+});
+
+test('un avviso su una libreria di Android si attribuisce a lei sola, e uno accettato tace', async () => {
+  const componente = (g, n, v, est) => `<component group="${g}" name="${n}" version="${v}">\n<artifact name="${n}-${v}.${est}">\n</artifact>\n</component>`;
+  const impronte = [componente('com.rete', 'rete', '5.5.1', 'jar'), componente('com.rete', 'rete-bom', '5.5.1', 'pom'), componente('com.dati', 'dati', '2.8.5', 'aar'),
+    ...Array.from({ length: 120 }, (_, i) => componente('com.altre', `a${i}`, '1.0', 'jar'))].join('\n');
+  const leggi = async (url) => (new URL(url).searchParams.get('affects').split(',').includes('com.dati:dati@2.8.5') ? [{ ghsa_id: 'GHSA-69rp-mmxg-f33g' }] : []);
+  const [v, ...altre] = await avvisiAndroid(impronte, leggi);
+  assert.deepEqual([v.nome, v.prima, v.avvisi, altre.length], ['com.dati', ['com.dati:dati@2.8.5'], ['GHSA-69rp-mmxg-f33g'], 0]);
+  assert.equal(allarmi(v).chiave, 'librerie:android:com.dati');
+  assert.deepEqual(await avvisiAndroid(impronte, leggi, ['GHSA-69rp-mmxg-f33g']), []);
 });
 
 test('si ferma ciò che nessun aggiornamento onesto porta', () => {
