@@ -34,7 +34,7 @@ export function comandoComune(cosa) {
  * biglietto è quella di `--somma` (sessione al netto del contenitore, più i turni dell'orchestratore). Una ripetizione
  * di un comando costa il contesto medio della sessione, riletto dalla cache. PURA.
  */
-export function contoSpesa(rapporti) {
+export function contoSpesaAgenti(rapporti) {
   const totale = { usd: 0, biglietti: 0, conRapporto: 0, conComandi: 0 };
   const ruoli = new Map();
   const lavori = new Map();
