@@ -720,7 +720,14 @@ async function main() {
     const androidPronto = provaAndroid && existsSync(segnoDiPronta(join(albero.dir, 'android')));
     const tempi = new Map((letta?.mappa?.prove || []).map((p) => [p.spec, p.ms]));
     if (tetto) tetto.tempi = tempi;
-    console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
+    // In routine unit e spec girano insieme su più macchine di GitHub (#4475): qui si corre ciò che da lì non ha un esito.
+    const inGithub = proveInGithub({
+      checkOnly, repo: repoDaRemoto(git(['remote', 'get-url', 'origin']).out), branch, sha: shaProvato, blocking, informative,
+      verdi: memoria ? memoria.verdi : new Set(), tempi, dir: albero.dir, cartella: tmpdir(),
+      spingi: () => (git(['ls-remote', 'origin', `refs/heads/${branch}`]).out.startsWith(shaProvato) ? '' : spedisciIlRamo({ branch, cur: shaProvato, principale })),
+    });
+    if (inGithub) process.on('exit', inGithub.chiudi);
+    else console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
     // Coi soli controlli, senza schermo gli unit girano lo stesso prima di fermarsi: il report ne porta l'esito (#3357).
     let senzaSchermo = '';
     if (qui.length) {
