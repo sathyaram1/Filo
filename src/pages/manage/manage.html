@@ -1103,8 +1103,14 @@
       .mg-item--evaluating { animation: none; }
       .mg-eval-dots i { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
-    /* Icona d'autore (chi ha scritto il feedback): owner/utente/Claude/Filo. */
-    .mg-item-author { flex: 0 0 auto; font-size: 13px; line-height: 1; align-self: center; }
+    /* L'origine (#4389), sempre nello stesso punto: il titolo comincia alla stessa altezza qualunque sia la parola. Le
+       persone si riconoscono per prime, le routine, di solito le più numerose, sono le più quiete. */
+    .mg-item-author {
+      flex: 0 0 auto; min-width: var(--mg-origine-larghezza, 4em); font-size: 11px; align-self: center;
+      color: var(--mg-origine-color, var(--sn-fg));
+    }
+    .mg-item-author[data-origine="utenti"] { font-weight: 700; }
+    .mg-item-author[data-origine="routine"] { color: var(--mg-origine-quieta-color, var(--sn-muted)); }
     .mg-item-num { font-size: 11px; color: var(--sn-muted); font-weight: 600; flex: 0 0 auto; }
     /* Il segno dei Ricevuti: la forma del livello che ha fermato la pratica, più piccola di quella del dettaglio
        perché sta nella riga del titolo. Il contorno nel colore del testo la tiene leggibile anche sul bianco. */
