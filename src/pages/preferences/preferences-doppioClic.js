@@ -36,6 +36,8 @@
 
   async function cambia(id, fai) {
     const { el } = righe.get(id);
+    // «Testo e codice» non è un pulsante: un doppio clic arriverebbe due volte.
+    if (el.disabled) return;
     el.disabled = true;
     await manda({ type: MSG.DOPPIO_CLIC_SCEGLI, famiglia: id, fai });
     el.disabled = false;
