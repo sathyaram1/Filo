@@ -334,6 +334,9 @@ test('la pagina Preferenze salva esattamente le voci della fonte unica', () => {
   // Gli avvisi al centro (#4306) tengono i loro campi in due mappe, per tipo di controllo.
   const centro = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-avvisiCentro.js'), 'utf8');
   for (const k of ['soglie', ...Object.keys(C.DEFAULT_SETTINGS.avvisiCentro).filter((x) => new RegExp(`\\b${x}: (?:'|\\{ id:)`).test(centro))]) salvati.add(`avvisiCentro.${k}`);
+  // Gli interruttori dell'app File (#4486) stanno in una mappa campo → casella.
+  const computer = fs.readFileSync(path.join(radice, 'src/pages/preferences/preferences-computer.js'), 'utf8');
+  for (const m of computer.match(/const APP_FILE = \{[\s\S]*?\};/)[0].matchAll(/'(appFile\.[a-zA-Z]+)':/g)) salvati.add(m[1]);
   const voci = new Set(Object.values(V.campi('preferences')));
   assert.deepEqual([...voci].filter((p) => !salvati.has(p)), [], 'voci che la pagina non sa salvare');
   assert.deepEqual([...salvati].filter((p) => !voci.has(p)), [], 'campi della pagina senza voce');
