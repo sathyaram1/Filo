@@ -617,7 +617,14 @@
     return [sua, ...altre.filter((m) => m[0] * m[1] < sua[0] * sua[1]).sort((a, b) => b[0] * b[1] - a[0] * a[1])];
   }
 
-  // `id` cambia misura: quella chiesta, o un passo più grande o più piccola. In fondo alla griglia cresce verso l'alto.
+  // In fondo alla griglia un'app grande sale quanto basta per starci: il bordo non è un motivo per dire di no.
+  function sale(c, [w, h]) {
+    let su = c;
+    while (su >= COLONNE && G.riga(su) * COLONNE + (h - 1) * COLONNE + G.dentro(su, w) % COLONNE + w - 1 >= CELLE) su -= COLONNE;
+    return su;
+  }
+
+  // `id` cambia misura: quella chiesta, o un passo più grande o più piccola.
   function ridimensiona(l, id, m) {
     const qui = postiDi(l).find((p) => p.id === id);
     const scala = misureDi(id).slice().sort((a, b) => a[0] * a[1] - b[0] * b[1]);
