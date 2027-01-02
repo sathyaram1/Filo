@@ -1146,6 +1146,8 @@
     // #3495 — i fogli di calcolo e i CSV si aprono nel lettore di Filo; spento, un foglio va al suo programma e un CSV
     // si vede come testo.
     fogli: { inFilo: true },
+    // #4486 — l'app File della home. `clicAllarga`: nella colonna un clic su un file passa alla scheda intera.
+    appFile: { attiva: true, cercaScrivendo: true, miniature: true, nomi: true, clicAllarga: true },
     // #1450 — `righeSelezione`: su un testo selezionato il menu si apre accanto alla selezione se il lato libero sta
     // entro queste righe dal puntatore, se no al puntatore; 0 lo apre sempre al puntatore.
     menuNelloStrato: { righeSelezione: 2 },
