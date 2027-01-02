@@ -14,7 +14,7 @@ const CHIAMATA_MS = 3_000;
 const MIC_MS = 60_000;
 const MIC_FITTO_MS = 10_000;
 const ELENCO_MS = 60_000;
-const CONSUMO_MS = 10 * 60_000;
+const PROFILI_MS = 10 * 60_000;
 // Le reti in vista a riposo, dove il segnale di quella in uso si sa solo da lì.
 const ELENCO_RIPOSO_MS = 2 * 60_000;
 // Un cambio visto da fuori: dopo un risveglio, o con la rete di prima già giù, l'ha scelto il sistema. Chi cambia a mano
