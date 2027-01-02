@@ -54,7 +54,8 @@
     const presente = r.state === 'completed' && !r.missing;
     return [
       ...(presente ? ['apriFile'] : []),
-      'apriCartella',
+      // Fermo per lo spazio, la stessa voce la porta il rimedio.
+      ...(rimedio(r)?.label === NOMI.apriCartella ? [] : ['apriCartella']),
       ...(presente && o.rinominabile && !r.exe ? ['daiNome'] : []),
       ...(presente && r.nomeOriginale ? ['rimettiNome'] : []),
       ...link(r),
