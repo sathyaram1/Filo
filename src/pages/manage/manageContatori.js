@@ -349,7 +349,7 @@
         n('Partite da sole', (r) => (r.celle.soloPagina ? undefined : r.celle.automatica)),
         n('Approvate', (r) => (r.celle.soloPagina ? undefined : r.celle.approvata)),
         n('Rifiutate', (r) => (r.celle.soloPagina ? undefined : r.celle.rifiutata)),
-        n('Senza risposta', (r) => (r.celle.soloPagina ? undefined : r.celle.senzaRisposta), 'dopo 10 minuti'),
+        n('Senza risposta', (r) => (r.celle.soloPagina ? undefined : r.celle.senzaRisposta), 'dopo 10 minuti; una proposta da una mail, quando il suo avviso se ne va'),
         n('Fermate da Filo', (r) => (r.celle.soloPagina ? undefined : r.celle.negata)),
         n('Annullate subito dopo', C('annullati'), 'entro 30 s'),
         ...INT.COLONNE,
