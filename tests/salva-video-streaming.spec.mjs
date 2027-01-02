@@ -85,7 +85,8 @@ test('un video in streaming dice che sta scendendo, e quando arriva resta un avv
     titolo: 'Video col via', fine: 'Scaricato: Video col via.mp4', azione: 'Apri file', foto: 'salva-video-streaming-via.png',
   });
 });
-test('un video in streaming dice che sta scendendo, e quando cade resta un avviso solo', async ({ shell, openTab, testServer, avvisi }) => {
+test('un video in streaming dice che sta scendendo, e quando cade resta un avviso solo', async ({ app, shell, openTab, testServer, avvisi }) => {
+  await ripresaSpenta(app);
   await viaDelloStreaming({ shell, openTab, testServer, avvisi }, {
     titolo: 'Video che cade', fine: 'La connessione non risponde', azione: 'Riprova',
     erroreDopo: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>',
