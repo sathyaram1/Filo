@@ -117,6 +117,8 @@
     const cella = X.el('div', 'dash-altro-cella');
     cella.dataset.cella = String(posto);
     const nodo = Sistema().voce(v.id);
+    // Il nodo è sempre lo stesso: quello che diceva da grande lo riscrive chi lo riempie (riempiSistema).
+    nodo.querySelector('.dash-sis-largo')?.remove();
     cella.appendChild(nodo);
     cella.addEventListener('dragstart', (e) => {
       if (e.target !== nodo || e.defaultPrevented) return;
