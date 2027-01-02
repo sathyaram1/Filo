@@ -403,10 +403,17 @@
       }
     }
 
+    /** Un testo già scritto altrove, cercato come se si fosse premuto Invio. */
+    function scriviECerca(testo) {
+      if (mgSearchInput) mgSearchInput.value = testo;
+      if (!cercaNumero()) runSearch(testo);
+    }
+
     if (mgSearchClose) mgSearchClose.addEventListener('click', lascia);
     if (mgSearchInput) {
       let eraNumero = false;
       mgSearchInput.addEventListener('input', () => {
+        if (fraDomande) { cercaFraDomande(); return; }
         const numero = cercaNumero();
         // Un numero diventato parola, o il campo svuotato: la risposta di prima non vale più.
         if (!numero && (eraNumero || !mgSearchInput.value.trim())) invita();
