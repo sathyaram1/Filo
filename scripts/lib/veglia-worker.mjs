@@ -23,8 +23,6 @@ export const SOGLIA_FERMO_MS = 20 * 60 * 1000;
 // per fare (spinta e rapporto), non venti minuti di posto occupato (#2324).
 export const SOGLIA_CHIUSO_MS = 2 * 60 * 1000;
 const CHIUSURE = new Set(['SubagentHandback']);
-// Sotto i due minuti del tempo di serie di una chiamata: un timeout dimenticato non la uccide a metà rilascio.
-export const FETTA_MS = 90 * 1000;
 export const PASSO_MS = 10 * 1000;
 export const USCITA_FINITO = 0;
 export const USCITA_FERMO = 3;
