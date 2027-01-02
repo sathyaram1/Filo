@@ -239,14 +239,11 @@
     function fsDettaglio(stat) {
       if (scheda.fsAperto === 'ricevuti') {
         return { titolo: 'Feedback ricevuti, divisi per categoria', html: fsBars(stat.ricevuti.categorie, 'categorie')
-          + '<h4 style="margin-top:14px">…e per chi li ha mandati</h4>'
+          + '<h4 style="margin-top:14px">…e per origine</h4>'
           + fsBars(stat.ricevuti.creatori.map((c) => ({
-            key: c.kind, n: c.n, ids: c.ids, label: fsEtichettaCreatore(c.kind),
-          })), 'creatori')
-          + ((stat.ricevuti.ruoliRoutine || []).length
-            ? '<h4 style="margin-top:14px">…e le routine, per ruolo</h4>'
-              + fsBars(stat.ricevuti.ruoliRoutine.map((r) => ({ key: r.key, n: r.n, ids: r.ids, label: fsEtichettaRuolo(r.key) })), 'ruoliRoutine')
-            : '') };
+            key: c.kind, n: c.n, ids: c.ids, label: MT.etichettaOrigine(c.kind),
+            dettaglio: c.autori.map((a) => fsRigaConto(a.autore, a.n)).join('\n'),
+          })), 'creatori') };
       }
       if (scheda.fsAperto === 'lavorati') {
         return { titolo: 'Dove sono arrivati, oggi', html: fsBars(stat.lavorati.stati, 'stati') };
