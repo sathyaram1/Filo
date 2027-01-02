@@ -71,7 +71,7 @@
     const url = R.indirizzoDaPrecaricare(a.href);
     if (!url || url.length > LIMITI.INDIRIZZO_GIUDIZIO) return null;
     const img = a.querySelector ? a.querySelector('img[alt]') : null;
-    const testo = [a.textContent, a.getAttribute('aria-label'), a.getAttribute('title'), img && img.getAttribute('alt')]
+    const testo = [testoDi(a), a.getAttribute('aria-label'), a.getAttribute('title'), img && img.getAttribute('alt')]
       .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim().slice(0, LIMITI.TESTO_GIUDIZIO);
     return { url, testo, k: `${url}\n${testo}` };
   }
