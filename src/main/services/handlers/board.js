@@ -272,6 +272,7 @@ module.exports = function register(on, ctx) {
       avvisoNellaFinestra(`«${data.titolo}» non è partita: ${v.errore} Il testo è in Bacheca, fra le tue segnalazioni.`,
         { chiave: `riapertura-non-partita-${v.id}`, errore: 'segnalazione_non_partita' });
     },
+    ritirata: (id) => diceAttesaFinita({ id, ritirata: true }),
   });
   function diceAttesaFinita(v) {
     try { ctx.broadcastToFiloPages({ type: MSG.BOARD_REOPEN_FINITA, ...v }); } catch (_) {}
