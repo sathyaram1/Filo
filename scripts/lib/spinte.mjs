@@ -602,6 +602,7 @@ export async function inviaSpinte({ root, deps = {}, attesaMs = ATTESA_TURNO_MS 
   const dir = cartellaCoda(root);
   if (!dir) return out;
   if (!vociInCoda(dir).length) return out;
+  if (deps.attendiMs && (!(await raccogli(dir, deps.attendiMs, deps.sleep)) || !vociInCoda(dir).length)) return out;
   const turno = await prendiTurno(dir, attesaMs, deps.sleep);
   if (!turno) return Object.assign(out, { restano: vociInCoda(dir).length, occupata: true });
   try {
