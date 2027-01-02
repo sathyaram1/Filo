@@ -4,7 +4,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { correggi, L, testoPkg, ultimaMatura, versioneCorretta } from '../../scripts/lib/librerie.mjs';
+import { correggi, L, ultimaMatura, versioneCorretta } from '../../scripts/lib/librerie.mjs';
+import { avvisiAndroid } from '../../scripts/lib/librerieAndroid.mjs';
 import { allarmi, giudizioCorsa } from '../../scripts/lib/librerieAllarmi.mjs';
 
 const semver = createRequire(import.meta.url)('semver');
