@@ -528,12 +528,15 @@ class RiordinoSchede {
     const aperte = new Set(this.tabs.map((t) => chiave(t.url)));
     let riaperte = 0;
     const pila = this._pilaChiuse();
+    const dellaPulizia = new Set(p.schede.map((x) => x.voce));
     for (const { voce, riserva } of p.schede) {
       if (aperte.has(chiave(riserva.url))) continue;
-      // Già riaperta da un'altra porta (Ctrl/Cmd+Shift+T, il filo della home) e poi richiusa: non torna due volte.
-      if (voce && voce.riaperta) continue;
+      // Già riaperta da un'altra porta (Ctrl/Cmd+Shift+T, il filo della home, il suo indirizzo) e poi richiusa: l'ha
+      // chiusa l'utente, e la ridà solo la scorciatoia, una volta.
+      const richiusa = !!voce && pila.richiusaDopo(voce, (v) => !dellaPulizia.has(v) && chiave(v.url) === chiave(riserva.url));
       const presa = voce ? pila.riprendi(voce) : null;
       if (presa && presa.voceArchivio) this._contaTornata(presa.voceArchivio);
+      if (voce && (!presa || richiusa)) continue;
       // Riaperte insieme, dietro: ognuna si carica quando la si guarda (#2376).
       const nuova = await this.riapri(presa || riserva, { activate: false, fileDelComputer: true, rinvia: true });
       if (!nuova) continue;
