@@ -205,5 +205,5 @@ export function testoLavoroVivo(esito, azione) {
   const c = esito && esito.commit;
   const commit = c ? ` Ultimo commit della cartella: ${c.sha} (${c.quando}) «${c.titolo}»${c.ramo ? ` sul ramo ${c.ramo}` : ''}.` : '';
   // Il testo finisce anche dentro un `--guasto "…"` copiato a mano.
-  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${righe.join('; ')}.${commit}`);
+  return rigaPerGuasto(`lavoro ancora vivo nella cartella: non ho ${azione}. ${chiLavoraAncora(esito)}.${commit}`);
 }
