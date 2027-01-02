@@ -300,8 +300,8 @@ async function perContoDellaScheda(sender, url, opzioni = {}) {
 // La stessa richiesta col contesto già letto (contestoDi), anche a scheda chiusa.
 async function perConto(contesto, url, {
   credenziali = 'omit', accetta = '', signal, maxRedirect = 5, redirectAmmesso, conReferer = false, politiche = [],
-  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, cookieSoloSu = '', cookieStessoSito = false,
-  refererDelClic = null,
+  lanSeGiaDiPartenza = false, lanSeLaPaginaCiSta = false, lanGiaServita = [], cookieSoloSu = '', cookieStessoSito = false,
+  refererDelClic = null, inPiu = null,
 } = {}) {
   const c = contesto || {};
   const ses = c.ses;
