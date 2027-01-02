@@ -64,7 +64,7 @@ test('dalla griglia si entra in una cartella, un clic su un file lo porta a tutt
   writeFileSync(join(DOC, 'da fuori.txt'), 'x');
   await expect(riga(p, 'da fuori.txt')).toBeVisible();
 
-  await p.locator('.file-testa button[title^="Torna"], .file-testa button[title*="colonna"]').first().click();
+  await p.locator('button[title="Torna alla colonna"]').click();
   await expect.poll(() => inScheda(p)).toBe(false);
   await expect(p.locator('#input')).toHaveValue('una frase a metà, zqx');
 });
