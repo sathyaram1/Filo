@@ -13,7 +13,6 @@ const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const { AppInfo } = require('app-builder-lib/out/appInfo.js');
-const { LinuxTargetHelper } = require('app-builder-lib/out/targets/LinuxTargetHelper.js');
 const { deepAssign } = require('builder-util');
 
 function appInfo() {
