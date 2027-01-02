@@ -315,7 +315,7 @@ function creaRegia(pc) {
       if (d.fermo === 'nessuna' && elenco.volo) { await elenco.volo; }
       return;
     }
-    // Prima di staccare: una chiamata appena cominciata, e se quella rete si paga a consumo.
+    // Prima di staccare: una chiamata appena cominciata, e cosa dice il profilo di quella rete.
     if (!mic.si && mic.ora < t) { mic = { ora: t, si: (await pc.microfono()) === true }; if (mic.si) { prossimo = t; return; } }
     if (t - consumo.ora >= CONSUMO_MS) await leggiConsumo(t);
     // Se il computer non dice quali reti si pagano a consumo, non si rischia.
