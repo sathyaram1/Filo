@@ -956,8 +956,8 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
 test('#2711 i collegamenti dell\'utente sono app della griglia: entrano nel primo posto libero, poi nel «+», ed escono quando non esistono più', () => {
   const ids = Array.from({ length: 10 }, (_, i) => `sito:v${i}`);
   const l = C.applica(conTutte(), { tipo: 'collegamenti', ids }).layout;
-  assert.deepEqual(l.griglia.slice(13), ids.slice(0, 7), 'i sette posti liberi, nell\'ordine dei collegamenti');
-  assert.deepEqual(l.riposti, ids.slice(7),'quelli che non ci stanno sono nel «+», non persi');
+  assert.deepEqual(l.griglia.slice(14), ids.slice(0, 6), 'i sei posti liberi, nell\'ordine dei collegamenti');
+  assert.deepEqual(l.riposti, ids.slice(6),'quelli che non ci stanno sono nel «+», non persi');
   assert.equal(C.applica(l, { tipo: 'collegamenti', ids }).cambiato, false, 'gli stessi collegamenti non muovono niente');
   // Spostato dall'utente, resta dov'è al giro dopo.
   const spostato = C.applica(l, { tipo: 'sposta', carta: 'sito:v3', cella: 0 }).layout;
