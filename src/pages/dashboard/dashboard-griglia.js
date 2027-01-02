@@ -150,10 +150,8 @@
   const TOGLI = 'Togli dalla griglia';
   function togli(v) {
     if (!v.sistema) return X.muovi({ tipo: 'togli', carta: v.id });
-    const rimetti = () => Sistema().imposta(v.id, true);
-    Sistema().imposta(v.id, false);
-    X.siAnnulla(rimetti);
-    X.avviso(X.fraseTolta(v.titolo), { etichetta: 'Annulla', verbo: 'undo', fai: rimetti });
+    X.siAnnulla(Sistema().imposta(v.id, false));
+    X.avviso(X.fraseTolta(v.titolo), { etichetta: 'Annulla', verbo: 'undo', fai: X.annullaAvviso(() => X.rimettiInVista(v)) });
     return Promise.resolve(true);
   }
   // Le voci che ogni app della griglia ha in comune, anche quella disegnata come carta.
