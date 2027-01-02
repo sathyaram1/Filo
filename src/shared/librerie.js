@@ -95,6 +95,12 @@
     return Number.isFinite(t) && t <= Number(adesso) - GIORNI_ATTESA * 86400000;
   }
 
+  /** Il giorno in cui finisce l'attesa di una versione uscita `quando`, '' se la data non si legge. PURA. */
+  function entraDal(quando) {
+    const t = Date.parse(quando);
+    return Number.isFinite(t) ? new Date(t + GIORNI_ATTESA * 86400000).toISOString().slice(0, 10) : '';
+  }
+
   /**
    * Gli avvisi di sicurezza del registro su coppie [nome, versione]. `leggi(url, corpo?)` → JSON. Il registro risponde
    * solo con gli avvisi che toccano le versioni chieste, quindi se ne chiede una per nome alla volta.
