@@ -488,7 +488,9 @@
   // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
   const diSerie = (l) => normalizza(inVista({ ...predefinita(), assenti: l.assenti }, (v) => [posaMancanti(v, restano(l))])[0]);
   // La disposizione è già quella di partenza? Si confronta quello che si vede: una voce assente tiene un posto solo salvato.
-  function diPartenza(raw) {
+  // `spente`: le voci del computer che l'utente ha messo nel «+» (`vociNelPiu`), che alla partenza si vedono.
+  function diPartenza(raw, spente) {
+    if (lista(spente).length) return false;
     const cosa = (l) => [l.destra, l.tolte, vistaDi(l), l.riposti.filter((id) => !l.assenti.includes(id)), l.sinistra, l.nascoste];
     const l = normalizza(raw);
     return uguali(cosa(l), cosa(diSerie(l)));
