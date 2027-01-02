@@ -176,7 +176,8 @@
     b.type = 'button';
     b.setAttribute('role', 'option');
     const ic = el('span', 'dash-cerca-ico');
-    ic.innerHTML = icona(r.k === 'pagina' ? 'globe' : (r.role === 'user' ? 'user' : 'filoLogo'), 13);
+    if (r.k === 'pagina') global.SN_DASH_CODA.iconaPagina(ic, r.url);
+    else ic.innerHTML = icona(r.role === 'user' ? 'user' : 'filoLogo', 13);
     const corpo = el('span', 'dash-cerca-corpo');
     if (r.k === 'pagina') {
       corpo.append(el('span', 'dash-cerca-titolo', r.titolo || global.SN_FILO_CODA.sito(r.url)));
