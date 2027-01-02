@@ -33,8 +33,9 @@
     // Filo `panel-app`; ogni altra ha `panel-<nome>`.
     // `opts.apertura`: la vista con cui la pagina si apre, che non si ricorda e da cui non si torna indietro.
     // `opts.elenco`: { titolo, ids() }, i feedback dietro un numero dell'app `tab`, nella lista di Filo.
-    function selectTab(tab, opts = {}) {
-      if (!MR.sezioneDiScheda(tab) && !NUOVE.includes(tab) && !GENERATA.test(tab)) return false;
+    function selectTab(app, opts = {}) {
+      const tab = vistaDi(app);
+      if (!MR.sezioneDiScheda(tab) && !NUOVE.includes(tab) && !scritta(tab)) return false;
       const { apertura = false, indietro = false, elenco = null } = opts;
       const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco;
       if (!apertura && !indietro && cambia && S.attiva()) {
