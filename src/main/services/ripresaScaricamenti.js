@@ -711,6 +711,3 @@ module.exports = function creaRiprese(D) {
     adotta, sveglia, chiuso: deposito.chiuso, daSoli: D.daSoli, SILENZIO_MS, SILENZIO_DA_CAPO_MS, PARTE,
   };
 };
-module.exports.SILENZIO_MS = SILENZIO_MS;
-module.exports.SILENZIO_DA_CAPO_MS = SILENZIO_DA_CAPO_MS;
-module.exports.PARTE = PARTE;
