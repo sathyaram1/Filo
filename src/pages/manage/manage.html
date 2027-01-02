@@ -2459,6 +2459,8 @@
                 title="Riordina i feedback — clic o tasto destro" aria-label="Riordina i feedback">⇅</button>
             </span>
           </div>
+          <!-- Per origine (#4389), in ogni scheda dei feedback: si comporta come quello dei livelli. Voci: manageFiltri.js. -->
+          <div class="mg-livelli-filtro" id="mgOriginiFiltro" role="group" aria-label="Filtra per origine" hidden></div>
           <!-- Ricevuti per livello (SPEC-DOMANDE §2.2): nessuno acceso = tutto, più accesi = unione. Non si ricorda. -->
           <div class="mg-livelli-filtro" id="mgLivelliFiltro" role="group" aria-label="Filtra i Ricevuti per livello" hidden>
             <button type="button" class="mg-livello-btn" data-livello="l1" aria-pressed="false" title="Fermi al filtro d’ingresso">L1<span class="mg-livello-count"></span></button>
