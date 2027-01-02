@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home, chiedi } from './helpers/chatFinta.mjs';
+import { livelloAutonomia } from './helpers/autonomia.mjs';
 import { CONFIRM_HOST, clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { cartellaInCasa } from './helpers/percorsi.mjs';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
