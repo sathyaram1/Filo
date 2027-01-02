@@ -204,7 +204,7 @@ test('fetch di Node fermo su un certificato: si riprova con la rete del sistema,
   await scena({ rete, ripiego: async () => risposta(200, DOC), contatori }, async () => {
     await Defaults.refresh();
     assert.equal(Defaults.get().models[CHAT], 'alfa, beta');
-    assert.deepEqual(contati, ['config:sistema']);
+    assert.deepEqual(contati, [], 'una lettura riuscita non è un errore visto');
   });
   await scena({ rete, contatori }, async () => {
     contati.length = 0;
