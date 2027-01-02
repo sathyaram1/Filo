@@ -127,9 +127,14 @@ async function esame(ps, voci, { ripetuto = false } = {}) {
         require('./autonomiaFonti').azioneNelFilo(azioneDi([p]), { executed: true, kept: false }, { via: 'chat', chatId: p.chat, incognito: Disco.inIncognito() });
       }
     }
-    if (righe.length) memoriaCambiata();
+    if (righe.length) {
+      memoriaCambiata();
+      decisa(ps[0], tipo, info, 'automatica');
+      annullabile(...ps);
+    }
     return { righe };
   }
+  decisa(ps[0], tipo, info, 'negata');
   for (const p of ps) await scarta(p);
   if (ps[0].daChat) require('./contestoFilo').segnaRicordoFermo(ps[0].chat, ps[0].mossa);
   if (ps.length === 1 && ps[0].mossa !== 'dimentica') {
