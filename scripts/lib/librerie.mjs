@@ -66,12 +66,18 @@ const diretta = (pkg, nome) => CAMPI.find((c) => pkg[c]?.[nome]);
 const coppie = (lock) => [...new Set(L.copie(lock).filter((c) => c.nome !== L.SETTE_ZIP).map((c) => `${c.nome}@${c.versione}`))]
   .map((k) => [k.slice(0, k.lastIndexOf('@')), k.slice(k.lastIndexOf('@') + 1)]);
 
-/** La più piccola stabile sopra `versione` che nessun avviso tocca: la «versione corretta» dell'avviso. null: non c'è. PURA. */
-export function versioneCorretta(versione, scheda, avvisi, semver) {
-  return Object.keys(scheda.versions || {})
-    .filter((v) => semver.valid(v) && !semver.prerelease(v) && semver.gt(v, versione))
-    .sort(semver.compare)
-    .find((v) => !avvisi.some((a) => semver.satisfies(v, a.vulnerable_versions))) || null;
+/**
+ * Dove andare da `versione`, che un avviso tocca: la più piccola fra le `corrette` dichiarate dagli avvisi, o la più piccola
+ * sana uscita da sette giorni. → { versione } | { attesa: testo } se c'è ma è troppo giovane | null se non esiste. PURA.
+ */
+export function versioneCorretta(versione, scheda, avvisi, { corrette, adesso, semver }) {
+  const sane = Object.keys(scheda.versions || {})
+    .filter((v) => semver.valid(v) && !semver.prerelease(v) && semver.gt(v, versione) && !avvisi.some((a) => semver.satisfies(v, a.vulnerable_versions)))
+    .sort(semver.compare);
+  const v = sane.find((x) => corrette.includes(x)) || sane.find((x) => L.matura(scheda.time?.[x], adesso));
+  if (v) return { versione: v };
+  const dal = sane.map((x) => L.entraDal(scheda.time?.[x])).filter(Boolean).sort()[0];
+  return dal ? { attesa: `l'avviso non indica una versione corretta, e le nuove sono uscite da poco: possono entrare dal ${dal}` } : null;
 }
 
 /**
