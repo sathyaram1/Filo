@@ -279,25 +279,26 @@
     misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
   }
 
-  function scegliArrivo(n) {
+  function scegliGiorno(n) {
     if (!n) return;
-    for (const c of root.querySelectorAll('[data-and-arrivo][tabindex="0"]')) c.tabIndex = -1;
+    const g = n.closest('[data-and]');
+    for (const c of g.querySelectorAll('[data-and-apre][tabindex="0"]')) c.tabIndex = -1;
     n.tabIndex = 0;
-    arrivoAttivo = n.dataset.andArrivo;
+    attivi[g.dataset.and] = n.dataset.andApre;
     n.focus();
   }
 
   root.addEventListener('focusin', (e) => {
-    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
-    if (c && c.tabIndex !== 0) scegliArrivo(c);
-    else if (c) arrivoAttivo = c.dataset.andArrivo;
+    const c = e.target.closest && e.target.closest('[data-and-apre][tabindex]');
+    if (c && c.tabIndex !== 0) scegliGiorno(c);
+    else if (c) attivi[c.closest('[data-and]').dataset.and] = c.dataset.andApre;
   });
 
-  // Frecce, Inizio e Fine fra i giorni con arrivi; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
+  // Frecce, Inizio e Fine fra i giorni pieni; Invio e Spazio li apre manageStatistiche.js, come le altre colonne.
   root.addEventListener('keydown', (e) => {
-    const c = e.target.closest && e.target.closest('[data-and-arrivo][tabindex]');
+    const c = e.target.closest && e.target.closest('[data-and-apre][tabindex]');
     if (!c) return;
-    const tutte = [...root.querySelectorAll('[data-and-arrivo][tabindex]')];
+    const tutte = [...c.closest('[data-and]').querySelectorAll('[data-and-apre][tabindex]')];
     const i = tutte.indexOf(c);
     const dove = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tutte.length - 1 }[e.key];
     if (dove == null || !tutte[dove]) return;
