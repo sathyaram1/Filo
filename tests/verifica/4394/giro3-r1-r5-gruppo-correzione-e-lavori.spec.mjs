@@ -73,7 +73,7 @@ const famiglia = (figli, chiede, avvisi = []) => mondo({
   padre: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30, dependencies: { figlio: chiede } } },
   figlio: figli,
   altro: { '1.0.0': { giorni: 300 }, '1.1.0': { giorni: 30 } },
-}, avvisi, { radice: '^1.0.0' }, { radice: '1.0.0', padre: '1.0.0', figlio: Object.keys(figli)[figli.installata ?? 0], altro: '1.0.0' });
+}, avvisi, { radice: '^1.0.0' }, { radice: '1.0.0', padre: '1.0.0', figlio: '1.0.0', altro: '1.0.0' });
 
 test('r1: chi porta una libreria che si ferma per lo script resta indietro con lei, le altre si aggiornano', async () => {
   const c = await famiglia({ '1.0.0': { giorni: 300 }, '2.0.0': { giorni: 30, script: true } }, '^2.0.0');
