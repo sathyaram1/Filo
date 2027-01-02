@@ -409,6 +409,7 @@ test('«cosa hai bloccato?» mostra in chat le righe coi tasti; il testo del ric
   const righe = page.locator('.dash-bubble-filo', { hasText: 'Ne ho fermate due.' }).locator('.sosp-riga');
   await expect(righe).toHaveCount(2);
   await expect(righe.filter({ hasText: OSTILE }).getByRole('button', { name: 'Salvalo lo stesso' })).toBeVisible();
+  await righe.last().scrollIntoViewIfNeeded();
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
     await page.screenshot({ path: `tests/.shots/sospesi-chat-${tema}.png` });
