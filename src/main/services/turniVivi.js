@@ -148,4 +148,4 @@ async function riprendi(reqId, wc) {
   return gia ? { ...r, actions: [] } : r;
 }
 
-module.exports = { conduci, manda, schedaDi, segnaArchiviata, segnaFermato, trova, riprendi };
+module.exports = { conduci, manda, schedaDi, occupata,segnaArchiviata, segnaFermato, trova, riprendi };
