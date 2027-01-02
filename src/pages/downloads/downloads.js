@@ -358,9 +358,10 @@
     // Bottoni inline per scoprire le azioni senza tasto destro; il menu resta l'elenco completo.
     const actions = document.createElement('div');
     actions.className = 'dl-actions';
-    const addBtn = (label, fn) => {
+    const addBtn = (label, fn, indirizzo) => {
       const b = document.createElement('button');
       b.type = 'button';
+      if (indirizzo) b.title = indirizzo;
       b.className = 'dl-btn';
       b.textContent = label;
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
