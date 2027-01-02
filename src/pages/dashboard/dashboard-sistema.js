@@ -176,7 +176,10 @@
     // sostituzione della sua riga (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
     for (const q of viste()) {
       if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
-      if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;
+      if (q.el.querySelector('.dash-sis-occupato')) continue;
+      const wifi = msg.cosa === 'wifi';
+      if (q.firmaElenco === firmaDi(msg.r)) { if (wifi) global.SN_DASH_RETE.aggiornaHover(q, msg.r.elenco); continue; }
+      if (wifi && global.SN_DASH_RETE.spostaIlPuntato(q, msg.r.elenco)) { q.elenco.addEventListener('pointerleave', () => { if (viva(q)) elencoArrivato({ cosa: 'wifi', r: ultimiElenchi.wifi.r }); }, { once: true }); continue; }
       disegnaElenco(q, msg.cosa, msg.r, { aggiorno: !!q.leggendo });
     }
   }
