@@ -598,7 +598,7 @@ async function main() {
   // a chi voleva solo i controlli. L'opzione resta scritta nell'ambiente: da
   // lì ce ne accorgiamo e ci fermiamo (feedback #565).
   const { argomentiDaNpm, opzioneStorpiata } = await import('./lib/argomenti.mjs');
-  const storpiata = opzioneStorpiata(process.env, ['--check', '--feedback']);
+  const storpiata = opzioneStorpiata(process.env, ['--check', '--solo', '--feedback']);
   if (storpiata) {
     console.error(`${storpiata}
 `);
