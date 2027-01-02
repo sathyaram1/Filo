@@ -32,7 +32,8 @@ async function apriPagina(openTab) {
   return page;
 }
 
-const tab = (page, name) => page.locator(`.mg-tab[data-tab="${name}"]`);
+const conto = (page, t) => expect.poll(() => contoScheda(page, t), t);
+const titolo = (page, t) => page.evaluate((x) => (window.__mgTest.conto(x) || {}).titolo || '', t);
 
 test('#495 — le quattro schede che elencano feedback dicono quante ne contengono', async ({ openTab }) => {
   const page = await apriPagina(openTab);
