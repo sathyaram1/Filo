@@ -3318,9 +3318,10 @@
   }
 
   // Il controllo rapido chiesto col tasto destro su una parola di una casella di una riga: { errore, correzione, motivo }
-  // per quella parola, o null se il controllo non ha risposto.
-  async function controlloSuRichiesta(el, wordCtx) {
+  // per quella parola, null se il controllo non ha risposto, { aspetta } se per partire vuole un clic.
+  async function controlloSuRichiesta(el, wordCtx, { anticipata = false } = {}) {
     if (!modelloErrori() || !el || !wordCtx) return null;
+    if (anticipata && chiedeQui) return { aspetta: true };
     const testo = campoDiTesto(el) ? String(el.value || '') : getEditableText(el);
     if (testo.slice(wordCtx.start, wordCtx.end) !== wordCtx.word) return null;
     const payload = {
