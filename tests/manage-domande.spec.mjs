@@ -313,7 +313,7 @@ const GESTITA = domanda(12, {
 test('una risposta gestita da un agente: chiarimento e resoconto nella conversazione, il principio sotto l’esito, in chiaro e in scuro', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apriDomande(page, [GESTITA]);
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda').first().click();
   const dq = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-12"]');
   await expect(dq.locator('.mg-dq-principio')).toContainText('Principio');
