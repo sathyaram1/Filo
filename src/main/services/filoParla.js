@@ -42,12 +42,13 @@ function configura(settings) {
   if (sospesi.n) armaDownload();
 }
 
-function segnala({ tipo, testo = '' } = {}) {
+// `da`: da che siti viene un file (homeRiservata.js), perché il livello di privacy decida se il suo nome può partire.
+function segnala({ tipo, testo = '', da = null } = {}) {
   if (!TIPI.includes(tipo)) return;
   const t = String(testo == null ? '' : testo).slice(0, 300);
   if (tipo === 'download') {
     sospesi.n++;
-    if (sospesi.nomi.length < NOMI_RACCONTATI) sospesi.nomi.push(t);
+    if (sospesi.file.length < NOMI_RACCONTATI) sospesi.file.push({ testo: t, ...(Array.isArray(da) && da.length ? { da } : {}) });
     armaDownload();
     return;
   }
