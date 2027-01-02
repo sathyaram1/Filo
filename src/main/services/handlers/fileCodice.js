@@ -95,7 +95,7 @@ module.exports = function registra(on) {
     try { const u = new URL(tab.url); if (u.protocol === 'filo:' && u.host === 'editor') id = u.searchParams.get('f') || ''; } catch (_) {}
     const p = !tab ? '' : id ? await FileCodice.percorsoDi(id) : require('../fileDelComputer').percorsoDi(tab.url);
     if (!p) return { ok: false, motivo: 'ignoto' };
-    if (msg.cosa === 'cartella') require('electron').shell.showItemInFolder(p);
+    if (msg.cosa === 'cartella') await require('../cartelle/apri').mostra(p, win);
     else if (msg.cosa === 'percorso') require('electron').clipboard.writeText(p);
     else if (msg.cosa === 'codice') await FileCodice.apriInSchede([p], win);
     else return { ok: false, motivo: 'altro' };
