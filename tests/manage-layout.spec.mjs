@@ -159,7 +159,7 @@ test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', asy
     const geom = await page.evaluate(() => {
       const doc = document.documentElement;
       return {
-        tabsTop: document.getElementById('mgSezioni').getBoundingClientRect().top,
+        gridTop: document.getElementById('mgReviewGrid').getBoundingClientRect().top,
         gridBottom: document.getElementById('mgReviewGrid').getBoundingClientRect().bottom,
         viewport: doc.clientHeight,
         scrollH: doc.scrollHeight,
