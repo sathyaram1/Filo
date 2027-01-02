@@ -24,7 +24,7 @@ async function riscattaDallaChat(testo) {
 async function submitMessage(text, { daModello = false, soloTesto = false, daFuori = false } = {}) {
   if ((!text && pendingImages.length === 0 && pendingFiles.length === 0 && !riferimenti.length && (soloTesto || !Rispondi.commenti())) || sending) return;
   barra?.inviata();
-  const c = soloTesto && text ? composizione(text, { daFuori, incollati: daFuori ? [text] : [] }) : prendiComposizione(text);
+  const c = soloTesto && text ? composizione(text, { daFuori, incollati: daFuori ? [text] : [], cartella: AppFile.parte() }) : prendiComposizione(text);
   await inviaComposto(c, { daModello });
 }
 // Una domanda nata da un'app della colonna (#2407): mentre Filo risponde aspetta nel campo, se è vuoto.
