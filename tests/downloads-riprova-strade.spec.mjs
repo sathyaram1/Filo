@@ -181,8 +181,8 @@ test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice 
     const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'bolletta.pdf' }) });
     const quanti = visti.length;
     await riga.locator('.dl-btn', { hasText: 'Riprova' }).click();
-    // Due richieste: quella di Chromium, rifiutata, e quella con la pagina, che trova il sito ancora occupato.
-    await expect.poll(() => visti.slice(quanti), { timeout: 20000 }).toEqual(['', paginaUrl]);
+    // Una richiesta sola, già con la pagina, che trova il sito ancora occupato.
+    await expect.poll(() => visti.slice(quanti), { timeout: 20000 }).toEqual([paginaUrl]);
     await expect.poll(async () => (await voce(shell, (x) => x.id === primo.id))?.state, { timeout: 20000 }).toBe('interrupted');
     await expect(riga.locator('.dl-btn', { hasText: 'Riprova' })).toBeVisible({ timeout: 10000 });
     const vista = await avvisi();
