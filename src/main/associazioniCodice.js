@@ -53,6 +53,11 @@ function leggiRegQuery(stdout) {
 }
 
 // ── Linux: una voce .desktop nascosta e xdg-mime ────────────────────────────────────────────────────────────────
+const cartellaVoci = () => path.join(datiLinux(), 'applications');
+// La voce del pacchetto, scritta da chi integra i programmi a file solo (AppImageLauncher): ha già tutti i tipi, e
+// un'altra accanto mostrerebbe Filo due volte in «Apri con».
+const voceIntegrata = () => { try { return fs.readdirSync(cartellaVoci()).find((f) => /^(appimagekit_.*-)?filo\.desktop$/i.test(f)) || ''; } catch (_) { return ''; } };
+
 // Desktop Entry: un argomento con spazi va fra virgolette, dentro si proteggono " ` $ \ e il % si raddoppia.
 const desktopArg = (a) => `"${String(a).replace(/([\\"`$])/g, '\\$1').replace(/%/g, '%%')}"`;
 
