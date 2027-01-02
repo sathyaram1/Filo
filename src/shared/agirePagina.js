@@ -297,6 +297,7 @@
   // `soloVista` esce così per il telefono, dove il guardiano non c'è e un «non so» diventa una domanda a ogni gesto.
   const soloVista = (scritta, x) => portaAltrove(x) || cambiaVista(scritta, x);
 
+  const LINK_GRAVE = 'link grave';
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
   // dare il clic alla pagina, così nessuno script lo usa per mandarli.
