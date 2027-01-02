@@ -196,7 +196,7 @@ async function cambia(id, acceso) {
   const altro = (c) => { const v = ext.map((e) => di[e]).find((x) => x && x.chiave === c); return ((v && v.altri) || []).find((x) => !eFilo(x)); };
   const rimessi = Object.fromEntries(miei.map((c) => [c, prima[c] || altro(c)]).filter(([, a]) => a));
   if (p === 'linux') await liberaLinux(miei.filter((c) => !rimessi[c]));
-  return { ok: await assegna(rimessi) };
+  return { ok: await assegna(rimessi), solo: miei.length > 0 && !Object.keys(rimessi).length };
 }
 
 const SPIEGA_ERRORE = 'Non sono riuscito a cambiare il programma per questi file. Riprova.';
