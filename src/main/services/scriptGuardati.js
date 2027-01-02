@@ -69,10 +69,14 @@ function spezza(action) {
   };
 }
 
-// La riga in chat di un blocco: «Non ho avviato «rinomina.py»: alla riga 42 manda le tue foto a un sito.»
-function rigaDelBlocco(action, motivo) {
+function nomeDi(action) {
   const letto = di(action);
-  const nome = letto && letto.file[0] ? G().nomeFile(letto.file[0].percorso) : '';
+  const primo = letto && (letto.file[0] || letto.mancano[0]);
+  return primo ? G().nomeFile(primo.percorso) : '';
+}
+// La riga in chat di un blocco: «Non ho avviato rinomina.py: alla riga 42 manda le tue foto a un sito.»
+function rigaDelBlocco(action, motivo) {
+  const nome = nomeDi(action);
   return nome ? ['Non ho avviato ', { citazione: nome, nuda: true }, ': ', { citazione: motivo, nuda: true }] : null;
 }
 
