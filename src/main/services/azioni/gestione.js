@@ -188,7 +188,7 @@ function perModello(o) {
   }
   if (o.gia) return `Non è stata scritta nessuna app: c'è già ${nome} [${o.gia}], che risponde alla stessa domanda. Dillo all'utente; se ne vuole un'altra, richiama con anche_se_simile.`;
   if (o.proposta) {
-    const usd = o.proposta.usd == null ? 'costo non noto' : `circa ${String(o.proposta.usd.toFixed(2)).replace('.', ',')} $`;
+    const usd = o.proposta.usd == null ? 'costo non noto' : `circa ${globalThis.SN_NUMERI.dollari(o.proposta.usd)}`;
     return `${nome} è stata riscritta, ma cambia le categorie: rifare il giudizio su ${o.proposta.n} feedback costa ${usd}. Aspetta il sì dell'utente nell'app aperta in Gestione; fino ad allora restano i numeri di prima. Diglielo.`;
   }
   if (o.operazione === 'nuova') return `Scritta l'app ${nome} [${o.id}], sta nella griglia di Gestione e si aggiorna da sola. Dillo in una riga; si apre con operazione apri.`;
