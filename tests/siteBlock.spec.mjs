@@ -20,6 +20,7 @@
 
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 // Host finto messo in blacklist. Deve combaciare con la regola host-resolver
 // del fixture (MAP blocked.test 127.0.0.1).
