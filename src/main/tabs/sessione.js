@@ -11,6 +11,7 @@ const Strade = require('../services/contatoriStrade');
 const { CodaRiapertura, perVicinanza } = require('./codaRiapertura');
 const Storia = require('./storia');
 const Arrivo = require('./arrivoPagina');
+const TitoloHome = require('../services/titoloHome');
 // La sessione scritta per ultima, in JSON: la chiave è una sola per tutte le finestre, quindi anche il ricordo.
 let sessioneScritta = null;
 
