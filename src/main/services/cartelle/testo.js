@@ -24,6 +24,14 @@ async function paroleDi(documenti, segnale) {
   return parole;
 }
 
+// La riga ne mostra poche parole: la frase comincia poco prima di quella cercata, così si vede.
+function dallaParola(frase, parola) {
+  const piano = F().piega(frase);
+  const i = Math.min(...parola.split(' ').map((w) => piano.indexOf(w)).filter((n) => n >= 0));
+  if (!(i > 28) || !Number.isFinite(i) || piano.length !== frase.length) return frase;
+  return `…${frase.slice(frase.indexOf(' ', i - 24) + 1)}`;
+}
+
 /** `interi`: anche le pagine dei documenti lunghi che stanno sul disco. → { voci: [{ percorso, frase, pagina }], lunghi, legge } */
 async function cerca(parole, { limite = 40, segnale = null, interi = false } = {}) {
   const { documenti, legge } = await require('../documentiIndice').giaLetti();
