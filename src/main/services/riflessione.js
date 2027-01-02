@@ -470,6 +470,7 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
       const testo = breve((res.cambi || []).map((c) => c.frase).filter(Boolean).join('; '));
       dopo = { stato: 'fatta', ...(testo ? { testo } : {}), ...(cambi.length ? { cambi } : {}) };
     }
+    contaSe('confermaRisposta', id, si ? 'approvata' : 'rifiutata', v.conto);
     const nuova = { ...v, ...dopo };
     await cambiaRiga(giorno, null, (x) => ({ ...x, voci: x.voci.map((y) => (y.id === id ? nuova : y)) }));
     annuncia([nuova]);
