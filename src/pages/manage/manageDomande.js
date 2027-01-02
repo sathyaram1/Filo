@@ -344,7 +344,7 @@
     li.draggable = true;
     if (nelGruppo) li.classList.add('mg-domanda--gruppo');
     if (aperta && aperta.ids.includes(li.dataset.id)) li.classList.add('mg-domanda--aperta');
-    if (tab === 'domande') li.appendChild(casella([li.dataset.id], `Scegli ${li.dataset.id} per «Applica il consiglio»`));
+    if (qui === 'domande') li.appendChild(casella([li.dataset.id], `Scegli ${li.dataset.id} per «Applica il consiglio»`));
     li.dataset.tipo = tipoDi(d);
     li.appendChild(el('span', 'mg-domanda-num', li.dataset.id));
     li.appendChild(segnoTipo(d, 'mg-domanda-tipo'));
