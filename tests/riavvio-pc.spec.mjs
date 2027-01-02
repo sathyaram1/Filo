@@ -182,7 +182,18 @@ test('un questionario a metà si perde anche se il testo accanto torna, e un dis
   await davanti(app, casa);
   await giro(app);
   await carta(casa).getByRole('button', { name: 'Riavvia adesso' }).click();
-  await expect(carta(casa)).toContainText('Ciò che hai scritto in «Sondaggio» non torna');
+  await expect(carta(casa)).toContainText('Ciò che hai scritto o fatto in «Sondaggio» non torna');
+  await expect(carta(casa)).toContainText('Il lavoro non salvato in «Disegno» non torna');
+  await carta(casa).getByRole('button', { name: 'Lascia stare' }).click();
+  // Nessun programma aperto, nessuno al PC.
+  await app.evaluate(async ({ powerMonitor }) => {
+    powerMonitor.getSystemIdleTime = () => 7200;
+    const g = Object.assign(globalThis.__pc, { finestre: [], fermoS: 7200 });
+    const R = globalThis.SN_RIAVVIO_PC_MAIN;
+    R.imposta({ adesso: () => Date.now() + g.letture * 300_000, avviso: async () => ({ intatto: true, toccato: () => false, chiudi() {} }) });
+    for (let i = 0; i < 4; i++) await R.giro();
+  });
+  expect(await pc(app, 'riavvii')).toBe(0);
 });
 
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {
