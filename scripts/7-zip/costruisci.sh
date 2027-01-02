@@ -14,7 +14,7 @@ QUI=$(cd "$(dirname "$0")" && pwd)
 
 # Il compilatore sta a un commit, non a un nome che si sposta: stessa versione, stessi byte.
 EMSDK_VERSIONE=4.0.10
-EMSDK_COMMIT=62a853cd3b93a1f4f5a5c8f2a3a5b8a0c7f1a5d3
+EMSDK_COMMIT=62a853cd3b3134398ce85cde8bb5cbb2ef0194cb
 
 LAVORO=$(mktemp -d)
 git clone -q --branch "$EMSDK_VERSIONE" --depth 1 https://github.com/emscripten-core/emsdk.git "$LAVORO/emsdk"
