@@ -664,6 +664,8 @@ document.addEventListener('drop', (e) => {
     return;
   }
   e.preventDefault();
+  // Una cartella fuori dal campo si apre; sul campo entra nel messaggio.
+  if (!inputForm.contains(e.target) && AppFile.lasciata(e.dataTransfer)) return;
   if (videoAlLettore(e)) {
     const files = Array.from(e.dataTransfer.files || []);
     const percorsi = files.filter((f) => self.SN_LETTORE_VIDEO?.eVideo(f.name)).map(percorsoDelFile).filter(Boolean);
