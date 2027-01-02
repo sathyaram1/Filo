@@ -269,10 +269,13 @@
   // L'icona che si vede sulla sua scheda (#4472)
   // ------------------------------------------------------------
   // La luminosità più vicina a quella di `c` per cui `va(colore)` è vero, tinta e saturazione ferme; se nessuna va, quella
-  // col `voto` più alto.
-  function spostaLuce(c, va, voto) {
+  // col `voto` più alto. `neutro`: il colore non diventa più acceso di com'era; un crema quasi bianco ha in HSL una
+  // saturazione alta che non si vede, e scurito diventa ocra.
+  function spostaLuce(c, va, voto, { neutro = false } = {}) {
     if (va(c)) return c;
-    const [h, s, l] = rgbToHsl(c[0], c[1], c[2]);
+    const [h, piena, l] = rgbToHsl(c[0], c[1], c[2]);
+    const accesa = (Math.max(...c) - Math.min(...c)) / 255;
+    const satA = (x) => (neutro ? Math.min(piena, accesa / Math.max(1 - Math.abs(2 * x - 1), 0.001)) : piena);
     let migliore = c;
     let punti = voto(c);
     for (let d = 0.01; d <= 1; d += 0.01) {
