@@ -2352,12 +2352,13 @@
     });
     if (mostrata) SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, 'nativo');
     // Qui il modello non aveva preparato niente: il controllo parte adesso.
-    if (SpellCheck.modelloErrori?.()) contaAnticipoParola('assente');
+    if (SpellCheck.modelloErrori?.() && !SpellCheck.aspettaIlClic?.()) contaAnticipoParola('assente');
 
     const mostra = (corr, alts, modello = 'nativo') => {
       if (!updateCorrection || !corr || corr === wordCtx.word) return;
       mostrata = corr;
-      updateCorrection(riga(corr, alts));
+      altre = alts || [];
+      updateCorrection(riga(corr, altre));
       SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, modello);
     };
     if (!mostrata && !lingua) {
