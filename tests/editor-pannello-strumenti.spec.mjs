@@ -37,7 +37,7 @@ const conteggio = (ed) => strumento(ed, 'word-count').locator('.ed-wc').innerTex
 test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia aperto il pannello e mostra subito i caratteri', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await contaCaratteri(ed);
   await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
   // Oltre il tempo d'uscita del pannello, col puntatore fermo dove ha premuto Salva.
@@ -52,7 +52,7 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
 test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await contaCaratteri(ed, '#cfgCancel');
   await ed.waitForTimeout(900);
   expect(await pannelloAperto(ed)).toBe(true);
@@ -62,7 +62,7 @@ test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia ape
 test('col lucchetto chiuso, Salva nelle impostazioni del Conteggio lascia il pannello aperto', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await ed.click('.pd-lucchetto');
   await expect.poll(() => ed.evaluate(() => document.documentElement.classList.contains('pd-bloccato'))).toBe(true);
   await contaCaratteri(ed);
@@ -100,7 +100,7 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
 
   // La striscia è sul bordo destro, dopo la barra di scorrimento, e non a metà finestra.
   await expect.poll(async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.striscia.right); }).toBeLessThanOrEqual(1);
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   const alBordo = async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.pannello.right); };
   await expect.poll(alBordo).toBeLessThanOrEqual(1);
   await ed.waitForTimeout(900);
