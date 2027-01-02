@@ -140,7 +140,7 @@ async function leggi({ turno = null, ultimo = false, perElenco = false, gia = nu
     else if (quietoDa === null) quietoDa = misura.ora;
     alLavoro = l.processi;
   } else if (!f.misura) quietoDa = null;
-  if (f.misura) misura = f.misura;
+  if (f.misura) { misura = f.misura; misuraA = ora; }
   const filo = _dip.filo();
   const fermoS = _dip.fermoS();
   const permesso = !!(st.permesso && ora < st.permesso.fino);
