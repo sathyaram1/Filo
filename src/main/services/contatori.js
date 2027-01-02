@@ -1331,6 +1331,10 @@ function crea(dip = {}) {
         r = await spedisci(diTempi, M.COLLEZIONE);
         if (mia !== generazione) return 'spenti';
       }
+      if (r.ok && diGuardiano) {
+        r = await spedisci(diGuardiano, G.COLLEZIONE);
+        if (mia !== generazione) return 'spenti';
+      }
       if (!r.ok && r.soloQuesto) {
         stato.rifiutati[k] = oggi;
         stato.errore = r.motivo;
