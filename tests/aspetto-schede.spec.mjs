@@ -83,7 +83,7 @@ test('con dieci schede aperte ognuna ha la sua icona, leggibile in chiaro e in s
     'tre famiglie, tre fondi').toHaveLength(3);
 
   // Strette: il nome può sparire, l'icona no.
-  for (let i = 0; i < 16; i++) await apri(shell, 'filo://downloads/downloads.html');
+  for (let i = 0; i < 16; i++) await apri(shell, testServer.html(pagina(`Bottega ${i}`)));
   await expect.poll(async () => (await schede(shell)).filter((t) => !t.carica && t.icona && t.largaIcona >= 14).length, { timeout: 40_000 }).toBe(25);
   await shell.locator('.tab-row').screenshot({ path: join(SHOTS, 'strette-dark.png') });
   await tema(app, shell, 'light');
