@@ -115,9 +115,10 @@ module.exports = function creaRiprese(D) {
     if (rec._fine) rec._fine.then(() => cancella(p)); else cancella(p);
   }
   // In incognito il nome del file non resta su disco nemmeno se Filo si blocca: il pezzo si chiama a caso.
+  const nomePezzo = (rec, nome) => `${scopeOf(rec) ? rec.id : nome}${PARTE}`;
   function nuovoPezzo(rec) {
     const dir = rec._quarantena ? D.quarantineDir() : path.dirname(dati(rec).posto || rec.savePath || path.join(D.downloadsDir(), 'x'));
-    return D.uniquePath(dir, `${scopeOf(rec) ? rec.id : path.basename(rec.savePath || rec.filename)}${PARTE}`);
+    return D.uniquePath(dir, nomePezzo(rec, path.basename(rec.savePath || rec.filename)));
   }
   // Il pezzo di Chromium cambia nome prima che lui lo cancelli. Su Windows un file aperto non si rinomina ma si collega.
   function prendiPezzo(rec, da, { uscita = false } = {}) {
