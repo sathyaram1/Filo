@@ -202,7 +202,7 @@
     'completaDettaglio', 'rimettiIntero', 'riprovaDettaglio', 'dettaglioDaRileggere', 'feedbackCompleto',
     'priorityDotsHtml', 'domandaBadgeHtml', 'segnoFermataHtml', 'statePublicHtml', 'localBadgeHtml',
     'ritiratoBadgeHtml', 'fiduciaSegnoHtml',
-    'chiudiRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
+    'chiudiRiapertura', 'riprendiRiapertura', 'scartaRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
     'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
