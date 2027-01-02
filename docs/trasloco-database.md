@@ -1,7 +1,7 @@
 # Portare il database in Europa: l'ordine dei passi
 
-Il database `(default)` passa da nam5 a eur3: si esporta, si cancella, si ricrea con lo stesso nome e si importa. Lo fa
-l'owner con una sessione locale. I comandi di Google e i tempi della prova generale stanno nelle note di #1639; qui c'è
+Fatto il 30 dicembre 2026: il database `(default)` è passato da nam5 a europe-west1. Per rifarlo si esporta, si cancella,
+si ricrea con lo stesso nome e si importa. Lo fa l'owner con una sessione locale. I comandi di Google e i tempi della prova generale stanno nelle note di #1639; qui c'è
 l'ordine in cui girano gli strumenti di Filo, e perché.
 
 `db:conta`, `db:date`, `db:controlla` e `accendi-nuovo` usano l'account attivo di gcloud (`gcloud auth login`). `accendi`
