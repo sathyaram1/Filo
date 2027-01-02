@@ -275,6 +275,15 @@ async function preparaEseguiComando(action, { sender, confirmed, assistente, per
   if (come) return DatiFilo.fermo('ESEGUI_COMANDO', { command: cmd }, come);
   // Chi è fidato e cosa è arrivato da fuori: il costo del codice altrui (#1313).
   await require('../terminaleFiducia').nelPerimetro(action._perimetro, cmd);
+  // Il codice che sta per partire, letto qui per il secondo guardiano (#4503). Al sì vale quello della domanda: se intanto
+  // è cambiato i guardiani lo rileggono, e si richiede solo se serve.
+  const visto = confirmed ? String((bersagliMostrati(sender, action) || {}).script || '') : '';
+  const letto = await require('../scriptLetti').raccogli(cmd, action._perimetro);
+  require('../scriptGuardati').attacca(action, letto);
+  if (confirmed && letto && letto.impronta && letto.impronta !== visto) {
+    perEsecuzione.rileggi = true;
+    perEsecuzione.seChiede = 'Rifaccio la domanda: il file è cambiato da quando te l\'ho chiesto.';
+  }
   return null;
 }
 
