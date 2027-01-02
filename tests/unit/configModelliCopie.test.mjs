@@ -196,7 +196,7 @@ test('la copia su disco tiene solo config/models: mai i segreti', async () => {
   });
 });
 
-test('fetch di Node fermo su un certificato: si riprova con la rete del sistema, e si conta', async () => {
+test('fetch di Node fermo su un certificato: si riprova con la rete del sistema, e si conta solo se non arriva', async () => {
   const contati = [];
   const contatori = { erroreVisto: (k) => { contati.push(k); return true; } };
   const certificato = Object.assign(new TypeError('fetch failed'), { cause: { code: 'UNABLE_TO_VERIFY_LEAF_SIGNATURE' } });
