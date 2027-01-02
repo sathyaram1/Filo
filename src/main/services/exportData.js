@@ -648,6 +648,7 @@ const REGOLE_ALTRE_CHIAVI = {
   contatoriGiornalieri: 'stato',
   // Percorsi di questo computer, con le modifiche in file accanto: l'elenco di un altro staccherebbe le une dagli altri.
   sn_documenti_aperti: 'stato',
+  sn_scaricati_tolti: 'stato',
   // Ciò che Filo ha tolto, spento e già detto parla di questo computer: su un altro mostrerebbe da rimettere cose mai tolte.
   filo_salute: 'stato',
   // I programmi da riaprire sono di questo computer: su un altro non c'è niente che li aspetti.
