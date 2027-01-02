@@ -233,7 +233,7 @@
 
     const vista = { box, carica, fai, correggi, esito: (id) => esiti.get(id) };
     viste.add(vista);
-    carica();
+    vista.pronta = carica();
     return vista;
   }
 
