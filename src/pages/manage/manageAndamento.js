@@ -303,7 +303,7 @@
     const dove = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: tutte.length - 1 }[e.key];
     if (dove == null || !tutte[dove]) return;
     e.preventDefault();
-    scegliArrivo(tutte[dove]);
+    scegliGiorno(tutte[dove]);
   });
 
   root.addEventListener('click', (e) => {
