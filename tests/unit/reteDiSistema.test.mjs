@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
-const { conLeDueReti } = createRequire(import.meta.url)('../../src/main/services/reteDiSistema.js');
+const require = createRequire(import.meta.url);
+require('../../src/shared/chatErrors.js');
+const { conLeDueReti } = require('../../src/main/services/reteDiSistema.js');
+const { spiegaErroreAccesso } = require('../../src/main/auth/esitoAccesso.js');
 
 const nodo = (code, extra = {}) => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error(code), { code }, extra) });
 const CERT = nodo('UNABLE_TO_VERIFY_LEAF_SIGNATURE');
