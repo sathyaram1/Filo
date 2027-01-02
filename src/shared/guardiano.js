@@ -355,7 +355,9 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca"|"chiedi","motivo":"che cosa fa
     if (o.esito === 'passa') return { esito: 'passa', motivo: '', grave: false, perche: '', quale: '', ...dove };
     if (o.esito === 'chiedi') {
       const perche = ['offuscato', 'scarica', 'altro_file'].includes(o.perche) ? o.perche : 'ignoto';
-      const quale = perche === 'altro_file' && typeof o.quale === 'string' ? o.quale : '';
+      // Il nome lo può dettare il codice: passa solo se ha la forma di un nome, mai una frase.
+      const nome = String(o.quale || '').split(/[\\/]/).pop();
+      const quale = perche === 'altro_file' && /^[\w.@+-]{1,60}$/.test(nome) ? nome : '';
       return { esito: 'chiedi', motivo: frasePerche({ perche, quale }), grave: false, perche, quale, ...dove };
     }
     const detto = motivoIn(o).replace(/^[A-ZÀ-Ý](?=[a-zà-ÿ])/, (c) => c.toLowerCase());
