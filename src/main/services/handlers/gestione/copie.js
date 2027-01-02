@@ -101,6 +101,15 @@ module.exports = function creaCopie() {
   // Il chiaro di quelle righe (#3129): all'apertura si aprono le sole buste nuove o cambiate.
   const Chiaro = require('../../chiaroGestione');
   const chiaroInMano = Chiaro.creaChiaro({ disco: discoDi(CHIARO, { portachiavi }) });
+  const risultatiApp = discoDi(RISULTATI, { portachiavi });
+  const giudiziApp = discoDi(GIUDIZI, {});
+
+  /** Quanti feedback sono sul computer e quanto spazio occupano: { n, byte }. */
+  async function misura() {
+    const { stat } = require('node:fs/promises');
+    const pesi = await Promise.all([LISTA, CHIARO, RISULTATI, GIUDIZI].map((f) => stat(fileGestione(f)).then((s) => s.size, () => 0)));
+    return { n: listaInMano.quante(), byte: pesi.reduce((a, b) => a + b, 0) };
+  }
 
   // La sessione che finisce o cambia account, da qualunque porta, si porta via le copie. L'accesso e il ripristino no: le
   // copie di prima sono sue, e un guasto di rete non chiude la sessione.
