@@ -364,7 +364,8 @@
         const b = (a && a._bersaglio) || {};
         return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
-          ...(b.genere === 'ignoto' ? ['\n\nNon so cosa cambia questa scelta.'] : []),
+          ...(a && a._scontrino ? ['\n\nScontrino:\n', elenco(righeScontrino(a._scontrino))] : []),
+          ...(b.genere === 'ignoto' && !(a._effetto && a._effetto.motivo) ? ['\n\nNon so cosa cambia questa scelta.'] : []),
           ...(b.genere === 'invio' && b.verbo ? [`\n\nÈ una scelta che può ${b.verbo.toLowerCase()} qualcosa.`] : []),
           ...(b.genere === 'invio' && !b.verbo ? ['\n\nIl sito invia il modulo appena la scelta cambia: riceve quello che c\'è dentro.'] : []),
           ...(a && a._exfil ? [`\n\nIl testo ${a._exfilReason ? `${a._exfilReason}: ` : ''}il sito lo legge appena è scritto. Conferma solo se l'hai chiesto tu.`] : [])];
