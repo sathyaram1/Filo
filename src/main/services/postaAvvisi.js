@@ -140,7 +140,7 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
     const finite = !proposte.some((x) => x.stato === 'attesa');
     if (!si && finite && vivo.avviso.stato === 'attesa') chiusiDalloScarto.add(id);
     if (si || (finite && vivo.avviso.stato === 'attesa')) await segna(vivo, !finite ? 'attesa' : si ? 'aperto' : 'chiuso', si ? 'seguita' : '');
-    return { ok: true, detto };
+    return { ok: true, detto, ...(cambi.length ? { cambi } : {}) };
   } finally { rispondendo.delete(quale); }
 }
 
