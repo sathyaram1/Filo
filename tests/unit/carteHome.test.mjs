@@ -293,7 +293,7 @@ test('nella griglia un\'app va nel posto dove la si lascia, anche vuoto; chi c\'
 
 test('le voci del computer sono app della griglia: si spostano, ma non vanno nel «+»', () => {
   const p = conTutte();
-  assert.deepEqual(p.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'volume', 'batteria']);
+  assert.deepEqual(p.griglia.slice(8, 14), ['file', 'ora', 'rete', 'bluetooth', 'volume', 'batteria']);
   assert.match(C.applica(p, { tipo: 'togli', carta: 'batteria' }).errore, /nascond/);
   assert.equal(C.risolvi('la batteria', { esatto: true }), 'batteria');
   assert.equal(C.risolvi('il wifi', { esatto: true }), 'rete');
