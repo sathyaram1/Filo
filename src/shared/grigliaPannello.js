@@ -69,7 +69,7 @@
     elencoEl.addEventListener('mousedown', (e) => { if (!scrive(e.target)) e.preventDefault(); });
 
     const def = (id) => opts.definizione(id);
-    const nomeDi = (id) => P().nome(opts.app, id);
+    const nomeDi = (id) => { const d = def(id); return (d && d.titolo && d.titolo()) || P().nome(opts.app, id); };
     const perche = (d) => (d.manca && d.manca()) || (d.spento && d.spento()) || '';
     const inGriglia = (id) => posti.some((p) => p.id === id);
 
