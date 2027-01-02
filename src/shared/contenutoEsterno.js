@@ -705,6 +705,18 @@
     return false;
   }
 
+  // Dove, in un testo composto da Filo, comincia un testo a sé: ogni riga di una busta di `voci`, e quello che la segue.
+  const BUSTA_DI_VOCI = new RegExp(`^<<<(${Object.keys(TIPI).filter((t) => TIPI[t].voci).join('|')})>>>\\n[\\s\\S]*?\\n<<<FINE_\\1>>>$`, 'gm');
+  function iniziDelleVoci(testo) {
+    const out = [];
+    for (const m of String(testo).matchAll(BUSTA_DI_VOCI)) {
+      out.push(m.index);
+      for (const a of m[0].matchAll(/\n/g)) out.push(m.index + a.index + 1);
+      out.push(m.index + m[0].length);
+    }
+    return out;
+  }
+
   // Il promemoria anti-inganno: l'elenco di cosa, nel prompt, non è un ordine.
   // Sta in fondo, dopo il contenuto non fidato, perché è l'ultima cosa che il
   // modello legge prima di rispondere.
