@@ -21,5 +21,22 @@
       Pop $R6
       Delete "$R0"
     ${endif}
+    ; Le voci di «Apri con» le scrive Filo (src/main/aperturaDalSistema.js), e l'installatore da se' non le conosce (#4487).
+    ; Una per famiglia di src/shared/tipiDiFile.js; un'estensione che rimanda a una classe tolta Windows la ignora.
+    DeleteRegKey HKCU "Software\Classes\Filo.Pagina"
+    DeleteRegKey HKCU "Software\Classes\Filo.Foto"
+    DeleteRegKey HKCU "Software\Classes\Filo.Pdf"
+    DeleteRegKey HKCU "Software\Classes\Filo.Video"
+    DeleteRegKey HKCU "Software\Classes\Filo.Audio"
+    DeleteRegKey HKCU "Software\Classes\Filo.PaginaWeb"
+    DeleteRegKey HKCU "Software\Classes\Filo.Documento"
+    DeleteRegKey HKCU "Software\Classes\Filo.Firmato"
+    DeleteRegKey HKCU "Software\Classes\Filo.Foglio"
+    DeleteRegKey HKCU "Software\Classes\Filo.Archivio"
+    DeleteRegKey HKCU "Software\Classes\Filo.Codice"
+    DeleteRegKey HKCU "Software\Classes\Applications\${APP_EXECUTABLE_FILENAME}"
+    DeleteRegKey HKCU "Software\Clients\StartMenuInternet\Filo"
+    DeleteRegValue HKCU "Software\RegisteredApplications" "Filo"
+    System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
   ${endif}
 !macroend
