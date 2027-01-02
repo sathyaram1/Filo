@@ -433,7 +433,7 @@ module.exports = function register(on, ctx) {
       sposta: moveInto,
     });
   });
-  require('../downloads').quandoRiprovaStreaming(({ id, url, filename, scope, sessione, paese }) => {
+  require('../downloads').quandoRiprovaStreaming(({ id, url, filename, scope, sessione, paese, posto }) => {
     if (!require('../funzioniBuild').salvaVideoInStreaming) return;
     const audio = /\.(m4a|opus|mp3|ogg|weba)$/i.test(String(filename || ''));
     Streaming.salva({
