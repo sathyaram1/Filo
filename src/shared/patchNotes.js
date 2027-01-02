@@ -17,6 +17,7 @@
         { testo: 'La barra a sinistra è una colonna sola: ogni voce si sposta e si toglie, anche l\'ora e le Impostazioni, e c\'è la batteria. Il «+» apre tutte le voci, app comprese: un clic le usa, trascinarle le mette nella barra; nella home il «+» apre lo stesso elenco. Se avevi già spostato le icone ritrovi la tua disposizione. Vicino al bordo sinistro esce un pezzo di carta, con la f rossa quando Filo ti ha risposto.', segnalazione: 4318, apri: 'filo://newtab/' },
       ],
       fixes: [
+        { testo: 'Filo risponde, ti fa accedere e manda i feedback anche dove un antivirus controlla il traffico o la rete dell\'ufficio passa da un proxy. Prima lì i siti si aprivano, ma Filo diceva che mancava la connessione.', segnalazione: 3312, apri: 'filo://newtab/' },
         { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
         { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },
         { testo: 'Se Filo ti chiede il permesso di premere un pulsante dal nome lunghissimo, ne vedi l\'inizio e la fine coi puntini in mezzo, e lo leggi intero passandoci sopra.', segnalazione: 349 },
