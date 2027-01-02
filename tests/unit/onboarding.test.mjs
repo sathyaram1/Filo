@@ -404,7 +404,7 @@ test('il prompt della chat riceve l’elenco di cosa resta da scoprire e da dire
   // stesso danno rientrava.
   assert.match(conOnb, /no grazie/i, 'il modello deve sapere che un rifiuto non è un congedo');
   assert.match(conOnb, /NON chiudere/, 'e deve sapere cosa NON fare');
-  assert.match(conOnb, /Scambi usati finora: 1 su 5/);
+  assert.match(conOnb, /Scambi usati finora: 1\. Di solito ne bastano 5/);
   assert.ok(conOnb.includes(checklist), 'l’elenco deve arrivare davvero al modello');
 });
 

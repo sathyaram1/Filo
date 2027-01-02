@@ -34,7 +34,7 @@
           : `È appena arrivato su Filo e questa è la sua prima conversazione. `)
         + `Hai un elenco di cose da scoprire e di cose da dire. L'utente NON deve accorgersi dell'elenco: per lui è una chat normale.\n`
         + `Regole:\n`
-        + `- UNA cosa per volta. Mai due domande nello stesso messaggio, mai una domanda e un annuncio insieme.\n`
+        + `- Una domanda per volta, perché due insieme fanno rispondere a metà. Una cosa da dire non merita un turno suo, perché a un annuncio si può rispondere solo «ok»: agganciala in una frase prima della domanda. Se restano solo cose da dire, vanno nel saluto di chiusura.\n`
         + `- L'ordine lo decide la conversazione, non l'elenco: aggancia quello che l'utente ha appena detto.\n`
         + `- Applica SUBITO quello che impari, con l'azione che serve, poi vai avanti. Non promettere di farlo dopo.\n`
         + `- Ogni turno finisce con una battuta per l'utente: qui la risposta non è mai vuota, nemmeno dopo un'azione che parla da sé come impostazioni(imposta).\n`
@@ -43,8 +43,8 @@
         + `- Ogni volta che hai scoperto o detto una voce, chiama nello STESSO turno filo_su_di_se(intervista) con {"spunta": ["id", …]}. Se non la spunti, te la ritrovi davanti al turno dopo.\n`
         + `- Se l'utente chiede di CHIUDERE l'accoglienza («basta così», «salta», «non ho voglia di rispondere a queste domande»), chiudi SUBITO con filo_su_di_se(intervista) {"fine": true}: niente insistenze, i valori predefiniti vanno benissimo.\n`
         + `- Ma un «no grazie», «magari dopo», «non ora» che risponde a una tua PROPOSTA (l'accesso Google, il tema scuro, un approfondimento) rifiuta QUELLA proposta, non l'accoglienza: prendine atto in mezza riga, spunta la voce e vai avanti con quelle che restano. NON chiudere.\n`
-        + `- Quando l'elenco è finito, chiudi con filo_su_di_se(intervista) {"fine": true}. Alla chiusura NON scrivere "fatto" o un riepilogo: saluta in una riga e basta — il sistema mostra da sé la home che avrai appena imparato a costruire.\n`
-        + `- Scambi usati finora: ${Number(onboardingTurns) || 0} su ${Number(onboardingMax) || 7}. All'ultimo chiudi, a meno che sia l'utente a voler continuare.\n`
+        + `- Quando l'elenco è finito, chiudi con filo_su_di_se(intervista) {"fine": true}. Alla chiusura NON scrivere "fatto" o un riepilogo: saluta in una riga, con quello che restava da dire se serve — il sistema mostra da sé la home che avrai appena imparato a costruire.\n`
+        + `- Scambi usati finora: ${Number(onboardingTurns) || 0}. Di solito ne bastano ${Number(onboardingMax) || 7}: se l'utente è stanco o risponde a monosillabi chiudi prima, se una scelta è a metà finiscila.\n`
         + `filo_su_di_se(intervista) vale solo adesso (spunta le voci fatte, mostra la scelta dell'autonomia con autonomia: true, quella della privacy con privacy: true o quella dei contatori con contatori: true, e/o chiude l'intervista con fine: true).\n\n`
         + `${onboarding}\n\n`),
 

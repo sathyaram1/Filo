@@ -37,15 +37,15 @@
   // Il menu su un testo selezionato (#1450): sotto la selezione all'altezza orizzontale del punto, sopra se sotto non ci
   // sta, mai sopra il testo; `null` (il menu al punto) se il lato libero è più lontano dal punto di `distanza`. `lato`
   // già scelto si tiene mentre il menu cresce; `limite` è l'altezza oltre la quale scorre dentro. `sopraIlMenu`: il posto
-  // della riga del nome che compare sopra il menu.
-  function accantoAllaSelezione({ x, y, visW, visH, vw, vh, sel, distanza, lato = null, sopraIlMenu = 0, gap = GAP }) {
+  // della riga del nome che compare sopra il menu. `serve`: l'altezza minima che un lato deve avere per essere scelto.
+  function accantoAllaSelezione({ x, y, visW, visH, vw, vh, sel, distanza, lato = null, sopraIlMenu = 0, serve = 0, gap = GAP }) {
     if (!sel || ![x, y, sel.x, sel.y, sel.w, sel.h].every(Number.isFinite) || !(distanza > 0)) return null;
     const fondoSopra = sel.y - SCARTO_SELEZIONE;
     const cimaSotto = sel.y + sel.h + SCARTO_SELEZIONE;
     const spazio = { sotto: vh - gap - cimaSotto - sopraIlMenu, sopra: fondoSopra - Math.max(gap, sopraIlMenu + 8) };
     const vicino = { sotto: Math.abs(cimaSotto - y) <= distanza, sopra: Math.abs(y - fondoSopra) <= distanza };
     const minimo = Math.min(visH, MINIMO_ACCANTO);
-    const regge = (k) => vicino[k] && spazio[k] >= minimo;
+    const regge = (k) => vicino[k] && spazio[k] >= Math.max(minimo, serve);
     let l = lato;
     if (l !== 'sotto' && l !== 'sopra') {
       if (regge('sotto') && spazio.sotto >= visH) l = 'sotto';

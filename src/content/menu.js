@@ -402,12 +402,24 @@
     repositionSub();
   }
 
+  // La spiegazione arriva a menu già posato: la sua altezza si stima dal posto che il testo selezionato occupa nella
+  // pagina, fino alla più alta vista coi modelli veri. Un lato che ne mostra meno di metà fa leggere da una feritoia (#4316).
+  const SPIEGAZIONE_ALTA = 430;
+  function altezzaCheServe(root, sel, scale) {
+    const el = root.querySelector('.sn-menu-inline[data-subject="text"]');
+    if (!el) return 0;
+    const ora = el.offsetHeight * scale;
+    const attesa = Math.min(SPIEGAZIONE_ALTA * scale, (sel.w * sel.h) / (root.offsetWidth * scale));
+    return root.offsetHeight * scale - ora + Math.max(ora, attesa) / 2;
+  }
+
   // Il menu su un testo selezionato, accanto e non sopra (#1450): il lato si sceglie alla prima posa e si tiene, e un
   // menu che cresce oltre il lato libero scorre dentro. `lato: 'punto'`: alla prima posa stava al punto, e lì resta.
   function posaAccanto(root, x, y, a, { scale, vw, vh, perIlNome }) {
     if (a.lato === 'punto') return null;
+    const serve = a.lato ? 0 : altezzaCheServe(root, a.sel, scale);
     const misura = () => Place.accantoAllaSelezione({
-      x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh,
+      x, y, visW: root.offsetWidth * scale, visH: root.offsetHeight * scale, vw, vh, serve,
       sel: a.sel, distanza: a.distanza, lato: a.lato, sopraIlMenu: perIlNome,
     });
     let p = misura();

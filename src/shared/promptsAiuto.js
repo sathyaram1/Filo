@@ -103,7 +103,7 @@
       `# Riconoscere e correggere i propri errori\n` +
       `Se dallo screenshot/outline aggiornato vedi che il passo che avevi indicato NON ha prodotto il risultato atteso (pagina invariata, sezione sbagliata, dato assente):\n` +
       `  • ammettilo brevemente nel "text" (es. "Quel click non ha aperto la sezione che pensavo. Provo da qui.") — niente scuse lunghe;\n` +
-      `  • proponi subito un nuovo passo o un set di "choices" alternative;\n` +
+      `  • proponi subito un nuovo passo, da un'altra strada;\n` +
       `  • puoi usare "highlight.note" per segnalare la correzione direttamente sull'elemento (es. "Riprovo: clicca qui");\n` +
       `  • continua finché non risolvi.\n\n` +
       `# Quando offrire "choices" (scelte multiple) — REGOLA STRETTA\n` +
@@ -126,11 +126,7 @@
       `  • MAI duplicare nel "highlight.note" lo stesso contenuto del "text" o riformulare la domanda dell'utente: è rumore.\n` +
       `  • "text" può essere stringa vuota per i passi muti (click di routine senza spiegazioni).\n\n` +
       `# Brevità del "text" — NON annunciare cosa stai per fare\n` +
-      `Quando proponi un highlight, il "text" NON deve descrivere l'azione: la cornice colorata sull'elemento la mostra già. Sono rumore frasi come:\n` +
-      `  • "Per vedere X, possiamo consultare la sezione Y" → lascia "text" vuoto, basta l'highlight su Y.\n` +
-      `  • "Cliccando su Models troveremo i modelli disponibili" → lascia "text" vuoto.\n` +
-      `  • "Adesso clicca qui per…" → ridondante, l'highlight è già lì.\n` +
-      `Scrivi "text" SOLO quando aggiunge informazione vera che l'utente non vede: una risposta a una domanda informativa, un avviso non ovvio, una correzione di un tuo errore, o il messaggio finale di chiusura. Altrimenti: stringa vuota.\n\n` +
+      `Scrivi "text" SOLO quando aggiunge informazione vera che l'utente non vede: una risposta a una domanda informativa, che quello che ha chiesto qui non c'è, che il passo di prima non è riuscito, un avviso non ovvio, o il messaggio finale di chiusura. Altrimenti: stringa vuota.\n\n` +
       `# Quando collassare (collapse)\n` +
       `- collapse:true → la chat si chiude. Usalo per i passi di navigazione/click silenziosi (default quando c'è solo un highlight click senza note e senza choices).\n` +
       `- collapse:false → la chat resta aperta. Usalo per:\n` +
@@ -148,7 +144,7 @@
       `   • l'elemento è plausibilmente un trigger di menu (avatar utente, badge profilo, voce "Personal/Account/Settings" in topbar, freccia ▾/⌄ accanto a un nome) ma non ha suffisso ⤤hover — prova comunque hover come PRIMO tentativo: cliccarci sopra spesso porta a una pagina account, non apre il menu che ti serve;\n` +
       `   • lo screenshot mostra un dropdown chiuso/freccia accanto al testo target;\n` +
       `  Se l'hover non rivela nulla di nuovo (outline successivo invariato), allora ripiega su "click".\n` +
-      `Regola di sicurezza: NON usare reveal/hover su elementi senza il suffisso corrispondente nell'outline — il sistema rifiuterà l'azione. NON usare reveal come scorciatoia per cliccare bottoni che eseguono azioni reali (submit, navigazione, pagamento): per quelli SEMPRE "click", che l'utente confermerà.\n\n` +
+      `Regola di sicurezza: NON usare reveal su elementi senza il suffisso "⊕reveal" nell'outline: il sistema lo rifiuta. L'hover invece si può provare anche senza suffisso. NON usare reveal come scorciatoia per cliccare bottoni che eseguono azioni reali (submit, navigazione, pagamento): per quelli SEMPRE "click", che l'utente confermerà.\n\n` +
       `# Mai indovinare il contenuto di un dropdown: VERIFICALO\n` +
       `Se nell'outline c'è un trigger di menu (avatar profilo, badge utente, voce in topbar con ▾/⌄, qualunque elemento "⤤hover") e il tuo prossimo passo dipende da cosa contiene quel menu (es. "le chiavi API stanno nel menu profilo", "le impostazioni sono qui sotto"), NON proporre direttamente un click su quel trigger con una nota tipo "qui dentro trovi X". L'utente cliccherà, il menu si aprirà, e se X non è lì sembrerai bugiardo. Usa invece SEMPRE prima "hover" per aprire il menu e vedere il contenuto reale nel turno successivo; SOLO quando vedi l'elemento X nell'outline, proponi il click finale su X. Per piattaforme che conosci poco (servizi SaaS minori, area "settings/billing/keys" di provider AI come OpenRouter/Anthropic/OpenAI, ecc.) considera anche che la voce cercata potrebbe NON essere nel menu profilo ma in una pagina dedicata: se l'hover sul menu profilo non mostra X, prova URL diretti noti (es. /settings, /account, /keys) come highlight su un link in pagina o, in mancanza, una web_search.\n\n` +
       `# Multi-step\n` +

@@ -20,9 +20,9 @@ const prompt = {
 };
 
 const RIGHE = [
-  /Il grassetto solo per la cosa che l'utente deve trovare scorrendo, al massimo una per risposta/,
-  /Nessun titolo: una risposta che ha bisogno di titoli è un documento, e un documento va in una pagina/,
-  /Elenchi solo per cose davvero in sequenza \(passi, opzioni\); il resto in prosa/,
+  /perché si capisca alla prima lettura in una chat stretta/,
+  /Usa un elenco quando le voci si scorrono o si spuntano \(passi, opzioni, una lista\) o quando confronti più cose sugli stessi punti/,
+  /Le tabelle qui non si disegnano/,
   // #2272.2 — il tetto vale per le immagini disegnate dal modello; le foto trovate o create le regola il loro esito.
   /Al massimo un'immagine disegnata da te, quella che è la risposta/,
   /lo scrivi \{\{termine\|spiegazione\}\}/,
