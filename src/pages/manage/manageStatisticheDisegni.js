@@ -10,8 +10,9 @@
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
       mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
     } = scheda;
+    const MT = window.SN_MITTENTI;
 
-    // ── La barra della finestra e quella dei mittenti ────────────────────────
+    // ── La barra della finestra e quella delle origini ───────────────────────
     function renderFsBars(stat) {
       // Ogni pasticca dice, passandoci sopra, DA CHE GIORNO parte davvero: «30
       // giorni» conta anche oggi, e senza le date vere si resta a indovinare.
