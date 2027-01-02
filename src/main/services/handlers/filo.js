@@ -46,6 +46,7 @@ module.exports = function register(on, ctx) {
     const ambito = ctx.ambitoDellaFinestra(sender && sender.win);
     // La home che aspettava la risposta è stata chiusa (#4313): la prende una di quelle che mostrano la conversazione.
     const lasciato = (chat) => ctx.broadcastToFiloPages((a) => (a === ambito ? { type: MSG.FILO_TURNO_LASCIATO, chat } : null));
+    if (!msg.internal) TitoloHome.scritta(sender, { chatId: msg.chatId, testo: msg.userMessage }).catch((e) => console.warn('[Filo] titolo della home:', e?.message || e));
     return TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender), { lasciato });
   }));
   on(MSG.FILO_BOZZA, soloFilo(async (msg, sender) => (
