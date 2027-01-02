@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const require = createRequire(import.meta.url);
-for (const m of ['feedbackTransitions.js', 'feedbackStatus.js', 'feedbackAttese.js', 'manageReview.js']) require(join(ROOT, 'src', 'shared', m));
+for (const m of ['feedbackTransitions.js', 'feedbackStatus.js', 'feedbackAttese.js', 'manageReview.js', 'grigliaApp.js', 'pannelliApp.js']) require(join(ROOT, 'src', 'shared', m));
 const MR = globalThis.SN_MANAGE_REVIEW;
 
 test('l’app di ogni scheda dei feedback porta il nome di NOMI_SCHEDE', () => {
