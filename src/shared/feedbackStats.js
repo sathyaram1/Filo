@@ -692,9 +692,7 @@
         creatoriTutti: origini(perCreatoreTutti, idsPerCreatoreTutti),
         senzaData: senzaData,
         senzaDataIds: senzaDataIds,
-        // Quante segnalazioni della finestra hanno un mittente che non si è
-        // potuto leggere: chi disegna lo dichiara, invece di lasciar credere
-        // che la ripartizione per mittente sia completa.
+        // Di quante della finestra non si ricostruisce l'autore: stanno fra le Routine, e chi disegna lo dichiara.
         mittentiIgnoti: mittentiIgnoti,
         mittentiIgnotiIds: mittentiIgnotiIds,
       },
