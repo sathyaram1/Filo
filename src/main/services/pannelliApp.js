@@ -62,6 +62,7 @@ async function modifica(app, op) {
     // «Annulla» a parole: la griglia di prima dell'ultima mossa, che non è di chi l'ha fatta (il mouse, la chat).
     const chiave = `${storage.inIncognito() ? 'incognito ' : ''}${app}`;
     if (P().catalogo(app).ospite) dopo = op.op === 'blocca' ? { ...prima, bloccato: op.bloccato === true } : null;
+    else if (op.op === 'conosci') dopo = { ...prima, conosciuta: true };
     else if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
     else if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
     else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
