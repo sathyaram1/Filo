@@ -227,7 +227,7 @@ Se la domanda è ambigua scegli tu l'interpretazione più utile e dilla in capit
     const codice = String(o.codice || '').trim().replace(/^```[a-z]*\n?|```$/g, '').trim();
     if (!/\bcalcola\b/.test(codice)) throw new Error('la risposta non aveva il codice dell’app');
     if (codice.length > TETTI.codice) throw new Error(`il codice dell’app è di ${codice.length} caratteri, oltre i ${TETTI.codice}`);
-    return { nome: testo(o.nome, 40) || 'App nuova', capito: testo(o.capito, 300), giudizio: giudizioDa(o.giudizio), codice };
+    return { nome: testo(o.nome, TETTI.nomeApp) || nome || 'App nuova', capito: testo(o.capito, 300), giudizio: giudizioDa(o.giudizio), codice };
   }
 
   // Quanti token legge il classificatore per tutti questi feedback: un token ogni tre caratteri e mezzo, più le istruzioni.
