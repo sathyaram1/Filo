@@ -54,6 +54,10 @@ function leggiRegQuery(stdout) {
 // Desktop Entry: un argomento con spazi va fra virgolette, dentro si proteggono " ` $ \ e il % si raddoppia.
 const desktopArg = (a) => `"${String(a).replace(/([\\"`$])/g, '\\$1').replace(/%/g, '%%')}"`;
 
+const datiLinux = (casa = os.homedir()) => (path.isAbsolute(process.env.XDG_DATA_HOME || '') ? process.env.XDG_DATA_HOME : path.join(casa, '.local', 'share'));
+// Il programma è un file solo: la sua icona sta fuori da lui, o il sistema non la trova.
+const iconaLinux = () => path.join(datiLinux(), 'icons', 'filo.png');
+
 function desktopLinux({ eseguibile, argomenti = [], mime }) {
   return [
     '[Desktop Entry]',
