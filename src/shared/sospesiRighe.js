@@ -191,7 +191,7 @@
         out.splice(sopra ? out.findIndex((x) => x.id === sopra.id) + 1 : 0, 0, r);
         ci.add(r.id);
       });
-      return out;
+      return [...out, ...fisse.filter((r) => !ci.has(r.id) && esiti.has(r.id))];
     }
 
     function disegna() {
