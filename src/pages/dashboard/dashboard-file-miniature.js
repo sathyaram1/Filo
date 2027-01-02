@@ -77,7 +77,7 @@
   }
   function gira() {
     while (inVolo.size < INSIEME) {
-      const libere = [...attese.values()].flat().filter((x) => !inVolo.has(x.k));
+      const libere = [...attese.values()].flat().filter((x) => x.n.isConnected && !inVolo.has(x.k));
       const prossima = libere.find((x) => !x.lontano) || libere[0];
       if (!prossima) return;
       const { k, v } = prossima;
