@@ -34,7 +34,7 @@ test('da non owner, o col server senza domande, il pannello lo dice: niente nume
   await expect(page.locator('#mgDomandeRiprova')).toBeHidden();
 });
 
-test('con una bloccante aperta Gestione si apre su Domande, anche con i Ricevuti pieni', async ({ openTab }) => {
+test('una bloccante aperta si vede dal numero delle Domande senza spostare l’owner, e ogni stato ha la sua lista', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
   await page.evaluate((items) => window.__mgTest.setData(items), [RICEVUTO]);
