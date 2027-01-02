@@ -220,7 +220,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     chiesto.pkg[campo][nome] = (pkg[campo][nome].startsWith('^') ? '^' : '') + v;
   }
   let dopo;
-  try { dopo = await conNpm(chiesto, ['install'], adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
+  try { dopo = await conNpm(chiesto, comando, adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
   base.versione = [...new Set(L.copie(dopo.lock).filter((c) => c.nome === nome).map((c) => c.versione))].join(', ');
   const g = await giudizio(dopo);
   if (!g.ok) return { ...base, esito: g.motivo === 'libreria_nuova' ? 'libreria_nuova' : g.motivo === 'niente' ? 'niente' : 'non_riuscita', dettaglio: g.dettaglio };
