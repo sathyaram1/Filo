@@ -337,8 +337,10 @@ function crea({
   const rinomina = ({ id, nome }) => mossa(id, (a) => {
     const n = String(nome || '').replace(/\s+/g, ' ').trim();
     if (!n || n === a.nome) return false;
-    if (n.length > 60) throw new Error(`Il nome è di ${n.length} caratteri: al massimo 60.`);
+    if (n.length > A().TETTI.nomeApp) throw new Error(`Il nome è di ${n.length} caratteri: al massimo ${A().TETTI.nomeApp}.`);
     a.nome = n;
+    a.nomeSuo = true;
+    for (const v of a.versioni) v.nome = n;
     return true;
   }).then((r) => { cambiata(); return r; });
   const versionePrima = ({ id }) => mossa(id, (a) => {
