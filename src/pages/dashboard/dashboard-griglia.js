@@ -590,9 +590,7 @@
       else togli(X.appDi(chiave) || { id: chiave, titolo: C.titoloDi(chiave), sistema });
       return;
     }
-    // Una voce del computer nascosta e ripresa dall'elenco si rimostra: la sua impostazione è una sola.
-    const mostrata = !sistema || Sistema().visibili()[chiave] !== false;
-    X.muovi(b.mossa).then(() => { if (!mostrata) Sistema().imposta(chiave, true); });
+    if (sistema) X.muoviVoce(chiave, b.mossa); else X.muovi(b.mossa);
   }
 
   function aggancia() {
