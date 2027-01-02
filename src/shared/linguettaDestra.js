@@ -121,18 +121,21 @@
     }
     const puo = () => !p.ospite() && !!SEGNI[p.app()] && p.opzioni().cartellino && p.invitabile();
     function rivedi() {
-      if (inInvito && !puo()) { nascondi(); return; }
-      if (inInvito || fatto || !puo() || !p.pronto() || document.visibilityState === 'hidden') return;
-      fatto = true;
-      inInvito = true;
+      const app = p.app();
+      // Un'altra app al suo posto (una foto scelta nell'Editor): il cartellino di prima rientra, e il suo parte da capo.
+      if (inInvito && (inInvito !== app || !puo())) nascondi();
+      if (inInvito || fatti.has(app) || !puo() || !p.pronto() || document.visibilityState === 'hidden') return;
+      fatti.add(app);
+      inInvito = app;
       carta.verso = riposo();
       dopo(INVITO_MS, async () => {
+        const giro = orologi;
         const [vista, schermo] = await Promise.all([p.chiedi('TAB_IN_VISTA_GET'), p.chiedi('FULLSCREEN_STATE')]);
-        if (!inInvito) return;
+        if (giro !== orologi) return;
         if (!puo() || (schermo && schermo.fullscreen)) { nascondi(); return; }
         // Una scheda in sottofondo aspetta di essere guardata.
-        if (vista && (vista.inVista === false || vista.riserva)) { fatto = false; nascondi(); return; }
-        nodo.querySelector('.pd-segno').innerHTML = SEGNI[p.app()];
+        if (vista && (vista.inVista === false || vista.riserva)) { fatti.delete(app); nascondi(); return; }
+        nodo.querySelector('.pd-segno').innerHTML = SEGNI[app];
         tag.verso = LARGO_TAG;
         nodo.classList.add('pd-invita');
         corri();
