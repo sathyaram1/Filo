@@ -141,6 +141,11 @@
     if (mgReopenCancel) mgReopenCancel.addEventListener('click', () => { chiudiRiapertura(); });
     if (mgReopenConfirm) mgReopenConfirm.addEventListener('click', confermaRiapertura);
     if (mgReopenText) {
+      mgReopenText.addEventListener('input', () => {
+        const per = mgReopen && mgReopen.dataset.per;
+        if (!per) return;
+        if (mgReopenText.value.trim()) bozzeRiapertura.set(per, mgReopenText.value); else bozzeRiapertura.delete(per);
+      });
       mgReopenText.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { e.preventDefault(); chiudiRiapertura(); }
         else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); confermaRiapertura(); }
