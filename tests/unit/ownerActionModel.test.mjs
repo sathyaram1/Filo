@@ -99,7 +99,7 @@ test('l\'editor mostra la catena in uso negli slot spostati mai salvati, e non t
   assert.equal(fillMovedSlots({ manageSearch: null }, null).manageSearch, '');
   // Solo quelli riempiti sono una lettura, non una scelta: l'editor non li riscrive se non cambiano.
   assert.deepEqual(mai.movedUnset, ['manageSearch']);
-  assert.deepEqual(fillMovedSlots({ manageSearch: '', manageSearchClassifier: 'jev' }, EFFECTIVE).movedUnset, []);
+  assert.deepEqual(fillMovedSlots({ manageSearch: '', manageSearchClassifier: 'jev', ...APP }, EFFECTIVE).movedUnset, []);
   // Anche il classificatore della ricerca (#1118) è uno slot dell'app: mai salvato, si legge dalla catena in uso.
   assert.deepEqual(fillMovedSlots({ manageSearch: '' }, EFFECTIVE).movedUnset, ['manageSearchClassifier']);
 });
