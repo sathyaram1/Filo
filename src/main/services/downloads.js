@@ -1237,8 +1237,9 @@ function annunciaStreaming(rec, state) {
 // «Salva immagine/video come…» ha chiesto i byte (perContoDellaScheda.contestoDi, senza sessione), per rifarli uguali.
 function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents, via = '', riusa = '', pagina = '', sessione = null, annuncia = false, clip = null, paese = null, perConto = null, presentata = null } = {}) {
   const vecchia = riusa ? records.get(riusa) : null;
-  // `_motore`: la sta rifacendo la ripresa da sola.
-  const id = vecchia && (!nonFinito(vecchia) || vecchia._motore) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
+  // `_rifacendo`: la sta rifacendo la ripresa da sola.
+  const ripresa = !!(vecchia && vecchia._rifacendo);
+  const id = vecchia && (!nonFinito(vecchia) || ripresa) && !liveManual.has(riusa) && !liveItems.has(riusa) ? vecchia.id : uuid();
   const nome = safeName(filename || 'download');
   const indirizzo = String(url || '');
   const marca = (fn, ripiego) => { try { return fn(); } catch (_) { return ripiego; } };
