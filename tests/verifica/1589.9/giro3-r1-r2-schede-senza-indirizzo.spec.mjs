@@ -84,6 +84,25 @@ test('r1: in un modulo che il portale apre in una scheda sua, il tasto destro su
   expect(await app.evaluate(() => globalThis.__mandato.filter((m) => m.includes('Mario Rossi')).length)).toBe(0);
 });
 
+test('r3: stretto il livello, il messaggio che Filo aveva scritto prima non torna al modello nemmeno dopo un giro senza messaggio', async ({ app }) => {
+  test.setTimeout(90_000);
+  await home(app);
+  await modelloHome(app);
+  await app.evaluate(() => {
+    const vero = globalThis.SN_PROVIDERS.completeWithFallback;
+    globalThis.SN_PROVIDERS.completeWithFallback = async (o) => ({ ...await vero(o), text: JSON.stringify({ message: globalThis.__frase, suggestions: [] }) });
+    globalThis.__frase = 'Hai salvato gli esami di Mario Rossi.';
+  });
+  await schedeNelPrompt(app);
+  await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getDashboardCache())?.message)).toContain('Mario Rossi');
+  await app.evaluate(() => { globalThis.__frase = ''; return globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'sempre' } } }); });
+  await schedeNelPrompt(app);
+  expect(await app.evaluate(() => globalThis.__home.at(-1)), 'il primo giro dopo il cambio').not.toContain('Mario Rossi');
+  await new Promise((r) => setTimeout(r, 1000));
+  await schedeNelPrompt(app);
+  expect(await app.evaluate(() => globalThis.__home.at(-1)), 'il giro dopo ancora').not.toContain('Mario Rossi');
+});
+
 test('r2: a «Chiedi sulle delicate» e a «Chiedi sempre» la scheda del router non porta il suo indirizzo al modello della home', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await home(app);
