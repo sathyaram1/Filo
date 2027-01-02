@@ -973,6 +973,7 @@ module.exports = {
   trattieniRichieste,
   ensureSiteSession,
   sessioneDelleSchede,
+  sessioneLiberata,
   copiaCookie,
   configureForMode,
   configureFromSettings,
