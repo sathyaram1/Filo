@@ -51,10 +51,6 @@
   // «error»: il fornitore si è fermato a metà dopo aver già scritto qualcosa (#1472).
   const FINI = Object.freeze(['stop', 'length', 'tool_calls', 'filtro', 'error', 'altro']);
   const TENTATIVI = Object.freeze(['t1', 't2', 't3', 't4_oltre']);
-  // Il costo detto dal router, quello stimato dal listino delle Opzioni, quello chiesto dopo (voce, dettatura, una
-  // risposta rotta a metà). Si somma in centomillesimi di dollaro.
-  const ORIGINI_SPESA = Object.freeze(['router', 'stima', 'tardiva']);
-  const CENTOMILLESIMI = 100000;
   const FASCE_CHIAMATE = Object.freeze([['c1', 1], ['c2', 2], ['c3_5', 5], ['c6_12', 12], ['oltre', Infinity]]);
   // Quando Filo cambia la richiesta per stare nei limiti del modello: la conversazione stretta dopo un rifiuto per
   // lunghezza e la finestra imparata più piccola del tetto delle Opzioni (la chat), il ragionamento tolto e richiesto.
