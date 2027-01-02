@@ -1391,9 +1391,11 @@
 
   // ===== Spostare, togliere, rimettere =====
   function muovi(mossa) {
-    const prova = C.applica(layout, mossa);
+    // Le voci del computer nel «+» contano nella disposizione intera; a rimetterle o nasconderle pensa il main.
+    const spente = vociNelPiu();
+    const prova = C.applica(layout, { ...mossa, spente });
     if (prova.errore) return Promise.resolve(false);
-    const prima = layout;
+    const prima = { ...layout, spente };
     layout = prova.layout;
     disegna();
     // L'app a cui un'altra ha preso il posto in una griglia piena è nel «+»: senza l'avviso sembrerebbe sparita.
