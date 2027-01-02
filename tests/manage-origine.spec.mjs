@@ -147,7 +147,7 @@ test('aprire il lavoro di partenza non perde il commento né il motivo di riaper
   await page.evaluate((l) => { window.__mgTest.setReleasedVersion('9.9.9'); window.__mgTest.setData(l); }, [
     { ...fb('A', 4101, 'Il lavoro di partenza', { clientId: 'anon-1', mittenteClasse: 'utente' }), status: 'design' },
     fb('ver', 4102, 'Trovato verificando', chi),
-    { ...fb('fat', 4103, 'Già uscito', chi), status: 'complete' },
+    { ...fb('fat', 4103, 'Già uscito', chi), status: 'done', resolvedInVersion: '0.0.1' },
   ]);
   const apriDettaglio = (id) => page.evaluate((x) => window.__mgTest.openDetail(x), id);
   const commento = page.locator('#mgAcceptComment');
