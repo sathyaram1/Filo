@@ -58,6 +58,9 @@
     SALVA_APPUNTO: fatta,
     ANNULLA_CAMBIO: (r) => fatta(r) && !(r.output && Array.isArray(r.output.saltati) && r.output.saltati.length),
     APRI_FILE: fatta,
+    // Una cartella dal nome quasi uguale, o più d'una, la nomina il modello.
+    APRI_CARTELLA: senza('simile', 'altre'),
+    CREA_CARTELLA: senza('gia'),
     // Un altro nome, un file rimasto nel cestino o un nome che ne indicava più d'uno li dice il modello.
     RIMETTI_FILE: (r) => senza('altri')(r) && !(r.output.falliti || []).length && !(r.output.rimessi || []).some((x) => x.cambiato),
     // Il bottone dell'evento lo aziona l'utente: riuscita vuol dire proposto.
