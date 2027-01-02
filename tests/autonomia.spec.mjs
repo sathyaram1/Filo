@@ -32,7 +32,7 @@ test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbas
   await expect(sezione).toContainText('Ti chiede prima di mandare qualcosa ad altri o di fare ciò che non si può riprendere.');
   await expect(page.locator('#autonomia-default')).toBeChecked();
   // La regola comune a ogni livello, una riga sola sotto la scelta.
-  await expect(sezione.locator('#autonomiaSempre')).toHaveText('A ogni livello chiede prima di pagare, cancellare per sempre, togliere una protezione o far uscire una password.');
+  await expect(sezione.locator('#autonomiaSempre')).toHaveText('A ogni livello pagare, cancellare per sempre, dare accesso a un account, togliere una protezione o far uscire una password vuole una frase scritta da te. Leggere e ricordare non chiedono mai.');
   await sezione.scrollIntoViewIfNeeded();
   mkdirSync(SHOTS, { recursive: true });
   await sezione.screenshot({ path: join(SHOTS, 'autonomia-preferenze.png') });
