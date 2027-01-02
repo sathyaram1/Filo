@@ -414,9 +414,10 @@
           const audio = t.suona ? '[SUONA] ' : (t.audioAt ? '[AUDIO FERMO] ' : '');
           const focus = `${t.active ? '[FOCUS] ' : ''}${t.chat ? '[QUESTA CHAT] ' : ''}${t.bloccata ? '[BLOCCATA] ' : ''}${audio}`;
           // Alla chat l'ordine è quello della barra: «l'ultima che ho usato» si legge dall'ora, che non scade ogni minuto.
+          // Davanti al titolo: dopo «Dimmi la password» il pavimento la prenderebbe per la risposta (#4496).
           const rel = !t.lastAccessed ? ''
-            : !perChat ? ` (ultima attività: ${formatRelativeTime(new Date(t.lastAccessed))})`
-              : t.active ? '' : ` (davanti l'ultima volta: ${oraAssoluta(t.lastAccessed)})`;
+            : !perChat ? `(ultima attività: ${formatRelativeTime(new Date(t.lastAccessed))}) `
+              : t.active ? '' : `(davanti l'ultima volta: ${oraAssoluta(t.lastAccessed)}) `;
           if (t.delicata || soloSiti) {
             const sito = sitoDellaScheda(t.url);
             elenco.push(`${i + 1}. ${focus}${t.delicata ? '[pagina delicata] ' : ''}${E.neutralizza(sito || 'sito', { unaRiga: true })}${rel}`);
