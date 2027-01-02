@@ -129,6 +129,37 @@ test.describe('#1709 menu nello strato', () => {
     await foto(page, 'c-al-puntatore');
   });
 
+  test('#4316: accanto a un testo lungo c\'è poco posto: la spiegazione si vede per più di metà senza scorrere', async ({ app, openTab, testServer }) => {
+    await pronto(app);
+    await app.evaluate(async (_e, testo) => {
+      const C = globalThis.SN_CONST;
+      const T = globalThis.SN_TEST_MODELS;
+      await globalThis.SN_STORAGE.updateSettings({ useDefaultModels: false, apiKeys: { openrouter: 'k-test' }, modelRegistry: T.registry, models: { ...T.models, [C.ACTIONS.EXPLAIN]: 'deepseek-flash' } });
+      const risposta = async (o) => {
+        // Arriva a menu già posato, come dal modello vero.
+        await new Promise((ok) => setTimeout(ok, 1500));
+        o.onDelta?.(testo);
+        return { text: testo, model: o.attempts[0].model, provider: o.attempts[0].provider, usage: {}, toolCalls: [], reasoningDetails: [], finishReason: 'stop' };
+      };
+      globalThis.SN_PROVIDERS.completeWithFallback = risposta;
+      globalThis.SN_PROVIDERS.streamCompleteWithFallback = risposta;
+    }, `In breve: ${'non superare la dose e chiama il medico se stai male. '.repeat(9)}Fine.`);
+    // Il testo comincia a 170 px dall'alto (c'è posto solo sotto) o finisce a 170 px dal fondo (solo sopra).
+    for (const [nome, posa, riga] of [['alto', 'top:170px', 0.03], ['basso', 'bottom:170px', 0.97]]) {
+      const page = await apriPagina(openTab, testServer, `<!doctype html><body style="margin:0;font:16px/${RIGA}px serif">
+        <p id="lungo" style="position:absolute;left:260px;width:700px;margin:0;${posa}">${`Take one ${nome} tablet every day and never double the next dose. `.repeat(18)}</p></body>`);
+      const s = await seleziona(page, '#lungo', null, null, riga);
+      await page.mouse.click(300, s.y, { button: 'right' });
+      await expect(menuDi(page).locator('.sn-menu-inline-explain')).toContainText('Fine.', { timeout: 20_000 });
+      const m = await menuFermo(page);
+      const t = await menuDi(page).locator('.sn-menu-inline-explain .sn-menu-inline-body').boundingBox();
+      const visibile = Math.min(t.y + t.height, m.y + m.height) - Math.max(t.y, m.y);
+      await foto(page, `d-lungo-${nome}`);
+      expect(visibile / t.height, `${nome}: menu alto ${m.height}, spiegazione ${t.height}`).toBeGreaterThan(0.5);
+      await page.keyboard.press('Escape');
+    }
+  });
+
   test('#1450: la distanza si cambia in Preferenze; a 0 il menu torna al puntatore', async ({ app, openTab, testServer }) => {
     await pronto(app);
     const pref = await openTab('filo://preferences/preferences.html');
