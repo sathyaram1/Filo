@@ -360,7 +360,7 @@ export function etichettaChiamata(input) {
   let s = '';
   if (stringa(i.command)) {
     s = i.command.split('\n')[0];
-    for (let prima = ''; prima !== s;) { prima = s; s = s.replace(/^\s*cd\s+("[^"]*"|'[^']*'|\S+)\s*(&&|;)\s*/, ''); }
+    for (let prima = ''; prima !== s;) { prima = s; s = s.replace(/^\s*(?:cd\s+(?:"[^"]*"|'[^']*'|\S+)|export\s+\w+=[^\s;&]*)\s*(?:&&|;)\s*/, ''); }
   } else if (stringa(i.file_path) || stringa(i.notebook_path)) {
     s = percorsoNorma(i.file_path || i.notebook_path).slice(-3).join('/');
   } else {
