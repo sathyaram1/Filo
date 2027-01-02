@@ -211,7 +211,7 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   await page.locator('#mgSortBtn').click();
   await expect(page.locator('.mg-ctxmenu')).toBeVisible();
   await ilServerScrive(page, 'f698', { status: 'todo', statusReason: null });
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(3)', { timeout: 10_000 });
+  await conto(page, 'queue').toBe('3');
   await expect(page.locator('.mg-ctxmenu')).toBeVisible();
   expect(await primaVisibile()).toBe('f680');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
