@@ -24,7 +24,7 @@ function normalizza(r, { nomeValido, normalizzaIndirizzo, passoVolume }) {
     const cancellaStorico = vero(q.cancellaStorico ?? q.cancella_storico);
     // #4309 — lo storico: rimettere quello appena cancellato, o cancellarlo di tutte le reti.
     if (cosa === 'wifi' && q.rimettiStorico != null) { out.rimettiStorico = testo(q.rimettiStorico); return out; }
-    if (cosa === 'wifi' && !nome && vero(q.cancellaStorico)) { out.cancellaStorico = true; return out; }
+    if (cosa === 'wifi' && !nome && cancellaStorico) { out.cancellaStorico = true; return out; }
     // Riquadro e tasto destro passano anche l'indirizzo: trova il dispositivo anche senza nome, e fra due nomi uguali.
     const indirizzo = cosa === 'bluetooth' && normalizzaIndirizzo(q.indirizzo, 'win32') ? String(q.indirizzo).trim() : null;
     if (nome || indirizzo) {
