@@ -44,7 +44,7 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
       corpo: `Con ${quale} arrivano librerie che Filo non ha: ${dettaglio}. Una libreria nuova, anche indiretta, la decide l'owner (D-468).\n\nDa fare: una domanda all'owner per ${nome}, con cosa fanno le librerie nuove, chi le mantiene, la licenza e quanto pesano. Col sì, ${applica}. Col no: ${ferma}`,
     },
     senza_correzione: {
-      titolo: `${chi} ha un difetto di sicurezza e nessuna versione corretta`,
+      titolo: `${nome} ha un difetto di sicurezza e nessuna versione corretta`,
       corpo: `Nessuna versione pubblicata di ${nome}${da} corregge il difetto.\n\nDa fare: capire se Filo passa dal codice difettoso. Se sì, farne a meno o chiudere la strada; se no, accettare l'avviso in \`scripts/librerie-ferme.json\` (\`avvisiAccettati\`) col motivo.`,
     },
     android: {
