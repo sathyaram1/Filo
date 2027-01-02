@@ -7,7 +7,8 @@ import { home } from '../../helpers/chatFinta.mjs';
 import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const SANITA = 'fascicolosanitario.regione-di-prova.test';
-test.use({ hostInPiu: [SANITA] });
+const NEUTRO = 'sito-qualunque.test';
+test.use({ hostInPiu: [SANITA, NEUTRO] });
 
 async function modelloHome(app) {
   await app.evaluate(async ({ BrowserWindow, powerMonitor }) => {
