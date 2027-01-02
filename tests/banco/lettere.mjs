@@ -57,8 +57,9 @@ export async function scriviMisurando(pagina, selettore, testo) {
       quando += RITMO[i % RITMO.length];
       const tasto = { key: c, code: c === ' ' ? 'Space' : `Key${c.toUpperCase()}`, windowsVirtualKeyCode: c.toUpperCase().charCodeAt(0) };
       // L'ora del tasto è quella in cui il dito lo preme, non quella in cui Filo lo riceve. Senza aspettare risposta: chi
-      // scrive non si ferma se la lettera tarda.
-      const timestamp = (performance.timeOrigin + performance.now()) / 1000;
+      // scrive non si ferma se la lettera tarda. Date.now e non performance: il suo orologio parte con la corsa, e in
+      // mezz'ora si era allontanato di 30 ms da quello di un Filo appena aperto.
+      const timestamp = Date.now() / 1000;
       mandate.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', text: c, unmodifiedText: c, ...tasto, timestamp }));
       mandate.push(cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', ...tasto }));
     }
