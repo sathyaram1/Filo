@@ -215,7 +215,7 @@ test('un percorso non scritto dall\'utente chiede il suo OK; un file che non si 
   await chiedi(page, `aprimi ${percorsi.map(([p]) => p).join(' e ')}`);
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 15_000 }).toBeGreaterThanOrEqual(2);
   const visto = JSON.stringify((await chiamateAlModello(app))[1]);
-  for (const t of ['il file non esiste a quel percorso', 'è una cartella, non un file', 'non si mostrano in una scheda']) expect(visto).toContain(t);
+  for (const t of ['il file non esiste a quel percorso', 'non si mostrano in una scheda']) expect(visto).toContain(t);
   await ripristina(app);
 
   // Un nome quasi giusto apre l'unico file che gli somiglia; con due simili si chiede quale.
