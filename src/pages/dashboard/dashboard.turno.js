@@ -349,6 +349,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
     inVista: [...appInVista],
     // #2085 — le schede lasciate nel campo: il main ne legge le pagine.
     ...(composizione && composizione.schede && composizione.schede.length ? { schede: composizione.schede } : {}),
+    // La cartella aperta in File e i file scelti: nomi, mai contenuti.
+    ...(composizione && composizione.cartella ? { cartella: composizione.cartella } : {}),
     // #525 — la chat si archivia nel main, mentre la si fa.
     chatId: ensureChatId(),
   };
