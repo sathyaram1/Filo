@@ -1933,6 +1933,7 @@ module.exports = {
   resume,
   riprova,
   rimedia,
+  riprendeDaSolo: () => riprendiDaSoli,
   usaSessione: (ses) => Riprese.usaSessione(ses),
   riscarica,
   salvaDalMenu,
