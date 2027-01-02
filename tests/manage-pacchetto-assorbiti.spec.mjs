@@ -36,7 +36,7 @@ async function apriPagina(openTab, dati = DATI) {
   return page;
 }
 
-const tab = (page, name) => page.locator(`.mg-tab[data-tab="${name}"]`);
+const conto = (page, name) => expect.poll(() => contoScheda(page, name));
 
 test('gli assorbiti non stanno nelle liste né nei conteggi; il pacchetto sì', async ({ openTab }) => {
   const page = await apriPagina(openTab);
