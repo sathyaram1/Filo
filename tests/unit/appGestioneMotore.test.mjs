@@ -28,7 +28,7 @@ function banco({ risposte = [], giudica = () => 'interfaccia', archivio, giudizi
     esegui: async ({ codice, righe, categorie }) => {
       tavolo.calcoli.push((salvato?.app || []).find((a) => a.versioni.some((v) => v.codice === codice))?.nome);
       const con = categorie ? righe.map((r) => ({ ...r, categoria: categorie[r.id] || categorie[''] })) : righe;
-      try { return JSON.parse(JSON.stringify(new Function(`${codice}; return calcola;`)()(con, {}))); } catch (e) { throw Object.assign(new Error(e.message), { app: true, nome: e.name, riga: 1 }); }
+      try { return JSON.parse(JSON.stringify(new Function(`${codice}; return calcola;`)()(con, {}))); } catch (e) { throw Object.assign(new Error(e.message), { app: true, nome: e.name, riga: 1, lento: e.lento }); }
     },
     scrive: { chiama: async (q) => { tavolo.scritte.push(q); const r = risposte.shift(); if (r instanceof Error) throw r; return { text: JSON.stringify(r) }; } },
     classifica: {
