@@ -7,6 +7,7 @@ const S = require('./chatDeiMazziStrumenti');
 const { problemiNuovi } = require('./chatDeiMazziAzioni');
 const Annulla = require('./deckAnnulla');
 const Esporta = require('./deckEsporta');
+require('../../shared/filoContesto.js');
 
 // Giri di strumenti in un turno: una richiesta normale ne usa uno o due, una query da correggere tre o quattro.
 // All'ultimo il modello non può più chiamarne e risponde con quello che ha.
@@ -15,6 +16,10 @@ const MAX_GIRI = 8;
 // col solo titolo: le rilegge con carte_mostrate.
 const LISTE_PER_ESTESO = 3;
 const RIGHE_DI_STORICO = 30;
+// Quanto storico arriva al modello, in token stimati: sta nella finestra dei modelli in uso col mazzo e gli esiti accanto.
+// Oltre, cadono le risposte più vecchie; le richieste dell'utente restano, perché una regola detta all'inizio vale ancora.
+const TOKEN_DI_STORICO = 60_000;
+const ULTIME_SEMPRE = 4;
 const FERMATI_PRIMA_TTL_MS = 60_000;
 // Le modifiche che il modello può annullare per numero. Più indietro ci arriva il tasto sotto la risposta che le ha fatte.
 const MODIFICHE_NEL_CONTESTO = 15;
@@ -136,7 +141,6 @@ module.exports = function creaChatDeiMazzi(ctx) {
   async function storicoConLeListe(raw) {
     const voci = (Array.isArray(raw) ? raw : [])
       .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-      .slice(-12)
       .map((m) => ({
         role: m.role, content: m.content,
         ...(m.role === 'assistant' && typeof m.query === 'string' && m.query ? { query: m.query } : {}),
@@ -162,13 +166,36 @@ module.exports = function creaChatDeiMazzi(ctx) {
     };
     // Le azioni di una risposta tornano come chiamate vere: lette solo come frasi («Tolta…»), il modello le imita e dice
     // fatto senza chiamare lo strumento, 3 volte su 13 azioni in fila col modello vero (#977).
-    const messages = voci.flatMap((m, i) => {
+    const scritte = voci.map((m, i) => {
       const calls = m.chiamate.map((c, j) => ({ id: `prima_${i}_${j}`, name: Object.keys(S.TIPI).find((n) => S.TIPI[n] === c.tipo), arguments: String(c.argomenti || '{}'), esito: String(c.esito || '') }))
         .filter((c) => c.name);
       if (!calls.length) return [testoDi(m)];
       return [Tools.assistantMessage({ text: '', toolCalls: calls }), ...calls.map((c) => Tools.toolMessage(c.id, c.esito)), testoDi(m)];
     });
-    return { messages, liste };
+    const { tenute, avviso } = entroIlPeso(voci, scritte);
+    return { messages: scritte.filter((_, i) => tenute.has(i)).flat(), liste, avviso };
+  }
+
+  // Prima le ultime battute, poi le richieste dell'utente, poi le risposte dalla più recente, finché ci stanno.
+  function entroIlPeso(voci, scritte) {
+    const peso = (i) => globalThis.SN_FILO_CONTESTO.stimaToken(JSON.stringify(scritte[i]));
+    const dalFondo = voci.map((_, i) => i).reverse();
+    const tenute = new Set(dalFondo.slice(0, ULTIME_SEMPRE));
+    let spazio = TOKEN_DI_STORICO - [...tenute].reduce((n, i) => n + peso(i), 0);
+    const fuori = { user: 0, assistant: 0 };
+    for (const ruolo of ['user', 'assistant']) {
+      for (const i of dalFondo) {
+        if (tenute.has(i) || voci[i].role !== ruolo) continue;
+        // Il primo che non ci sta chiude il suo ruolo: un buco in mezzo si leggerebbe come una conversazione intera.
+        if (!fuori[ruolo] && peso(i) <= spazio) { spazio -= peso(i); tenute.add(i); } else fuori[ruolo] += 1;
+      }
+    }
+    if (!fuori.user && !fuori.assistant) return { tenute, avviso: '' };
+    const mancano = [fuori.assistant ? `${fuori.assistant} tue risposte` : '', fuori.user ? `${fuori.user} richieste dell'utente` : ''].filter(Boolean).join(' e ');
+    return { tenute, avviso: `\n\nLA CONVERSAZIONE È PIÙ LUNGA DI COSÌ: nello storico che leggi mancano, dall'inizio, ${mancano}. `
+      + `${fuori.user ? '' : 'Le richieste dell\'utente ci sono tutte, e i vincoli che ha dato all\'inizio valgono ancora. '}`
+      + 'Le liste delle risposte che mancano si rileggono con carte_mostrate: i numeri continuano dopo l\'ultimo che vedi. '
+      + 'Se l\'utente richiama qualcosa che qui non c\'è, digli che non lo leggi più invece di indovinare.' };
   }
 
   // Il turno finito diventa vero (#977): prima gli annulli chiesti, poi le modifiche in una scrittura sola (una richiesta,
@@ -302,7 +329,7 @@ module.exports = function creaChatDeiMazzi(ctx) {
         )).join('\n'),
       });
       const storico = await storicoConLeListe(msg?.history);
-      const messages = [{ role: 'system', content: sys }, ...storico.messages, { role: 'user', content: text }];
+      const messages = [{ role: 'system', content: sys + storico.avviso }, ...storico.messages, { role: 'user', content: text }];
 
       const st = {
         deck, bozza: null, modifiche: [], carte: { ...known }, identity, signal, ai, testo: text,

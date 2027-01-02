@@ -28,8 +28,8 @@ test('window.filo espone gli stessi nomi di prima, nello stesso ordine', () => {
   const api = require(join(PRELOAD, 'filo-api.js'))(ipcFinto(), null);
   assert.deepEqual(Object.keys(api), [
     'message', 'getURL', 'sistema', 'percorsoDelFile', 'onBroadcast', 'onReasoning', 'onAnswer', 'onAction',
-    'onAperturaFermata', 'aiStream', 'shellExec', 'shellHome', 'shellVaglia', 'shellAnnulla', 'shellWhich',
-    'shellVirgoletteIncolla', 'shellPropostaVirgolette', 'siteResolves',
+    'onAperturaFermata', 'aiStream', 'shellExec', 'shellLasciati', 'shellRiprendi', 'shellHome', 'shellVaglia',
+    'shellAnnulla', 'shellWhich', 'shellVirgoletteIncolla', 'shellPropostaVirgolette', 'siteResolves',
   ]);
   assert.equal(api.sistema, process.platform);
   assert.equal(api.getURL('/pages/x.html'), 'filo://pages/x.html');

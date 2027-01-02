@@ -19,7 +19,32 @@
     dellAzione.set(a, e);
     if (id) viste.push(new WeakRef(e.btn));
     btn._conferma = e;
+    // Ridisegnato da una chat riaperta: il sì può essere già partito da una home che adesso non c'è più.
+    if (id && !activity && !domandata) domandata = setTimeout(guardaInCorso, 0);
   }
+  let domandata = 0;
+  async function guardaInCorso() {
+    domandata = 0;
+    const r = await Promise.resolve(pezzi.send({ type: global.SN_MSG.MSG.FILO_CONFERMA_RIPRENDI })).catch(() => null);
+    for (const { alla, lasciata } of (r && Array.isArray(r.inCorso) ? r.inCorso : [])) {
+      for (const e of conNome(alla)) ferma(e, true);
+      if (lasciata) prendi(alla);
+    }
+  }
+  // Le azioni confermate da una home chiusa (#4313): progresso, «Ferma» ed esito passano a questa, se è davanti.
+  const lasciate = new Set();
+  async function prendi(alla) {
+    lasciate.add(alla);
+    const e = conNome(alla).find((x) => x.btn.isConnected && x.btn._riprendi && !x.a._chiusaAltrove);
+    if (!e || e.riprende) return;
+    e.riprende = true;
+    const presa = await e.btn._riprendi();
+    e.riprende = false;
+    if (!presa) return;
+    lasciate.delete(alla);
+    e.btn.title = e.titolo;
+  }
+  const riprendiLasciate = () => { for (const alla of lasciate) prendi(alla); };
   function nome(a) {
     if (!a._confermaId && a._confirm && a._confirm.id) a._confermaId = a._confirm.id;
     return a._confermaId || '';
@@ -106,7 +131,10 @@
   // L'annuncio del main, uguale e nello stesso ordine per tutte le home (MSG.FILO_CONFERMA_RISPOSTA).
   function annuncio(msg, pagina) {
     const mia = msg.pagina === pagina;
+    if (msg.alla && msg.lasciata) { prendi(msg.alla); return; }
+    for (const v of Array.isArray(msg.voci) ? msg.voci : []) lasciate.delete(v.alla);
     if (msg.alla) {
+      if (msg.inCorso !== true) lasciate.delete(msg.alla);
       if (!mia) for (const e of conNome(msg.alla)) ferma(e, msg.inCorso === true);
       return;
     }
@@ -118,5 +146,5 @@
     }
   }
 
-  global.SN_DASH_CONFERME = { init, mostrato, nome, rispondo, rigaAccanto, annuncio };
+  global.SN_DASH_CONFERME = { init, mostrato, nome, rispondo, rigaAccanto, annuncio, riprendiLasciate };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

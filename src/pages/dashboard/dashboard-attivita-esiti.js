@@ -51,18 +51,8 @@
   // Com'è andata un'azione decisa dopo il turno entra nell'archivio, nella conversazione dove è nato il bottone (#1294):
   // la cosa fatta coi numeri veri, o il perché del no.
   function archiviaEsito(a, { chat = '', fatto = '', chiesta = '', cambi = [] } = {}) {
-    const E = global.SN_ESITO;
     const type = String((a && a.type) || '').toUpperCase();
-    const esito = E.esitoAzione(a);
-    // La stessa voce che archivia il turno (le parole del diario coi numeri, il perché di un no): una regola sola.
-    const voce = E.voceArchivio(a) || { type, esito };
-    // Una mossa senza effetto tiene la riga della diretta («È già nella barra dei siti»), non la domanda.
-    if (voce.esito === E.FALLITO && chiesta && voce.type !== 'FERMATA' && !voce.senzaEffetto) {
-      voce.riga = chiesta;
-      if (a && a._rigaChiesta === chiesta && a._rigaChiestaParti) voce.parti = a._rigaChiestaParti;
-      else delete voce.parti;
-    }
-    if (!voce.riga && fatto) voce.riga = fatto;
+    const voce = global.SN_ESITO.voceDellaRisposta(a, { fatto, chiesta });
     // Quale domanda chiude, fra quelle aperte della risposta che l'aveva proposta.
     if (a) a._voce = { ...voce };
     if (a && a._rigaChiesta) voce.proposta = a._rigaChiesta;

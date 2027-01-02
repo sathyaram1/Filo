@@ -520,6 +520,9 @@ app.on('before-quit', () => {
 // Le copie uscite da un archivio con password (#3496) non restano sul disco dopo Filo.
 app.on('will-quit', () => { try { require('./services/archivi/pulizia').allUscita(); } catch (_) {} });
 
+// #4313 — un comando senza scadenza non sopravvive a Filo: nessuno saprebbe più da dove fermarlo.
+app.on('will-quit', () => { try { require('./services/terminal').fermaTutti(); } catch (_) {} });
+
 // #4306 — senza Filo al 10% di batteria avvisa di nuovo Windows.
 app.on('will-quit', () => { try { globalThis.SN_AVVISI_CENTRO_MAIN?.allUscita(); } catch (_) {} });
 

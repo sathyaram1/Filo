@@ -428,15 +428,15 @@ test('#1373 un comando che non riesce dopo l\'OK: il modello riceve il perché, 
     await expect(page.locator('.dash-bubble-filo', { hasText: 'NON È ANDATO' }), 'il modello dice in chat cosa non è andato').toBeVisible({ timeout: 10_000 });
     const ch = await chiamateAlModello(app);
     expect(ch).toHaveLength(2);
-    expect(ultimoMessaggio(ch[1]), 'il modello riceve com\'è andata, col perché').toMatch(/NON riuscita: Creo la cartella [^\n]*\(perché: uscito con codice/);
+    expect(ultimoMessaggio(ch[1]), 'il modello riceve com\'è andata, col perché').toMatch(/NON riuscita: Creo la cartella [^\n]*\(perché: (?!uscito con codice)[^\n]+\)/);
     await turnoFinito(page);
 
     await riapri(app, page, 'crea la sottocartella');
-    await expect(page.locator('.dash-bubble-filo .dash-activity-row').first()).toHaveText(/Comando non riuscito · uscito con codice/, { timeout: 8_000 });
+    await expect(page.locator('.dash-bubble-filo .dash-activity-row').first()).toHaveText(/Comando non riuscito · (?!uscito con codice)\S/, { timeout: 8_000 });
     await chiedi(page, 'quel comando è partito?');
     await expect.poll(() => quanteChiamate(app), { timeout: 10_000 }).toBe(3);
     expect(rispostaA((await chiamateAlModello(app))[2], 'crea la sottocartella'), 'dopo un riavvio il modello sa perché')
-      .toMatch(/NON riuscita: [^\n]*\(perché: uscito con codice/);
+      .toMatch(/NON riuscita: [^\n]*\(perché: (?!uscito con codice)[^\n]+\)/);
   } finally {
     await ripristina(app);
     togliCartella(dir);

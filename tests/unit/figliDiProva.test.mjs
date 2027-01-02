@@ -12,12 +12,10 @@ import { pathToFileURL } from 'node:url';
 import { aspettaChe } from '../helpers/attese.mjs';
 import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
+import { vivo } from '../helpers/processi.mjs';
 
 const REPO = resolve(import.meta.dirname, '..', '..');
 const AIUTO = pathToFileURL(join(REPO, 'tests', 'helpers', 'figliDiProva.mjs')).href;
-// Uno zombie adottato da un init che non raccoglie è già morto.
-const zombie = (pid) => { try { return readFileSync(`/proc/${pid}/stat`, 'utf8').replace(/^.*\) /s, '').startsWith('Z'); } catch (_) { return false; } };
-const vivo = (pid) => { try { process.kill(pid, 0); } catch (e) { return e.code === 'EPERM'; } return !zombie(pid); };
 
 /** Una prova finta che lancia un figlio eterno (con l'aiuto, o con `spawn` nudo come prima di #2864), dice il suo pid e poi fa `dopo`. */
 async function provaConFiglio(dopo = 'setInterval(() => {}, 1000);', { nudo = false } = {}) {

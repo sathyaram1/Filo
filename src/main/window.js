@@ -365,6 +365,7 @@ function createIncognitoWindow() {
     try { require('./services/fogli').dimentica(partition); } catch (_) {}
     try { require('./services/archivi/pulizia').dimenticaAmbito(partition); } catch (_) {}
     try { require('./services/cookies').chiudiIncognito(partition); } catch (_) {}
+    try { require('./services/lavoriInCorso').fermaAmbito(partition); } catch (_) {}
     const stillOpen = BrowserWindow.getAllWindows().some((w) => w !== win && w._filoIncognito && w._filoTabs);
     if (!stillOpen) {
       try { require('./shim/storage').resetIncognito(); } catch (_) {}

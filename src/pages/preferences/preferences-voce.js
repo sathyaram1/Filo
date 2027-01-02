@@ -188,6 +188,7 @@
     const sec = (n) => `${String(n).replace('.', ',')} s`;
     $('dictationSilenceVal').textContent = sec(parseFloat($('dictationSilence').value) || 0);
     $('dictationCancelVal').textContent = sec(parseFloat($('dictationCancel').value) || 0);
+    $('dictationLungoVal').textContent = sec(parseFloat($('dictationLungo').value) || 0);
   }
 
   function valoreDelCampo(k) {
@@ -200,6 +201,8 @@
       case 'dictation.silenceSec': return dictationTimes({ silenceSec: $('dictationSilence').value }).silenceSec;
       case 'dictation.cancelSec': return dictationTimes({ cancelSec: $('dictationCancel').value }).cancelSec;
       case 'dictation.ripulisci': return $('dictationRipulisci').checked;
+      case 'dictation.lungoSec': return dictationTimes({ lungoSec: $('dictationLungo').value }).lungoSec;
+      case 'dictation.suonoFine': return $('dictationSuono').checked;
       default: return undefined;
     }
   }
@@ -215,6 +218,8 @@
       case 'dictation.silenceSec': return dictationTimes(s.dictation).silenceSec;
       case 'dictation.cancelSec': return dictationTimes(s.dictation).cancelSec;
       case 'dictation.ripulisci': return !(s.dictation && s.dictation.ripulisci === false);
+      case 'dictation.lungoSec': return dictationTimes(s.dictation).lungoSec;
+      case 'dictation.suonoFine': return !(s.dictation && s.dictation.suonoFine === false);
       default: return undefined;
     }
   }
@@ -227,6 +232,8 @@
     if (vuole('dictation.silenceSec')) $('dictationSilence').value = String(tempiVoce.silenceSec);
     if (vuole('dictation.cancelSec')) $('dictationCancel').value = String(tempiVoce.cancelSec);
     if (vuole('dictation.ripulisci')) $('dictationRipulisci').checked = !(settings.dictation && settings.dictation.ripulisci === false);
+    if (vuole('dictation.lungoSec')) $('dictationLungo').value = String(tempiVoce.lungoSec);
+    if (vuole('dictation.suonoFine')) $('dictationSuono').checked = !(settings.dictation && settings.dictation.suonoFine === false);
     scriviTempiVoce();
 
     const tts = settings.tts || {};
@@ -283,7 +290,8 @@
 
     $('dictationAutoSend').addEventListener('change', persist);
     $('dictationRipulisci').addEventListener('change', persist);
-    for (const id of ['dictationSilence', 'dictationCancel']) {
+    $('dictationSuono').addEventListener('change', persist);
+    for (const id of ['dictationSilence', 'dictationCancel', 'dictationLungo']) {
       $(id).addEventListener('input', (e) => { scriviTempiVoce(); caselle.cambiato('pref', e); });
     }
   }

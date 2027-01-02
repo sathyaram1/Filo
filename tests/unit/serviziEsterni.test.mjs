@@ -129,6 +129,8 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/shared/themeTokens.js', funzione: 'declsFor', testo: 'url("${grezzo}")', perche: 'un token immagine vale solo se validate lo riconosce come copia di Filo (filo://icone/)' },
   { file: 'src/pages/editor/editor.js', funzione: 'inlineToHtml', testo: '<img src="${escapeHtml(String(n.attrs.src).trim())}"', servizio: 'immagini-nei-documenti' },
   { file: 'src/pages/editor/editor.js', funzione: 'incollaImmagine', testo: '<img src="${escapeHtml(quale)}"', servizio: 'immagini-nei-documenti' },
+  { file: 'src/pages/editor/editor-cestino.js', funzione: 'miniatura', testo: 'img.src = src;', perche: 'la prima foto del documento eliminato: primaFoto lascia passare solo un data:' },
+  { file: 'src/pages/editor/editor-cestino.js', funzione: 'disegna', testo: 'src="${esc(v.foto)}"', perche: 'la miniatura fatta da Filo qui sopra, un data: che l’archivio ricontrolla' },
   { file: 'src/shared/formeAppunti.js', funzione: 'pulisci', testo: '<img src="${scrivi(src)}"', perche: 'il testo formattato che va negli appunti o nel campo di un sito: Filo non lo disegna, e nell’Editor un’immagine entra solo da incollaImmagine' },
   { file: 'src/shared/formeAppunti.js', funzione: 'diImmagine', testo: '<img src="${scrivi(String(src).trim())}"', perche: 'il testo formattato di una copia, scritto negli appunti: Filo non lo disegna' },
   { file: 'src/pages/decks/decks.js', funzione: 'manaHtml', testo: 'src="${esc(uri)}"', servizio: 'scryfall' },

@@ -1,5 +1,5 @@
 // #1049 — una pagina non tiene l'Aiuto in un giro di passi automatici senza fine, a spese dell'utente.
-// I passi che l'Aiuto fa da solo (aprire una sezione, un reveal rifiutato, una ricerca oltre il suo tetto…) si fermano
+// I passi che l'Aiuto fa da solo (aprire una sezione, un reveal rifiutato, una ricerca sul web…) si fermano
 // dopo 20 di fila senza un gesto vero, con una riga che lo dice e «Continua»; lo preme solo l'utente.
 
 import { join, resolve, dirname } from 'node:path';

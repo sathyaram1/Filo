@@ -68,6 +68,8 @@
         dictationSilence: 'dictation.silenceSec',
         dictationCancel: 'dictation.cancelSec',
         dictationRipulisci: 'dictation.ripulisci',
+        dictationLungo: 'dictation.lungoSec',
+        dictationSuono: 'dictation.suonoFine',
         timerRingtone: 'timerRingtone',
         timerRingtoneVolume: 'timerRingtoneVolume',
         suoneriaMinuti: 'suoneriaDurata.minuti',

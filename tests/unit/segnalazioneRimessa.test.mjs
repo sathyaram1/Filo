@@ -95,10 +95,10 @@ test('il main e il riquadro accodano con la stessa regola', async () => {
   assert.match(riquadro, /Feedback\.accodaTesto\(/, 'il riquadro accoda con una regola sua');
 });
 
-test('dopo un giorno di tentativi l\'avviso dice che non è partita e dove ritrovare il testo', async () => {
+test('dopo un mese di tentativi l\'avviso dice che non è partita e dove ritrovare il testo', async () => {
   assert.equal(R.fraseScaduta({ text: 'x', url: 'https://sito.example/p' }),
-    'La tua segnalazione non è partita: per un giorno Filo non è riuscito a mandarla. Quello che avevi scritto è di nuovo nel riquadro dei feedback su sito.example, pronto da rimandare.');
-  assert.equal(R.fraseScaduta({ text: '', url: 'about:blank' }), 'La tua segnalazione non è partita: per un giorno Filo non è riuscito a mandarla.');
+    'La tua segnalazione non è partita: per un mese Filo non è riuscito a mandarla. Quello che avevi scritto è di nuovo nel riquadro dei feedback su sito.example, pronto da rimandare.');
+  assert.equal(R.fraseScaduta({ text: '', url: 'about:blank' }), 'La tua segnalazione non è partita: per un mese Filo non è riuscito a mandarla.');
   const { readFileSync } = await import('node:fs');
   const misc = readFileSync(new URL('../../src/main/services/handlers/misc.js', import.meta.url), 'utf8');
   const blocco = /onScaduta:\s*\(item\)\s*=>\s*\{([\s\S]*?)\n {6}\},/.exec(misc);

@@ -5,6 +5,7 @@
   'use strict';
 
   const { MSG } = global.SN_MSG;
+  const { fmtActivityDuration } = global.SN_DASH_ATT_VERBI;
 
   let send = null;
 
@@ -61,15 +62,27 @@
     return el;
   }
 
-  // Nella chat riaperta il testo di una trascrizione sta chiuso sotto la sua riga, come nel nodo in diretta (#1815.1).
-  function rigaColTrascritto(riga, testo) {
+  // Nella chat riaperta il testo di una trascrizione (#1815.1) e quello che ha scritto un comando (#4313) stanno chiusi
+  // sotto la loro riga, come nel nodo in diretta. Una voce senza testo resta la sua riga.
+  function rigaColTesto(riga, v) {
+    if (!v.trascritto && !v.uscita) return riga;
     const el = document.createElement('details');
     el.className = 'dash-esito-trascritto';
     const testa = document.createElement('summary');
     testa.append(riga);
     const corpo = document.createElement('div');
-    corpo.className = 'dash-activity-trascritto';
-    corpo.textContent = testo;
+    if (v.trascritto) {
+      corpo.className = 'dash-activity-trascritto';
+      corpo.textContent = v.trascritto;
+    } else {
+      if (!riga.title) testa.title = 'Cosa ha scritto il comando';
+      corpo.className = 'dash-cmd-result';
+      const pre = document.createElement('pre');
+      pre.className = 'dash-cmd-output';
+      pre.textContent = v.uscita;
+      corpo.append(pre);
+      mostraLaFine(pre);
+    }
     el.append(testa, corpo);
     return el;
   }
@@ -144,6 +157,15 @@
     return nota;
   }
 
+  // Alla prima volta che si vede: dentro un passo chiuso non c'è ancora niente da scorrere.
+  function mostraLaFine(pre) {
+    new IntersectionObserver((viste, o) => {
+      if (!viste.some((v) => v.isIntersecting)) return;
+      pre.scrollTop = pre.scrollHeight;
+      o.disconnect();
+    }).observe(pre);
+  }
+
   // Esito di un comando da terminale mostrato in chat (#146.6): cosa fa a
   // parole, la riga di comando + stdout/stderr in monospazio, con note per
   // uscita/timeout/troncamento, o l'avviso "modalità terminale disattivata".
@@ -201,10 +223,14 @@
       empty.textContent = (isCd && out.cwd) ? `sei in ${out.cwd}` : '(nessun output)';
       wrap.appendChild(empty);
     }
+    // Quanto manca di un'uscita tagliata lo dice il testo, nel punto del taglio.
     const notes = [];
-    if (typeof out.code === 'number' && out.code !== 0) notes.push(`uscita ${out.code}`);
-    if (out.timedOut) notes.push('interrotto per timeout');
-    if (out.truncated) notes.push('output troncato');
+    if (out.ancoraVivo) notes.push('Non sono riuscito a fermarlo: può essere ancora in corso');
+    else if (out.fermato) notes.push(`Fermato dopo ${fmtActivityDuration(out.durationMs)}`);
+    else if (out.timedOut) notes.push('Interrotto: ci metteva troppo');
+    else if (typeof out.code === 'number' && out.code !== 0) notes.push('Non riuscito');
+    // L'errore sta in fondo; e chi ha seguito il comando in diretta guardava già la fine.
+    if (notes.length || out.durationMs > 3000) mostraLaFine(wrap.querySelector('.dash-cmd-output'));
     if (notes.length) {
       const note = document.createElement('div');
       note.className = 'dash-cmd-note';
@@ -212,6 +238,37 @@
       wrap.appendChild(note);
     }
     return wrap;
+  }
+
+  // A che punto è un comando che gira (#4313): il tempo e l'ultima riga, o da quanto sta zitto.
+  function aChePunto(vivo) {
+    const tempo = fmtActivityDuration(vivo.ms);
+    if (vivo.zittoDa) return [`${tempo} · Nessun segno da ${fmtActivityDuration(Math.floor(vivo.zittoDa / 60000) * 60000)}: può essere normale, o aspettare una risposta`];
+    return vivo.ultima ? [`${tempo} · `, { citazione: vivo.ultima, nuda: true }] : [`Eseguo un comando · ${tempo}`];
+  }
+
+  // Il riquadro di un comando mentre gira: la stessa forma dell'esito, che alla fine prende il suo posto.
+  function comandoInDiretta(comando) {
+    const el = document.createElement('div');
+    el.className = 'dash-cmd-result dash-cmd-vivo';
+    const riga = document.createElement('div');
+    riga.className = 'dash-cmd-line';
+    riga.textContent = `$ ${comando || ''}`;
+    const pre = document.createElement('pre');
+    pre.className = 'dash-cmd-output dash-cmd-output-empty';
+    pre.textContent = '(ancora niente)';
+    el.append(riga, pre);
+    return {
+      el,
+      aggiorna(vivo) {
+        if (typeof vivo.coda !== 'string' || !vivo.coda.trim()) return;
+        // Chi è risalito a leggere resta dov'è.
+        const inFondo = pre.scrollHeight - pre.scrollTop - pre.clientHeight < 24;
+        pre.classList.remove('dash-cmd-output-empty');
+        pre.textContent = vivo.coda;
+        if (inFondo) pre.scrollTop = pre.scrollHeight;
+      },
+    };
   }
 
   // #376 — traccia di un PASSO INTERMEDIO (cerco sul web, leggo un file,
@@ -231,7 +288,7 @@
   }
 
   global.SN_DASH_ATT_RIGHE = {
-    init, segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
-    renderCommandResult, stepTrace,
+    init, segnaSistema, segnoRiga, makeActivityRow, rigaColTesto, conRiquadri, activityRowFor, tellActionInActivity, spiegazioneDi, notaPrimaVolta,
+    renderCommandResult, aChePunto, comandoInDiretta, stepTrace,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : window);

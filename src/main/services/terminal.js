@@ -1,20 +1,28 @@
 // Esecuzione di comandi shell (#146.6): shell dalle preferenze, timeout che uccide il
-// processo, stdout/stderr troncati se enormi perché la chat non esploda.
+// processo, di stdout/stderr enormi restano inizio e fine perché la chat non esploda.
 // La classificazione di sicurezza la fa prima il gate dei livelli, non questo file.
 
 const { spawn, execFileSync } = require('node:child_process');
 
 const { fermaAlbero } = require('./alberoProcessi');
+const { raccogli } = require('./raccoltaUscita');
 const Rimasti = require('./processiRimasti');
 
-// Senza l'albero intero le pipe dei figli restano aperte, `close` non scatta e il timeout non libererebbe mai.
-function killTree(child) {
-  if (!child || child.killed) return;
-  fermaAlbero(child, { segnale: 'SIGKILL' });
-}
+// I comandi che girano adesso: quando Filo esce si fermano con lui, o resterebbero senza un posto da cui fermarli.
+const vivi = new Set();
+const fermaDelTutto = (child, subito = false) => fermaAlbero(child, { segnale: 'SIGKILL', gruppo: true, subito });
+function fermaTutti() { for (const child of vivi) fermaDelTutto(child, true); }
 
+// Per gli script di Filo, che hanno una durata nota. Un comando chiesto dall'utente passa 0: nessuna scadenza.
 const DEFAULT_TIMEOUT_MS = 60_000;
-const MAX_OUTPUT_CHARS = 12_000;
+// Circa dodicimila righe per tubo: passa per la pagina, che la tiene in un riquadro solo. Evita che un comando
+// impazzito riempia la memoria.
+const MAX_OUTPUT_CHARS = 1_000_000;
+// Oltre, un processo che non muore (bloccato dal sistema) si dichiara ancora vivo invece di far aspettare per sempre.
+const ATTESA_MORTE_MS = 5000;
+// La shell è uscita ma un programma avviato tiene aperti i tubi: l'esito non lo aspetta.
+const ATTESA_TUBI_MS = 1000;
+const FERMATO = 130;
 
 // Le variabili segrete di Filo (chiave dei feedback, chiavi di fabbrica) non arrivano ai comandi: un `env` le
 // stamperebbe davanti al modello (#1507). Restano quelle che i comandi di sistema leggono (FILO_SIS_*) e quelle dell'utente.
@@ -244,19 +252,6 @@ function invocazione(shell, command, { trackCwd = false, mark = '', preludio = t
   return { ...shellInvocation(shell, testo), stdin: null };
 }
 
-function truncate(text, max = MAX_OUTPUT_CHARS) {
-  const s = String(text || '');
-  if (s.length <= max) return { text: s, truncated: false };
-  // Il taglio cade dove capita, e un'emoji occupa DUE unità di testo: tagliando
-  // per numero di unità si può restare con la prima metà, che da sola non è
-  // nessun carattere e si mostra come un rombo. Se in fondo resta una metà di
-  // coppia, la si lascia fuori: un carattere in meno, nessun carattere rotto.
-  let n = max;
-  const ultimo = s.charCodeAt(n - 1);
-  if (ultimo >= 0xD800 && ultimo <= 0xDBFF) n -= 1;
-  return { text: s.slice(0, n), truncated: true };
-}
-
 // ── La shell deve PARLARE UTF-8 ───────────────────────────────────────────────
 //
 // #551. Su Windows la console non scrive in UTF-8: scrive nella tabella OEM del
@@ -484,7 +479,8 @@ function extractCwdMark(rawStdout, mark) {
 // esito da mostrare. `tettoUscita`: chi legge l'uscita col codice (un elenco intero) non ha il tetto del modello.
 // `confermato`: l'utente ha detto sì a questo comando, e i suoi script trovano i compagni nella cartella (#2312.1). Chi
 // parte da solo no: il `tsc.cmd` del PATH chiama `node`, e prenderebbe quello di un archivio estratto.
-function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true, confermato = false } = {}) {
+// `timeoutMs: 0` = finché serve. `segnale` (AbortSignal) ferma il comando e ciò che ha avviato. `suUscita` riceve i pezzi.
+function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: chiesto, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, preludio = true, confermato = false, segnale = null, suUscita = null } = {}) {
   const cmd = String(command || '').trim();
   const env = confermato === true ? ambienteComandi(chiesto || undefined) : ambienteDelModello(chiesto);
   const startedAt = Date.now();
@@ -492,6 +488,10 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
   return new Promise((resolve) => {
     if (!cmd) {
       resolve({ command: cmd, stdout: '', stderr: 'Comando vuoto.', code: 1, signal: null, cwd: cwd || undefined, truncated: false, timedOut: false, durationMs: 0 });
+      return;
+    }
+    if (segnale && segnale.aborted) {
+      resolve({ command: cmd, stdout: '', stderr: '', code: FERMATO, signal: null, cwd: cwd || undefined, truncated: false, timedOut: false, fermato: true, durationMs: 0 });
       return;
     }
     // La cartella può non esistere più: rinominata, cancellata, su una
@@ -515,7 +515,7 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
       // cmd cerca un programma prima nella cartella di lavoro: dopo un `cd` in un archivio estratto, il `whoami` del
       // modello avvierebbe quello dell'archivio (#2312), anche confermato. PowerShell la cartella non la guarda.
       const parte = confermato === true ? require('./programmiCmd').perCmd(cmd, env) : { comando: cmd, env };
-      eseguiInSessione(parte.comando, { shell: usedShell, cwd: cartella, env: parte.env, timeoutMs, trackCwd }).then((r) => resolve({
+      eseguiInSessione(parte.comando, { shell: usedShell, cwd: cartella, env: parte.env, timeoutMs, trackCwd, tettoUscita, segnale, suUscita }).then((r) => resolve({
         command: cmd, ...r, cwdPersa: cartellaPersa || undefined, durationMs: Date.now() - startedAt,
       }));
       return;
@@ -526,10 +526,8 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
     // accenti e trattini lunghi tornano storpiati.
     const mark = trackCwd ? nuovoMarcatore() : '';
     const { file, args, stdin } = invocazione(usedShell, cmd, { trackCwd, mark, preludio });
-    let stdout = '';
-    let codaOut = ''; // ultimi caratteri dello stdout, anche oltre il tetto
-    let stderr = '';
-    let timedOut = false;
+    const stdout = raccogli(tettoUscita);
+    const stderr = raccogli(MAX_OUTPUT_CHARS);
     let child;
     try {
       const programma = require('./programmaIntero').programmaIntero(file);
@@ -546,16 +544,15 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
       resolve({ command: cmd, stdout: '', stderr: `Impossibile avviare la shell: ${e && e.message ? e.message : e}`, code: 127, signal: null, truncated: false, timedOut: false, durationMs: Date.now() - startedAt });
       return;
     }
-    if (stdin != null && child.stdin) {
+    vivi.add(child);
+    if (child.stdin) {
       // Se la shell muore prima di leggere, la scrittura fallisce: l'esito lo racconta già 'close'.
       child.stdin.on('error', () => {});
-      child.stdin.end(stdin);
+      // Chiuso sempre: un comando che chiede qualcosa riceve «nessuna risposta» e finisce, invece di restare appeso.
+      child.stdin.end(stdin == null ? undefined : stdin);
     }
-
-    const timer = setTimeout(() => {
-      timedOut = true;
-      killTree(child);
-    }, Math.max(1000, timeoutMs));
+    let finito = false;
+    const guardia = sorveglia({ timeoutMs, segnale, uccidi: () => fermaDelTutto(child), perso: () => chiudi(null, null, true) });
 
     // L'output NON arriva in un pezzo solo: arriva man mano, e ogni pezzo
     // finisce dove capita. Una «à» occupa due byte, un'emoji quattro: se la
@@ -570,50 +567,39 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
     // avuto questo guasto: le due strade adesso leggono allo stesso modo.
     if (child.stdout) child.stdout.setEncoding('utf8');
     if (child.stderr) child.stderr.setEncoding('utf8');
-    // Oltre il tetto non si accumula più — ma la CODA va tenuta comunque: lì
-    // c'è il marcatore con cui la shell riporta la cartella in cui è finita e
-    // com'è andato il comando. Senza, proprio i comandi che stampano tanto (una
-    // ricerca dentro una cartella grande, cioè quello che Filo fa quando non sa
-    // ancora dove sta il file) perdevano il loro `cd` e risultavano riusciti
-    // anche quando erano falliti (#551, terzo giro di verifica). Il marcatore
-    // più un percorso lungo stanno in poche centinaia di caratteri: la finestra
-    // è larga con abbondanza, e costa quanto una riga di testo.
-    const CODA_CHARS = 8192;
-    const cap = (chunk, which) => {
-      const s = String(chunk);
-      if (which === 'out') {
-        codaOut = codaOut.length + s.length > CODA_CHARS ? (codaOut + s).slice(-CODA_CHARS) : codaOut + s;
-        if (stdout.length < tettoUscita * 2) stdout += s;
-      } else if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += s;
+    const ascolta = (tubo, dove, quale) => {
+      if (tubo) tubo.on('data', (c) => { if (finito) return; dove.aggiungi(c); if (suUscita) suUscita(c, quale); });
     };
-    if (child.stdout) child.stdout.on('data', (c) => cap(c, 'out'));
-    if (child.stderr) child.stderr.on('data', (c) => cap(c, 'err'));
+    ascolta(child.stdout, stdout, 'stdout');
+    ascolta(child.stderr, stderr, 'stderr');
 
-    child.on('error', (e) => {
-      stderr += (stderr ? '\n' : '') + (e && e.message ? e.message : String(e));
-    });
-    child.on('close', (code, signal) => {
-      clearTimeout(timer);
-      let rawOut = stdout;
+    child.on('error', (e) => stderr.aggiungi(`\n${e && e.message ? e.message : String(e)}`));
+    child.on('exit', (code, signal) => setTimeout(() => chiudi(code, signal), ATTESA_TUBI_MS).unref());
+    child.on('close', (code, signal) => chiudi(code, signal));
+    function chiudi(code, signal, ancoraVivo = false) {
+      if (finito) return;
+      finito = true;
+      if (!ancoraVivo) vivi.delete(child);
+      guardia.basta();
+      const timedOut = guardia.motivo === 'tempo';
+      const fermato = guardia.motivo === 'fermato';
       let realCode = typeof code === 'number' ? code : (timedOut ? 124 : 1);
       let resultCwd = trackCwd ? (cartella || undefined) : undefined;
+      let togli = 0;
       if (trackCwd) {
         // La sonda è l'ULTIMO comando eseguito: l'exit code del processo è il
-        // suo (0), non quello del comando. Cartella ed esito si leggono dalla
-        // CODA, che è l'unico pezzo di uscita tenuto per intero fino alla fine:
-        // `rawOut` smette di accumulare al tetto, quindi proprio sui comandi che
-        // stampano tanto la riga vera lì non c'è più. Prima si guardava `rawOut`
-        // per primo, e bastava che dentro l'uscita ce ne fosse un'altra perché
-        // vincesse quella (#551, ottavo giro di verifica).
-        const inCoda = extractCwdMark(codaOut, mark);
-        const parsed = extractCwdMark(rawOut, mark);
-        rawOut = parsed.stdout;
-        const letto = inCoda.trovato ? inCoda : parsed;
+        // suo (0), non quello del comando. Cartella ed esito si leggono solo in
+        // fondo: un'altra riga uguale dentro l'uscita non deve vincere (#551).
+        // Il marcatore più un percorso lungo stanno in poche centinaia di caratteri.
+        const inFondo = stdout.ultimi(8192);
+        const letto = extractCwdMark(inFondo, mark);
+        togli = inFondo.length - letto.stdout.length;
         if (letto.code !== null) realCode = letto.code;
         if (letto.cwd) resultCwd = letto.cwd;
       }
-      const out = truncate(rawOut, tettoUscita);
-      const err = truncate(stderr);
+      if (fermato) realCode = FERMATO;
+      const out = stdout.testo(togli);
+      const err = stderr.testo();
       resolve({
         command: cmd,
         stdout: out.text,
@@ -627,41 +613,71 @@ function runCommand(command, { shell, cwd, timeoutMs = DEFAULT_TIMEOUT_MS, env: 
         cwdPersa: cartellaPersa || undefined,
         truncated: out.truncated || err.truncated,
         timedOut,
+        ...(fermato ? { fermato: true } : {}),
+        ...(ancoraVivo ? { ancoraVivo: true } : {}),
         durationMs: Date.now() - startedAt,
       });
-    });
+    }
   });
+}
+
+// Il tempo e lo stop di un comando: chi arriva prima lo uccide e resta il motivo. `perso`: non è morto nemmeno così.
+function sorveglia({ timeoutMs, segnale, uccidi, perso }) {
+  let motivo = '';
+  let attesa = null;
+  const ferma = (perche) => {
+    if (motivo) return;
+    motivo = perche;
+    uccidi();
+    attesa = setTimeout(perso, ATTESA_MORTE_MS);
+  };
+  const suStop = () => ferma('fermato');
+  const timer = timeoutMs > 0 ? setTimeout(() => ferma('tempo'), Math.max(1000, timeoutMs)) : null;
+  if (segnale) segnale.addEventListener('abort', suStop, { once: true });
+  return {
+    get motivo() { return motivo; },
+    basta() {
+      clearTimeout(timer);
+      clearTimeout(attesa);
+      if (segnale) segnale.removeEventListener('abort', suStop);
+    },
+  };
 }
 
 // Un comando nella sessione del terminale (shell.js), che porta già preludio UTF-8, marcatore a caso, esito e
 // cartella: stessa forma di runCommand. Dopo il marcatore la shell esce chiudendo lo stdin, senza uccidere
 // l'albero: un `start notepad` deve sopravvivere al comando che l'ha aperto.
-function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS, trackCwd = false } = {}) {
+function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS, trackCwd = false, tettoUscita = MAX_OUTPUT_CHARS, segnale = null, suUscita = null } = {}) {
   return new Promise((resolve) => {
-    let stdout = '';
-    let stderr = '';
-    let timedOut = false;
+    const stdout = raccogli(tettoUscita);
+    const stderr = raccogli(MAX_OUTPUT_CHARS);
     let finito = false;
-    let timer = null;
-    const fine = (code, cwdFinale) => {
+    let guardia = null;
+    const fine = (code, cwdFinale, ancoraVivo = false) => {
       if (finito) return;
       finito = true;
-      clearTimeout(timer);
-      const out = truncate(stdout);
-      const err = truncate(stderr);
+      if (guardia) guardia.basta();
+      const motivo = guardia ? guardia.motivo : '';
+      const out = stdout.testo();
+      const err = stderr.testo();
       resolve({
         stdout: out.text,
         stderr: err.text,
-        code: timedOut ? 124 : code,
+        code: { tempo: 124, fermato: FERMATO }[motivo] || code,
         signal: null,
         cwd: trackCwd ? (cwdFinale || cwd || undefined) : undefined,
         truncated: out.truncated || err.truncated,
-        timedOut,
+        timedOut: motivo === 'tempo',
+        ...(motivo === 'fermato' ? { fermato: true } : {}),
+        ...(ancoraVivo ? { ancoraVivo: true } : {}),
       });
     };
-    const aggiungiErr = (testo) => {
-      if (stderr.length < MAX_OUTPUT_CHARS * 2) stderr += String(testo).replace(/\r\n/g, '\n');
+    const arriva = (dove, testo, quale) => {
+      if (finito) return;
+      dove.aggiungi(testo);
+      if (suUscita) suUscita(testo, quale);
     };
+    const aggiungiErr = (testo) => arriva(stderr, String(testo).replace(/\r\n/g, '\n'), 'stderr');
     let sessione;
     try {
       sessione = require('./shell').createSession({ shell, cwd, env, autoRun: false });
@@ -674,16 +690,13 @@ function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS
     // d'errore che arriva un attimo dopo (due tubi, nessun ordine fra loro) andava perso.
     const proc = sessione.proc;
     if (proc && proc.stderr) proc.stderr.on('data', aggiungiErr);
-    timer = setTimeout(() => {
-      timedOut = true;
-      try { sessione.kill(); } catch (_) {}
-      // Se la chiusura non arriva, l'esito c'è comunque: il tempo è scaduto.
-      setTimeout(() => fine(124), 5000);
-    }, Math.max(1000, timeoutMs));
+    if (proc) { vivi.add(proc); proc.once('exit', () => vivi.delete(proc)); }
+    guardia = sorveglia({ timeoutMs, segnale, uccidi: () => { try { sessione.kill(); } catch (_) {} }, perso: () => fine(1, undefined, true) });
     sessione.exec(cmd, {
-      onData: ({ chunk, stream }) => {
-        if (stream !== 'stderr' && stdout.length < MAX_OUTPUT_CHARS * 2) stdout += chunk;
-      },
+      // Con cmd il comando e il suo segno sono già nel tubo: chiuderlo adesso fa finire un `pause` o un `set /p` invece
+      // di lasciarli appesi. Una shell POSIX invece deve ancora ricevere il segno che chiude il comando.
+      onStart: () => { if (viaSessione(shell)) sessione.chiudi(); },
+      onData: ({ chunk, stream }) => { if (stream !== 'stderr') arriva(stdout, chunk, 'stdout'); },
       onExit: ({ code, cwd: dove, chiusa, uscita }) => {
         // Chiusa senza marcatore (un `exit 3`): dove sia finita non si sa, l'esito lo dà il processo.
         if (chiusa) { fine(typeof uscita === 'number' ? uscita : 1); return; }
@@ -691,11 +704,11 @@ function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS
         // Si aspetta la chiusura per gli ultimi byte di stderr; un programma avviato che tiene aperti i tubi
         // non deve però tenere fermo l'esito.
         if (!proc || sessione.dead) { fine(code, dove); return; }
-        const attesa = setTimeout(() => fine(code, dove), 1000);
+        const attesa = setTimeout(() => fine(code, dove), ATTESA_TUBI_MS);
         proc.once('close', () => { clearTimeout(attesa); fine(code, dove); });
       },
       onError: ({ message }) => {
-        aggiungiErr(`${stderr ? '\n' : ''}Impossibile avviare la shell: ${message}`);
+        aggiungiErr(`Impossibile avviare la shell: ${message}`);
         fine(127);
       },
     });
@@ -703,7 +716,7 @@ function eseguiInSessione(cmd, { shell, cwd, env, timeoutMs = DEFAULT_TIMEOUT_MS
 }
 
 module.exports = {
-  runCommand, shellInvocation, resolveShell, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS, ambienteComandi, ambienteDelModello,
+  runCommand, fermaTutti, shellInvocation, resolveShell, defaultShell, MAX_OUTPUT_CHARS, DEFAULT_TIMEOUT_MS, ambienteComandi, ambienteDelModello,
   gitLanciaIn,
   gitLanciaScrivendoIn,
   // esportati per gli unit test (il preludio UTF-8 e la sonda sono la parte

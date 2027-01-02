@@ -15,7 +15,7 @@ const {
 } = require('../porteUscita');
 const { dallaChat } = require('../autonomiaFonti');
 
-async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cartella = '' }) {
+async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cartella = '', segnale = null, avanzamento = null, chatId = '' }) {
   // Si esegue il comando ESATTO classificato: mai una divergenza fra valutato e lanciato.
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim();
   if (!cmd) return { executed: false, kept: true, output: { command: '', blocked: 'empty' } };
@@ -34,7 +34,16 @@ async function azioneEseguiComando(action, { sender, confirmed, daChiedere, cart
   // trovare nella cartella, nemmeno dopo un sì (#2312.1).
   const confermato = confirmed === true && daChiedere === true && AL.costoFor(action) > 0;
   // Le lettere di rete che il comando collega sono di Filo e continueranno a chiedere un OK (#1072.3).
-  const out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato }));
+  const inCorso = require('../comandiInCorso').avvia({
+    comando: cmd, chat: chatId || (Registro.corrente() && Registro.corrente().chat) || '', ambito: require('../broadcast').ambitoDellaFinestra(sender && sender.win), segnale,
+    racconta: avanzamento && ((vivo) => avanzamento(0, 0, '', '', vivo)),
+  });
+  let out;
+  try {
+    // Nessuna scadenza: un'installazione o una copia durano quanto devono, e si fermano quando lo dice l'utente.
+    out = await require('../unitaDiRete').comando(() => runCommand(cmd, { shell, cwd, trackCwd: true, confermato,
+      timeoutMs: 0, segnale: inCorso.segnale, suUscita: inCorso.suUscita }));
+  } finally { inCorso.fine(); }
   try { await Fiducia.dopoIlLancio(prima.dettaglio, { riuscito: out.code === 0 }); } catch (_) {}
   // Il modello lo dice all'utente: quel file si ritrova nel cestino del sistema.
   if (prima.cestinati.length) out.cestinati = prima.cestinati;

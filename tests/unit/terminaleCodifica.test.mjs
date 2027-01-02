@@ -251,11 +251,13 @@ test('il taglio dell\'output enorme non lascia mezza emoji in fondo', async () =
   // L'output oltre il tetto viene tagliato, e il taglio cade dove capita: se
   // cade fra le due metà di un'emoji, in fondo resta una metà che da sola non
   // è nessun carattere. Un carattere in meno è meglio di uno rotto.
-  const riempimento = 'a'.repeat(T.MAX_OUTPUT_CHARS - 1);
+  const tetto = 4000;
+  const prima = 'a'.repeat(tetto / 2 - 1);
+  const dopo = 'b'.repeat(tetto / 2 - 2); // con l'a capo finale: il taglio della fine cade a metà dell'emoji di mezzo
   const comando = process.platform === 'win32'
-    ? `[Console]::Out.Write("${riempimento}"); [Console]::Out.Write([char]::ConvertFromUtf32(0x1F4C4) + " finale")`
-    : `printf '%s' '${riempimento}'; printf '\\360\\237\\223\\204 finale\\n'`;
-  const out = await T.runCommand(comando, { cwd: TMP, timeoutMs: ATTESA });
+    ? `$e=[char]::ConvertFromUtf32(0x1F4C4); [Console]::Out.Write("${prima}$e in mezzo $e${dopo}\`n")`
+    : `printf '%s\\360\\237\\223\\204 in mezzo \\360\\237\\223\\204%s\\n' '${prima}' '${dopo}'`;
+  const out = await T.runCommand(comando, { cwd: TMP, timeoutMs: ATTESA, tettoUscita: tetto });
   assert.equal(out.truncated, true, 'l\'output doveva essere tagliato');
   const mezzoCarattere = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
   assert.ok(

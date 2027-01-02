@@ -315,10 +315,16 @@ html, body {
 .ed-vh-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .ed-vh-more { width: 100%; margin-top: 10px; }
 
-/* Cestino documenti: stessa lista dello storico ma righe non cliccabili, qui l'azione sta nei due bottoni. */
-.ed-tr-item { cursor: default; }
-.ed-tr-item:hover { background: transparent; border-color: var(--sn-border); }
-.ed-tr-name { font-size: 13px; font-weight: 600; color: var(--sn-fg); }
+/* Cestino documenti: la lista dello storico, con la prima foto a destra di chi ne ha una. */
+.ed-tr-item { position: relative; }
+.ed-tr-name { font-size: 13px; font-weight: 600; color: var(--sn-fg); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ed-tr-item .ed-vh-when { flex: 0 0 auto; }
+.ed-tr-corpo { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; }
+.ed-tr-foto { flex: 0 0 auto; width: 56px; height: 42px; object-fit: cover; border-radius: 6px; }
+.ed-tr-doc img { max-width: 100%; height: auto; }
+.ed-tr-doc a { pointer-events: none; }
+.ed-tr-doc table { border-collapse: collapse; }
+.ed-tr-doc td, .ed-tr-doc th { border: 1px solid var(--sn-border); padding: 4px 8px; }
 .ed-tr-empty { margin-right: auto; }
 .ed-vh-fulltext {
   margin: 12px 0 2px;

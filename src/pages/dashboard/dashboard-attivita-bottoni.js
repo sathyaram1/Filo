@@ -5,7 +5,7 @@
   'use strict';
 
   const { MSG } = global.SN_MSG;
-  const { conRiquadri, activityRowFor, spiegazioneDi, renderCommandResult, stepTrace } = global.SN_DASH_ATT_RIGHE;
+  const { conRiquadri, activityRowFor, spiegazioneDi, renderCommandResult, aChePunto, comandoInDiretta, stepTrace } = global.SN_DASH_ATT_RIGHE;
   const {
     voceDellaConferma, bottonePermesso, segnaCompiuta, primaRigaConferma, archiviaEsito, nonRiuscita, segnaConfermata,
     segnaNonRiuscita, scriviIlNo,
@@ -32,6 +32,45 @@
   let sceltaContatoriEl = () => null;
   let proseguiQuandoLibero = () => {};
   let paginaMia = () => '';
+
+  // Un comando partito da un «sì» gira fuori dal turno, e il quadrato non lo vede (#4313): dice a che punto è e si ferma
+  // dal suo riquadro, sotto il bottone. Compare solo se dura.
+  let conferme = 0;
+  function comandoDalBottone(btn, comando) {
+    const reqId = `conferma-${Date.now()}-${++conferme}`;
+    let c = null;
+    let fermando = false;
+    const togli = window.filo?.onAction ? window.filo.onAction((data) => {
+      if (!data || data.reqId !== reqId || !data.vivo) return;
+      if (!c) {
+        c = comandoInDiretta(comando);
+        const riga = document.createElement('div');
+        riga.className = 'dash-cmd-note dash-cmd-vivo-riga';
+        const punto = document.createElement('span');
+        punto.className = 'dash-cmd-vivo-punto';
+        const ferma = document.createElement('button');
+        ferma.type = 'button';
+        ferma.className = 'dash-action-btn';
+        ferma.textContent = 'Ferma';
+        ferma.title = 'Ferma il comando';
+        c.punto = punto;
+        c.el._ferma = () => {
+          if (fermando) return;
+          fermando = true;
+          ferma.disabled = true;
+          punto.textContent = 'Sto fermando il comando…';
+          send({ type: MSG.FILO_CHAT_STOP, reqId });
+        };
+        ferma.addEventListener('click', c.el._ferma);
+        riga.append(punto, ferma);
+        c.el.appendChild(riga);
+        btn.after(c.el);
+      }
+      c.aggiorna(data.vivo);
+      if (!fermando) global.SN_FILO_ATTESA.scriviInRiga(c.punto, aChePunto({ ...data.vivo, ultima: '' }));
+    }) : null;
+    return { reqId, fine() { if (togli) togli(); if (c) c.el.remove(); } };
+  }
 
   function bottoneApriComunque(a) {
     const o = a._output;
@@ -282,7 +321,9 @@
         // Le parole di un'altra conversazione non sbloccano niente in questa (#810).
         const qui = !chat || chat === chatAttuale();
         const scelti = opts.allegati ? opts.allegati.filter((v) => v.tieni).map((v) => v.id) : [];
+        const diretta = isCmd ? comandoDalBottone(btn, cmdText) : null;
         const r = await Conferma.manda(send, {
+          ...(diretta ? { reqId: diretta.reqId } : {}),
           action: a, pagina: paginaMia(), parole: qui ? paroleUtente() : [], chatId: chat || chatAttuale() || '',
           ...(type === 'INVIA_FEEDBACK' ? {
             allegatiScelti: scelti,
@@ -290,6 +331,7 @@
             allegatiFermi: (opts.allegati || []).filter((v) => v.tieni && v.avviso).map((v) => v.id),
           } : {}),
         });
+        if (diretta) diretta.fine();
         // Partita da un'altra home (#1685.2): l'esito lo porta il suo annuncio, e il lavoro riprende là.
         if (r && r.giaRisposta) return;
         if (r && r.ripensata) {
@@ -298,6 +340,23 @@
           scriviIlNo(a, chat, { gruppo, activity });
           return;
         }
+        dopoIlSi(r);
+      }
+      // Il sì l'ha dato una home che non c'è più, e l'azione gira ancora (#4313): vero se l'esito è arrivato qui.
+      btn._riprendi = async () => {
+        const diretta = isCmd ? comandoDalBottone(btn, cmdText) : null;
+        const alla = (a._confirm && a._confirm.id) || '';
+        const r = await Promise.resolve(send({ type: MSG.FILO_CONFERMA_RIPRENDI, alla, pagina: paginaMia(), reqId: diretta ? diretta.reqId : '' })).catch(() => null);
+        if (diretta) diretta.fine();
+        if (!r || !r.presa) return false;
+        const e = r.esito;
+        if (!e || (!e.executed && (e.needsConfirm || (e.output && e.output.rilettura)))) {
+          btn.disabled = false;
+          daPremere();
+        } else dopoIlSi(e);
+        return true;
+      };
+      function dopoIlSi(r) {
         const chiesta = primaRigaConferma(a);
         // #1373 — la conferma è una pausa del lavoro, non la sua fine: com'è andata (fatta o no) torna al modello, che
         // continua o chiude. Un segreto fermato non torna: il modello cercherebbe un'altra strada per farlo uscire.

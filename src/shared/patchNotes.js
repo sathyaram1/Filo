@@ -9,6 +9,15 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.81', date: '2027-01-02',
+      fixes: [
+        { testo: 'Installazioni e copie lunghe lanciate da Filo arrivano in fondo: prima si fermavano dopo un minuto. Mentre un comando lavora vedi da quanto va e l\'ultima riga che ha scritto, anche se chiudi la home e ne apri un\'altra, e il quadrato lo ferma davvero. Se qualcosa va storto, Filo legge l\'errore anche in fondo a un testo lungo.', segnalazione: 4313, apri: 'filo://newtab/' },
+        { testo: '«Detta» non si chiude più dopo cinque minuti: ascolta finché parli, anche con pause per pensare. Dopo un minuto di silenzio smette e te lo dice, con un suono. Il tempo e il suono li cambi in Preferenze.', segnalazione: 4313, apri: 'filo://preferences/preferences.html#sec-microfono' },
+        { testo: 'Filo trova una frase anche in fondo a un contratto lungo, con la pagina se è un PDF, e ti dice quando un documento l\'ha letto solo in parte.', segnalazione: 4313, apri: 'filo://newtab/' },
+        { testo: 'I documenti eliminati nell\'Editor restano nel cestino, tutti e con le loro foto, finché non li elimini per sempre tu. Una segnalazione scritta senza rete parte appena la rete torna, anche dopo giorni.', segnalazione: 4313, apri: 'filo://editor/editor.html' },
+      ],
+    },
+    {
       version: '0.3.80', date: '2027-01-02',
       features: [
         { testo: 'Le app della home riempiono la colonna, e quelle che hanno altro da dire si ingrandiscono dall\'angolo: l\'ora, i documenti, il volume. Il «+» le mostra tutte: un clic le usa, trascinarle le tiene. Se avevi già sistemato la griglia la ritrovi com\'era. Dal lucchetto in fondo le app si nascondono e la chat si allarga: tornano portando il mouse sul bordo destro.', segnalazione: 4310, apri: 'filo://newtab/' },

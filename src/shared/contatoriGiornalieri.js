@@ -204,6 +204,7 @@
   // Per misura, le forme possibili della combinazione: ogni forma è l'elenco chiuso di ogni sua parte.
   const DIMENSIONI_ATTIVITA = Object.freeze({
     aiuto: [[ESITI_AIUTO, nomiDi(FASCE_PASSI), nomiDi(FASCE_PASSI), nomiDi(FASCE_TROVATI), nomiDi(FASCE_TROVATI)]],
+    // «al_tetto» la mandano solo le versioni vecchie: il tetto delle ricerche dell'Aiuto non c'è più (#4313).
     ricercaWeb: [[DA_RICERCA, FORNITORI_RICERCA, SI_NO, nomiDi(FASCE_RISULTATI)], [['aiuto'], ['al_tetto']]],
     dettatura: [[MOTIVI_DETTATURA, nomiDi(FASCE_FRASI), INVII_DETTATURA, SI_NO]],
     lettura: [[VOCI_LETTURA, MOTIVI_LETTURA, FINO_LETTURA]],

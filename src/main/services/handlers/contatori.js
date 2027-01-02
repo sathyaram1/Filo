@@ -254,7 +254,6 @@ module.exports = function register(on, ctx) {
       case 'riquadro': ok = contatori.riquadro(C.voceRiquadro(testo(m.cosa), m)); break;
       case 'reazione': ok = contatori.reazione(testo(m.voce)); break;
       case 'copia': ok = contatori.copia(testo(m.ruolo)); break;
-      case 'ricerca-web-tetto': ok = contatori.attivita('ricercaWeb', { da: 'aiuto', alTetto: true }); break;
       case 'suggerimento': ok = contatori.attivita('suggerimenti', { tipo: testo(m.tipo), posizione: numero(m.posizione), etaMs: numero(m.etaMs) }); break;
       // La barra della home (#1473): l'avviso del sito non trovato e i «risali» di fila restano aperti nella pagina finché
       // non finiscono, e li chiude il main se la scheda se ne va.

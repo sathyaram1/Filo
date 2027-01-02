@@ -170,6 +170,12 @@ async function preparaContesto(T) {
     const fuori = FCx.letturaDaFuori(m);
     if (fuori) azioniViste.push(fuori);
   }
+  // Quello che i comandi hanno scritto torna dalla conversazione salvata: conta come quando era un esito vivo (#4313).
+  const vociDopoOk = dopoOk ? globalThis.SN_ESITO.vociArchivio(dopoOk) : [];
+  for (const m of globalThis.SN_ESITO.conUscite([...vistiDalFilo, ...codaScheda, { role: 'filo', esiti: vociDopoOk }].map((x) => ({ role: x.role, esiti: x.esiti })))) {
+    const fuori = FCx.letturaDaFuori(m);
+    if (fuori) azioniViste.push(fuori);
+  }
   // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
   const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
   if (dalPreambolo) azioniViste.push(dalPreambolo);
@@ -243,7 +249,7 @@ async function preparaContesto(T) {
   const indiceDomanda = threadMessages.length;
   const giaLetta = origineGiaLettaInChat(chatId);
   // #1373 — la ripresa dopo l'OK porta com'è andata, come il risultato di uno strumento: il registro lo scrive, non la scheda.
-  const esitoDopoOk = dopoOk ? globalThis.SN_ESITO.perModello(globalThis.SN_ESITO.vociArchivio(dopoOk)) : '';
+  const esitoDopoOk = globalThis.SN_ESITO.perModello(vociDopoOk.map((v) => (filo && filo.usciteTardive.has(v.riga) ? globalThis.SN_ESITO.senzaUscita(v) : v)));
   const domandaDelTurno = sitoOsservato ? globalThis.SN_OSSERVA.cornice(sitoOsservato, userMessage, doveOsservato) : String(userMessage || '');
   const domandaConCitazione = [FCx.conCitazioni(domandaDelTurno, citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
   const gettoniLetti = notaDeiGettoni(lettureGettoni);
