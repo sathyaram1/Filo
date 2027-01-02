@@ -321,6 +321,7 @@
     if (!giaOltre) stato.altri = r.altri === true;
     stato.lette = true;
     stato.letteIl = Date.now();
+    window.SN_MANAGE_SCHEDA.scriviConto('compiti', { testo: String(stato.aperti.length) });
   }
 
   function carica() {
