@@ -84,7 +84,7 @@
 
   /**
    * Gli arrivi per giorno e origine, con gli `_id` di chi è arrivato: il clic su una barra apre proprio quelli.
-   * `creatori`: il filtro per mittente della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
+   * `creatori`: il filtro per origine della scheda (vuoto = tutti). → { giorno: { origine: [id] } } per i soli giorni
    * di `giorni`; un giorno senza arrivi ha {} (zero, non dato mancante). PURA.
    */
   function arriviIds(feedbacks, giorni, creatori) {
