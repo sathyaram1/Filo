@@ -1119,9 +1119,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     rec.paused = item.isPaused();
     rec.canResume = item.canResume();
 
-    // Terreno guadagnato: una ripresa produttiva perdona le cadute precedenti (rete ballerina),
-    // quindi si ricarica il cronometro e si chiude la finestra di grazia.
-    if (recv > maxRecv) { maxRecv = recv; clearInterruptGrace(); armWatchdog(); }
+    if (recv > maxRecv) { maxRecv = recv; armWatchdog(); }
 
     // In attesa di risposta (#588): i byte scendono in quarantena, ma la voce
     // NON diventa "in corso" — non lo è, finché non c'è un sì. Gli argini
