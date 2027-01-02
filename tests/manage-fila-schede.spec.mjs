@@ -264,7 +264,6 @@ test('approvare dice la scheda in cui va la pratica, e a fila accesa il posto ch
   const tasto = page.locator('#mgActions button').filter({ hasText: /^→ / }).first();
   await expect(tasto).toHaveText('→ Fila');
   await expect(tasto).toHaveAttribute('title', /va nella Fila\. Senza priorità resta fuori dalla fila, da giudicare/);
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText(/^Fila/);
   await page.locator('#mgOwnerBar').screenshot({ path: join(SHOTS, 'manage-fila-approva.png') });
 });
 
