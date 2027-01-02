@@ -88,8 +88,8 @@ controlli già verdi che elenca dispatch non si rifanno finché il ramo non camb
 
 - Un comando che può superare i due minuti (`finish:check`, `test:unit`, Playwright, `spec-su-main`,
   `prova-test-nuovi`, `test:prova`) va in **sottofondo**, con `run_in_background` e senza filtri.
-- Quando resta solo da aspettare: `node scripts/routine-channel.mjs aspetta <biglietto>`, uno per messaggio. Esce 5 se
-  qualcosa lavora ancora (rilancialo), 0 se è finito. Mai `sleep`, cicli o `tail --pid`, né controlli ripetuti di un
+- Quando resta solo da aspettare: `node scripts/routine-channel.mjs aspetta <biglietto>`, uno per messaggio e
+  senza `timeout`. Esce 5 se qualcosa lavora ancora (rilancialo), 0 se è finito. Mai `sleep`, cicli o `tail --pid`, né controlli ripetuti di un
   sotto-agente.
 - I sotto-agenti si lanciano in primo piano (`run_in_background: false`), più d'uno nello stesso messaggio se sono
   indipendenti.
