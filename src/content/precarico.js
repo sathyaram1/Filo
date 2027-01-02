@@ -330,6 +330,19 @@
     if (pronta) dilloAllaPagina({ url: pronta, clic: false });
   }
 
+  // C'è chi mette nel carrello con una semplice lettura: il main la prende per un invio solo se il clic è caduto su un
+  // pulsante che dice un'azione. Anche quando a premere è Filo, e il clic non è dell'utente.
+  const PULSANTE = 'a, button, summary, [role="button"], input[type="submit"], input[type="button"], input[type="image"]';
+  function suPulsante(e) {
+    if (spento()) return;
+    const sotto = e.composedPath().filter((n) => n.nodeType === 1);
+    const b = sotto.find((n) => n.matches(PULSANTE)) || sotto[0];
+    if (!b) return;
+    const detti = [b.getAttribute('aria-label'), b.getAttribute('title'), b.localName === 'input' ? b.value || b.alt : testoDi(b)];
+    if (!detti.some((t) => R.diceAzione(t))) return;
+    try { Promise.resolve(chrome.runtime.sendMessage({ type: MSG.PRECARICO_AZIONE })).catch(() => {}); } catch (_) {}
+  }
+
   // Col dito l'appoggio è anche l'inizio di uno scorrimento o del menu: un link non giudicato parte quando il tocco
   // diventa un clic, uno giudicato pagina già all'appoggio. La penna scorre la pagina come il dito.
   let tocco = null;
