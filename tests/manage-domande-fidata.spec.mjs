@@ -44,9 +44,8 @@ async function fiduciaComeIlServer(app, { rifiuta = '' } = {}) {
 async function apriArchivio(app, openTab) {
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (2)');
+  await apriScheda(page, 'domande-archivio');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('2');
   return page;
 }
 
