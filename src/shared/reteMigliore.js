@@ -353,7 +353,7 @@
   }
 
   global.SN_RETE_MIGLIORE = {
-    LIMITI, LENTA_MS, ARRIVA, PROVA_MS, NON_RIPROVARE_MS, NON_TORNARE_MS, BASTANO, normalizza, valuta, nuovo, segui, riassunto, decidi, scegli, vietata,
+    LIMITI, LENTA_MS, ARRIVA, PROVA_MS, NON_RIPROVARE_MS, NON_TORNARE_MS, BASTANO, normalizza, valuta, nuovo, segui, riassunto, motivoDi, decidi, scegli, vietata,
     stessoRouter, routerDiTelefono, esitoProva, vuoto, registra, registraVelocita, registraCaduta, registraCambio, solito, giudizio, rete,
     frase, fraseGuasto, numeri, percheCambio, fraseCambio, comeVa, velocitaDetta,
   };
