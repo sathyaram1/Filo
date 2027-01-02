@@ -132,9 +132,9 @@ async function posti() {
 
 const DEL_SISTEMA = {
   win32: () => {
-    const r = process.env.SystemRoot || 'C:\\Windows';
+    const r = WINDOWS();
     const d = path.parse(r).root;
-    return { chiuse: ['$Recycle.Bin', 'System Volume Information', 'Recovery', 'Config.Msi'].map((x) => d + x), guarda: [r, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData].filter(Boolean) };
+    return { chiuse: d ? ['$Recycle.Bin', 'System Volume Information', 'Recovery', 'Config.Msi'].map((x) => d + x) : [], guarda: [r, process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.ProgramData].filter(Boolean) };
   },
   darwin: () => ({ chiuse: ['/dev', '/private/var/vm'], guarda: ['/System', '/usr', '/bin', '/sbin', '/etc', '/private/etc', '/var', '/private/var', '/Library', '/cores'] }),
   linux: () => ({ chiuse: ['/proc', '/sys', '/dev'], guarda: ['/bin', '/boot', '/etc', '/lib', '/lib32', '/lib64', '/opt', '/root', '/sbin', '/snap', '/srv', '/usr', '/var', '/run'] }),
