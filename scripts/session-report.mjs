@@ -351,7 +351,7 @@ export const contestoVuoto = () => ({ tokPerCar: TOK_PER_CARATTERE, misurata: fa
 export const rewarmVuoto = () => ({ perCausa: {}, voci: [] });
 
 /**
- * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza il `cd` d'apertura (ogni worker comincia
+ * Di cosa parla una chiamata, per gli elenchi del contesto: il comando senza `cd` ed `export` d'apertura (ogni worker comincia
  * così e la riga finiva lì), il file dalle ultime tre parti, lo schema cercato, la descrizione. PURA.
  */
 export function etichettaChiamata(input) {
