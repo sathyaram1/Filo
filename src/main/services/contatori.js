@@ -952,6 +952,12 @@ function crea(dip = {}) {
       if (seguito.ignota) G.registra(ora, 'ignote', tipo, seguito.ignota, voce);
     }).catch(() => {});
   }
+  function giaContata({ riquadro }) {
+    if (!riquadro) return false;
+    const gia = riquadro.contato;
+    riquadro.contato = true;
+    return gia;
+  }
   function confermaRisposta(chiave, esito, ripiego = null) {
     const k = String(chiave || '');
     // Già contata senza risposta: del sì arrivato dopo resta da contare solo che smentisce il guardiano.
