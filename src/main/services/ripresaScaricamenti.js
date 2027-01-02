@@ -159,16 +159,30 @@ module.exports = function creaRiprese(D) {
     if (causa) { ferma(rec, causa, { manca }); return; }
     if (rec.state === 'pending') { D.persist(); salva(); return; }
     if (!candidati(rec).length) { ferma(rec, 'modulo'); return; }
-    if (!D.daSoli()) {
-      // Il sito ha rifiutato un «Ri-scarica» o un «Salva file»: resta il tentativo che presenta la pagina (#1886.1).
-      if (stato && rec._rifatto) { tenta(rec, { manuale: true }); return; }
-      ferma(rec, '', { nota: PrimoClic.percheRifiutato(stato) });
-      return;
-    }
     const v = stato ? R.verdettoStato(stato) : { motivo: 'rete' };
-    // Un rifiuto che può dipendere da come si è chiesto si riprova subito presentando la pagina; un sito occupato no.
-    aspetta(rec, v.motivo || 'rifiuto', { fraMs: stato && v.motivo !== 'occupato' ? 1 : undefined });
+    // Il sito ha rifiutato un «Ri-scarica» o un «Salva file», che Chromium fa senza dire da dove si arriva: si rifà
+    // subito presentando la pagina (#1886.1).
+    if (stato && rec._rifatto && v.motivo !== 'occupato') { rec.state = 'progressing'; tenta(rec, { manuale: true }); return; }
+    if (!D.daSoli()) ferma(rec, '', { nota: PrimoClic.percheRifiutato(stato) });
+    else if (v.causa) ferma(rec, v.causa);
+    else aspetta(rec, v.motivo);
   }
+  // Dopo una caduta Chromium può aver ripreso dalla pagina d'ingresso di un wi-fi: quella non è il file.
+  function paginaDopoCaduta(rec, p) {
+    if (!rec._caduto || R.HTML.test(rec.mime || '')) return false;
+    try {
+      const fd = fs.openSync(p, 'r');
+      try { const b = Buffer.alloc(1024); return R.sembraPagina(b.toString('utf8', 0, fs.readSync(fd, b, 0, 1024, 0))); } finally { fs.closeSync(fd); }
+    } catch (_) { return false; }
+  }
+  function rifiutaPagina(rec, p) {
+    try { fs.unlinkSync(p); } catch (_) {}
+    Object.assign(dati(rec), { pezzo: '', sicuri: 0, etag: '', lastModified: '', totale: 0 });
+    Object.assign(rec, { receivedBytes: 0, totalBytes: 0 });
+    if (D.daSoli()) aspetta(rec, 'rete'); else ferma(rec, '');
+  }
+  // Il file è al suo posto: del pezzo non resta niente da ricordare.
+  function finito(rec) { rec._r = null; senzaFinestra.delete(rec); libera(rec); salva(); }
 
   // ─── stati ────────────────────────────────────────────────────────────────
   function racconta(rec, tipo = 'progress') { D.persist(); salva(); D.broadcast(tipo, rec); }
