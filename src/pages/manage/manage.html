@@ -230,31 +230,6 @@
     .mg-pausa-riga p { margin: 0; flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .sn-page .mg-pausa-riga .sn-btn { flex: none; padding: 4px 12px; font-size: 12.5px; min-height: 28px; }
 
-    /* Prima fila: le sezioni. Più grandi delle schede sotto, perché sono il primo livello della scelta. */
-    .mg-sezioni {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
-      margin: 0 0 var(--mg-sezioni-gap, 6px);
-    }
-    .mg-sezione {
-      all: unset; cursor: pointer;
-      padding: 6px 12px; border-radius: var(--mg-sezione-radius, 8px);
-      font-size: var(--mg-sezione-size, 14px); font-weight: 600; color: var(--sn-muted);
-      white-space: nowrap;
-      transition: background calc(0.1s * var(--sn-motion, 1)), color calc(0.1s * var(--sn-motion, 1));
-    }
-    .mg-sezione:hover { background: var(--sn-hover); color: var(--sn-fg); }
-    .mg-sezione:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
-    .mg-sezione--active { color: var(--sn-fg); background: var(--mg-sezione-bg, var(--sn-hover)); }
-    .mg-sezione-count { margin-left: 5px; font-weight: 400; font-variant-numeric: tabular-nums; opacity: 0.8; }
-    .mg-sezione-count:empty { display: none; }
-    /* Una domanda bloccante: il numero si fa notare anche da un'altra sezione. */
-    .mg-sezione--urgente .mg-sezione-count { color: var(--mg-urgente-color, #c0392b); font-weight: 600; opacity: 1; }
-    .mg-sezione--arrivi::after {
-      content: ''; display: inline-block; vertical-align: super;
-      width: 5px; height: 5px; margin-left: 3px; border-radius: 50%;
-      background: var(--mg-arrivo-color, var(--sn-accent));
-    }
-
     /* I cinque livelli dei Ricevuti: pasticche piccole, la forma è quella del segno in lista. */
     .mg-livelli-filtro {
       display: flex; flex-wrap: wrap; gap: 4px;
