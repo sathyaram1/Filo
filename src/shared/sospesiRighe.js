@@ -266,6 +266,7 @@
     const S = global.SN_SIDEBAR;
     const [da, dove] = r.id.split(':');
     return [
+      ...(!aperta && deciso.annulla ? [voce('Annulla', 'undo', () => vista.annulla(r))] : []),
       ...(aperta && !(deciso && deciso.nonVale) ? [voce(nomeDelSi(r), 'check', () => vista.fai(r, gestoDelSi(r)))] : []),
       ...(aperta && siCorregge(r) ? [voce('Correggi', 'pencil', () => vista.correggi(r, nodo))] : []),
       ...(aperta && !ferma(r) ? [voce(nomeDelNo(r), 'close', () => vista.fai(r, 'scarta'))] : []),
