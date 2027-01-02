@@ -22,9 +22,9 @@ test('una bloccante nata a pagina aperta accende il contatore delle Domande al g
     feedbacks: PRATICHE, riferimenti: RIFERIMENTI,
     domande: [domanda(14, { priorita: 'quando_puoi' }), domanda(20, { priorita: 'bloccante' })],
   });
-  await expect(domande.locator('.mg-sezione-count')).toHaveText('(2)', { timeout: 15000 });
-  await expect(domande).toHaveClass(/mg-sezione--urgente/);
-  await expect(sezioneAccesa(page)).toHaveAttribute('data-sezione', 'feedback');
+  await expect.poll(() => contoScheda(page, 'domande'), { timeout: 15000 }).toBe('2');
+  await urgente(page).toBe(true);
+  await aperta(page).toBe('inbox');
 });
 
 async function apriConDomandeTrattenute(app, openTab) {
