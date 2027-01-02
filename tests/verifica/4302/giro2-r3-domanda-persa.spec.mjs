@@ -25,8 +25,9 @@ test('r3 — la seconda domanda, scritta mentre Filo scrive la prima app, non si
     await expect.poll(() => page.evaluate(() => window.__mgTest.scritte().length), { timeout: 20_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(1000);
     // O Filo ha preso anche la seconda, o la frase è ancora nel campo.
-    const chieste = await app.evaluate(() => globalThis.__chieste);
-    expect(chieste > 1 || (await campo.inputValue()) === SECONDA).toBe(true);
+    if (await app.evaluate(() => globalThis.__chieste) > 1) return;
+    if (!(await campo.isVisible())) await page.locator('.gp-piu').click();
+    await expect(campo).toHaveValue(SECONDA, { timeout: 3000 });
   });
 });
 
