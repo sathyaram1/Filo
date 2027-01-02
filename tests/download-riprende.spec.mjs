@@ -46,7 +46,7 @@ const test = base.extend({
 });
 const resti = (dir) => (existsSync(dir) ? readdirSync(dir).filter((n) => n.includes('filo-part')) : []);
 const arrivato = (filo, nome) => impronta(readFileSync(join(filo.dir, nome)));
-const avvisiErrore = (filo) => filo.shell.evaluate(() => [...document.querySelectorAll('.notif-card, .toast-card, [data-tipo^="download_f"]')].map((e) => e.textContent).filter((t) => /non riuscit|interrott|spazio|rientri/i.test(t)));
+const avvisiErrore = (filo) => filo.shell.evaluate(() => [...document.querySelectorAll('.shell-notif-msg')].map((e) => e.textContent).filter((t) => !/avviato/i.test(t)));
 
 test('rete tolta a metà: il file arriva intero senza un clic, senza riscaricare la prima metà e senza avvisi', async ({ filo }) => {
   test.setTimeout(150_000);
