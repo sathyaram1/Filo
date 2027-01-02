@@ -335,7 +335,7 @@ async function perConto(contesto, url, {
       }
     }
     const referer = refererDelClic ? refererDelClic(u.href) : conReferer ? refererPerConto(pagina, u.href, dette) : '';
-    const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer };
+    const headers = { 'User-Agent': ua, Accept: accetta, Referer: referer, ...inPiu };
     // La politica dichiarata deve dare lo stesso Referer che mandiamo: il servizio di rete di Chromium annulla le
     // richieste che non tornano.
     const conCookie = credenziali === 'include' && (!cookieSoloSu || u.hostname === cookieSoloSu)
