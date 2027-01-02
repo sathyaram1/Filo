@@ -20,7 +20,6 @@ require('node:dns').promises.lookup = async (host) => {
 
 require('../../src/shared/eseguibili.js');
 const P = require('../../src/main/services/perContoDellaScheda.js');
-const R = require('../../src/main/services/riprovaConPagina.js');
 const DL = require('../../src/main/services/downloads.js');
 
 let passi = [];
