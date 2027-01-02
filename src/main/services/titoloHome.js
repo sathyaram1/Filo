@@ -1,6 +1,8 @@
 // Il titolo di una Home con una conversazione (#4472): l'ultima in cui si è scritto da quella scheda, o che vi si è
 // riaperta dal filo. È il titolo che la conversazione ha già, o le sue prime parole finché non ce l'ha: nessuna chiamata
-// a un modello. Vive in `tab._conversazione` = { chat, titolo, nascosta }; lo salva e lo riprende tabs/sessione.js.
+// a un modello. Vive in `tab._conversazione` = { chat, titolo, nascosta, daQui? }; lo salva e lo riprende tabs/sessione.js.
+// `daQui`: la conversazione era cominciata altrove (una Home nuova continua l'ultima, filoCoda.js). Il suo titolo direbbe
+// di cosa si parla nell'altra Home, e le due si chiamerebbero uguali: qui restano le prime parole scritte da questa.
 
 'use strict';
 
