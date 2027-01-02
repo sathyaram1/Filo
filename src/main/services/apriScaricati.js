@@ -143,6 +143,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
   function openFolder(id, scope = '', opts = {}) {
     const rec = recordIn(id, scope);
     if (!rec) return { ok: false, error: 'Questo scaricamento non è più nell’elenco' };
+    if (rec.attesa || rec.state === 'progressing' || rec.state === 'paused' || (rec._r && rec._r.pezzo)) return cartellaDelPezzo(rec);
     if (!rec.savePath) return { ok: false, missing: true, error: MISSING_TEXT };
     forgetExists(rec.savePath);
     const here = fileExists(rec.savePath);
