@@ -672,7 +672,7 @@
     const v = vistaDi(l);
     const voci = ID_SISTEMA.filter((id) => v.includes(id));
     const piena = (ids) => uguali(v, [...ids, ...new Array(CELLE - ids.length).fill(null)]);
-    return piena([...ID_TASTI, ...voci]) || piena([...ID_TASTI.filter((id) => !ARRIVATE_DOPO.includes(id)), ...voci, ...ARRIVATE_DOPO]);
+    return ARRIVATE_DOPO.some((dopo) => piena([...ID_TASTI.filter((id) => !dopo.includes(id)), ...voci, ...dopo]));
   }
 
   // Le mosse sulle app della griglia (tasti, voci del computer, carte tolte): «togli» le mette nel «+», «aggiungi» le
