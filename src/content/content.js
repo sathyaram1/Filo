@@ -763,7 +763,7 @@
     }
     function aggiorna() {
       const ora = stato();
-      if (ora !== ultimoMandato || (ora && soloQui() !== ultimoSoloQui)) manda(ora);
+      if (ora !== ultimoMandato) manda(ora);
     }
 
     const bersaglio = (e) => (e.composedPath && e.composedPath()[0]) || e.target;
