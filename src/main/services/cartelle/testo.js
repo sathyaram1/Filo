@@ -51,7 +51,7 @@ async function cerca(parole, { limite = 40, segnale = null, interi = false } = {
   const voci = trovati.slice(0, limite).map((x) => {
     const parola = forme.map((ff) => ff.find((w) => contiene(x.piano, w))).filter(Boolean).join(' ');
     const { testo, pagina } = Ricerca.squarcioConPagina(x.testo, parola, 150);
-    return { percorso: x.d.p, frase: testo.replace(/\s+/g, ' ').trim(), pagina: x.d.pagine > 1 ? pagina : 0, parole: parola };
+    return { percorso: x.d.p, frase: dallaParola(testo.replace(/\s+/g, ' ').trim(), parola), pagina: x.d.pagine > 1 ? pagina : 0, parole: parola };
   });
   return { voci, lunghi: interi ? 0 : lunghi.length, legge };
 }
