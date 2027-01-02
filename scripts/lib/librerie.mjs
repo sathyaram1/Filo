@@ -77,17 +77,18 @@ export function versioneCorretta(versione, scheda, avvisi, { corrette, adesso, s
   const v = sane.find((x) => corrette.includes(x)) || sane.find((x) => L.matura(scheda.time?.[x], adesso));
   if (v) return { versione: v };
   const dal = sane.map((x) => L.entraDal(scheda.time?.[x])).filter(Boolean).sort()[0];
-  return dal ? { attesa: `l'avviso non indica una versione corretta, e le nuove sono uscite da poco: possono entrare dal ${dal}` } : null;
+  return dal ? { attesa: `nessun avviso indica come corretta una delle versioni sane, e sono uscite da poco: possono entrare dal ${dal}` } : null;
 }
 
 /**
- * La stabile più alta sopra `ora` uscita da almeno sette giorni, non oltre `latest` né ritirata, sotto `sotto`. `tipo`:
- * 'ordinario' resta nella stessa major, 'major' ne esce. null: in pari. PURA.
+ * La stabile più alta sopra `ora` uscita da almeno sette giorni, non oltre `latest`, né ritirata, né toccata da uno degli
+ * `avvisi`, sotto `sotto`. `tipo`: 'ordinario' resta nella stessa major, 'major' ne esce. null: in pari. PURA.
  */
-export function ultimaMatura(scheda, { ora, tipo, adesso, semver, sotto = '' }) {
+export function ultimaMatura(scheda, { ora, tipo, adesso, semver, sotto = '', avvisi = [] }) {
   const latest = scheda['dist-tags']?.latest;
   return Object.keys(scheda.versions || {})
     .filter((v) => semver.valid(v) && !semver.prerelease(v) && !scheda.versions[v].deprecated && L.matura(scheda.time?.[v], adesso)
+      && !avvisi.some((a) => semver.satisfies(v, a.vulnerable_versions))
       && semver.gt(v, ora) && (semver.major(v) === semver.major(ora)) === (tipo === 'ordinario')
       && (!latest || semver.lte(v, latest)) && (!sotto || semver.lt(v, sotto)))
     .sort(semver.rcompare)[0] || null;
