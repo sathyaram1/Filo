@@ -266,7 +266,7 @@
       aperta() {
         fermaSosta();
         fermaOrologi();
-        inInvito = false;
+        inInvito = '';
         dopo(senzaMoto() ? 0 : 240 * fattore(), nascondi);
         corri();
       },
