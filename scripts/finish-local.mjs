@@ -722,9 +722,10 @@ async function main() {
     const android = proveAndroid({ cambiati: solo ? [] : delRamo, lontane });
     const strumentoAndroid = join(albero.dir, 'scripts', 'android.mjs');
     const provaAndroid = android.corre && existsSync(strumentoAndroid);
-    const letta = changed.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
-    const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
-    const rigaMappa = testoDellaMappa({ letta, daMappa });
+    // Con --solo la mappa serve per i tempi, con cui gli spec si dividono fra le macchine.
+    const letta = changed.length || solo?.length ? leggiMappa({ file: process.env.FILO_MAPPA_PROVE || '', root: albero.dir }) : null;
+    const { specs, soloCommenti, troppoLarghi, provati, lasciati, daMappa } = solo ? { specs: solo } : specDellaScelta({ changed, base, root: albero.dir, mappa: letta?.mappa || null });
+    const rigaMappa = solo ? '▸ Solo gli unit e gli spec chiesti: gli altri spec del ramo, le prove importanti e quelle Android restano fuori.' : testoDellaMappa({ letta, daMappa });
     if (rigaMappa) console.log(`\n${rigaMappa}`);
     const motivo = spec.rilancia ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
