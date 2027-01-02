@@ -298,6 +298,13 @@
       'lettore.voci': siNo('I JSON si aprono a voci.'),
       'lettore.log': siNo('I log si aprono dal fondo, in sola lettura.'),
     } },
+    { nome: 'App File', voci: {
+      'appFile.attiva': siNo('L\'app File della home mostra le cartelle del computer; spenta, le apre il suo programma.'),
+      'appFile.cercaScrivendo': siNo('Nell\'app File le parole scritte nella barra cercano anche i file del computer.'),
+      'appFile.miniature': siNo('Nell\'app File una cartella piena di foto o video si apre con le miniature.'),
+      'appFile.nomi': siNo('L\'app File propone un nome ai file che si chiamano come «scan_00231».'),
+      'appFile.clicAllarga': siNo('Nella colonna dell\'app File un clic su un file la allarga a tutta scheda.'),
+    } },
     { nome: 'Archivi', voci: {
       'archivi.inFilo': siNo('Un archivio .zip, .7z o .rar si apre in Filo invece che col suo programma.'),
       'archivi.leggiDentro': siNo('Filo legge sul computer i documenti dentro un archivio aperto, per cercarci e rispondere.'),
