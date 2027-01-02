@@ -160,7 +160,7 @@
   transition: opacity calc(0.12s * var(--sn-motion, 1)) ease;
 }
 .file-scegli svg { display: block; }
-.file-riga:hover .file-scegli, .file-mini:hover .file-scegli, .scelta > .file-scegli { opacity: 1; }
+.file-riga:hover .file-scegli, .file-mini:hover .file-scegli, .file-elenco.molti .scelta > .file-scegli { opacity: 1; }
 .file-scegli:hover { border-color: var(--dash-accent); }
 .scelta > .file-scegli { border-color: var(--dash-accent); background: var(--dash-accent); color: var(--dash-card); }
 .file-rinomina {
