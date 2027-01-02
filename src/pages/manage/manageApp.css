@@ -34,7 +34,9 @@ html { scrollbar-gutter: stable; }
 .ga-cella--vecchia .ga-barre { opacity: 0.45; }
 .ga-vecchio { flex: 0 0 auto; font-size: 10.5px; color: var(--sn-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .gp-accesa .ga-vecchio { color: inherit; }
-.gp-app[data-misura="1x1"] .ga-cella--vecchia .ga-nome { -webkit-line-clamp: 1; }
+.gp-app:is([data-misura="1x1"], [data-misura="2x1"]) .ga-cella--vecchia .ga-nome { -webkit-line-clamp: 1; }
+.gp-app[data-misura="2x1"] .ga-cella--vecchia { padding-block: 6px; gap: 2px; }
+.ga-cella--grafico .ga-vecchio { text-align: left; }
 
 /* Le code: il numero, e sotto i pallini che nella lista dicono la stessa priorità. */
 .ga-cella--code { flex-direction: row; gap: 2px; padding: 6px; }
