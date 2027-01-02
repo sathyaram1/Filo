@@ -602,8 +602,23 @@ async function cerca(richiesta, { limite = 8, cartella = '', avanzamento = null,
   return { risultati, indice: riassuntoIndice(rs, sotto), fermata, cartellaMancante, cartellaDiRete: '', cartellaFuori: '' };
 }
 
+/** I documenti già letti, senza far partire un giro: chi cerca a ogni lettera (l'app File, #4486) non può aspettarlo. */
+async function giaLetti() {
+  await carica();
+  const sotto = daPercorrere(await radici());
+  const qui = sottoUna(sotto);
+  const out = [];
+  for (const [p, v] of voci) {
+    if (!v.t || !qui(p)) continue;
+    if (v.tp == null) v.tp = Ricerca.piano(v.t);
+    if (v.np == null) v.np = Ricerca.piano(v.n.replace(/\.[^.]+$/, ''));
+    out.push({ p, piano: v.tp, nome: v.np, testo: v.t, pagine: v.pg || 0, intero: v.l ? () => leggiIntero(p) : null });
+  }
+  return { documenti: out, legge: !!corsa, cartelle: sotto };
+}
+
 /**
- * Dove sta un file, detto all'utente: «Download», «Documenti › Bollette», «Lavoro › … › 2026». Le cartelle di serie
+ * Dove sta un file, detto all'utente:«Download», «Documenti › Bollette», «Lavoro › … › 2026». Le cartelle di serie
  * col nome che hanno in Preferenze (sul disco sono «Downloads», «Documents»), e mai la cartella dell'account.
  */
 async function doveSta(percorso) {
