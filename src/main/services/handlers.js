@@ -258,9 +258,11 @@ async function eseguiAzioneFilo(action, {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});  }
   if (!confirmed) {
-    if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
+    if (!daChiedere) {
+      contaSe('confermaDecisa', type, contati, 'automatica');
+      require('./contatoriGuardiano').misura('partita', type, contati.costo, richiestaInCorso);
     // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
-    else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati);
+    } else if (hasBespokeConfirm) contaSe('confermaChiesta', `pannello:${type}`, type, contati, decisione.seguito);
   }
 
   try {
