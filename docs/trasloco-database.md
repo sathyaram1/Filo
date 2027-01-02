@@ -35,10 +35,10 @@ e `spegni` usano il token admin dell'owner (`node scripts/admin-login.mjs`).
    non è un errore: si rilancia.
 10. Solo quando 8 e 9 tornano, `npm run db:manutenzione spegni`. I feedback, gli «Ancora rotto?» e le
     risposte alle domande rimasti nelle app partono da soli entro mezzo minuto.
-11. Su un ramo, `npm run privacy:europa <aaaa-mm-gg>` mette il testo nuovo nelle pagine sulla privacy: si pubblica
-    fondendolo.
+11. Su un ramo, i due documenti sulla privacy in `transparency/` dicono dove sta adesso il database, e
+    `npm run build:transparency` rifà le pagine.
 
 ## Dopo sette giorni
 
-Si cancella la copia rimasta negli Stati Uniti (l'esportazione), nel giorno che la pagina sulla privacy promette. Poi
-bozza, `privacy:europa` e la sua prova si tolgono dal repo.
+Si cancella la copia rimasta negli Stati Uniti (l'esportazione), nel giorno che le pagine sulla privacy promettono (circa
+il 6 gennaio 2027), e si tolgono le frasi che la raccontano.
