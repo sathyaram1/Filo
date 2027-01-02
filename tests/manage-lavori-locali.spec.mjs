@@ -60,7 +60,7 @@ async function apri(page, lista, { tab = 'queue', ...opts } = {}) {
   await page.evaluate((t) => window.__mgTest.setTab(t), tab);
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 
 test('il lavoro col segno sta «In coda» con l’etichetta «server», e la scheda «Lavori server» non c’è', async ({ openTab }) => {
   const page = await openTab(MANAGE);
