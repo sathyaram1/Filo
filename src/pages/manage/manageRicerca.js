@@ -7,13 +7,13 @@
   function init(pagina) {
     const {
       mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
-      mgListEmpty, FB, MR, LIST_TABS, schedaPerSezione, setListHead, annullaRidisegno, renderList, sendToMain,
-      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
-      selectTab,
+      mgListEmpty, FB, MR, TAB_LABELS, setListHead, annullaRidisegno, sendToMain, opzSezioni, formatDate, openDetail,
+      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId, refreshFromRemote,
+      selectTab, indietro, live, sezioniAttendibili, statoLeggibile,
     } = pagina;
+    const CONTI = window.SN_CONTI_GESTIONE;
 
-    const mgSearchToggle = document.getElementById('mgSearchToggle');
-    const mgSearchBar    = document.getElementById('mgSearchBar');
+    const mgSearchBar   = document.getElementById('mgSearchBar');
     const mgSearchIco    = document.getElementById('mgSearchIco');
     const mgSearchInput  = document.getElementById('mgSearchInput');
     const mgSearchMsg    = document.getElementById('mgSearchMsg');
