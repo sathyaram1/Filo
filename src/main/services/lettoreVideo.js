@@ -481,7 +481,7 @@ async function trascina(a, { dataUrl = '', t = 0, ruota = 0 }) {
 async function condividiVideo(a) {
   const C = require('./condividi');
   if (a.percorso) {
-    const { esito: come } = C.condividiFile(a.percorso, { win: a.win, mostra: (p) => require('electron').shell.showItemInFolder(p) });
+    const { esito: come } = C.condividiFile(a.percorso, { win: a.win, mostra: (p) => { require('./cartelle/apri').mostra(p, a.win).catch(() => {}); } });
     return { ok: true, uscita: come, frase: come === 'cartella' ?'Il video è un file: te l’ho mostrato nella sua cartella, da lì lo alleghi o lo trascini.' : '' };
   }
   const Copia = require('./copiaUnica');
