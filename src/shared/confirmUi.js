@@ -699,6 +699,7 @@
       const campo = box.querySelector('.sn-confirm-campo');
       const spento = () => !!(allegati.oltre() || allegati.prepara()) || !!(campo && !campo.value.trim());
       const row = buttonRow(box, opts && opts.guardiano);
+      if (opts && opts.noInEvidenza) row.classList.add('sn-confirm-no');
       const cancel = makeBtn(row, cancelLabel, 'sn-confirm-btn-cancel');
       // Anche il secondo sì aspetta il testo letto e il mezzo secondo, come OK.
       const si = [[okLabel, 'sn-confirm-btn-ok', true]];
