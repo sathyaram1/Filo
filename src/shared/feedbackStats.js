@@ -173,7 +173,7 @@
   // Si risolvono al momento della chiamata, non al caricamento: così l'ordine
   // degli script in pagina può cambiare senza rompere niente, e se manca
   // davvero il guasto si sente (un ripiego muto direbbe «utente» per tutti e
-  // la ripartizione per creatore sarebbe una bugia).
+  // la ripartizione per origine sarebbe una bugia).
   function deps() {
     var MR = global.SN_MANAGE_REVIEW;
     var ST = global.SN_FB_STATUS;
