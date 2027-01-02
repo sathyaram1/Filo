@@ -390,7 +390,9 @@ export function contestoDaiRisultati(risultati, taratura) {
     singoli.push({ strumento: nome, cosa: r.cosa, tok });
   }
   const primi = (xs) => xs.filter((x) => x.tok > 0).sort((a, b) => b.tok - a.tok).slice(0, CONTESTO_PRIMI);
-  out.bash = primi([...shell.values()]);
+  // Anche i più ripetuti: un comando dall'uscita corta rilanciato cento volte rilegge il contesto cento volte (#4490).
+  const ripetuti = [...shell.values()].filter((x) => x.n > 1).sort((a, b) => b.n - a.n).slice(0, CONTESTO_PRIMI);
+  out.bash = [...new Set([...primi([...shell.values()]), ...ripetuti])];
   out.risultati = primi(singoli);
   return out;
 }
