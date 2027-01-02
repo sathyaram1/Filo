@@ -46,7 +46,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
     decisione = decidi({ ...ing, costo: Math.max(effetto.costo, ing.minimo || 0) });
   }
   const info = { livello: decisione.livello, costo: decisione.costo };
-  const tipo = action.type;
+  const tipo = String(action.type || '').toUpperCase();
   const ignota = ing.ignota ? info : null;
   if (ignota) misura('ignota', tipo, info);
   const fermo = effetto && effetto.paga && sePaga ? await sePaga() : null;
