@@ -76,19 +76,25 @@
     n._mini = k;
   }
   function gira() {
-    while (inVolo < INSIEME && coda.length) {
-      const { n, v } = coda.shift();
-      const k = chiave(v);
-      inVolo += 1;
+    while (inVolo.size < INSIEME) {
+      const libere = [...attese.values()].flat().filter((x) => !inVolo.has(x.k));
+      const prossima = libere.find((x) => !x.lontano) || libere[0];
+      if (!prossima) return;
+      const { k, v } = prossima;
+      inVolo.add(k);
       fai(v, 160).catch(() => null).then((bm) => {
         ricorda(k, bm);
-        if (bm && n.isConnected && chiave(n._v) === k) disegna(n, k, bm);
-      }).finally(() => { inVolo -= 1; gira(); });
+        for (const [chi, coda] of attese) {
+          if (bm) for (const x of coda) if (x.k === k && x.n.isConnected && chiave(x.n._v) === k) disegna(x.n, k, bm);
+          attese.set(chi, coda.filter((x) => x.k !== k));
+        }
+      }).finally(() => { inVolo.delete(k); gira(); });
     }
   }
-  // Chi si guarda adesso passa davanti; chi non si guarda più esce dalla coda.
-  function vista(nodi, { cima, alta }) {
-    coda = [];
+  // Chi si guarda adesso passa davanti; chi non si guarda più esce dalla coda. L'elenco e la pila hanno ognuno la sua:
+  // mostrano spesso gli stessi file, e uno solo li legge.
+  function vista(nodi, { cima, alta, chi = 'elenco' }) {
+    const coda = [];
     for (const n of nodi) {
       const v = n._v;
       const k = chiave(v);
