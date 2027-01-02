@@ -127,9 +127,9 @@ function genereDi(el, tr, nome, valori, visto, nomeDetto) {
   if (tr.tag !== 'select' && CONDIZIONI.test(scritta) && !NON_ACCETTA.test(scritta)) return 'condizioni';
   if (g.genere === 'accesso') return 'accesso';
   if (MANDA.test(scritta) && (MESSAGGIO.test(scritta) || valori.some((v) => v.lungo))) return 'messaggio';
-  // Ciò che la regola del PC non riconosce il telefono lo giudica anche dal posto: qui sotto o va da sé o chiede. Un link con
-  // una parola grave sul PC lo guarda il guardiano, che qui non c'è: qui chiede solo se comincia con quella (LINK_CHE_FA).
-  if (g.costo > 0 && g.genere !== 'ignoto' && g.perche !== R.LINK_GRAVE) return g.genere;
+  // Ciò che la regola del PC non riconosce il telefono lo giudica anche dal posto: qui sotto o va da sé o chiede.
+  if (g.perche === R.LINK_GRAVE) return 'invio';
+  if (g.costo > 0 && g.genere !== 'ignoto') return g.genere;
   if (g.perche === 'interruttore') return 'ignoto';
   if (tr.tag === 'a' && LINK_CHE_FA.test(scritta)) return 'invio';
   if (siSposta(el, tr, scritta, R.norma(visto), nomeDetto)) return 'naviga';
