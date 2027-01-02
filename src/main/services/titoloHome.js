@@ -69,7 +69,7 @@ async function cambiata(id = null) {
       const ora = tab._conversazione;
       if (!ora || (id && ora.chat !== String(id))) continue;
       const c = await leggi(ora.chat);
-      if (tab._conversazione === ora) metti(tm, tab, c ? daChat(c) : null);
+      if (tab._conversazione === ora) metti(tm, tab, c ? aggiorna(ora, c) : null);
     }
   }
 }
