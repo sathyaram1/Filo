@@ -131,45 +131,65 @@
   }
 
   /**
+   * Le versioni indicate dagli avvisi, più quelle che correggono una di loro quando ha a sua volta un difetto.
+   * `correggono(versione)` → ciò che gli avvisi su quella versione indicano.
+   */
+  async function inCatena(indicate, correggono) {
+    const tutte = new Set(indicate);
+    for (const v of tutte) for (const x of await correggono(v)) tutte.add(x);
+    return [...tutte];
+  }
+
+  /**
    * Le versioni che gli avvisi `id` dichiarano corrette per `nome`. Solo quelle saltano l'attesa: «non è fra le colpite»
    * vale anche per ciò che pubblica chi si è impossessato di una libreria senza correzione.
    */
-  async function corrette(nome, id, leggi) {
-    const versioni = [];
-    for (const x of id.filter((y) => y.startsWith('GHSA-'))) {
-      const a = oggetto(await leggi(`https://api.github.com/advisories/${x}`));
-      for (const v of Array.isArray(a.vulnerabilities) ? a.vulnerabilities : []) {
-        const p = oggetto(oggetto(v).package);
-        if (p.ecosystem === 'npm' && p.name === nome && v.first_patched_version) versioni.push(String(v.first_patched_version));
+  async function corrette(nome, id, leggi, accettati = []) {
+    const indicano = async (avvisati) => {
+      const versioni = [];
+      for (const x of avvisati.filter((y) => y.startsWith('GHSA-'))) {
+        const a = oggetto(await leggi(`https://api.github.com/advisories/${x}`));
+        for (const v of Array.isArray(a.vulnerabilities) ? a.vulnerabilities : []) {
+          const p = oggetto(oggetto(v).package);
+          if (p.ecosystem === 'npm' && p.name === nome && VERSIONE.test(v.first_patched_version)) versioni.push(v.first_patched_version);
+        }
       }
-    }
-    return versioni;
+      return versioni;
+    };
+    return inCatena(await indicano(id), async (v) => indicano((await avvisi([[nome, v]], leggi, accettati)).get(`${nome}@${v}`) || []));
   }
 
   /** La versione ufficiale di 7-Zip da quella del pacchetto: 26.6.0 → 26.06. PURA. */
   const ufficiale = (v) => String(v).split('.').slice(0, 2).map((n) => n.padStart(2, '0')).join('.');
 
-  /**
-   * Quando è uscita una versione di 7-Zip, le sue falle note (il registro dei CVE) e le versioni che le correggono. Il
-   * registro muto vale «nessuna».
-   */
-  async function fattiSetteZip(versione, leggi, accettati = []) {
-    const v = ufficiale(versione);
-    const uscita = oggetto(await leggi(`https://api.github.com/repos/ip7z/7zip/releases/tags/${v}`));
+  /** Le falle note di una versione ufficiale di 7-Zip nel registro dei CVE, e le versioni che le correggono. Muto vale «nessuna». */
+  async function falleSetteZip(v, leggi, accettati) {
     let r = null;
     try { r = await leggi(`https://services.nvd.nist.gov/rest/json/cves/2.0?noRejected&virtualMatchString=cpe:2.3:a:7-zip:7-zip:${v}`); } catch (_) { /* vale l'attesa */ }
     const lista = (x) => (Array.isArray(x) ? x : []);
     const falle = lista(oggetto(r).vulnerabilities).map((x) => oggetto(oggetto(x).cve)).filter((c) => /^CVE-\d{4}-\d+$/.test(c.id) && !accettati.includes(c.id));
     const fini = falle.flatMap((c) => lista(c.configurations)).flatMap((c) => lista(oggetto(c).nodes)).flatMap((n) => lista(oggetto(n).cpeMatch))
       .filter((m) => /^cpe:2\.3:a:7-zip:7-zip:/.test(oggetto(m).criteria) && m.versionEndExcluding);
-    return { quando: uscita.published_at || '', vulnerabile: falle.length > 0, avvisi: falle.map((c) => c.id), corrette: fini.map((m) => ufficiale(m.versionEndExcluding)) };
+    return { avvisi: falle.map((c) => c.id), corrette: fini.map((m) => ufficiale(m.versionEndExcluding)) };
+  }
+
+  /** Quando è uscita una versione di 7-Zip, le sue falle note e le versioni che le correggono. */
+  async function fattiSetteZip(versione, leggi, accettati = []) {
+    const v = ufficiale(versione);
+    const uscita = oggetto(await leggi(`https://api.github.com/repos/ip7z/7zip/releases/tags/${v}`));
+    const f = await falleSetteZip(v, leggi, accettati);
+    return {
+      quando: uscita.published_at || '', vulnerabile: f.avvisi.length > 0, avvisi: f.avvisi,
+      corrette: await inCatena(f.corrette, async (x) => (await falleSetteZip(x, leggi, accettati)).corrette),
+    };
   }
 
   /**
    * Ciò che `giudica` deve sapere delle versioni nuove e di quelle che sostituiscono, chiesto ai registri pubblici.
-   * `improntaSetteZip(c)` → l'impronta dei byte all'indirizzo di 7-Zip, di cui nessun registro risponde.
+   * `improntaSetteZip(c)` → l'impronta dei byte all'indirizzo di 7-Zip, di cui nessun registro risponde. `indicate`: per
+   * nome, le versioni corrette già note a chi chiama.
    */
-  async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [] } = {}) {
+  async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [], indicate = {} } = {}) {
     // Nome e versione finiscono in un indirizzo: un lock storto non si chiede a nessuno.
     const storta = cambiate.find((c) => !NOME.test(c.nome) || !VERSIONE.test(c.versione));
     if (storta) throw new Error(`nome o versione non validi nel lock: ${storta.nome.slice(0, 80)}`);
