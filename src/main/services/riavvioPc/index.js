@@ -717,6 +717,7 @@ async function disdici(traMs = 0) {
   const ora = _dip.adesso();
   st.permesso = null;
   st.saltato = null;
+  st.fallito = null;
   st.nonPrimaDi = traMs > 0 ? ora + traMs : R().finoADomani(ora);
   tieniSveglio(false);
   await salva();
