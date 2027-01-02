@@ -212,7 +212,10 @@ function passoRete(ora = Date.now()) {
   const letto = st.lettaRete > st.cambiataRete ? st.letturaRete : null;
   const sistemaGiu = !!letto && letto.online === false;
   const online = pc.online() === true && !sistemaGiu;
-  const zitto = ora - st.svegliato < RISVEGLIO_RETE_MS;
+  // #4309 — il distacco di un cambio fatto da Filo non è una caduta, e tornato indietro non c'è una rete nuova da dire.
+  const daSola = reteDaSola();
+  if (daSola && daSola.inCambio()) return;
+  const zitto = ora - st.svegliato < RISVEGLIO_RETE_MS || !!(daSola && daSola.taciSimbolo());
   if (online) {
     // Con la lettura non ancora arrivata si aspetta: un nome mancante farebbe dimenticare la rete di prima.
     if (!letto && !st.rete.mostrata) return;
