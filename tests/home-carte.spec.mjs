@@ -605,8 +605,8 @@ test('una carta di sinistra che non si trova: Filo riceve tutte le carte con la 
   expect(chiavi).toHaveLength(3);
   for (const k of chiavi) expect(esito).toContain(k);
   expect(esito).not.toContain('"lavoro');
-  // La carta tolta è un'app della griglia (#2781), e il «+» di serie è vuoto.
-  expect(esito).toContain('"altro":[]');
+  // La carta tolta è un'app della griglia (#2781), e nel «+» c'è solo File (tastiHome.mjs).
+  expect(esito).toContain('"altro":["File"]');
   expect(esito).toMatch(/"griglia":\[[^\]]*"Mazzi"/);
   expect(esito).not.toMatch(/destra[^\]]*Mazzi/);
 });
