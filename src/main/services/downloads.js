@@ -1094,6 +1094,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
 function finalizeManual(rec, state, savePath) {
   if (rec._final) return Promise.resolve(false);
   rec._final = true;
+  rec._aMano = false;
   liveManual.delete(rec.id);
   // Una voce chiusa non aspetta più risposte: chi attendeva la domanda prosegue con un no.
   if (rec._sblocca) rec._sblocca(false);
