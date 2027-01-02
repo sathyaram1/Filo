@@ -3,6 +3,7 @@
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
+const Lavori = require('./lavoriInCorso');
 
 // Fra una chiamata e la successiva dello stesso lavoro (un clic in pagina, un comando) passano secondi.
 const PAUSA_FRA_DUE_MS = 60 * 1000;
