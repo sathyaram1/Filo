@@ -18,7 +18,7 @@ export const MINUTI_PER_PARTE = 2.5;
 // Uno spec che la mappa non ha mai misurato: quelli visti qui duravano da 75 a 120 secondi.
 const MINUTI_MAI_MISURATO = 1.5;
 // GitHub ne ha date 28 insieme senza coda, e main di solito ne usa da 11 a 17.
-export const PARTI_SPEC_MAX = 8;
+export const PARTI_SPEC_MAX = 10;
 // Gli unit sono circa 28 minuti di prove, che una macchina corre a tre per volta.
 export const PARTI_UNIT = 6;
 // Una macchina libera parte in meno di mezzo minuto: dopo tre c'è coda, e correre qui costa meno che aspettare.
