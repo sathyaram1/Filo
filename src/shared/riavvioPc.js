@@ -194,8 +194,17 @@
     return [...per.values()].map((g) => ({ ...g, senza: g.finestre.length - g.documenti.length }))
       .sort((a, b) => Number(b.lavora) - Number(a.lavora) || a.nome.localeCompare(b.nome, 'it'));
   }
+  // Il titolo di una finestra in incognito non si mostra e non si salva. Chrome nel titolo non sempre lo dice.
+  const IN_INCOGNITO = /\((?:in )?incognito\)\s*$|[[(\s]InPrivate[\])\s]|\(private\)\s*$|^(?:nuova scheda in incognito|new incognito tab)\b/i;
+  /** Un browser che riapre da sé le finestre di prima: quelle in incognito no. */
+  function comeBrowser(g) {
+    const titoli = g.titoli.filter((t) => !IN_INCOGNITO.test(t));
+    return { ...g, browser: true, senza: 0, titoli, incognito: g.titoli.length - titoli.length };
+  }
   /** «Conti.xlsx e 1 senza documento»: cosa torna di un programma. */
   function codaDi(g) {
+    if (g.incognito) return g.incognito > 1 ? `${g.incognito} finestre in incognito non tornano` : 'la finestra in incognito non torna';
+    if (g.browser && !g.documenti.length) return 'le finestre in incognito non tornano';
     if (!g.documenti.length) return g.senza ? 'senza documento' : '';
     return g.documenti.map(nomeFile).join(', ') + (g.senza ? ` e ${g.senza} senza documento` : '');
   }
