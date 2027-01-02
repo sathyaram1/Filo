@@ -56,12 +56,11 @@ export async function comandoAspetta({ args, data }) {
   }
   const nelClone = cloneDelBiglietto(ROOT, args[0]);
   if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-  const { aspettaCartella, FETTA_MS } = await import('../aspetta-cartella.mjs');
-  const fetta = Number(process.env.FILO_ASPETTA_FETTA_MS);
+  const { aspettaCartella } = await import('../aspetta-cartella.mjs');
   const esito = await aspettaCartella({
     controlla: await lavoroVivoDelWorker(),
     sleep: defaultSleep,
-    fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
+    fetta: fettaDa(process.env.FILO_ASPETTA_FETTA_MS),
   });
   console.log(esito.testo);
   // Un finish:check interrotto non lascia processi: senza questa riga l'attesa direbbe solo «finito» (#2571).
