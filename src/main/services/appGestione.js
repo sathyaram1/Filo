@@ -449,14 +449,15 @@ function crea({
       await rifaiRighe(nuovi, adesso());
     });
   }
-  // In fila, e i conti si rifanno una volta sola quando la fila è vuota.
+  // In fila, e i conti si rifanno una volta sola quando la fila è vuota. Chi torna falso non ha cambiato niente.
   function inGiro(prepara) {
     daPreparare.push(prepara);
     if (!giroIn) {
       const mio = (async () => {
         while (daPreparare.length) {
-          while (daPreparare.length) await daPreparare.shift()(); // eslint-disable-line no-await-in-loop
-          await ricalcola(); // eslint-disable-line no-await-in-loop
+          let serve = false;
+          while (daPreparare.length) if (await daPreparare.shift()() !== false) serve = true; // eslint-disable-line no-await-in-loop
+          if (serve) await ricalcola(); // eslint-disable-line no-await-in-loop
         }
       })().finally(() => { giroIn = null; avviaClassifica(); });
       giroIn = mio;
