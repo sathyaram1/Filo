@@ -55,7 +55,8 @@ async function apri(app) {
 }
 const cella = (page, id) => page.locator(`.gp-app[data-id="${id}"]`);
 const numero = (page, id) => cella(page, id).locator('.ga-numero').first();
-const posto = (page, id) => cella(page, id).evaluate((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.x), Math.round(r.y)]; });
+// La casella, e non i px: la cella ci arriva con un'animazione.
+const posto = (page, id) => page.evaluate((x) => window.__mgTest.barra.stato().griglia.find((p) => p.id === x).c, id);
 
 test('ogni vista è un’app, e una chiesta a parole resta dov’è e si aggiorna senza modello', async () => {
   test.setTimeout(180_000);
