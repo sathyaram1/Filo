@@ -238,7 +238,7 @@ test('banco delle prestazioni', async () => {
     await server.chiudi();
     const esiti = Object.fromEntries(alberi.map((a) => [a.nome, {
       scenari: Object.fromEntries(Object.entries(grezzi[a.nome]).filter(([n]) => !guasti[n])
-        .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B), senzaQuiete: [...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }])),
+        .map(([nome, g]) => [nome, { ...riassumiScenario(g.A, g.B, scelti.scenari.find((s) => s.nome === nome).numeri), senzaQuiete:[...g.A, ...g.B].filter((r) => !r.ferma).length, grezzi: g }])),
       guasti,
     }]));
     const comune = { v: 1, piattaforma: `${process.platform}-${process.arch}`, profilo: PROFILO, durataMs: Date.now() - inizio };
