@@ -161,7 +161,7 @@ module.exports = function creaRiprese(D) {
     rec.receivedBytes = dati(rec).sicuri;
     if (!records.has(rec.id) && scopeOf(rec)) senzaFinestra.add(rec);
     if (causa) { ferma(rec, causa, { manca }); return; }
-    if (rec.state === 'pending') { D.persist(); salva(); return; }
+    if (rec.state === 'pending') { rec.endedAt = null; racconta(rec); return; }
     if (!candidati(rec).length) { ferma(rec, 'modulo'); return; }
     const v = stato ? R.verdettoStato(stato) : { motivo: 'rete' };
     // Il sito ha rifiutato un «Ri-scarica» o un «Salva file», che Chromium fa senza dire da dove si arriva: si rifà
