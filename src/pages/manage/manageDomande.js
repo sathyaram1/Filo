@@ -1529,7 +1529,7 @@
   function cerca(testo, { id = '' } = {}) {
     const t = String(testo || '').trim();
     if (!CERCA.cercaDomande([], t)) { finisciRicerca(); disegna(); return false; }
-    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false, nuova: true };
+    ricerca = { testo: t, prima: ricerca ? ricerca.prima : { scheda, aperta, tieni }, su: null, trovate: null, chiesto: false, disegnata: false };
     // I risultati di un altro testo sono un'altra lista, anche se le righe sono le stesse: si riparte dalla prima.
     firmaLista = '';
     scheda = TROVATE;
