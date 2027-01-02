@@ -313,14 +313,25 @@
         caricaDownloads();
       }),
     };
+    const rimedio = AZ.rimedio(r);
+    if (rimedio) {
+      return {
+        ...base,
+        stato: detto,
+        lungo: true,
+        principale: {
+          etichetta: rimedio.label, forte: true, titolo: rimedio.indirizzo,
+          fai: rimedio.id === 'riprova' ? riparti : () => d.send({ type: MSG.DOWNLOAD_RIMEDIA, id: r.id }).then((res) => {
+            if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+          }),
+        },
+        altreVoci: [...(rimedio.id === 'riprova' ? [] : diNuovo), ...base.altreVoci],
+        filo: `Lo scaricamento di «${nome}» si è fermato. ${detto}`,
+      };
+    }
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
-        ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
-          if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
-          caricaDownloads();
-        }) }
-        : null;
+      const riprova = AZ.rifacibile(r) ? { etichetta: 'Riprova', forte: true, fai: riparti } : null;
       // Il perché di un video non salvato (#1488) sta sulla carta e nel filo, non solo nell'avviso.
       const perche = r.nota ? ` ${r.nota}.` : '';
       return { ...base, stato: r.nota ? `interrotto · ${r.nota}` : 'interrotto', principale: riprova || cartella, secondaria: riprova ? cartella : null, filo: `Lo scaricamento di «${nome}» si è interrotto.${perche}` };
