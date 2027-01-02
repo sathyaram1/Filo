@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chiavi, sigillatore } from './helpers/busteFinte.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 
 const URL = 'filo://manage/manage.html';
