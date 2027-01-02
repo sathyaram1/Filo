@@ -1874,6 +1874,7 @@ module.exports = {
   rinominato,
   percorsoDi,
   provenienzaDi,
+  fileConProvenienza,
   chiedeConferma,
   scaricamentoDi,
   rimettiNome,
