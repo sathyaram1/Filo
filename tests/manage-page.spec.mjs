@@ -1858,9 +1858,8 @@ test('#497 — azioni di stato, ⭐ e frase: tutti i tasti sulla stessa riga', a
 });
 
 // ── #1034: anche l'ultimo tasto dell'owner sta sulla riga dei tasti ────────
-// Aveva una riga sua sotto gli altri tasti, su ogni pratica aperta. Si guarda
-// alla misura della finestra di serie: i Ricevuti (il caso con più tasti fra
-// quelli di ogni giorno) e una pratica in coda che si segna fidata (#1148).
+// Si guarda con la griglia delle app accanto e il dettaglio largo: i Ricevuti (il caso con più tasti fra quelli di
+// ogni giorno) e una pratica in coda che si segna fidata (#1148).
 async function tastiDellOwner(page) {
   return page.evaluate(() => {
     const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
