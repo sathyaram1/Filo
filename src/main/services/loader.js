@@ -108,6 +108,7 @@ require(path.join(SHARED, 'livelliPrivacy.js')); // #1589 — quanto parte da so
 require(path.join(SHARED, 'eseguibili.js')); // #588 — quali file il sistema ESEGUE (logica pura)
 require(path.join(SHARED, 'scaricamentiAvanzamento.js')); // #1287 — velocità e tempo che resta di uno scaricamento (logica pura)
 require(path.join(SHARED, 'nomiFile.js')); // #950 — nome sensato ai file dell'utente (logica pura)
+require(path.join(SHARED, 'fileApp.js')); // #4486 — l'app File: famiglie, ordine, parole che trovano un nome (dopo nomiFile)
 require(path.join(SHARED, 'cercaInArchivio.js')); // #3496 — come si confrontano le parole cercate in un archivio
 // #585 — pulizia e incapsulamento dei percorsi condivisi. Va PRIMA di paths.js
 // (che la usa in scrittura) e di handlers.js (che la usa in lettura).
