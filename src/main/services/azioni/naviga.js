@@ -40,6 +40,11 @@ async function azioneNaviga(action, { sender, assistente, parole, schedeViste })
     ?? action.secondo_piano ?? action.sfondo ?? action.inBackground);
   if (file) {
     if (typeof action._fileDelComputer !== 'string' || !action._fileDelComputer) return { executed: false, kept: true, output: { blocked: 'file', motivo: 'non_giudicato' } };
+    if (action._fileCartella === true) {
+      const aperta = await require('../cartelle/apri').cartella(action._fileDelComputer, winOf(sender));
+      return aperta ? { executed: true, kept: true, output: { opened: true, cartella: action._fileDelComputer } }
+        : { executed: false, kept: true, output: { blocked: 'file', motivo: 'cartella', percorso: action._fileDelComputer } };
+    }
     if (action._fileFoglio === true) {
       const n = await require('../fogli').apriInSchede([action._fileDelComputer], winOf(sender), { sfondo: background });
       return n ? { executed: true, kept: true, output: { opened: true, file: action._fileDelComputer } }
