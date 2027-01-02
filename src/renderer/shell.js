@@ -1090,7 +1090,7 @@
       const CHAT = 'tab-osserva-chat:';
       if (/^tab-/.test(action) && !/^tab-close/.test(action) && !action.startsWith('tab-proxy-go:')) {
         const voce = action.startsWith(PERMESSO) ? 'tab-permesso-togli'
-          : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
+          : action.startsWith('tab-colore:') ? 'tab-colore' : action.startsWith(CHAT) ? (/^tab-osserva-chat:(aperta|tutte)$/.test(action) ? action : 'tab-osserva-chat:nome') : action;
         try { Promise.resolve(api.message({ type: 'contatori_evento', misura: 'voce-menu-scheda', id: voce })).catch(() => {}); } catch (_) {}
       }
       if (action === 'tab-duplicate') api.tabs.duplicate(id);
