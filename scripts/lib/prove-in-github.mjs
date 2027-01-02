@@ -242,7 +242,7 @@ export function testoEsiti({ esiti, verdi, rosse, unit, nota, minuti }) {
   const quanti = new Set(conSpec.flatMap((p) => p.specs)).size;
   const righe = [`▸ GitHub, in ${minuti.toFixed(1)} minuti: unit ${unit === 'senza' ? 'senza esito' : unit}${quanti ? `, spec verdi ${verdi.length} su ${quanti}` : ''}.`];
   for (const p of rosse.filter((x) => x.specs)) {
-    righe.push('', `✗ ${p.nome}${p.noti ? ', fra i rossi noti (non ferma)' : ''}: ${p.specs.join(', ')}`, ...(p.righe || []), ...(p.registro ? [`  Registro intero: ${p.registro}`] : []));
+    righe.push('', `✗ ${p.nome}${p.noti ? ', fra i rossi noti (non ferma)' : ''}: ${p.specs.filter((s) => !(p.passati || []).includes(s)).join(', ')}`, ...(p.righe || []), ...(p.registro ? [`  Registro intero: ${p.registro}`] : []));
   }
   const senza = unit === 'senza' || conSpec.some((p) => p.esito !== 'verde' && p.esito !== 'rossa');
   if (nota || senza) righe.push('', `▸ ${nota || 'Una macchina non ha dato un esito'}: quello che manca lo corro qui.`);
