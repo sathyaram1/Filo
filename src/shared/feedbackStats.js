@@ -514,12 +514,9 @@
     // mandato nella finestra. Non è «quante esplorazioni hanno trovato
     // qualcosa» (un giro può mandarne più d'uno), ed è detto così in pagina.
     //
-    // Il filtro per mittente vale anche QUI. Il numero grande del riquadro
-    // (quante volte è partita l'esplorazione) non ha un mittente e il filtro
-    // non lo tocca; queste sono SEGNALAZIONI, un mittente ce l'hanno, e
-    // contarle con l'esploratore escluso dal filtro faceva dire alla scheda
-    // «3 segnalazioni dall'esploratore» proprio mentre stavi guardando le sole
-    // segnalazioni delle persone.
+    // Il filtro per origine vale anche QUI. Il numero grande del riquadro (quante volte è partita l'esplorazione) non ha
+    // un'origine e il filtro non lo tocca; queste sono SEGNALAZIONI delle routine, e chi guarda le sole Utenti non le
+    // deve contare.
     var proberRitrovamenti = 0;
     var proberIds = [];
     var proberNelFiltro = !filtro || filtro.indexOf('routine') >= 0;
