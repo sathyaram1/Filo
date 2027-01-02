@@ -92,7 +92,8 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
       aiuto: a ? { left: Math.round(a.getBoundingClientRect().left), ridotto: a.classList.contains('sn-sidebar-collapsed') } : null,
     };
   });
-  const libero = (await misure()).foglio;
+  const m0 = await misure();
+  const libero = m0.foglio;
 
   await aiutoDallaBarra(app);
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
