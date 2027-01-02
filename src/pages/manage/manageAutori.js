@@ -12,7 +12,7 @@
     const origineTesto = (fb) => M.etichettaOrigine(M.origineDi(fb));
 
     // Nella riga della lista. Il clic è quello della riga: qui solo la parola e, passandoci sopra, l'autore.
-    function origineHtml(fb) {
+    function parolaOrigineHtml(fb) {
       const parola = origineTesto(fb);
       return `<span class="mg-item-author" data-origine="${esc(M.origineDi(fb))}" title="${esc(autoreTesto(fb))}"`
         + ` aria-label="${esc(`${parola}. ${autoreTesto(fb)}`)}">${esc(parola)}</span>`;
