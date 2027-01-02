@@ -142,6 +142,8 @@
   function applicaCorrezione(n, d) {
     const update = m && m.correzioni.get(n);
     if (!update) { if (m) m.attese.set(`c${n}`, d); return; }
+    // La scheda ha risposto: «Controlla» dopo un controllo non riuscito riprova subito.
+    m.inVolo.clear();
     update(voce(D.ricostruisci(d.props || {}, { funzione: chiamata })));
   }
 
