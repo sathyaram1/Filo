@@ -90,7 +90,11 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   const sito = A.sitoDi(s.url);
   const etichetta = String((r.tratti && r.tratti.testo) || '').slice(0, 80);
   // Quello che il guardiano deve sapere per dire quanto è grave.
-  const incerto = (g) => (A.gravitaIncerta(g) ? { incerto: true, modulo: !!r.tratti.modulo, prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti) } : {});
+  perEsecuzione.tratti = r.tratti;
+  const incerto = (g) => (A.gravitaIncerta(g) ? {
+    incerto: true, modulo: !!r.tratti.modulo, ricerca: A.moduloDiRicerca(r.tratti.modulo), prezzi: r.tratti.prezzi || [], carta: A.chiedePagamento(r.tratti),
+    cartaSalvata: !!r.tratti.cartaSalvata, chiedeAccesso: !!r.tratti.chiedeAccesso, scritti: A.inSospeso(r.tratti).map((c) => String(c.nome || '').slice(0, 80)),
+  } : {});
   // Se il pulsante è un altro lo ferma e lo racconta l'esecuzione: rifare la domanda qui proporrebbe un'azione che
   // nessuno ha chiesto.
   const confronta = (b) => {
