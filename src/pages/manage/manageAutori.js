@@ -5,17 +5,89 @@
   'use strict';
 
   function init(pagina) {
-    const { MR, esc } = pagina;
+    const {
+      MR, FB, DOMANDE, esc, trovaAtteso, opzSezioni, loadHitCap, apriFeedbackDi, apriDomandaDelFeedback, apriMenu, setManageMsg,
+    } = pagina;
     const M = window.SN_MITTENTI;
 
     const autoreTesto = (fb) => `Scritto da: ${M.autoreDi(fb)}`;
     const origineTesto = (fb) => M.etichettaOrigine(M.origineDi(fb));
 
+    // ── Mentre si lavorava a cosa (#4395) ─────────────────────────────────────
+    // `apertoDurante` lo scrive il server dal biglietto; i residui di prima hanno solo `origineId`. Si dice «mentre
+    // lavorava a», mai «causato da»: chi lavora può incontrare un difetto che c'era già.
+    function lavoroDi(fb) {
+      const m = M.mittenteDi(fb);
+      if (!m || m.classe !== 'routine') return null;
+      const d = fb.apertoDurante && typeof fb.apertoDurante === 'object' ? fb.apertoDurante : { tipo: 'feedback', id: fb.origineId };
+      const id = String(d.id || '');
+      if (!id || id === fb._id) return null;
+      if (d.tipo === 'domanda') {
+        const dom = DOMANDE && DOMANDE.stato().domande.find((x) => x.id === id);
+        return { domanda: true, id, nome: id, info: dom && dom.titolo ? `«${dom.titolo}»` : '', siApre: true, ruolo: m.ruolo };
+      }
+      const letto = trovaAtteso(id);
+      const doc = letto && !letto.missing ? letto : null;
+      const num = doc ? FB.formatNum(doc.seq, doc.subSeq) : String(d.num || '');
+      if (!num) return null;
+      const dove = doc && !MR.statusUnreadable(doc) ? MR.doveStaAtteso(doc, opzSezioni()) : '';
+      const titolo = doc && (doc.name || FB.fallbackName(doc.text));
+      return {
+        domanda: false, id, nome: `#${num}`, siApre: !!doc, ruolo: m.ruolo,
+        info: titolo ? `«${titolo}»${dove ? ` (${dove})` : ''}` : '',
+        // Solo con la lista intera in mano: su una lettura a metà sarebbe falso.
+        sparito: !doc && pagina.dataLoaded && !loadHitCap(),
+      };
+    }
+    function primaDelLavoro(fb, l) {
+      if (l.domanda) return l.ruolo === 'risposta' ? 'lavoro nato da una tua risposta alla domanda ' : `${M.autoreDi(fb)}, mentre gestiva la domanda `;
+      return l.ruolo === 'residuo' ? 'residuo della verifica di ' : `${M.autoreDi(fb)}, mentre lavorava a `;
+    }
+    const dopoIlLavoro = (l) => (l.sparito ? ', che non c’è più' : '');
+
+    // L'hover dell'origine: chi, mentre lavorava a cosa, e sotto cos'è quel lavoro.
+    function origineHover(fb) {
+      const l = lavoroDi(fb);
+      if (!l) return autoreTesto(fb);
+      return `Scritto da: ${primaDelLavoro(fb, l)}${l.nome}${dopoIlLavoro(l)}${l.info ? `\n${l.info}` : ''}`;
+    }
+    function vociLavoro(fb) {
+      const l = lavoroDi(fb);
+      if (!l || !l.siApre) return [];
+      return [{
+        testo: l.domanda ? `Apri la domanda ${l.nome}` : `Apri ${l.nome}`, titolo: l.info,
+        azione: () => { if (l.domanda) apriDomandaDelFeedback(l.id, fb._id); else apriFeedbackDi(l.id, l.nome); },
+      }];
+    }
+    // Nella testata del dettaglio: la stessa frase, col lavoro che si apre.
+    function lavoroHtml(fb) {
+      const l = lavoroDi(fb);
+      if (!l) return '';
+      const hover = l.domanda ? `Apri la domanda${l.info ? ` ${l.info}` : ''}` : `Apri${l.info ? ` ${l.info}` : ''}`;
+      const nome = l.siApre
+        ? `<button type="button" class="mg-dq-legame" id="mgLavoroLink" title="${esc(hover)}">${esc(l.nome)}</button>` : esc(l.nome);
+      return `<span id="mgLavoro">${esc(primaDelLavoro(fb, l))}${nome}${esc(dopoIlLavoro(l))}</span> · `;
+    }
+    function agganciaLavoro(fb) {
+      const b = document.getElementById('mgLavoroLink');
+      if (!b) return;
+      b.addEventListener('click', () => { const [apri] = vociLavoro(fb); if (apri) apri.azione(); });
+      b.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const nome = b.textContent;
+        apriMenu(e.clientX, e.clientY, [...vociLavoro(fb), {
+          testo: `Copia ${nome}`, titolo: 'Il numero con cui parlarne',
+          azione: () => { navigator.clipboard.writeText(nome).then(() => setManageMsg(`${nome} copiato.`, 'ok'), () => {}); },
+        }]);
+      });
+    }
+
     // Nella riga della lista. Il clic è quello della riga: qui solo la parola e, passandoci sopra, l'autore.
     function parolaOrigineHtml(fb) {
       const parola = origineTesto(fb);
-      return `<span class="mg-item-author" data-origine="${esc(M.origineDi(fb))}" title="${esc(autoreTesto(fb))}"`
-        + ` aria-label="${esc(`${parola}. ${autoreTesto(fb)}`)}">${esc(parola)}</span>`;
+      const hover = origineHover(fb);
+      return `<span class="mg-item-author" data-origine="${esc(M.origineDi(fb))}" title="${esc(hover)}"`
+        + ` aria-label="${esc(`${parola}. ${hover}`)}">${esc(parola)}</span>`;
     }
 
     // Indice per mittente (il pannello laterale lo usa). Si rifà a ogni
