@@ -8,7 +8,7 @@
     const {
       mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
       mgListEmpty, FB, MR, LIST_TABS, schedaPerSezione, setListHead, annullaRidisegno, renderList, sendToMain,
-      authorIconHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
+      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
       selectTab,
     } = pagina;
 
