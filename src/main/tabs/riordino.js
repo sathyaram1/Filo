@@ -631,9 +631,9 @@ class RiordinoSchede {
     if (interna && /^https?:/i.test(this._urlUtente(pagina, wc) || '')) return;
     IconaScheda.iconaPer(wc.session, lista, { interna, vivo, pagina }).then(({ dato, passeggero }) => {
       if (!vivo()) return;
+      try { tab._origineIcona = origineDi(wc.getURL()); } catch (_) {}
       // Un guasto passeggero non dice che l'icona non c'è: né si toglie quella di prima né si mette l'iniziale (#4472).
       if (!dato && passeggero) return;
-      try { tab._origineIcona = origineDi(wc.getURL()); } catch (_) {}
       const senza = !dato;
       if (tab.favicon === dato && !!tab.senzaIcona === senza) return;
       const prima = tab.favicon;
