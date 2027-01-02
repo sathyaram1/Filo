@@ -271,7 +271,8 @@
     const mosse = [];
     let ultima = null;
     let annullando = false;
-    const ricordaMossa = (m) => { mosse.push(m); if (mosse.length > ANNULLI) mosse.shift(); };
+    // Dalla prima mossa Ctrl+Z è di questa pagina: senza il segno il content script tornerebbe alla pagina di prima.
+    const ricordaMossa = (m) => { mosse.push(m); if (mosse.length > ANNULLI) mosse.shift(); document.documentElement.dataset.filoCtrlZ = 'pagina'; };
     const mostraTutteLeApp = (si = true) => { const g = griglia(); if (g) g.mostraElenco(si); };
     function grigliaCambiata() {
       const ora = barra.stato().griglia;
