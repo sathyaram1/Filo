@@ -638,6 +638,13 @@ function elencoWifiWindows(o) {
     ...(scansione ? { scansione } : { nonViste: ['posizione', 'radio-spenta'].includes(perche) ? perche : 'non-date' }), ...(o.parziale ? { parziale: true } : {}) };
 }
 
+// I nomi delle reti a consumo, o null se il computer non l'ha detto.
+function interpretaConsumo(u, piattaforma) {
+  if (u.primo('errore') || u.primo('letto') !== '1') return null;
+  if (piattaforma === 'win32') return u.voci.filter((v) => v.k === 'consumo').map((v) => v.v);
+  return u.blocco('reti').map((r) => campiNmcli(r, 4)).filter(([c, , , nome]) => /yes/.test(c) && nome).map(([, , , nome]) => nome);
+}
+
 // I codici di wlanapi che l'utente può fare qualcosa per togliere.
 function erroreWlan(codice) {
   if (codice === 5) return 'posizione';
