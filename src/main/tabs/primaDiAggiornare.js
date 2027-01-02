@@ -171,11 +171,9 @@ class PrimaDiAggiornare {
     return gesti.some((x) => !x.mandato && !x.nellIndirizzo);
   }
 
-  _perderebbeTesto(tab) {
+  _perderebbeTesto(tab, risposte, tornano) {
     if (this._invioNonTenuto(tab) || this._bozzaLasciata(tab)) return true;
-    if (SI_SALVANO.test(tab.url || '')) return false;
-    const risposte = tab._daInviare || new Map();
-    if ([...risposte.values()].some((r) => r.daPerdere)) return true;
+    if ([...risposte.values()].some((r) => (tornano ? r.nonTorna : r.daPerdere))) return true;
     // Un riquadro con qualcosa da inviare che adesso non risponde vale come uno che lo perderebbe.
     return !!tab.formDirty && [...(tab._moduli || [''])].some((k) => !risposte.has(k));
   }
