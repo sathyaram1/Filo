@@ -188,7 +188,7 @@ function crea({
   }
   async function classificaUno(g, io) {
     const attivo = () => !io.ferma.signal.aborted && daGiudicare().some((x) => x.id === g.id);
-    const coda = mancanti(g).filter((r) => (tentativi.get(chiaveDi(g.id, r.id)) || 0) < TENTATIVI_MAX)
+    const coda = mancanti(g).filter((r) => provati(g.id, r.id) < TENTATIVI_MAX)
       .sort((a, b) => (b.arrivato || 0) - (a.arrivato || 0));
     if (!coda.length) return true;
     let insieme = INSIEME;
