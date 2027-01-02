@@ -456,6 +456,50 @@ test('#4502 un pulsante che solo il guardiano riconosce come pagamento vale un a
   }
 });
 
+test('#4502 dentro un modulo, su un link e in una scritta lunga il guardiano pesa come altrove: ciò che paga o cancella chiede la parola, «Cerca treni» parte da solo', async ({ app }) => {
+  test.setTimeout(90_000);
+  const s = await serverDelleProve();
+  const tetto = (n) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: t } }), n);
+  const premi = async (via, elemento = 1) => {
+    const url = `${s.base}${via}`;
+    await aperta(app, url);
+    return esegui(app, { type: 'CLICCA', url, elemento });
+  };
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento con la carta salvata.' } });
+    for (const via of ['/piano-modulo', '/piano-conferma', '/piano-lungo']) {
+      const domanda = await premi(via);
+      expect(domanda.needsConfirm, via).toBe(3);
+      expect(domanda.describe, via).toContain('Importo: 12,00');
+    }
+    expect((await premi('/piano-lungo')).describe, 'la fine della scritta si legge').toContain('ogni mese sulla tua Visa');
+    expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toContain('ogni mese sulla tua Visa');
+    await tetto(5);
+    expect((await premi('/piano-modulo')).output?.oltreTetto, 'il tetto vale anche dentro un modulo').toBe(true);
+    await tetto(0);
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: false, motivo: 'Cancella la ricetta per sempre.' } });
+    const cancella = await premi('/cestino');
+    expect(cancella.needsConfirm, 'un link che elimina').toBe(3);
+    expect(cancella.describe).toMatch(/Eliminare[\s\S]*Cancella la ricetta per sempre\./);
+    expect(s.ricevuti, 'finora non è partito niente').toEqual([]);
+
+    await livelloAutonomia(app, 'default');
+    await guardianoPassa(app, { ignota: { costo: 'due', paga: false, motivo: 'Cerca i treni.' } });
+    expect((await premi('/treni', 3)).executed, 'un modulo che cerca parte senza domande').toBe(true);
+    await expect.poll(() => s.ricevuti.map((r) => r.url.split('?')[0]), { timeout: 10_000 }).toEqual(['/evento']);
+    const conferma = await premi('/piano-conferma');
+    expect(conferma.needsConfirm, 'una scritta che conferma chiede anche se il guardiano la dice innocua').toBeTruthy();
+  } finally {
+    await tetto(0);
+    await livelloAutonomia(app, 'default');
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
 test('Filo legge una pagina come la lettura normale: il testo spostato fuori schermo no, il pulsante che sta per comparire sì', async ({ app }) => {
   const s = await serverDelleProve();
   try {
