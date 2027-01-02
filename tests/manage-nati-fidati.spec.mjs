@@ -2,6 +2,7 @@
 // La provenienza ignota, i segnalati come attacco e chi il server rifiuta restano non fidati.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
