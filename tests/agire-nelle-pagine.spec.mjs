@@ -228,7 +228,8 @@ test('il nome lungo di un pulsante nella domanda finisce coi puntini, e intero s
     ]);
     await guardianoPassa(app);
     await chiedi(page, 'partecipa al concorso');
-    await confermaDalBottone(page, '');
+    await confermaDalBottone(page, 'Inviare');
+    await expect(page.locator('.dash-action-btn-primary .dash-altrui', { hasText: 'Conferma la partecipazione' }), 'anche sul pulsante della chat').toHaveAttribute('title', NOME_LUNGO);
     const voce = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Conferma la partecipazione'));
     expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/…$/);
     expect(voce.hover).toBe(NOME_LUNGO);
