@@ -344,8 +344,7 @@ test('una risposta registrata da una sessione si annulla da Gestione: torna aper
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-72"]').click();
   const dett = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-72"]');
   await expect(dett.locator('button[data-fai="annulla"]')).toBeVisible();
@@ -384,8 +383,7 @@ test('«Annulla» dice quali feedback non sono tornati, e su una risposta senza 
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-74"]').click();
   const vecchia = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-74"]');
   await expect(vecchia.locator('button[data-fai="riapri"]')).toBeVisible();
