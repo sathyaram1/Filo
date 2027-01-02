@@ -219,17 +219,17 @@
   // predefinite dell'owner stanno in Gestione (#1414). `predefinita`: la pagina che il main prepara finché l'utente
   // non ne ha scelta più spesso un'altra (#1129).
   function buildSettings() {
-    return [
-      voce('Modelli', 'filo://options/options.html'),
-      voce('Altro', 'filo://options/altro.html'),
-      voce('Sicurezza', 'filo://security/security.html'),
-      voce('Password', 'filo://password/password.html'),
+    return conIcone([
+      { label: 'Modelli', url: 'filo://options/options.html' },
+      { label: 'Altro', url: 'filo://options/altro.html' },
+      { label: 'Sicurezza', url: 'filo://security/security.html' },
+      { label: 'Password', url: 'filo://password/password.html' },
       // Con "Modelli" e "Sicurezza": stesse domande, dal lato del perché.
-      voce('Trasparenza', 'filo://transparency/transparency.html'),
-      voce('Novità', 'filo://novita/novita.html', { valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) }),
+      { label: 'Trasparenza', url: 'filo://transparency/transparency.html' },
+      { label: 'Novità', url: 'filo://novita/novita.html', valore: versioneFilo || '–', ...(versioneFilo ? { destro: 'novita-menu' } : {}) },
       { type: 'separator' },
-      voce('Preferenze', 'filo://preferences/preferences.html', { predefinita: true }),
-    ];
+      { label: 'Preferenze', url: 'filo://preferences/preferences.html', predefinita: true },
+    ]);
   }
 
   // Popup menu custom: BrowserWindow frameless che appare sopra le
