@@ -44,6 +44,13 @@
     PAGINA_VITA_MS: 60000,
     // Ogni quanto si riguarda se la pagina pronta può restare (la spina staccata, uno scaricamento partito).
     PAGINA_RICONTROLLO_MS: 5000,
+    // Una richiesta che scrive, partita entro questo tempo da un clic o da un tasto, è un'azione dell'utente: il sito può
+    // chiedere prima un gettone, e metterci qualche secondo. Più tardi è il sito che parla per conto suo.
+    AZIONE_DOPO_GESTO_MS: 5000,
+    // Un'azione che il sito non chiude mai non tiene spento il precarico oltre questo tempo.
+    AZIONE_ATTESA_MAX_MS: 10000,
+    // Quante volte per pagina i link a schermo si rifanno dopo un'azione: in una chat ogni messaggio ne rifarebbe venti.
+    RIFATTI_DOPO_AZIONE: 3,
   });
 
   // Quando si costruisce la pagina intera del link sotto il mouse. Il primo è quello di serie.
