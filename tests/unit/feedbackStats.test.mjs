@@ -144,8 +144,8 @@ test('il filtro per origine tiene solo le origini scelte', () => {
   // pasticca, e serve a decidere quale accendere dopo. Col filtro acceso le
   // pasticche spente andavano tutte a zero.
   assert.deepEqual(
-    soloProber.ricevuti.creatoriTutti.map((c) => [c.kind, c.n]).sort(),
-    [['owner', 1], ['routine', 2], ['utente', 1]].sort(),
+    soloProber.ricevuti.creatoriTutti.map((c) => [c.kind, c.n]),
+    [['utenti', 1], ['tu', 1], ['routine', 2]],
   );
 });
 
