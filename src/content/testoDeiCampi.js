@@ -248,9 +248,7 @@
       const da = s.pagina;
       s.pagina = qui;
       if (vuoto && da !== qui) { if (inviato(el, true)) partitoDa(da, s.firma); s.mano = 0; continue; }
-      campi.push({ firma: s.firma, valore: s.segreto ? '' : v });
-      spediti.push(s);
-    }
+      campi.push({ firma: s.firma, valore: s.segreto ? '' : v });    }
     if (!seguiti.size && controllo) { clearInterval(controllo); controllo = null; }
     // Anche senza niente di nuovo: la chiusura della scheda che aspetta questo testo deve sapere che non c'è altro.
     if (campi.length || eraSospeso) send({ fase: 'scrivi', campi }).then(dopoScrittura);
