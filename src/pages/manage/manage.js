@@ -208,7 +208,8 @@
     'leggiSegno', 'disegnaSegnoTestata', 'aggiornaBottoneSegno', 'chiudiConfermaSegno', 'disegnaSegnoMittente',
     'verdictByName', 'renderThread',
     'openDetail', 'reflectManage', 'setManageMsg', 'setActionMsg', 'openSidebar', 'closeSidebar', 'segnaForma',
-  ]) pagina[nome] = (...a) => offerte[nome](...a);
+    'contiCambiati', 'accendiGriglia', 'ricordaMossa', 'mostraTutteLeApp',
+  ])pagina[nome] = (...a) => offerte[nome](...a);
   function monta(parte) {
     const pezzi = Object.getOwnPropertyDescriptors(parte);
     Object.defineProperties(offerte, pezzi);
