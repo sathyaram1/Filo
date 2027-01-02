@@ -141,6 +141,43 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
   await expect(page.locator('.mg-dq-titolo').filter({ hasText: 'Bordo caldo o freddo?' })).toBeVisible();
 });
 
+test('aprire il lavoro di partenza non perde il commento né il motivo di riapertura scritti a metà (#4395)', async ({ openTab }) => {
+  const chi = { clientId: 'routine:verifier', senderProof: 'server', mittenteClasse: 'routine', mittenteRuolo: 'verifier', apertoDurante: { tipo: 'feedback', id: 'A', num: '4101' } };
+  const page = await apri(openTab);
+  await page.evaluate((l) => window.__mgTest.setData(l), [
+    { ...fb('A', 4101, 'Il lavoro di partenza', { clientId: 'anon-1', mittenteClasse: 'utente' }), status: 'design' },
+    fb('ver', 4102, 'Trovato verificando', chi),
+    { ...fb('fat', 4103, 'Già uscito', chi), status: 'complete' },
+  ]);
+  const apriDettaglio = (id) => page.evaluate((x) => window.__mgTest.openDetail(x), id);
+  const commento = page.locator('#mgAcceptComment');
+  const motivo = page.locator('#mgReopenText');
+  const partenza = async () => {
+    await page.locator('#mgLavoroLink').click();
+    await expect(page.locator('#mgDetail')).toContainText('Testo di Il lavoro di partenza');
+    await expect(motivo).toBeHidden();
+    await expect(commento).toHaveValue('');
+  };
+
+  await apriDettaglio('ver');
+  await commento.fill('Sì, ma dopo quello di prima');
+  await partenza();
+  await apriDettaglio('fat');
+  await page.locator('#mgActionsRow button', { hasText: 'Riapri' }).click();
+  await motivo.fill('Manca lo schermo piccolo');
+  await partenza();
+
+  await apriDettaglio('ver');
+  await expect(commento).toHaveValue('Sì, ma dopo quello di prima');
+  await apriDettaglio('fat');
+  await expect(motivo).toBeVisible();
+  await expect(motivo).toHaveValue('Manca lo schermo piccolo');
+  await page.locator('#mgReopenCancelBtn').click();
+  await apriDettaglio('ver');
+  await apriDettaglio('fat');
+  await expect(motivo).toBeHidden();
+});
+
 test('un filtro che svuota la lista lo dice, e aprire un feedback nascosto lo fa vedere', async ({ openTab }) => {
   const page = await apri(openTab);
   await page.evaluate((l) => window.__mgTest.setData(l), FBS.filter((f) => f._id !== 'ute'));
