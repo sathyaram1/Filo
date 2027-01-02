@@ -2,6 +2,8 @@
 // Solo in memoria: un lavoro non sopravvive al processo che lo fa. Ogni lavoro ha l'ambito della sua finestra
 // (quello degli scaricamenti): una finestra incognito e quella normale non vedono l'una i lavori dell'altra.
 
+const { AsyncLocalStorage } = require('node:async_hooks');
+
 const lavori = new Map();
 let seq = 0;
 const TETTO_TESTO = 300;
