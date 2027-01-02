@@ -51,7 +51,7 @@ async function computerFinto(app) {
       router: async () => ({ ok: S.vivo, ms: S.vivo ? 3 : null }), trovaRouter: async () => ({ ip: '192.168.1.1', fisico: S.attuale }),
       internet: async (n) => Array.from({ length: n }, () => ({ ok: S.come[S.attuale] !== null, ms: S.come[S.attuale] })),
       traffico: async () => 0, microfono: async () => S.mic === true, scaricoDaCapo: () => false, portale: async () => null,
-      elenco, consumo: async () => [], carica: async () => ({ sto }), salva: async () => {},
+      elenco, profili: async () => ({ consumo: [], protette: a.reti }), carica: async () => ({ sto }), salva: async () => {},
       collega: (nome, voce, vale) => process.mainModule.require(a.comandi).passaARete(voce, vale),
       impostazioni: async () => { const s = await globalThis.SN_STORAGE.getSettings(); return { cfg: R.normalizza(s.reteMigliore), escluse: s.wifiEscluse || {} }; },
       cambiato: async () => { await elenco(); globalThis.SN_RETI_WIFI.avvisa(); }, fraseCambiata: () => globalThis.SN_RETI_WIFI.avvisa(),
