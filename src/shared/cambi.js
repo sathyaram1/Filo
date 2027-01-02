@@ -842,6 +842,8 @@
       const chi = ['la rete Wi-Fi ', suo(breve(k.slice('wifiNomi.'.length), 40))];
       return c.dopo ? [...chi, ' si chiama ', suo(breve(c.dopo, 40)), ' nella home'] : [...chi, ' torna al nome scelto da Filo'];
     }
+    // #4309 — come sopra: la chiave è il nome vero della rete.
+    if (k.startsWith('wifiEscluse.')) return [c.dopo ? 'Filo non passa più da solo alla rete Wi-Fi ' : 'Filo può passare di nuovo da solo alla rete Wi-Fi ', suo(breve(k.slice('wifiEscluse.'.length), 40))];
     // #3450 — la chiave dice già la parola e a cosa risponde.
     if (k.startsWith('paroleBarra.')) {
       if (!global.SN_PAROLE_BARRA && typeof require === 'function') require('./paroleBarra.js');
