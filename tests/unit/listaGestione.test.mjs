@@ -238,9 +238,14 @@ test('le schede: tutte una volta, poi le sole cambiate; le scritture del main ag
   const riavviata = LG.creaSchede({ ...s.deps, disco: file.disco });
   assert.equal((await riavviata.tutte()).length, 1199);
   assert.equal(s.letture.tutte, 1, 'dopo un riavvio bastano le cambiate');
+  s.carte.delete('c9');
   s.avanza(LG.PIENO_MS + 1);
   await S.tutte();
-  assert.equal(s.letture.tutte, 2, 'ogni sei ore tutte di nuovo');
+  assert.equal(s.letture.tutte, 1, '#4272: dopo sei ore il conto torna, e niente si rilegge');
+  s.carte.delete('c20');
+  s.avanza(LG.PIENO_MS + 1);
+  assert.ok(!(await S.tutte()).some((c) => c._id === 'c20'), 'una scheda cancellata altrove esce');
+  assert.equal(s.letture.tutte, 2);
   S.dimentica();
   await S.tutte({});
   assert.equal(s.letture.tutte, 3, 'dopo una scrittura dall\'esito incerto si rilegge tutto');
