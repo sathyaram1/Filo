@@ -28,7 +28,8 @@ async function giudica(action, { type, chatId = '', parole = '', azioni = null, 
     voci: await Guardiano.conversazione({ chatId, parole, azioni: azioni || [] }),
   });
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
-  misura(e.esito === 'blocca' ? 'bloccata' : 'giudizio', type, conto, e, conto);
+  if (e.esito === 'blocca') misura('bloccata', action, conto, e, conto);
+  else misura('giudizio', type, conto, e);
   if (e.esito === 'muto') return { muto: true };
   if (e.esito === 'blocca') {
     return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', url: indirizzo, motivo: e.motivo } } };
