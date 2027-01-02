@@ -27,6 +27,8 @@ function metti(tm, tab, nuova) {
 
 const leggi = (id) => globalThis.SN_FILO_CHATS.get(id).catch(() => null);
 const daChat = (chat) => ({ chat: chat.id, titolo: titoloDi(chat), nascosta: !!chat.nascosta });
+const aggiorna = (ora, chat) => (ora.daQui ? { ...ora, nascosta: !!chat.nascosta } : daChat(chat));
+const scrittaPrimaDi = (chat, quando) => (chat.messages || []).some((m) => m && m.role === 'user' && Date.parse(m.ts) < quando);
 
 // La scheda di chi scrive; la chat accanto a una pagina non è una Home.
 function schedaDi(sender) {
