@@ -1,0 +1,52 @@
+/* Ciò che aspetta l'utente e ciò che è stato fermato (#4505), nelle Preferenze e in chat. Pesa l'azione; motivo, origine e
+   ora sono più tenui. Niente colori d'allarme: una cosa fermata non è un pericolo in corso. */
+.sosp-elenco { display: flex; flex-direction: column; gap: 2px; container-type: inline-size; }
+.sosp-elenco[hidden] { display: none; }
+.sosp-riga {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 8px;
+  color: var(--sn-fg);
+  font-size: 13px;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.sosp-riga:hover { background: var(--sn-hover, rgba(127, 127, 127, 0.12)); }
+.sosp-corpo { flex: 1 1 auto; min-width: 0; line-height: 1.45; cursor: pointer; border-radius: 4px; }
+.sosp-corpo:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 2px; }
+.sosp-cosa, .sosp-perche { white-space: pre-wrap; overflow-wrap: anywhere; }
+.sosp-riga:not(.sosp-aperta) :is(.sosp-cosa, .sosp-perche) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.sosp-segno { margin-right: 8px; font-size: 12px; font-weight: 600; color: var(--sn-muted); }
+.sosp-riga:is([data-tipo="proposta"], [data-tipo="attesa"]) .sosp-segno { color: var(--sn-accent); }
+.sosp-perche, .sosp-piede { font-size: 12px; color: var(--sn-muted); }
+.sosp-piede { display: flex; flex-wrap: wrap; }
+.sosp-piede > span + span::before { content: '·'; margin: 0 6px; }
+.sosp-riga:not(.sosp-aperta) .sosp-origine { max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sosp-decisa .sosp-corpo { opacity: 0.55; }
+/* Larghezza fissa: l'esito prende il posto dei tasti senza spostare il testo. */
+.sosp-tasti { flex: 0 0 210px; display: flex; gap: 6px; align-items: center; justify-content: flex-end; min-height: 28px; }
+.sosp-tasto {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--sn-border);
+  border-radius: var(--sn-radius, 6px);
+  background: transparent;
+  color: var(--sn-fg);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background calc(0.15s * var(--sn-motion, 1)) ease, opacity calc(0.15s * var(--sn-motion, 1)) ease;
+}
+.sosp-tasto:hover, .sosp-tasto:focus-visible { background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
+.sosp-tasto.sosp-pieno { background: var(--sn-btn-bg); color: var(--sn-btn-fg); border-color: transparent; }
+.sosp-tasto.sosp-pieno:hover, .sosp-tasto.sosp-pieno:focus-visible { opacity: 0.85; }
+.sosp-esito { font-size: 12px; color: var(--sn-muted); }
+.sosp-campo { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+.sosp-altre { align-self: flex-start; border: 0; background: transparent; color: var(--sn-muted); cursor: pointer; font: inherit; font-size: 13px; padding: 4px 8px; border-radius: 6px; }
+.sosp-altre:hover, .sosp-altre:focus-visible { color: var(--sn-fg); background: var(--sn-hover, rgba(127, 127, 127, 0.18)); }
+@container (max-width: 520px) {
+  .sosp-riga { flex-wrap: wrap; gap: 6px; }
+  .sosp-corpo { flex-basis: 100%; }
+  .sosp-tasti { flex: 1 1 100%; justify-content: flex-start; }
+}
