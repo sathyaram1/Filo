@@ -1255,14 +1255,15 @@
       return testo.trim() ? `${testo}\n${nota}` : nota;
     },
   });
+  // Un numero salvato: intero e dentro i limiti, o quello di serie se non è un numero.
+  function interoDentro(v, [min, max], diSerie) {
+    const n = Math.round(Number(v));
+    return Number.isFinite(n) && v !== null && v !== '' ? Math.max(min, Math.min(max, n)) : diSerie;
+  }
   function opzioniBarraLaterale(v) {
     const d = DEFAULT_SETTINGS.barraLaterale;
     const o = v && typeof v === 'object' ? v : {};
-    const ms = (k) => {
-      const n = Math.round(Number(o[k]));
-      const [min, max] = BARRA_LATERALE_LIMITI[k];
-      return Number.isFinite(n) && o[k] !== null && o[k] !== '' ? Math.max(min, Math.min(max, n)) : d[k];
-    };
+    const ms = (k) => interoDentro(o[k], BARRA_LATERALE_LIMITI[k], d[k]);
     return {
       spinta: o.spinta !== false,
       attesaMs: ms('attesaMs'),
