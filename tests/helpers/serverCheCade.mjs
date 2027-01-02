@@ -7,10 +7,11 @@ export const MB = 1024 * 1024;
 export const impronta = (b) => createHash('sha256').update(b).digest('hex');
 
 /**
- * `file`: nome → { corpo, riprese, etag, pezzo (byte ogni 20 ms), rispondi(req, res) }. I campi si cambiano a server
- * acceso: così un file «cambia a metà». `richieste`: cosa è stato chiesto e quanti byte sono partiti.
+ * `file`: nome → { corpo, riprese, etag, pezzo (byte ogni 20 ms), rispondi(req, res), altre (intestazioni in più), distratto
+ * (riprende senza guardare la versione) }. I campi si cambiano a server acceso: così un file «cambia a metà».
+ * `richieste`: cosa è stato chiesto e quanti byte sono partiti. `pagina`: testo in più, o una funzione che lo ridà ogni volta.
  */
-export async function serverCheCade(file, { pagina = '' } = {}) {
+export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = {}) {
   let giu = false;
   const prese = new Set();
   const richieste = [];
