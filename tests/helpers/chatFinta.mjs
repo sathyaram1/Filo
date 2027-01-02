@@ -70,7 +70,8 @@ export async function modelloFinto(app, giri) {
   }, giri);
 }
 
-/** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic. */
+/** Il guardiano (#4500) che lascia passare tutto, davanti al modello finto già montato: senza, un ricordo aspetta un clic.
+ *  `ignota`: cosa dice di un'azione non riconosciuta, il costo o la risposta intera; ciò che ha letto sta in `__guardiano_ignota`. */
 export const guardianoPassa = (app, { ignota = 'tre' } = {}) => app.evaluate(async (_e, ignota) => {
   const S = globalThis.SN_STORAGE;
   const P = globalThis.SN_PROVIDERS;
