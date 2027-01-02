@@ -185,8 +185,15 @@ async function annullaCambi(ids) {
   }
   return { ok: true };
 }
+// Ciò che un'azione ha fatto e si può disfare: i cambi nel registro, i file nel cestino, i nomi di prima. Null se niente.
+function comeSiDisfa(o, cambi) {
+  const tutti = (esiti) => { const male = esiti.find((e) => !e || !e.ok); return male === undefined ? { ok: true } : no((male && (male.perche || male.frase)) || NON_RIUSCITO); };
+  if (Array.isArray(o.cestinati) && o.cestinati.length) return async () => tutti(await require('./cestino').rimetti(o.cestinati));
+  if (Array.isArray(o.rinominati) && o.rinominati.length) return async () => tutti(await require('./nomiFile').rimetti(o.rinominati.map((x) => ({ attuale: x.a, prima: x.prima }))));
+  return cambi.length ? () => annullaCambi(cambi) : null;
+}
 
-const parti = (id) => String(id).split(':');
+const parti =(id) => String(id).split(':');
 const dopoI = (id, n) => parti(id).slice(n).join(':');
 
 async function decidiProposta(r, si, { confermato }, sender) {
