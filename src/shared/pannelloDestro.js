@@ -516,6 +516,8 @@
       posa();
       disegnaStato();
       riferisci();
+      conosci();
+      if (!gia) linguetta.aperta();
       avvisaApp();
     }
     function chiudi() {
