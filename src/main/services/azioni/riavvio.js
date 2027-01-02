@@ -60,7 +60,7 @@ function perModello(o) {
   if (o.operazione === 'ricorda') return `La carta torna nella home ${quando(o.quando)}. Digli quell'ora in una riga.`;
   if (o.operazione === 'annulla') {
     return [
-      o.daSolo ? `Fatto: da solo non riavvio ${R().finoA(o.fino)}. Digli fino a quando, in una riga.` : 'Annullato ciò che era in programma. Il riavvio da solo nelle Preferenze è già spento, quindi Filo non riavvia: diglielo.',
+      o.daSolo ? `Fatto: da solo non riavvio ${R().finoA(o.fino)}. Digli fino a quando, in una riga.` : `Annullato ciò che era in programma. ${spento}, quindi Filo da solo non riavvia: diglielo.`,
       o.scade ? `Windows però può riavviare da sé ${quando(o.scade)}, e quello Filo non lo può fermare: diglielo.` : '',
     ].filter(Boolean).join(' ');
   }
