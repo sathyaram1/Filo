@@ -215,6 +215,31 @@ test('#1656 «crea una partita»: Filo compila il nome, chiede conferma per l\'i
   }
 });
 
+test('il nome lungo di un pulsante nella domanda finisce coi puntini, e intero si legge passandoci sopra', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    const page = await home(app);
+    const url = `${s.base}/lungo`;
+    await modelloFinto(app, [
+      { toolCalls: [chiamata('n', 'NAVIGA', { url, background: true }), chiamata('g', 'ELEMENTI_PAGINA', { url })] },
+      { toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] },
+      { text: 'Va bene.' },
+    ]);
+    await guardianoPassa(app);
+    await chiedi(page, 'partecipa al concorso');
+    await confermaDalBottone(page, '');
+    const voce = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Conferma la partecipazione'));
+    expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/…$/);
+    expect(voce.hover).toBe(NOME_LUNGO);
+    await page.mouse.move(voce.centro.x, voce.centro.y);
+    await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-nome-lungo.png' });
+  } finally {
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
 test('davanti a «Acquista ora» la conferma mostra lo scontrino a campi fissi, e senza sì non parte niente', async ({ app }) => {
   test.setTimeout(60_000);
   const s = await serverDelleProve();
