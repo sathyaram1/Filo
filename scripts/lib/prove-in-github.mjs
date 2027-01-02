@@ -155,9 +155,10 @@ export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero
         if (guasti >= 6) { nota = `GitHub non risponde (${primaRiga(e)})`; break; }
       }
       if (letto && letto.corsa.head_sha !== sha) { nota = `GitHub ha provato ${String(letto.corsa.head_sha).slice(0, 8)}, non questo commit`; break; }
-      if (letto && letto.corsa.status === 'completed') { chiusa = true; break; }
-      const passati = ora() - partita;
       const aperte = letto ? letto.jobs.filter((j) => j.status !== 'completed') : [];
+      // La corsa si chiude qualche secondo dopo l'ultima parte: gli esiti ci sono già tutti.
+      if (letto && (letto.corsa.status === 'completed' || (letto.jobs.length >= parti.length && !aperte.length))) { chiusa = true; break; }
+      const passati = ora() - partita;
       if (passati > ATTESA_MACCHINA_MS && letto && !aperte.some((j) => j.status === 'in_progress')) { nota = 'GitHub non ha una macchina libera'; break; }
       if (passati > ATTESA_CORSA_MS) { nota = `GitHub non ha finito in ${ATTESA_CORSA_MS / 60_000} minuti`; break; }
       aspetta(OGNI_MS);
