@@ -577,6 +577,8 @@ const REGOLE_IMPORT = {
   CHAT_PURA: 'contenuto',
   COSTS: 'spesa',
   FEEDBACK_OUTBOX: 'stato',
+  RISPOSTE_PENDENTI: 'stato',
+  RIAPERTURE_PENDENTI: 'stato',
   FEEDBACK_SYNC_AT: 'stato',
   PATHS_OUTBOX: 'stato',
   BLOCKLIST: 'contenuto',
