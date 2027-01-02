@@ -49,6 +49,7 @@
     [ACTIONS.DECKS_SEARCH_FILTER]: 'Mazzi — filtro ricerca',
     [ACTIONS.SAFEBROWSE_JUDGE]: 'Siti pericolosi — giudizio',
     [ACTIONS.GUARDIANO]: 'Guardiano di azioni, indirizzi e ricordi',
+    [ACTIONS.GUARDIANO_SCRIPT]: 'Guardiano degli script',
     [ACTIONS.GEOBLOCK_CLASSIFY]: 'Blocco geografico — riconoscimento',
     [ACTIONS.CATEGORIA_SITI]: 'Categorie bloccate — elenco della categoria',
     [ACTIONS.CATEGORIA_PAGINA]: 'Categorie bloccate — riconoscimento delle pagine',
