@@ -30,6 +30,12 @@
     ['Eliminare', /\b(elimina(re)?|cancella(re)?|rimuovi|svuota(re)?|delete|remove|erase|empty (the )?(trash|bin)|loschen|entfernen|supprimer|supprimez|effacer|eliminar|borrar|excluir|apagar|remover)\b/],
   ]);
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
+  // Un link è un comando se comincia col verbo («Elimina definitivamente», «Sì, elimina»): più in là nella scritta il verbo
+  // è il titolo di una notizia o di una guida.
+  const verboDelLink = (scritta) => {
+    const s = scritta.replace(/^[^\p{L}]+/u, '').replace(/^(?:si|yes|ja|oui|sim|ok)\b[^\p{L}]*(?=\p{L})/u, '');
+    return (VERBI.find(([v, r]) => v !== 'Condividere' && (r.exec(s) || {}).index === 0) || [''])[0];
+  };
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
   // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto e ogni invio, perché stare in un
@@ -225,7 +231,10 @@
   // Dove un pulsante può far partire un invio o un pagamento da uno script, qualunque cosa dica: né la scritta né il ruolo
   // bastano a dirlo innocuo. Il riquadro di un servizio di pagamento sta anche nelle schede dei negozi: lì solo il passo
   // avanti può pagare, perché la carta può essere dentro il riquadro.
-  const delicato = (scritta, x) => campiCarta(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo)) || (conPagamento(x) && VA_AVANTI.test(scritta));
+  const delicato = (scritta, x) => campiCarta(x) || !!x.cartaSalvata || !!x.chiedeAccesso || (!!x.modulo && !moduloDiRicerca(x.modulo)) || (conPagamento(x) && VA_AVANTI.test(scritta));
+  // Dove un'app chiede di entrare in un account anche un link può dire di sì; gli altri link di quella pagina restano liberi.
+  const DICE_SI = /^(?:consent\p{L}*|acconsent\p{L}*|accett[ao]|accept|allow|agree|permett\p{L}*|permit\p{L}*|conferm[ao]|confirm\p{L}*|ok|si|yes|ja|oui|sim|zulassen|erlauben|zustimmen|akzeptieren|accepter|acept\p{L}*|aceit\p{L}*)(?!\p{L})/u;
+  const linkCheAcconsente = (scritta, x) => !!x.chiedeAccesso && !x.cookie && norma(x.tag) === 'a' && (DICE_SI.test(scritta) || VA_AVANTI.test(scritta.split(/[^\p{L}]/u)[0]));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
@@ -326,13 +335,14 @@
     if (x.inviaModulo && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoPassword)) return esito('accesso', 'modulo con password');
     if (bottone && !x.cookie && !x.espande && paginaDiConsenso(x.url) && !DICE_NO.test(scritta)
       && (VA_AVANTI.test(scritta) || !(portaAltrove(x) || cambiaVista(scritta, x)))) return daAccount('consenso');
-    const verbo = agisce || (linkSemplice && !diVista) ? verboDi(scritta) : '';
+    const verbo = agisce ? verboDi(scritta) : linkSemplice && !diVista ? verboDelLink(scritta) : '';
     // Molti pannelli cancellano per sempre con un link: una parola grave lo fa guardare, gli altri link restano liberi.
-    if (linkSemplice && verbo && verbo !== 'Condividere') return esito('invio', LINK_GRAVE, verbo);
+    if (linkSemplice && verbo) return esito('invio', LINK_GRAVE, verbo);
     if (x.inviaModulo && !moduloDiRicerca(x.modulo)) return esito('invio', 'modulo', verbo);
     if (agisce && (verbo || SCRITTE.invio.test(scritta))) return esito('invio', 'scritta', verbo);
     const parte = sceltaCheInvia(x);
     if (parte) return parte;
+    if (linkCheAcconsente(scritta, x)) return esito('ignoto', linkSemplice ? LINK_GRAVE : 'non riconosciuto');
     // Quello che Filo ha scritto può partire da un clic qualunque («Avanti» fatto da un link, un pulsante fuori dal
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
