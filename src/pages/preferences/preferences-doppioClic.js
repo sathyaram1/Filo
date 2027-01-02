@@ -35,7 +35,6 @@
   }
 
   async function cambia(id, fai) {
-    if (id === 'testi') { $('editorCodicePredefinito').click(); return; }
     const { el } = righe.get(id);
     el.disabled = true;
     await manda({ type: MSG.DOPPIO_CLIC_SCEGLI, famiglia: id, fai });
