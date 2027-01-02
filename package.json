@@ -99,7 +99,13 @@
     "win": {
       "target": "nsis",
       "artifactName": "Filo-Setup.${ext}",
-      "icon": "assets/icons/icon.ico"
+      "icon": "assets/icons/icon.ico",
+      "extraResources": [
+        {
+          "from": "assets/icons/tipi",
+          "to": "icone-tipi"
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
