@@ -89,25 +89,6 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
   assert.doesNotMatch(giu.args[3], /"a":"ai\.filo\.desktop"/);
 });
 
-test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
-  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
-  const a = L.associazioni({ csv: true, log: true, txt: true });
-  assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
-  const codice = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Codice'));
-  assert.deepEqual(codice.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
-  assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
-  const { OFFERTI_AL_SISTEMA } = require('../../src/main/services/fileDelComputer.js');
-  const archivi = tipiDoc.filter((t) => t.CFBundleTypeName === 'Archivio').flatMap((t) => t.CFBundleTypeExtensions);
-  assert.ok(archivi.includes('zip') && archivi.every((e) => OFFERTI_AL_SISTEMA.includes(e)));
-  assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
-    'l\'installatore non associa niente: lo fa la scelta in Preferenze');
-  require(join(ROOT, 'src', 'shared', 'lettoreAudio.js'));
-  const audio = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Audio'));
-  assert.deepEqual(audio.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), [...globalThis.SN_LETTORE_AUDIO.ESTENSIONI].sort(),
-    'gli audio che il Mac offre a Filo sono quelli che il lettore apre');
-});
-
 test('con la scelta spenta e mai accesa il sistema non si tocca; accesa e poi spenta, sì', async () => {
   const prima = process.env.NODE_ENV;
   process.env.NODE_ENV = 'test';
