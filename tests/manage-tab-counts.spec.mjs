@@ -250,9 +250,9 @@ test('#495/#676 — niente "+" da un tetto che non c\'è; "+" e spiegazione se l
 
   // Lettura interrotta dal freno: gli stessi numeri smettono di affermare un totale.
   await carica({ incompleto: true });
-  await expect(tab(page, 'inbox')).toHaveText(`Ricevuti (${CAP + 19}+)`);
-  await expect(tab(page, 'queue')).toHaveText('Fila (1+)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (0+)');
+  await conto(page, 'inbox').toBe(`${CAP + 19}+`);
+  await conto(page, 'queue').toBe('1+');
+  await conto(page, 'archived').toBe('0+');
   await expect(page.locator('#mgListHead')).toHaveText(`Ricevuti (${CAP + 19}+)`);
 
   const hint = await page.evaluate(() => window.SN_FEEDBACK.COUNT_INCOMPLETE_HINT);
