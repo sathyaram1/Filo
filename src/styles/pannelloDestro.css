@@ -37,7 +37,7 @@
 .pd-tag { transform-origin: 100% 20%; }
 .pd-tag-carta { transform-origin: 54px 20px; }
 .pd-invita .pd-tag {
-  animation: pd-oscilla var(--t) ease-in-out infinite alternate, pd-strappo calc(var(--t) * 2.6) ease-in-out infinite;
+  animation: pd-oscilla calc(1.9s * var(--sn-motion, 1)) ease-in-out infinite alternate, pd-strappo calc(4.94s * var(--sn-motion, 1)) ease-in-out infinite;
   animation-composition: add;
 }
 .pd-invita .pd-tag-carta { animation: pd-penzola calc(var(--t) * 0.77) ease-in-out infinite alternate; }
