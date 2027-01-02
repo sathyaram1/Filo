@@ -86,7 +86,7 @@
     };
     voci.forEach((v, i) => {
       if (v.valore === null) { chiudi(); return; }
-      punti.push(`${((i + 0.5) / voci.length * 100).toFixed(2)},${(100 - Math.max(0, v.valore) / max * 100).toFixed(2)}`);
+      punti.push([(i + 0.5) / voci.length, 1 - Math.max(0, v.valore) / max].map((x) => Math.round(x * 10000) / 100).join(','));
     });
     chiudi();
     return s;
