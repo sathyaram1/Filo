@@ -217,7 +217,8 @@ async function scegli(id, acceso = true, { win = null, avvisa = true } = {}) {
   }).catch((e) => { console.warn('[Filo] programma predefinito:', e?.message || e); return { ok: false }; });
   cambiato();
   const frase = !esito.ok ? SPIEGA_ERRORE : acceso ? `${maiuscola(r.plurale)} si aprono con Filo.` : `${maiuscola(r.plurale)} tornano al programma di prima.`;
-  if (avvisa) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
+  // Di un codice non riuscito avvisa già chi cambia il sistema.
+  if (avvisa && (esito.ok || id !== 'testi')) avviso(frase, { win, ...(esito.ok ? { azioni: [{ label: 'Annulla', doppioClic: { famiglia: id, fai: acceso ? 'rimetti' : 'scegli', zitto: true } }] } : { errore: 'comando_sistema_non_riuscito' }) });
   return { ok: !!esito.ok, frase };
 }
 
