@@ -102,9 +102,16 @@ class RicercaTest {
     private val barra get() = schermo.onNodeWithContentDescription(SCRIVI_A_FILO)
     private fun riga(testo: String) = schermo.onNodeWithText(testo)
 
+    /** Le righe si rifanno su un altro filo di lavoro: lo schermo le segue un attimo dopo. */
+    private fun siVede(testo: String) = aspetta("si vede «$testo»") { riga(testo).isDisplayed() }
+
     private fun scrivi(testo: String) {
         barra.performTextInput(testo)
-        aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
+        aspettaLeRighe()
+    }
+
+    private fun aspettaLeRighe() {
+        aspetta("le righe di ciò che è scritto") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
         schermo.waitForIdle()
     }
 
