@@ -11,7 +11,7 @@ const crea = require('filo-7-zip');
 
 /** file: { 'cartella/nome': testo | Buffer }. Il tipo lo dice l'estensione. `opzioni`: quelle di 7-Zip (`-pSEGRETO`). */
 export async function archivio(percorso, file, opzioni = []) {
-  const m = await crea({ wasmBinary: readFileSync(require.resolve('7z-wasm/7zz.wasm')), print: () => {}, printErr: () => {} });
+  const m = await crea({ wasmBinary: readFileSync(require.resolve('filo-7-zip/7zz.wasm')), print: () => {}, printErr: () => {} });
   m.FS.mkdir('/da');
   m.FS.chdir('/da');
   for (const [nome, dati] of Object.entries(file)) {
