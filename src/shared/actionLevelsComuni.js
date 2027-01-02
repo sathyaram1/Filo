@@ -128,7 +128,7 @@
   }
 
   global.SN_LIVELLI_COMUNI = {
-    cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
+    cit, breve, citBreve, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, questoComputer, restaSulComputer, indirizzoCheEsce,
     proxyDomain, targetList, targetCount, esito, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi,
     cartellaFotoFuori, modoSfondo, eIdImmagine, alOriginale, traduzioneFatta, destinatari,
   };
