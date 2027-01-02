@@ -7,7 +7,10 @@
   const S = window.SN_MANAGE_SCHEDA;
   // Le app che non sono una scheda di prima: la ricerca, i due conti nuovi, e quelle scritte da Filo (`g-…`).
   const NUOVE = ['cerca', 'oggi', 'fusioni'];
-  const GENERATA = /^g-/;
+  const scritta = (tab) => window.SN_PANNELLI_APP.eScritta(tab);
+  // Le app che non hanno una vista loro aprono quella che contano: i quattro numeri delle code sono la Fila divisa.
+  const VISTA_DI = Object.freeze({ priorita: 'queue' });
+  const vistaDi = (tab) => VISTA_DI[tab] || tab;
   // Quante viste si ripercorrono all'indietro: oltre, un pomeriggio di clic resterebbe in memoria per niente.
   const INDIETRO = 30;
   // Chi prende l'Esc prima di «torna indietro»: ciò che sta aperto sopra la vista.
