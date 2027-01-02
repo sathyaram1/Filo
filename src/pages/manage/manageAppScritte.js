@@ -318,10 +318,10 @@
     const codaEliminate = nodo('div', 'gp-gruppo ga-eliminate');
     function disegnaEliminate() {
       const via = app.filter((a) => a.eliminata).sort((x, y) => y.eliminata - x.eliminata);
-      coda.hidden = !via.length;
+      codaEliminate.hidden = !via.length;
       const firma = JSON.stringify(via.map((a) => [a.id, a.nome]));
-      if (coda.dataset.chi === firma) return;
-      coda.dataset.chi = firma;
+      if (firma === eliminateDisegnate) return;
+      eliminateDisegnate = firma;
       const voci = nodo('div', 'gp-voci');
       for (const a of via) {
         const b = nodo('button', 'gp-voce');
