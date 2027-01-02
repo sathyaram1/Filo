@@ -194,5 +194,5 @@
     return c;
   }
 
-  window.SN_MANAGE_APP_DISEGNI = { nodo, cella, cifra, conUnita, quando, ora, colonne, grafico, risultato, inPiccolo, conGrafico };
+  window.SN_MANAGE_APP_DISEGNI = { nodo, cella, cifra, conUnita, quando, quandoBreve, colonne, grafico, risultato, inPiccolo, conGrafico };
 })();
