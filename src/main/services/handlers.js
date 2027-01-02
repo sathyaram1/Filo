@@ -255,6 +255,7 @@ async function eseguiAzioneFilo(action, {
     };
   }
   if (daChiedere && confirmed && !hasBespokeConfirm) {
+    Script.ricordaIlSi(action, chatId);
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
     ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
     if (bloccateChieste.delete(pendingConfirmKey(sender, action))) require('./contatoriSicurezza').misura('siDopoIlBlocco', 'azione');
