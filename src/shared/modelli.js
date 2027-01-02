@@ -876,6 +876,7 @@
   function funzioneDelModello(cfg, action) {
     // La posta legge decine di mail al giorno: senza un modello suo prende quello piccolo dei titoli, non quello caro della chat.
     if (action === ACTIONS.POSTA_GIRO) return [action, ACTIONS.FILO_CHAT_TRIAGE].find((a) => canServeAction(cfg, a)) || ACTIONS.FILO_CHAT;
+    if (action === ACTIONS.GUARDIANO_SCRIPT) return canServeAction(cfg, action) ? action : ACTIONS.GUARDIANO;
     if (CON_RIPIEGO_IMMAGINI.includes(action)) return canServeAction(cfg, action) ? action : ACTIONS.TRANSCRIBE_IMAGE;
     if (!CON_RIPIEGO_CHAT.includes(action)) return action;
     return canServeAction(cfg, action) ? action : ACTIONS.FILO_CHAT;
