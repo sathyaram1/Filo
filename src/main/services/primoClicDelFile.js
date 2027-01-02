@@ -54,6 +54,9 @@ const daPresentare = (catena, referer) => Object.fromEntries([].concat(catena).m
 
 const statoDi = (ses, url) => { const m = mappaDi(ses); const r = m && m.get(chiave(url)); return r ? r.stato : 0; };
 
+// 'ALTRO' se il file è nato da un modulo inviato: quello non si rimanda da solo (ripresaScaricamenti.js).
+const metodoDi = (ses, url) => { const m = mappaDi(ses); const r = m && m.get(chiave(url)); return r && r.metodo !== 'GET' ? 'ALTRO' : 'GET'; };
+
 const qualcosaDaPresentare = (dette) => !!dette && Object.values(dette).some(Boolean);
 
 // Il Referer per `verso` al nuovo tentativo: quello di allora. A un sito che allora non c'era (il rimando cambia) la sola
