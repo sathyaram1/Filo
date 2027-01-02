@@ -81,7 +81,7 @@ versione WebAssembly che GitHub costruisce dal
 di unRAR: la parte che legge i .rar viene da unRAR di Alexander Roshal, e quel
 codice non si può usare per creare un programma che produce archivi .rar. Le
 due note originali viaggiano nel pacchetto (`License.txt`, `unRarLicense.txt`).
-Per usare un'altra versione di 7-Zip si sostituisce `7z-wasm` in
+Per usare un'altra versione di 7-Zip si sostituisce `filo-7-zip` in
 `node_modules` e si ricostruisce Filo.
 
 ## Per chi sviluppa
