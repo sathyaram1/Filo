@@ -129,6 +129,10 @@ test('le regolazioni del pannello: limiti della barra, lucchetto spento di serie
   const Pref = globalThis.SN_PREF;
   assert.deepEqual(Pref.buildPreferencePartial('pannello_bloccato', 'sì').partial, { pannelloDestro: { bloccato: true } });
   assert.deepEqual(Pref.buildPreferencePartial('pannello_attesa', '0,5 secondi').partial, { pannelloDestro: { attesaMs: 500 } });
+  assert.deepEqual(Pref.buildPreferencePartial('linguetta', 'no').partial, { pannelloDestro: { striscia: false } });
+  assert.deepEqual(Pref.buildPreferencePartial('pannello_cartellino', 'sì').partial, { pannelloDestro: { cartellino: true, striscia: true } });
+  assert.deepEqual(Pref.buildPreferencePartial('pannello_sporge', '30 px').partial, { pannelloDestro: { sporge: 30 } });
+  assert.match(Pref.buildPreferencePartial('pannello_da', '20%').rifiuto, /da 40 a 95/);
 });
 
 test('Ctrl+\\ (Cmd+\\ su Mac) apre il pannello; con Shift o Alt è un altro tasto, e sui siti non è preso', () => {
