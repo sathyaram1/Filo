@@ -53,9 +53,9 @@ test('una richiesta di fusione in attesa porta la pratica in Aspettano, anche se
   const page = await apri(openTab, [fb('fb515')], [richiesta('fb515')]);
   await apriScheda(page, 'waiting');
   await expect(scheda(page, 'fb515')).toBeVisible();
-  await expect(tab(page, 'waiting')).toContainText('(1)');
-  await expect(tab(page, 'inbox')).toContainText('(0)');
-  await expect(tab(page, 'queue')).toContainText('(0)');
+  await conto(page, 'waiting').toBe('1');
+  await conto(page, 'inbox').toBe('0');
+  await conto(page, 'queue').toBe('0');
 });
 
 test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo segnala', async ({ openTab }) => {
