@@ -1,6 +1,6 @@
 // L'app «File» (#4486), le regole senza disco né pagina: famiglie dei file, ordine dell'elenco, parole che trovano un
 // nome, date e pesi come si leggono. Le usano la home (dashboard-file*.js) e il servizio (src/main/services/cartelle/).
-// Regole: tests/unit/fileApp.test.mjs.
+// Regole: tests/unit/cartelleElenco.test.mjs.
 
 (function (global) {
   'use strict';
