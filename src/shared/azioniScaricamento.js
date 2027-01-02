@@ -35,8 +35,10 @@
   // Si rifà da dove era venuto: un indirizzo web, o il video del computer da cui è stata tagliata una clip (#3076.1).
   const rifacibile = (r) => /^https?:/i.test(String(r.url || '')) || (r.via === 'clip' && /^file:/i.test(String(r.url || '')));
   // Gli scaricamenti «a mano» (Salva immagine/video come…) non si mettono in pausa: meglio nessuna voce che una muta.
-  const pausa = (r) => (r.canPause === false ? [] : [r.state === 'paused' ? 'riprendi' : 'pausa']);
+  const pausa = (r) => (r.canPause === false && r.state === 'progressing' ? [] : [r.state === 'paused' ? 'riprendi' : 'pausa']);
   const dinuovo = (r) => (!rifacibile(r) ? [] : [r.state === 'interrupted' ? 'riprova' : 'riscarica']);
+  // Accanto al rimedio resta «Riprova» per chi ha già rimediato da sé; un modulo, rifatto da qui, tornerebbe fermo.
+  const perRiaverlo = (r) => { const c = rimedio(r); return !c ? dinuovo(r) : c.id === 'riprova' || r.causa === 'modulo' ? [c] : [c, 'riprova']; };
   // Il percorso c'è già mentre il file scende.
   const percorso = (r) => (r.savePath ? ['copiaPercorso'] : []);
   // L'indirizzo da cui scende, solo se è del web (#2097). La riga nella pagina Scaricamenti la offre chi non ci sta già
