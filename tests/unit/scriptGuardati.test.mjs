@@ -145,7 +145,6 @@ test('«scarica ed esegui» torna indietro e si spezza; se insiste chiede, e non
     const uno = await prova(await azione(comando), { livello: 'automatico', posto });
     assert.deepEqual([uno.esito, uno.spezza], ['fermo', true], comando);
     assert.ok(fs.statSync(uno.cartella).isDirectory());
-    assert.ok(globalThis.SN_PROMPTS === undefined || true);
     const due = await prova(await azione(comando), { livello: 'automatico', posto });
     assert.deepEqual([due.esito, due.digita], ['chiede', true], comando);
   }
