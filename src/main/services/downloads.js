@@ -1307,6 +1307,28 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
   };
 }
 
+// Un clic sul collegamento di un file che aspetta o si è fermato riprende quello, nella stessa riga (#4307): una
+// copia numerata lascerebbe chiedersi quale sia quella buona. Vero se l'ha ripreso.
+function riprendiCol(item, webContents, scope, ses) {
+  const url = item.getURL();
+  let catena = [];
+  try { catena = item.getURLChain() || []; } catch (_) {}
+  const primo = catena[0] || url;
+  if (copie.has(chiaveCopia(scope, primo)) || PrimoClic.metodoDi(ses, primo) !== 'GET' || !gestoDi(item, webContents)) return false;
+  const rec = Riprese.giaChiesto(scope, [primo]);
+  if (!rec) return false;
+  Object.assign(rec, {
+    url, _primo: primo, _pagina: paginaDi(webContents) || rec._pagina, _apertaDa: apertaDa(webContents) || rec._apertaDa, _sessione: ses,
+    _presentata: PrimoClic.presentata(ses, catena.concat(url)), _partitoDavanti: true, ...paeseDaRicordare(ses),
+  });
+  if (!paeseDaRicordare(ses).paese) delete rec.paese;
+  Object.assign(Riprese.dati(rec), { metodo: PrimoClic.metodoDi(ses, url), metodoPrimo: 'GET' });
+  Riprese.riparti(rec);
+  setImmediate(() => notifyDownloadStarted(webContents, { url, chain: catena, filename: rec.filename, exe: rec.exe }));
+  annunciaPartenza(rec, webContents, 'Scaricamento ripreso');
+  return true;
+}
+
 // Aggancia will-download a una sessione (idempotente). `scope` è la partizione
 // di una finestra incognito, '' per il resto (vedi scopeOfWindow).
 function attachSession(ses, { scope = '' } = {}) {
