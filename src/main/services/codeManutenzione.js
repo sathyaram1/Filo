@@ -80,7 +80,14 @@ function crea(nome) {
     const v = voci.find((x) => x.id === id);
     if (!v) return null;
     await togli(id);
+    try { ritirata(id); } catch (_) {}
     return v.data;
+  }
+
+  /** L'id della voce in partenza con questi dati, o ''. */
+  async function trova(prova) {
+    await leggi();
+    return (inPartenza().find((v) => prova(v.data)) || {}).id || '';
   }
 
   async function elenco() {
