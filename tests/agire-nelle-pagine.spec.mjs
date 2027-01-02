@@ -243,6 +243,8 @@ test('il nome lungo di un pulsante nella domanda ha i puntini in mezzo, e intero
     await chiedi(page, 'partecipa al concorso');
     await confermaDalBottone(page, 'Inviare');
     await expect(page.locator('.dash-action-btn-primary .dash-altrui', { hasText: 'Conferma la partecipazione' }), 'anche sul pulsante della chat').toHaveAttribute('title', NOME_LUNGO);
+    // Con il puntatore sopra, il fumetto di Filo si prende il title: si legge da fuori.
+    await page.mouse.move(2, 2);
     const voce = (await confirmState(page)).vociAVista.find((v) => v.testo.startsWith('Conferma la partecipazione'));
     expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/ … .*prima della scadenza$/);
     expect(voce.hover).toBe(NOME_LUNGO);
