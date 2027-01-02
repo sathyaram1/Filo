@@ -71,6 +71,7 @@
         bluetoothPreferiti: 'I dispositivi Bluetooth messi fra i preferiti.',
         bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
         wifiNomi: { nome: 'nomi delle reti Wi-Fi', spiega: 'I nomi dati a mano alle reti Wi-Fi.' },
+        wifiEscluse: { nome: 'reti a cui Filo non passa da solo', spiega: 'Le reti Wi-Fi conosciute che il cambio automatico non sceglie mai.' },
         bluetoothAccesiPer: { nome: 'scelta per ogni dispositivo Bluetooth', spiega: 'Cosa fa Filo quando si accende un dispositivo preciso.' },
         paroleBarra: { nome: 'parole imparate dalla barra della home', spiega: 'Le parole che la barra della home ha imparato da come si cerca.' },
       }),
