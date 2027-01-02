@@ -717,7 +717,7 @@
     if (o.blocked === 'guardiano') {
       const r = rigaDelDiario(x);
       const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
-      const voce = { type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true };
+      const voce = { type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, rifai: { testo: L ? L.describe(x) : '', motivo: o.motivo, azione: x } };
       return senzaVuoti(o.url ? { ...voce, motivo: breve(o.url, MAX_MOTIVO), ridisegno: ridisegnoDi(x) }
         : { ...voce, fermata: { azione: L ? L.describe(x) : '', motivo: o.motivo } });
     }
