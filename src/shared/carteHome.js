@@ -612,10 +612,10 @@
       const ci = restano(prima);
       const via = (id) => collegamento(id) && !ci.includes(id);
       const l = {
-        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        ...torna, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima, adesso.spente) ? null : { ...prima, ...adesso },
         griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
       };
-      return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
+      return conVoci(fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]), conSpente(m.layout || prima.daParte).spente);
     }
     // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
     // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
