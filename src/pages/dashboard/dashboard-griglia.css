@@ -45,8 +45,15 @@
 .grande > .dash-carta .dash-carta-stato { grid-area: 1 / 2; margin: 0; align-self: center; font-size: 11px; }
 /* Senza niente da elencare lo stato prende la riga sua, intero. */
 .grande > .dash-carta:not(:has(.dash-carta-voci)) .dash-carta-stato { grid-area: 2 / 1 / 3 / 3; align-self: start; margin-top: 3px; font-size: 12px; }
-.grande > .dash-carta .dash-carta-voci { grid-area: 2 / 1 / 3 / 3; margin-top: 2px; overflow-y: auto; scrollbar-width: none; }
-.grande > .dash-carta .dash-carta-voce { padding-top: 3px; padding-bottom: 3px; }
+/* Solo righe intere: l'altezza si divide per quante ce ne stanno, e si scorre di riga in riga. Quante restano sotto lo dice
+   il numero accanto al titolo. */
+.grande > .dash-carta :is(.dash-carta-voci, .dash-carta-pastiglie) { grid-area: 2 / 1 / 3 / 3; container-type: size; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory; }
+.grande > .dash-carta :is(.dash-carta-voci > li, .dash-pastiglia) { --riga: calc(100cqh / max(1, round(down, 100cqh / var(--riga-minima), 1))); scroll-snap-align: start; }
+.grande > .dash-carta .dash-carta-voci { margin-top: 2px; gap: 0; }
+.grande > .dash-carta .dash-carta-voci > li { --riga-minima: calc(1lh + 6px); flex: none; height: var(--riga); font-size: 13px; }
+.grande > .dash-carta .dash-carta-voce { height: 100%; padding-top: 0; padding-bottom: 0; }
+.dash-carta-altre { grid-area: 1 / 2; align-self: center; font-size: 11px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+.dash-carta-altre:empty { display: none; }
 .grande > .dash-carta .dash-carta-voce:hover, .grande > .dash-carta .dash-carta-voce:focus-visible { background: var(--dash-line); }
 /* Il foglio bianco: senza documenti lo spazio è quello in cui se ne comincia uno, non un vuoto. */
 .grande:not([data-misura$="x1"]) > .dash-carta .dash-carta-voci:has(> .foglio) { display: flex; margin-top: 8px; }
