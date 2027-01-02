@@ -47,7 +47,7 @@ const stato = () => {
 beforeEach(async () => {
   c = {
     adesso: ALLE_TRE, letture: 0, finestre: [], processi: [], stato: {}, aspetta: true, fermoS: 40 * 60, perse: [], schede: {}, suona: false, rit: { cartelle: [], recenti: [], vicino: [] },
-    avviso: { intatto: true, toccato: false }, avvisi: 0, riavvii: 0, chiusi: [], davanti: [], riaperti: [], cartelle: [], salvati: 0, salva: true, unaVolta: false, dopoAvviso: null, notifiche: [], avviato: 0, bios: false, svegli: 0, cartellaViva: true, male: 0,
+    avviso: { intatto: true, toccato: false }, avvisi: 0, riavvii: 0, chiusi: [], davanti: [], riaperti: [], cartelle: [], salvati: 0, salva: true, unaVolta: false, dopoAvviso: null, notifiche: [], avviato: 0, bios: false, svegli: 0, cartellaViva: true, male: 0, parte: true,
   };
   await St.setRaw(Riavvio.CHIAVE, null);
   await Disco.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS]: [] });
