@@ -826,6 +826,6 @@ function allUscita() {
 module.exports = {
   CHIAVE, CARTA, RIGA, imposta, giro, chiedi, conferma, lascia, piuTardi, ricorda, programma, disdici, fermo, riprendi, comeVa, vai, resta, riprova, conStato, vista,
   allAvvio, appenaRiavviato, comeEra, dopoIlRiavvio, avvia, cambiata, allUscita,
-  _azzera() { st = null; vivo = FERMO(); visto = NIENTE_VISTO; misura = null; quietoDa = null; alLavoro = []; riavviato = false; inGiro = null; corsa += 1; tieniSveglio(false); },
+  _azzera() { st = null; vivo = FERMO(); visto = NIENTE_VISTO; misura = null; misuraA = -Infinity; quietoDa = null; alLavoro = []; riavviato = false; inGiro = null; corsa += 1; tieniSveglio(false); },
 };
 globalThis.SN_RIAVVIO_PC_MAIN = module.exports;
