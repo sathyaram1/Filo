@@ -160,7 +160,10 @@ module.exports = function creaRiprese(D) {
     rec._eraPagina = rec.receivedBytes > 0 ? R.HTML.test(rec.mime || '') : require('./riprovaConPagina').eraPagina(rec);
   }
   // `stato`: la risposta del sito, se ha rifiutato. `causa`: fermo subito, senza riprovare.
-  function subentra(rec, item, { stato = 0, causa = '', manca = 0 } = {}) {
+  // `pausa`: l'utente l'aveva fermato, e fermo resta.
+  function subentra(rec, item, { stato = 0, causa = '', manca = 0, pausa: inPausa = false } = {}) {
+    // Chromium aggiorna il suo conto ogni mezzo secondo: quanto è sceso lo dice il disco.
+    if (!stato) { try { rec.receivedBytes = Math.max(item.getReceivedBytes() || rec.receivedBytes, grandezza(item.getSavePath())); } catch (_) {} }
     togli(rec, item);
     D.liveItems.delete(rec.id);
     // Senza un byte si può essere ancora dentro il suo will-download, dove annullare non si può.
