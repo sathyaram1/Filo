@@ -644,6 +644,7 @@ async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   return { ...st, ok: true, giudizio: r.giudizio, navigata };
 }
 async function scrivi(wc, rif, testo, { costoMax = 0, visto = null } = {}) {
+  require('../tabs/precaricoScaduto').gesto(wc);
   return nellaPagina(wc, { op: 'scrivi', rif, testo, costoMax, visto });
 }
 async function scorri(wc, { verso = 'giu', rif = null } = {}) {
