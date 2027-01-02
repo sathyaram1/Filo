@@ -643,6 +643,7 @@
         );
         riga.addEventListener('keydown', function esc(ev) {
           if (ev.key !== 'Escape') return;
+          ev.preventDefault();
           riga.removeEventListener('keydown', esc);
           if (!no.disabled) renderAnonimi(null);
         });
