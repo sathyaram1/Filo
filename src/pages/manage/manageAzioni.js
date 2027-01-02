@@ -14,6 +14,8 @@
     } = pagina;
 
     const mgAcceptComment = document.getElementById('mgAcceptComment');
+    // Il commento scritto a metà, per pratica: aprirne un'altra (il lavoro di partenza, #4395) e tornare lo ritrova.
+    const bozzeCommento = new Map();
 
     // ── «💻 Lavoro server» sul rombo azzurro (#913, #1575) ────────────────────
     // Il segno a mano non c'è più: lo mette il server quando chi lavora lo chiede (#1358). Resta l'uscita dei rombi
