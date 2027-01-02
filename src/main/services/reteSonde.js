@@ -40,7 +40,7 @@ const internet = (quanti = INTERNET.length, da = 0) => Promise.all(Array.from({ 
 // Il server dei nomi che usa il computer risponde, anche solo «non esiste». Uno nuovo a ogni domanda: la rete può essere
 // cambiata, e così non risponde la memoria del computer.
 let giroNomi = 0;
-async function nomi(server = null) {
+async function nomi() {
   const r = new dns.promises.Resolver({ timeout: TEMPO_MS, tries: 1 });
   try { await r.resolve4(NOMI[giroNomi++ % NOMI.length]); return true; } catch (e) { return ['ENOTFOUND', 'ENODATA'].includes(e && e.code); }
 }
