@@ -3,7 +3,7 @@
 
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 const SHOTS = 'tests/.shots';
