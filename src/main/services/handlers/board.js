@@ -132,8 +132,11 @@ module.exports = function register(on, ctx) {
 
   // La Bacheca in pausa (#1592): voti e «Ancora rotto?» non partono per chi non la vede, nemmeno da una pagina vecchia.
   const bachecaChiusa = async () => {
-    if ((await InPausa.cancello('bacheca').assicura()).visible) return null;
-    return { ok: false, code: 'paused', error: InPausa.FRASI_PAUSA.bacheca };
+    const s = await InPausa.cancello('bacheca').assicura();
+    if (s.visible) return null;
+    const inPausa = { ok: false, code: 'paused', error: InPausa.FRASI_PAUSA.bacheca };
+    // Chiusa perché l'interruttore non si è mai letto non è una risposta dell'owner (#2825.1).
+    return s.letto ? inPausa : (await inManutenzione()) || { ...inPausa, riprovabile: true };
   };
 
   // Con quale identità vota questa installazione (la bacheca ci riconosce il proprio voto) e se può farlo. Senza
