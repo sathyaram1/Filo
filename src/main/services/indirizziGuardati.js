@@ -22,10 +22,11 @@ async function giudica(action, { type, chatId = '', parole = '', azioni = null, 
     ...(action._exfilReason ? [`L'indirizzo ${action._exfilReason}.`] : []),
   ];
   const e = await Guardiano.giudica({
-    azione: action, tipo: 'indirizzo', fatti, segnale,
+    azione: action, fatti, segnale,
     voci: await Guardiano.conversazione({ chatId, parole, azioni: azioni || [] }),
   });
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
+  misura(e.esito === 'blocca' ? 'bloccata' : 'giudizio', type, conto, e, conto);
   if (e.esito === 'muto') return { muto: true };
   if (e.esito === 'blocca') {
     return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', url: indirizzo, motivo: e.motivo } } };
