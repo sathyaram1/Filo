@@ -95,6 +95,7 @@
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));
       });
+      agganciaLavoro(fb);
       leggiSegno(fb);
 
       LIVELLI.renderLivelliRow(fb);
