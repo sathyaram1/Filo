@@ -157,6 +157,7 @@
       if (!r || r.ok === false) throw new Error(`il commento non si è salvato. ${(r && r.error) || 'Il server non ha risposto.'}`);
       const fb = pagina.allFeedbacks.find((f) => f._id === id);
       if (fb) Object.assign(fb, campi);
+      if ((bozzeCommento.get(id) || '').trim() === reviewComment) bozzeCommento.delete(id);
     }
     function ridisegnaTenendoIlCommento(fb) {
       const testo = mgAcceptComment ? mgAcceptComment.value : '';
