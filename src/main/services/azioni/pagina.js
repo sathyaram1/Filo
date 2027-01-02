@@ -141,7 +141,7 @@ const improntaDaTenere = (visto, ctx) => (visto && (ctx.confirmed || visto.costo
 function cambiata(visto, r, verbo, url) {
   const era = visto && visto.impronta;
   const ora = r.adesso;
-  const nome = (x) => globalThis.SN_ESITO.fra(x) || 'un pulsante senza scritta';
+  const nome = (x) => globalThis.SN_ESITO.fra(globalThis.SN_LIVELLI_COMUNI.breve(x)) || 'un pulsante senza scritta';
   const esito = (detto, pezzi, delSito = {}) => errore(`la pagina è cambiata: ${detto}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
     { cambiata: true, perche: ['pagina cambiata: ', ...pezzi], ...delSito });
   if (!era || !ora) return esito('adesso quel comando chiede un\'altra conferma', ['adesso quel comando chiede un\'altra conferma']);
