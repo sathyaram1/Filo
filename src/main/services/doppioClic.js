@@ -360,7 +360,7 @@ async function daParole(ids, operazione = 'scegli', tipi = []) {
   if (!buone.length) return { ok: false, frase: 'Di quali file? Foto, PDF, video, audio, pagine web, documenti, fogli di calcolo, archivi, testo e codice.' };
   const diWindows = piattaforma() === 'win32' ? buone.filter((id) => id !== 'testi') : [];
   const esiti = [];
-  for (const id of buone.filter((x) => !diWindows.includes(x))) esiti.push(await scegli(id, acceso, { avvisa: false }));
+  for (const id of buone.filter((x) => !diWindows.includes(x))) esiti.push(await scegli(id, acceso, { avvisa: false, tipi: id === 'testi' ? nominati : [] }));
   if (diWindows.length) esiti.push(await sullaPaginaDiWindows(diWindows, acceso, { avvisa: false }));
   return { ok: esiti.every((e) => e.ok), dalSistema: !!diWindows.length, frase: esiti.map((e) => e.frase).join(' ') };
 }
