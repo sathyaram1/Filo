@@ -32,7 +32,8 @@ export function richiestaRapporti(argv, nowMs = Date.now()) {
   const cache = argv.includes('--cache');
   const rifiuti = argv.includes('--rifiuti');
   const sessioni = argv.includes('--sessioni');
-  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni]].filter(([, si]) => si).map(([nome]) => nome);
+  const spesa = argv.includes('--spesa');
+  const conti = [['--cache', cache], ['--rifiuti', rifiuti], ['--sessioni', sessioni], ['--spesa', spesa]].filter(([, si]) => si).map(([nome]) => nome);
   const conto = conti[0] || '';
   const tutte = Boolean(conto) || argv.includes('--tutte');
   if (conti.length > 1) return ko(`${conti.join(' o ')}: un conto per volta`);
