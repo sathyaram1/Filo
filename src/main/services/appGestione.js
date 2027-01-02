@@ -369,30 +369,42 @@ function crea({
   // ── il giro ──
   /** I feedback di adesso: si rifanno i conti e si giudicano i nuovi. Chiamate ravvicinate ne fanno uno solo dopo. */
   function nutri(lista, { al = adesso() } = {}) {
-    const righe = lista.map((fb) => A().rigaPerApp(fb)).filter((r) => r.id);
-    feed = { righe, ids: new Set(righe.map((r) => r.id)), al };
-    ancora = true;
-    if (!giroIn) {
-      giroIn = (async () => {
-        await pronto();
-        while (ancora) { ancora = false; await ricalcola(); } // eslint-disable-line no-await-in-loop
-        avviaClassifica();
-      })().finally(() => { giroIn = null; });
-    }
-    return giroIn;
+    return inGiro(async () => {
+      await pronto();
+      const righe = [];
+      const f = fetta();
+      for (const fb of lista) {
+        const r = A().rigaPerApp(fb);
+        if (r.id) righe.push(r);
+        if (f.scaduta()) await f.pausa(); // eslint-disable-line no-await-in-loop
+      }
+      feed = { righe, ids: new Set(righe.map((r) => r.id)), al };
+    });
   }
   /** I soli feedback cambiati, dentro quelli che ci sono già. */
   function aggiorna(cambiati, tolti = []) {
-    if (!feed || (!cambiati.length && !tolti.length)) return Promise.resolve();
-    const nuove = new Map(cambiati.map((fb) => A().rigaPerApp(fb)).filter((r) => r.id).map((r) => [r.id, r]));
-    const via = new Set(tolti.map(String));
-    const righe = feed.righe.filter((r) => !via.has(r.id)).map((r) => { const n = nuove.get(r.id); nuove.delete(r.id); return n || r; }).concat([...nuove.values()]);
-    feed = { righe, ids: new Set(righe.map((r) => r.id)), al: adesso() };
-    ancora = true;
-    return giroIn || (giroIn = (async () => {
-      while (ancora) { ancora = false; await ricalcola(); } // eslint-disable-line no-await-in-loop
-      avviaClassifica();
-    })().finally(() => { giroIn = null; }));
+    if ((!feed && !giroIn) || (!cambiati.length && !tolti.length)) return Promise.resolve();
+    return inGiro(async () => {
+      if (!feed) return;
+      const nuove = new Map(cambiati.map((fb) => A().rigaPerApp(fb)).filter((r) => r.id).map((r) => [r.id, r]));
+      const via = new Set(tolti.map(String));
+      const righe = feed.righe.filter((r) => !via.has(r.id)).map((r) => { const n = nuove.get(r.id); nuove.delete(r.id); return n || r; }).concat([...nuove.values()]);
+      feed = { righe, ids: new Set(righe.map((r) => r.id)), al: adesso() };
+    });
+  }
+  // In fila, e i conti si rifanno una volta sola quando la fila è vuota.
+  function inGiro(prepara) {
+    daPreparare.push(prepara);
+    if (!giroIn) {
+      const mio = (async () => {
+        while (daPreparare.length) {
+          while (daPreparare.length) await daPreparare.shift()(); // eslint-disable-line no-await-in-loop
+          await ricalcola(); // eslint-disable-line no-await-in-loop
+        }
+      })().finally(() => { giroIn = null; avviaClassifica(); });
+      giroIn = mio;
+    }
+    return giroIn;
   }
 
   /** Tutto ciò che serve a disegnarle: niente codice, che alla pagina non serve. */
