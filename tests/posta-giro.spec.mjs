@@ -184,10 +184,10 @@ test('due mail uguali in mittente, oggetto e minuto si leggono tutte e due, e la
   await expect(carta).toContainText('Visita', { timeout: 15_000 });
   expect(await tuttoIlTesto(carta)).toMatch(/21\/10\/2026 alle 15:45.*via Roma 3/);
   await page.screenshot({ path: join(SHOTS, 'posta-giro-proposta-intera.png') });
-  await carta.getByRole('button', { name: 'No, grazie' }).click();
+  await carta.getByRole('button', { name: 'Scarta' }).click();
   await expect(carta).toContainText('Salvare un appunto');
   expect(await tuttoIlTesto(carta)).toContain('Portare la ricevuta da 900 euro');
-  await carta.getByRole('button', { name: 'No, grazie' }).click();
+  await carta.getByRole('button', { name: 'Scarta' }).click();
   await expect(carta).toContainText('Forno');
   expect(await tuttoIlTesto(carta)).toContain('10 min');
 });
