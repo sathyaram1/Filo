@@ -20,7 +20,7 @@ async function serverFinto(app, { acceso }) {
         if (scrive) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
         return j(404, { error: { status: 'NOT_FOUND', message: 'Document not found.' } });
       }
-      if (/\/accounts:signUp\b/.test(u)) return j(200, { idToken: 'tok-installazione', refreshToken: 'r', expiresIn: '3600', localId: 'uid-installazione' });
+      if (/\/accounts:signUp\b/.test(u)) return j(200, { idToken: 'tok-anon', refreshToken: 'r', expiresIn: '3600', localId: 'uid-installazione' });
       if (/\/feedbackSubmit$/.test(u)) {
         if (s.acceso) s.respinti += 1;
         if (s.acceso) return j(503, { error: { status: 'UNAVAILABLE', message: globalThis.SN_MANUTENZIONE.FRASE, details: { reason: 'manutenzione' } } });
