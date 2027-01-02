@@ -163,7 +163,7 @@ test('le schede del nuovo ciclo: conteggi, smistamento con risposta, automatiche
   await expect(tab(page, 'domande')).toHaveText('Da rispondere (2)');
   await expect(tab(page, 'domande-automatiche')).toHaveText('Risposte automatiche (0)');
   await page.evaluate(() => window.SN_MG_DOMANDE.carica());
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-41').click();
   await expect(dq(page, 'D-41').locator('.mg-dq-principio .mg-dq-segno')).toHaveText('da rivedere');
 });
@@ -227,7 +227,7 @@ test('una risposta automatica fuori dall’elenco dice la scelta e il motivo, si
   await expect(a.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-61' });
   await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await riga(page, 'D-62').click();
   await expect(dq(page, 'D-62').locator('.mg-dq-esito')).toHaveText(['Questo passo lo fa un agente: l’ha preso il feedback #900.']);
   await expect(riga(page, 'D-41')).toBeVisible();
