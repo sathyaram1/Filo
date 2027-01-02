@@ -466,7 +466,11 @@
       const qui = e.target.closest && e.target.closest('.gp-app, .gp-voce, .gp-torna, .gp-tasto');
       if (!qui || qui !== e.target) return;
       // Invio col ritaglio aperto lo confermerebbe invece di usare l'app scelta con la tastiera.
-      if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); return; }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();
+        if (qui.matches('div.gp-apre')) { e.preventDefault(); usa(qui.dataset.id); }
+        return;
+      }
       const verso = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
       if (!verso) return;
       e.preventDefault();
