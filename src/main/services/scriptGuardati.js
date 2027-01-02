@@ -77,7 +77,7 @@ function rigaDelBlocco(action, motivo) {
 }
 
 // I due giudizi in uno. `e`: il primo guardiano, che del codice non sa niente.
-function somma2(e, s) {
+function sommati(e, s) {
   if (s.esito === 'blocca') return s;
   if (e.esito === 'blocca') return { ...e, grave: false };
   if (s.esito === 'chiedi') return s;
