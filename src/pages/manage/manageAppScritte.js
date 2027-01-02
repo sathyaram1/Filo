@@ -330,7 +330,7 @@
         b.addEventListener('click', () => muovi('rimetti', { id: a.id }));
         voci.append(b);
       }
-      coda.replaceChildren(nodo('h2', 'gp-gruppo-nome', 'Eliminate'), voci);
+      codaEliminate.replaceChildren(nodo('h2', 'gp-gruppo-nome', 'Eliminate'), voci);
     }
 
     document.addEventListener('mg-scheda', (e) => { if (GENERATA.test(e.detail.tab)) mostraScritta(e.detail.tab); });
