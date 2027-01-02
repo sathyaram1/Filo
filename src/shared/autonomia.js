@@ -9,7 +9,7 @@
   const LIVELLI = Object.freeze([
     Object.freeze({
       id: 'conservativo', nome: 'Prudente', chiedeDa: 2,
-      frase: 'Fa da solo ciò che si annulla con un gesto. Chiede per tutto il resto.',
+      frase: 'Ti chiede prima di toccare le tue cose o di mandare qualcosa ad altri. Fa da solo quello che si annulla con un gesto.',
       esempi: 'Mette un timer e cambia il tema da solo. Chiede prima di cestinare un file, di installare un programma, di scrivere in un modulo.',
     }),
     Object.freeze({
