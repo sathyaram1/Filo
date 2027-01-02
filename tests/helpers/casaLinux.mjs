@@ -20,7 +20,7 @@ export function casa() {
   const dir = cartellaTemporanea('filo-casa-');
   const sys = join(dir, 'sys');
   mkdirSync(join(sys, 'applications'), { recursive: true });
-  symlinkSync('/usr/share/mime', join(sys, 'mime'));
+  collegaCartella('/usr/share/mime',join(sys, 'mime'));
   const log = join(dir, 'aperti.txt');
   const programma = (n) => { const p = join(dir, n); writeFileSync(p, `#!/bin/sh\necho "${n} $@" >> "${log}"\n`); chmodSync(p, 0o755); return p; };
   writeFileSync(join(sys, 'applications', 'eog.desktop'), voce('Visore', programma('eog'), ['image/png', 'image/jpeg', 'image/gif']));
