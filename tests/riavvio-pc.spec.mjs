@@ -165,9 +165,16 @@ test('un questionario a metà si perde anche se il testo accanto torna, e un dis
   await windowsFinto(app);
   const gruppi = [1, 2, 3, 4].map((g) => `<label><input type="radio" name="d${g}" value="a" id="a${g}">a${g}</label><label><input type="radio" name="d${g}" value="b">b${g}</label>`).join('<br>');
   const url = testServer.html(`<!doctype html><html><head><title>Sondaggio</title></head><body><form method="post"><textarea name="note" id="note"></textarea>${gruppi}<button>Invia</button></form></body></html>`);
-  await (await primaFinestra(app)).evaluate((u) => window.filoShell.tabs.open(u), url);
-  let sito;
-  await expect.poll(() => { sito = app.windows().find((w) => w.url() === url); return !!sito; }, { timeout: 15_000 }).toBe(true);
+  const apri = async (u) => {
+    await (await primaFinestra(app)).evaluate((x) => window.filoShell.tabs.open(x), u);
+    let p;
+    await expect.poll(() => { p = app.windows().find((w) => w.url() === u); return !!p; }, { timeout: 15_000 }).toBe(true);
+    await p.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
+    return p;
+  };
+  const disegno = await apri(testServer.html('<!doctype html><title>Disegno</title><div id="x">Disegna</div><script>x.onclick=()=>{onbeforeunload=()=>"Perderai il disegno"}</script>'));
+  await disegno.locator('#x').click();
+  const sito = await apri(url);
   await sito.locator('#note').click();
   await sito.keyboard.type('una nota a metà');
   for (const g of [1, 2, 3]) await sito.locator(`#a${g}`).click();
