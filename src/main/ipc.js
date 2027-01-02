@@ -659,7 +659,7 @@ function registerIpcHandlers() {
     if (v.risposta === 'no') { contaSe('confermaDecisa', 'ESEGUI_COMANDO', v.contati, 'negata'); return { ok: true, risposta: 'no', no: v.no }; }
     const gettone = DaConfermare.metti({ chi: event.sender.id, comando: command.trim(), daFuori, script: v.script || '' });
     contaSe('confermaChiesta', gettone, 'ESEGUI_COMANDO', v.contati);
-    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}) };
+    return { ok: true, risposta: v.risposta, digita: v.digita === true, parti: v.parti, gettone, ...(v.avviso ? { avviso: v.avviso } : {}), ...(v.guardiano ? { guardiano: v.guardiano } : {}) };
   });
   ipcMain.on('shell:annulla', (event, { gettone } = {}) => {
     const c = DaConfermare.leggi(gettone);
