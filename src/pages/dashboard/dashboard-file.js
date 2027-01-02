@@ -322,9 +322,12 @@
       const scelto = S.ricerca && S.ricerca.mosso && lista.scelti()[0];
       S.ricerca = { ...r, prima, mosso: !!(S.ricerca && S.ricerca.mosso && S.ricerca.testo === r.testo) };
       disegna();
-      if (S.ricerca.mosso && scelto && lista.voce(scelto.p)) return S.ricerca;
-      n.elenco.scrollTop = 0;
-      lista.metti([r.voci[0].p], { motivo: 'ricerca' });
+      if (!(S.ricerca.mosso && scelto && lista.voce(scelto.p))) {
+        n.elenco.scrollTop = 0;
+        lista.metti([r.voci[0].p], { motivo: 'ricerca' });
+      }
+      // Lo stesso file può arrivare prima per il nome e poi con la sua frase: il documento va sulla frase.
+      mostraDoc();
     } else if (S.ricerca) {
       const { prima } = S.ricerca;
       S.ricerca = null;
