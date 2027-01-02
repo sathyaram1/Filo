@@ -750,5 +750,5 @@
     };
   }
 
-  g.SN_FILA_SCHEDE = { crea, nome, nomeNuova, nomeCroce, cimaAiPulsanti,vicinoAllaCroce, larghezzeDistribuite, MARGINE_CROCE };
+  g.SN_FILA_SCHEDE = { crea, nomeNuova, nomeCroce, cimaAiPulsanti,vicinoAllaCroce, larghezzeDistribuite, MARGINE_CROCE };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
