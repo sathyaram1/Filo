@@ -1254,7 +1254,7 @@ function passaARete(rete, vale = () => true) {
     return r;
   });
 }
-const retiAConsumo = async () => (ferma() ? null : Wifi.interpretaConsumo(await eseguiScript('wifi-consumo', {}), process.platform));
+const profiliReti = async () => (ferma() ? null : Wifi.interpretaProfili(await eseguiScript('wifi-profili', {}), process.platform));
 
 const statoLetto = () => (sistemaMain() && typeof sistemaMain().stato === 'function' ? sistemaMain().stato() : null);
 const wifi = (q) => (q.comeVa || q.cancellaStorico || q.rimettiStorico != null
