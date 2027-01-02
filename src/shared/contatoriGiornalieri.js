@@ -299,7 +299,7 @@
   // I cinque ingressi della tabella dei permessi (patterns/azioni-di-filo-livello-di-sicurezza-statico-nel-registro.md).
   const LIVELLI_AUTONOMIA = Object.freeze(['conservativo', 'default', 'automatico', 'yolo']);
   const STATI_COMPITO = Object.freeze(['pulito', 'contaminato']);
-  const COSTI = Object.freeze(['0', '1', '2', '3']);
+  const COSTI = Object.freeze(['0', '1', '2', '3', '4']);
   const PERIMETRI = Object.freeze(['dentro', 'fuori']);
   const ORIGINI = Object.freeze(['chat', 'automazione']);
   const RISPOSTE = Object.freeze(['si', 'chiede', 'conferma', 'no', 'propone']);
