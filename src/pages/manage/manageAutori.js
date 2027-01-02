@@ -14,8 +14,8 @@
     const origineTesto = (fb) => M.etichettaOrigine(M.origineDi(fb));
 
     // ── Mentre si lavorava a cosa (#4395) ─────────────────────────────────────
-    // `apertoDurante` lo scrive il server dal biglietto; i residui di prima hanno solo `origineId`. Si dice «mentre
-    // lavorava a», mai «causato da»: chi lavora può incontrare un difetto che c'era già.
+    // `apertoDurante` lo scrive il server dal biglietto; per i residui vale `origineId`. Si dice «mentre lavorava a»,
+    // mai «causato da»: chi lavora può incontrare un difetto che c'era già.
     function lavoroDi(fb) {
       const m = M.mittenteDi(fb);
       if (!m || m.classe !== 'routine') return null;
