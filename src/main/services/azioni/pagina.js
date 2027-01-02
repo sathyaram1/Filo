@@ -114,6 +114,10 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
     const invia = A.sceltaCheInvia(r.tratti);
     action._bersaglio = invia ? { genere: invia.genere, costo: invia.costo, etichetta, sito, scelta: true, ...(invia.verbo ? { verbo: invia.verbo } : {}), ...incerto(invia) }
       : { genere: 'scrivi', costo: 0, etichetta, sito };
+    if (visto && visto.paga) {
+      const fermo = await conScontrino(action, r.tratti);
+      if (fermo) return fermo;
+    }
     confronta(action._bersaglio);
     return null;
   }
