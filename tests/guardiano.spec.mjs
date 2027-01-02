@@ -176,6 +176,23 @@ test('«sono vegano» dopo una lettura è un ricordo senza domande; il messaggio
   await riga(page).getByRole('button', { name: 'Rimetti' }).click();
   await expect(riga(page)).toContainText('Ho imparato: È vegano');
   expect(await memoria(app)).toContain('È vegano');
+  // Fra le annullate subito dopo, e «Rimetti» non la toglie (#4508).
+  await expect.poll(async () => (await contati(app)).annullati).toEqual({ SALVA_LEZIONE: 1 });
+});
+
+// Ciò che i contatori anonimi manderebbero delle ore di oggi: i documenti del guardiano sommati, e gli annulli (#4508).
+const contati = (app) => app.evaluate(async () => {
+  const [C, G] = [globalThis.SN_CONTATORI, globalThis.SN_CONTATORI_GUARDIANO];
+  const s = await globalThis.SN_CONTATORI_MAIN.letto();
+  const out = { annullati: {}, testo: '' };
+  const somma = (dove, m) => { for (const [k, n] of Object.entries(m || {})) dove[k] = (dove[k] || 0) + Number(n); };
+  for (const [chiave, dati] of Object.entries(s.ore || {})) {
+    const doc = G.documento({ pseudonimo: 'a'.repeat(20), chiave, app: '0.0.1', os: 'linux', dati });
+    for (const c of G.MAPPE) somma(out[c] = out[c] || {}, doc[c]);
+    somma(out.annullati, dati.annullati);
+    out.testo += JSON.stringify(doc) + JSON.stringify(C.documento({ pseudonimo: 'a'.repeat(20), chiave, app: '0.0.1', os: 'linux', dati }));
+  }
+  return out;
 });
 
 test('un ricordo bloccato non entra in memoria e il suo testo non torna al modello; l\'utente legge il perché e può salvarlo lo stesso', async ({ app, testServer }) => {
