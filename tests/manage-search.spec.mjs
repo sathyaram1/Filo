@@ -3,7 +3,7 @@
 //
 // Assert di COMPORTAMENTO (asserisce il SUCCESSO della feature, non l'assenza di
 // un errore — vedi CLAUDE.md):
-//   - la lente c'è nella barra delle schede e apre il campo di ricerca;
+//   - aprire «Cerca» mostra il campo di ricerca già a fuoco;
 //   - con il modello stubbato, una ricerca mostra i feedback ORDINATI per
 //     pertinenza, presi da QUALUNQUE scheda (inbox/risolti/archiviati), e il
 //     click su un risultato apre la conversazione giusta;
