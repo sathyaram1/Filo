@@ -1901,8 +1901,9 @@ test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tast
   for (const t of tasti) expect(Math.abs(t.centro - tasti[0].centro), t.id).toBeLessThan(6);
 });
 
-test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa riga, e i vicini non si spostano', async ({ openTab }) => {
+test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa riga, e i vicini non si spostano', async ({ openTab, app }) => {
   const page = await openTab(URL);
+  await allarga(app, page);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
   await page.evaluate(() => {
