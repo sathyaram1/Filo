@@ -214,7 +214,7 @@ test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «st
   await expect(c).toContainText('Guardo chi sta lavorando…');
   await expect(si).toBeDisabled();
   await expect(c.locator('.dash-carta-voce')).toHaveText([/^Excel/, /^Premiere/]);
-  await expect(c.locator('.dash-carta-voce', { hasText: 'Excel' })).toHaveAttribute('title', 'Excel\nConti.xlsx');
+  await expect(c.locator('.dash-carta-voce', { hasText: 'Excel' })).toHaveAttribute('title', 'Excel\nC:\\Lavoro\\Conti.xlsx');
   const prima = await si.boundingBox();
   await dueTemi(casa, 'guardo');
   await expect(si).toBeEnabled({ timeout: 10_000 });
