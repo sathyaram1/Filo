@@ -202,7 +202,7 @@ async function carica() {
     caricamento = (async () => {
       let a = null;
       try { a = await globalThis.SN_STORAGE.getRaw(CHIAVE, null); } catch (_) {}
-      archivio = a && typeof a === 'object' ? { reti: { ...(a.reti || {}) }, letta: a.letta === true } : { reti: {}, letta: false };
+      archivio = a && typeof a === 'object' ? { reti: { ...(a.reti || {}) }, letta: a.letta === true, ...(a.viste === true ? { viste: true } : {}) } : { reti: {}, letta: false };
       return archivio;
     })();
   }
