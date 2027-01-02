@@ -310,7 +310,7 @@ async function raccontaAvvio() {
 async function mandaNonConvince(r, testo) {
   try {
     const b = await send({ type: MSG.BOARD_REOPEN, id: r.id, text: testo });
-    if (b && b.ok) return { ok: true, partita: true };
+    if (b && b.ok) return { ok: true, partita: !b.inAttesa, manutenzione: !!b.inAttesa };
   } catch (_) {}
   try {
     const f = await send({
