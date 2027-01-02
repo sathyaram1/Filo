@@ -74,7 +74,7 @@ test('ogni pulsante filtra il suo livello, più pulsanti l’unione, spenti tutt
   await pulsante(page, 'l1').click();
   await pulsante(page, 'l3').click();
   await expect.poll(() => livelliInLista(page)).toEqual(['l1', 'l1', 'l2', 'l3']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (4)');
+  await conto(page, 'inbox').toBe('4');
 });
 
 test('il filtro sta solo sui Ricevuti, nasconde le azioni in blocco su ciò che non si vede, e non si ricorda', async ({ openTab }) => {
