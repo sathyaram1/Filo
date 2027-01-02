@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { homeConSuggerimenti } from './helpers/suggerimentiHome.mjs';
 
