@@ -712,7 +712,7 @@ async function fermo() {
   await carica();
   const ora = _dip.adesso();
   const fino = st.nonPrimaDi > ora && !st.permesso && await riavviaDaSolo() ? st.nonPrimaDi : null;
-  return { ok: true, fino, detto: fino ? R().quandoDetto(fino, ora) : '' };
+  return { ok: true, fino, detto: fino ? `Fermo ${R().finoA(fino, ora)}` : '' };
 }
 /** «Riprendi»: torna a riavviare da solo prima di quel giorno. */
 async function riprendi() {
