@@ -66,6 +66,9 @@ function manda(reqId, wc, canale, dati) {
 // La scheda che ha il turno adesso, che può non essere quella che l'ha avviato.
 const schedaDi = (reqId) => vivi.get(String(reqId || ''))?.wc || null;
 
+// C'è un turno al lavoro in quella conversazione?
+const occupata = (chatId) => [...vivi.values()].some((v) => !v.finito && v.chatId === String(chatId || ''));
+
 function segnaArchiviata(reqId) {
   const voce = vivi.get(String(reqId || ''));
   if (voce) voce.archiviata = true;
