@@ -65,9 +65,11 @@ function crea({
   const salvaVoti = (chiavi) => giudizi.salva({ testa: { speso }, righe: voti, cambiate: chiavi });
 
   // ── i conti ──
+  const impronte = new WeakMap();
+  const improntaDi = (r) => { let i = impronte.get(r); if (!i) { i = A().improntaFeedback(perGiudizio(r)); impronte.set(r, i); } return i; };
   const mancanti = (giudizio) => (feed ? feed.righe : []).filter((r) => {
     const v = voti.get(chiaveDi(giudizio.id, r.id));
-    return !v || (!v.m && v.i !== A().improntaFeedback(perGiudizio(r)));
+    return !v || (!v.m && v.i !== improntaDi(r));
   });
   function categorie(giudizio) {
     const out = { '': A().NON_CLASSIFICATO };
