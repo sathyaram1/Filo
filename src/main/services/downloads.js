@@ -1072,7 +1072,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     // Caduto, non annullato: il pezzo passa di mano e la riga aspetta. Un `data:` o un `blob:` non si può richiedere.
     if (state === 'interrupted' && /^https?:/i.test(String(rec.url || ''))) {
       if (rec._nomeDelLink && rifiuto()) { rec._nome = rec._nomeDelLink; rec.filename = rec._nomeDelLink; }
-      Riprese.subentra(rec, item, come || { stato: paginaInvece ? 400 : item.getReceivedBytes() ? 0 : rifiuto() ? statoDelSito() : 0 });
+      Riprese.subentra(rec, item, come || { stato: paginaInvece ? 400 : sceso() ? 0 : rifiuto() ? statoDelSito() : 0 });
       return;
     }
     liveItems.delete(id);
