@@ -746,6 +746,8 @@
           sel += `[data-fs-bargroup="${q(host.dataset.fsBargroup)}"]`;
         }
         if (attr === 'data-group' && host.closest('#mgFsLegend')) sel = `#mgFsLegend ${sel}`;
+        // Lo stesso giorno sta in più grafici.
+        if (attr === 'data-and-apre') sel = `[data-and="${q(host.closest('[data-and]').dataset.and)}"] ${sel}`;
         return sel;
       }
       return el.id ? `#${q(el.id)}` : '';
