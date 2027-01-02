@@ -52,7 +52,7 @@ module.exports = function creaRiprese(D) {
   const INTERE = new Set(['waiting', 'progressing', 'paused']);
   function daTenere(rec) {
     if (scopeOf(rec) || !(delWeb(rec._primo || rec.url) || rec.via)) return false;
-    if (rec.state === 'pending') return !rec._piuFile;
+    if (rec.state === 'pending') return !rec._piuFile && conPezzo(rec);
     return INTERE.has(rec.state) || (rec.state === 'interrupted' && (conPezzo(rec) || !!rec.causa));
   }
   function foto() {
