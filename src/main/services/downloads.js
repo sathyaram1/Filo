@@ -1206,8 +1206,6 @@ function finalizeManual(rec, state, savePath) {
   // fine prende il posto di quell'avviso (#941.4), e la pagina tace (`annunciato()`). Un video in streaming la dice
   // sempre nella finestra (#1488): ci mette minuti, e l'utente può essere dovunque.
   if (rec.via === 'streaming') annunciaStreaming(rec, state);
-  else if (rec._annuncia && state === 'completed') annunciaArrivato(rec);
-  else if (rec._annuncia && state === 'interrupted') { contaNonRiuscito(rec); avvisaNonRiuscito(rec); }
   else if (rec._viaDetto && state === 'completed') avvisaArrivato(rec);
   else if (rec._viaDetto && state === 'interrupted') avvisaNonRiuscito(rec);
   return marca;
