@@ -6,7 +6,7 @@ const { randomUUID } = require('node:crypto');
 const Guardiano = require('./guardiano');
 const Disco = require('../shim/storage');
 const { annunciaAlLato, memoriaCambiata } = require('./broadcast');
-const { misura } = require('./contatoriSicurezza');
+const { misura } = require('./contatoriGuardiano');
 const { MSG } = globalThis.SN_MSG;
 const FiloMem = globalThis.SN_FILO_MEMORY;
 const Attesa = () => require('./compattazioneFilo');
