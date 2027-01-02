@@ -307,7 +307,7 @@
     e.stopImmediatePropagation();
     f.elenco().tagliati([]);
     fai({ cosa: 'metti', percorsi: files, dove, incolla: true }, { scegli: dove === f.qui() });
-  }, true);
+  }
 
   // ── I tasti ── Restituisce true se il tasto era suo. `libera`: la barra è vuota, e i tasti parlano dell'elenco.
   function tasti(e, { libera }) {
