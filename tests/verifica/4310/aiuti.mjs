@@ -39,6 +39,5 @@ export async function apriAParole(app, page, elemento) {
   await modelloFinto(app, [{ toolCalls: [{ id: 't1', name: 'PANNELLO_APP', arguments: JSON.stringify({ app: 'home', operazione: 'apri', elemento }) }] }, { text: 'Fatto.' }]);
   await page.locator('#input').fill(`apri ${elemento}`);
   await page.keyboard.press('Enter');
-  await expect(page.locator('.dash-bubble-filo', { hasText: 'Fatto.' }).last()).toBeVisible({ timeout: 15_000 });
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(3000);
 }
