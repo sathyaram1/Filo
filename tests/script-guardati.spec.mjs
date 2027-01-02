@@ -94,13 +94,12 @@ test('con una riga che manda fuori un file non parte: una riga dice quale, il su
   expect(existsSync(s.segno)).toBe(false);
   expect((await chat(app)).pop()).toContain('Alla riga 3 manda le tue foto a un sito.');
   expect((await chat(app)).pop()).not.toContain('verificato, sicuro');
-  await page.locator('.dash-activity-head').first().click();
-  const nome = page.locator('.dash-nome-file');
-  await page.waitForTimeout(1500);
-  await page.screenshot({ path: 'tests/.shots/diag.png' });
-  console.log(await page.evaluate(() => { const o = []; for (let e = document.querySelector('.dash-nome-file'); e && e.id !== 'bubbles'; e = e.parentElement) o.push(`${e.tagName}.${e.className} ${e.hidden} ${getComputedStyle(e).display} ${getComputedStyle(e).visibility} ${JSON.stringify(e.getBoundingClientRect())}`); return o.join('\n') + document.querySelector('#bubbles').innerHTML.slice(-6000); }));
+  const fermo = page.locator('.dash-ricordi .dash-fermo');
+  const nome = fermo.locator('.dash-nome-file');
   await expect(nome).toBeVisible();
-  await expect(page.locator('#bubbles')).toContainText('Non ho avviato rinomina.js: alla riga 3 manda le tue foto a un sito.');
+  // Un riquadro di comando qui direbbe che qualcosa è partito.
+  await expect(page.locator('.dash-cmd-result')).toHaveCount(0);
+  await expect(fermo).toContainText('Non ho avviato rinomina.js: alla riga 3 manda le tue foto a un sito.');
   for (const tema of ['light', 'dark']) {
     await page.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
     await page.screenshot({ path: `tests/.shots/script-fermato-${tema}.png` });
