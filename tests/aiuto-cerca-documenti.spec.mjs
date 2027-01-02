@@ -8,7 +8,8 @@ import { join } from 'node:path';
 import { mkdirSync, writeFileSync, rmSync } from 'node:fs';
 import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs';
 import { confermaSopraPagina, confirmState, clickConfirm, nelMondoDiFilo } from './helpers/confirm.mjs';
-import { menuDi } from './helpers/menuContestuale.mjs';
+import { menuDi, davanti } from './helpers/menuContestuale.mjs';
+import { sceltiInFile } from './helpers/appFile.mjs';
 import { paginaDellAiuto } from './helpers/riquadri.mjs';
 import { fileNelLettore } from './helpers/lettore.mjs';
 
