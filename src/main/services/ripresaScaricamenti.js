@@ -708,7 +708,7 @@ module.exports = function creaRiprese(D) {
   return {
     segui, subentra, paginaDopoCaduta, rifiutaPagina, finito, tutte, aspetta, ferma, pausa, annulla, riparti, tenta, dimentica, finestraChiusa, carica, salva, chiudi, torna, giaChiesto, usaSessione,
     pezziTenuti, buttaPezzo, guardaAccesso, dati, riprendibile, conPezzo, spazioMancante,
-    adotta, sveglia, chiuso: deposito.chiuso,
+    adotta, sveglia, chiuso: deposito.chiuso, daSoli: D.daSoli, SILENZIO_MS, SILENZIO_DA_CAPO_MS, PARTE,
   };
 };
 module.exports.SILENZIO_MS = SILENZIO_MS;
