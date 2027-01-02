@@ -7,6 +7,8 @@
 
   const FONT_DEFAULT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
 
+  const ACCESO_SPENTO = Object.freeze([{ valore: 'acceso', nome: 'Acceso' }, { valore: 'spento', nome: 'Spento' }]);
+
   // `css`: variabile --sn-* delle superfici; `shellCss`: le gemelle della shell, solo lì;
   // `dashCss`: le gemelle --dash-* della dashboard. `default` può essere { light, dark }.
   const TOKENS = {
