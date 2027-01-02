@@ -725,6 +725,30 @@ function daRaccontare(rec, davanti, adesso = Date.now()) {
   return Number.isFinite(inizio) && adesso - inizio >= DOWNLOAD_LUNGO_MS;
 }
 
+// Il pezzo è il file intero: prende il nome definitivo, al posto scelto o in Download. Se intanto un altro file ha preso
+// il suo nome, prende il numero. Un antivirus può tenerlo un attimo: si ritenta.
+const RITENTA_CONSEGNA_MS = [300, 1000, 3000];
+async function consegna(rec, pezzo) {
+  const posto = (rec._r && rec._r.posto) || '';
+  if (rec._quarantena && !posto) { rec.savePath = pezzo; completa(rec); return; }
+  const libero = () => !!rec.savePath && !fs.existsSync(rec.savePath) && !percorsoPreso(rec.savePath, rec);
+  for (const attesa of [0, ...RITENTA_CONSEGNA_MS]) {
+    if (attesa) {
+      await new Promise((ok) => setTimeout(ok, attesa));
+      if (rec.state !== 'progressing' || Riprese.chiuso()) return;
+    }
+    const dest = posto || (libero() ? rec.savePath : uniquePath(rec.savePath ? path.dirname(rec.savePath) : downloadsDir(), nomeChiesto(rec) || 'download', rec));
+    try {
+      if (posto) await require('./riprovaConPagina').moveInto(pezzo, dest); else fs.renameSync(pezzo, dest);
+    } catch (_) { continue; }
+    forgetExists(dest);
+    Object.assign(rec, { savePath: dest, filename: path.basename(dest), _quarantena: false });
+    completa(rec);
+    return;
+  }
+  Riprese.ferma(rec, 'disco');
+}
+
 // Chiude uno scaricamento arrivato in fondo: se veniva dalla quarantena (#588)
 // il file entra ORA nella cartella Download, e solo se ci entra davvero la voce
 // dice "completato".
