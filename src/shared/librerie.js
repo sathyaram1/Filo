@@ -140,6 +140,9 @@
    * `improntaSetteZip(c)` → l'impronta dei byte all'indirizzo di 7-Zip, di cui nessun registro risponde.
    */
   async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [] } = {}) {
+    // Nome e versione finiscono in un indirizzo: un lock storto non si chiede a nessuno.
+    const storta = cambiate.find((c) => !NOME.test(c.nome) || !VERSIONE.test(c.versione));
+    if (storta) throw new Error(`nome o versione non validi nel lock: ${storta.nome.slice(0, 80)}`);
     const note = new Map();
     const npm = cambiate.filter((c) => c.nome !== SETTE_ZIP);
     const male = await avvisi(npm.flatMap((c) => [c.versione, ...c.prima].map((v) => [c.nome, v])), leggi, accettati);
