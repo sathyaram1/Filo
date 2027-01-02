@@ -219,8 +219,8 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       await dopoUnAvviso('Aggiornamento pronto, di nuovo');
       // Come dopo un riavvio, che riapre le schede: sul disco resta il ricordo dei soli file aperti.
       await expect.poll(() => app.evaluate(async () => {
-        const { sn_scaricati_tolti: x } = await globalThis.chrome.storage.local.get('sn_scaricati_tolti');
-        return (x || []).map((r) => r.nomi[0]).sort();
+        const o = await globalThis.chrome.storage.local.get(['sn_scaricati_tolti']);
+        return ((o && o.sn_scaricati_tolti) || []).map((r) => r.nomi[0]).sort();
       }), { timeout: 10_000 }).toEqual(['Esami_Mario_Rossi.csv', 'pratica.zip']);
       await app.evaluate(() => {
         const rq = process.mainModule.require;
