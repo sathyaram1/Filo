@@ -443,10 +443,10 @@ function crea({
     if ((!feed && !giroIn) || (!cambiati.length && !tolti.length)) return Promise.resolve();
     return inGiro(async () => {
       if (!feed) return;
-      const nuove = new Map(cambiati.map((fb) => A().rigaPerApp(fb)).filter((r) => r.id).map((r) => [r.id, r]));
-      const via = new Set(tolti.map(String));
-      const righe = feed.righe.filter((r) => !via.has(r.id)).map((r) => { const n = nuove.get(r.id); nuove.delete(r.id); return n || r; }).concat([...nuove.values()]);
-      feed = { righe, ids: new Set(righe.map((r) => r.id)), al: adesso() };
+      for (const id of tolti) documenti.delete(String(id));
+      const nuovi = new Set();
+      for (const fb of cambiati) if (fb && fb._id) { nuovi.add(String(fb._id)); documenti.set(String(fb._id), fb); }
+      await rifaiRighe(nuovi, adesso());
     });
   }
   // In fila, e i conti si rifanno una volta sola quando la fila è vuota.
