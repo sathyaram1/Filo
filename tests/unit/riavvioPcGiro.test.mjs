@@ -409,6 +409,9 @@ test('in chat «riavvia» mostra l’elenco e basta, anche col PC libero', async
   assert.equal(r.executed, true);
   assert.deepEqual([c.riavvii, Riavvio.vista().fase], [0, 'elenco']);
   assert.match(Azione.perModello(r.output), /Non ho ancora riavviato/);
+  // «Lascia stare» chiude solo l'elenco: letto come «annulla», Filo direbbe che quella notte non riavvia.
+  const { action } = globalThis.SN_FILO_ACCADUTI.gestoComeAzione('riavvio_pc_pagina', { cosa: 'lascia' }, { ok: true });
+  assert.match(globalThis.SN_ACTION_LEVELS.describeDone(action), /riavvio da solo resta com'era/);
   await Azione.RIAVVIO_PC({ operazione: 'annulla' });
   // «Stanotte»: la conferma dice l'ora, la risposta cosa lo fermerebbe, e prima di quell'ora non parte.
   assert.match(globalThis.SN_ACTION_LEVELS.describe({ type: 'RIAVVIO_PC', operazione: 'quando', minuti: 300 }), /Riavviare il PC (domani )?alle \d\d:\d\d o dopo/);
