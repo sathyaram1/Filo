@@ -236,7 +236,7 @@ test('«Annulla» dai Download ferma il salvataggio e non lascia file', async ({
   await expect(page.locator('.sn-toast', { hasText: 'Non sono riuscito' })).toHaveCount(0);
 });
 
-test('se la rete cade a metà, il video aspetta senza avvisi e riparte da solo nella stessa riga (#4307)', async ({ app, shell, openTab, testServer, avvisi }) => {
+test('se la rete cade a metà, il video aspetta senza avvisi e riparte da solo nella stessa riga (#4307)', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   ilCaso({ errore: 'Unable to download API page: <urlopen error [Errno -3] Temporary failure in name resolution>' });
   const dir = await app.evaluate(() => process.env.FILO_DOWNLOAD_DIR);
