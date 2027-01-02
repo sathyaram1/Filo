@@ -741,7 +741,8 @@ async function main() {
     }
     let lontani = null;
     if (inGithub) {
-      corsa.fase('prove in GitHub');
+      // Il nome comincia con una fase che il server conosce: un'altra gli arriverebbe «non riconosciuta» (#3248).
+      corsa.fase('spec delle aree toccate e controlli di logica, in GitHub');
       lontani = inGithub.attendi();
       if (memoria) memoria.segna(lontani.verdi);
       console.log(`\n${testoEsiti(lontani)}`);
