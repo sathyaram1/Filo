@@ -3,32 +3,37 @@
 // gesto la scheda; i link li butta e li rifà src/content/precarico.js, la pagina intera paginaPrecostruita.js.
 
 const Cookies = require('../services/cookies');
+const { scrive, invio, sitoDi, vieneDa } = require('../services/inviiDellaPagina');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico');
 const { LIMITI } = globalThis.SN_PRECARICO;
 
-const LEGGE = /^(?:GET|HEAD|OPTIONS)$/i;
 const MODIFICATORI = /^(?:Shift|Control|Alt|Meta|AltGraph)/;
+// Con cosa un sito fa un'azione senza mandare dati. Le immagini e gli stili che arrivano dopo un clic non ne sono una.
+const LETTURE_CHE_FANNO = new Set(['xhr', 'mainFrame', 'subFrame']);
 
-const schede = new Map(); // id della pagina → { wc, gesto: quando l'ultimo clic o tasto }
+const schede = new Map(); // id della pagina → { wc, gesto: quando l'ultimo clic o tasto, azione: era su un pulsante d'azione }
 const inViaggio = new Map(); // richiesta → { sito, timer, oltre: aspettata troppo }
 let suScaduto = () => {};
 
-const sitoDi = (url) => {
-  try { return Cookies.registrableOf(url) || new URL(url).hostname; } catch (_) { return ''; }
-};
-const sitoDellaScheda = (s) => { try { return s.wc.isDestroyed() ? '' : sitoDi(s.wc.getURL()); } catch (_) { return ''; } };
+const indirizzoDi = (s) => { try { return s.wc.isDestroyed() ? '' : s.wc.getURL(); } catch (_) { return ''; } };
+const sitoDellaScheda = (s) => sitoDi(indirizzoDi(s));
 const chiaveDi = (d) => `${d.webContentsId || 'sw'}:${d.id}`;
 
 function gesto(wc) {
   const s = wc && schede.get(wc.id);
-  if (s) s.gesto = Date.now();
+  if (s) Object.assign(s, { gesto: Date.now(), azione: false });
+}
+// La pagina ha visto il clic appena arrivato cadere su un pulsante che dice un'azione («Aggiungi», «Rimuovi»).
+function azione(wc) {
+  const s = wc && schede.get(wc.id);
+  if (s) s.azione = true;
 }
 
 // Rotella e movimento non contano: un sito che legge con dei POST mentre si scorre butterebbe tutto di continuo.
 function segui(wc) {
   if (schede.has(wc.id)) return;
   const { id } = wc;
-  schede.set(id, { wc, gesto: 0 });
+  schede.set(id, { wc, gesto: 0, azione: false });
   wc.once('destroyed', () => schede.delete(id));
   const mouse = (_e, i) => { if (i && (i.type === 'mouseDown' || i.type === 'mouseUp' || i.type === 'gestureTap')) gesto(wc); };
   wc.on('input-event', mouse);
@@ -41,16 +46,13 @@ const recente = (s) => Date.now() - s.gesto < LIMITI.AZIONE_DOPO_GESTO_MS;
 
 // Il sito le cui pagine preparate non valgono più per questa richiesta, '' se non ne fa scadere.
 function sitoCheCambia(d) {
-  if (!d || LEGGE.test(String(d.method || 'GET')) || d.resourceType === 'ping' || Cookies.isTrackerUrl(d.url)) return '';
-  const arrivo = sitoDi(d.url);
+  if (!d || Cookies.isTrackerUrl(d.url)) return '';
   // Un modulo che apre una pagina è sempre un gesto, anche quando la risposta va in una scheda nuova.
-  if (d.resourceType === 'mainFrame') return arrivo;
-  if (d.webContentsId) {
-    const s = schede.get(d.webContentsId);
-    return s && recente(s) ? sitoDellaScheda(s) : '';
-  }
-  // Passata dal lavoratore del sito, la richiesta non dice da quale pagina viene.
-  return [...schede.values()].some((s) => recente(s) && sitoDellaScheda(s) === arrivo) ? arrivo : '';
+  if (invio(d) && d.resourceType === 'mainFrame') return sitoDi(d.url);
+  // C'è chi mette nel carrello con una lettura: conta solo se l'ultimo gesto era su un pulsante che lo dice.
+  const conta = invio(d) ? recente : !scrive(d) && LETTURE_CHE_FANNO.has(d.resourceType) ? (s) => recente(s) && s.azione : null;
+  const da = conta && [...schede.values()].find((s) => conta(s) && vieneDa(d, s.wc.id, indirizzoDi(s)));
+  return da ? sitoDellaScheda(da) : '';
 }
 
 const inCorso = (sito) => [...inViaggio.values()].some((x) => x.sito === sito && !x.oltre);
@@ -85,4 +87,4 @@ Cookies.osservaRichieste((d) => {
   scade(sito);
 }, (d) => { if (d) finita(chiaveDi(d)); });
 
-module.exports = { segui, gesto, inCorso, sitoDi, quandoScade: (fn) => { suScaduto = fn; } };
+module.exports = { segui, gesto, azione, inCorso, sitoDi, quandoScade: (fn) => { suScaduto = fn; } };
