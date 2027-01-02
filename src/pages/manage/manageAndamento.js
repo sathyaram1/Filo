@@ -88,30 +88,34 @@
   }
 
   /**
-   * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` il tasto delle quote,
-   * `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile` le colonne
-   * che si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-arrivo`).
+   * Un grafico: `cols` da A.colonne, `extra(giorno, col)` la riga in più dell'hover, `chip` la scelta di `pct` che il suo
+   * tasto cambia, `linea` i punti dell'età mediana ({ i, v }), `vuoto` la frase quando nessun giorno ha il dato, `apribile`
+   * [una, tante]: le colonne si aprono sulle segnalazioni contate (l'elenco lo apre manageStatistiche.js da `data-and-apre`).
+   * `comandi`, `nota` e `legendaVoci` cambiano la testa; `prima(giorno, voce)` il giorno prima; `finora` il giorno in corso.
    */
-  function grafico({ id, titolo, elenco, cols, percentuali = false, chip = false, extra = null, linea = null, vuoto = '', apribile = false }) {
+  function grafico({ id, titolo, nota = '', elenco, cols, percentuali = false, chip = '', comandi = '', extra = null, linea = null, vuoto = '', apribile = null, prima = null, finora = '', zero = 'Nessuno', hover = null, legendaVoci = null }) {
     const h = A.altezze(cols, percentuali);
     const pieni = h.colonne.filter((c) => !c.vuota);
     // Una sola fermata del Tab per grafico, le frecce fra i giorni: con mille giorni mille fermate non si attraversano.
-    const fermata = apribile ? tabDelGrafico(h.colonne) : '';
+    const fermata = apribile ? tabDelGrafico(id, h.colonne) : '';
     const barre = h.colonne.map((c, i) => {
-      const giorno = data(c.giorno);
+      const inCorso = c.giorno === finora;
+      const giorno = data(c.giorno) + (inCorso ? ', finora' : '');
       if (c.vuota) return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-vuota="1"></span>`;
       const riga = extra ? extra(c.giorno, cols[i]) : '';
-      const ancora = apribile ? ` data-and-arrivo="${esc(c.giorno)}"` : '';
+      const ancora = (apribile ? ` data-and-apre="${esc(c.giorno)}"` : '') + (inCorso ? ' data-finora="1"' : '');
       if (!c.totale) {
-        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\nNessuno${riga ? `\n${riga}` : ''}`)}"></span></span>`;
+        return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="0"${ancora}><span class="mg-and-zero" title="${esc(`${giorno}\n${zero}${riga ? `\n${riga}` : ''}`)}"></span></span>`;
       }
       const seg = c.segmenti.map((s) => {
         const quota = elenco.length > 1 ? ` (${s.quota.toLocaleString('it-IT', { useGrouping: true })}%)` : '';
-        const titoloSeg = `${giorno}\n${s.label}: ${num(s.n)}${quota}${riga ? `\n${riga}` : ''}`;
+        // Il giorno in corso col giorno prima non si confronta: gli manca un pezzo.
+        const ieri = prima && !inCorso ? `, il giorno prima ${num(prima(c.giorno, s.key))}` : '';
+        const titoloSeg = hover ? `${giorno}\n${hover(c.giorno, c)}` : `${giorno}\n${s.label}: ${num(s.n)}${quota}${ieri}${riga ? `\n${riga}` : ''}`;
         return `<span class="mg-and-seg" data-voce="${esc(s.key)}" data-n="${s.n}" style="height:${(s.n / c.totale) * 100}%" title="${esc(titoloSeg)}"></span>`;
       }).join('');
       const tasto = apribile
-        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${c.totale === 1 ? 'arrivata' : 'arrivate'}`)}"`
+        ? ` role="button" tabindex="${c.giorno === fermata ? 0 : -1}" aria-label="${esc(`${giorno}: ${num(c.totale)} ${apribile[c.totale === 1 ? 0 : 1]}`)}"`
         : '';
       return `<span class="mg-and-col" data-giorno="${esc(c.giorno)}" data-totale="${c.totale}"${ancora}${tasto}>`
         + `<span class="mg-and-pila" style="height:${c.altezza.toFixed(3)}%">${seg}</span></span>`;
