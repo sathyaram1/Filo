@@ -1533,6 +1533,7 @@ function riprova(id, scope = '') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
   if (!indirizzoDaRifare(rec)) return { ok: false, error: SENZA_INDIRIZZO_TEXT, ...elenco(scope) };
+  Object.assign(rec, { startedAt: new Date().toISOString(), _partitoDavanti: utenteDavanti() });
   Riprese.riparti(rec);
   return { ok: true, ...elenco(scope) };
 }
