@@ -161,7 +161,7 @@ async function assegna(lavoro) {
   const p = piattaforma();
   const voci = Object.entries(lavoro);
   if (!voci.length) return true;
-  if (inProva()) { prova.fatti.push({ assegna: lavoro }); return true; }
+  if (inProva()) { prova.fatti.push({ assegna: lavoro }); return !prova.rifiuta; }
   if (p === 'darwin') {
     const r = await Codice.esegui('osascript', ['-l', 'JavaScript', '-e', `ObjC.import('CoreServices');
 let male = 0;
