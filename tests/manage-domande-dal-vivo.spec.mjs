@@ -50,7 +50,7 @@ test('una pratica aperta mentre le domande arrivano resta a schermo', async ({ a
 
 test('una ricerca scritta mentre le domande arrivano non si chiude', async ({ app, openTab }) => {
   const page = await apriConDomandeTrattenute(app, openTab);
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await page.locator('#mgSearchInput').fill('il tasto destro');
   await rilasciaDomande(app);
   await aspettaAvvio(page);
