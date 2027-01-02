@@ -16,19 +16,8 @@ globalThis.SN_MANUTENZIONE.usa({ base: FIRESTORE_BASE, chiave: API_KEY });
 const TIMEOUT_LETTURA_MS = 8000;
 let timeoutLetturaMs = TIMEOUT_LETTURA_MS;
 
-// La rete del sistema (proxy e certificati di Windows e macOS), per quando quella di Node non passa: dove un antivirus
-// o una rete aziendale ispeziona il traffico il browser funziona e il fetch di Node no (#3305).
-function netDiSistema() {
-  try {
-    const { app, net } = require('electron');
-    if (app && typeof app.isReady === 'function' && app.isReady() && net && typeof net.fetch === 'function') return (u, o) => net.fetch(u, o);
-  } catch (_) { /* fuori da Electron */ }
-  return null;
-}
-let ripiego = netDiSistema;
-
 // Con la rete lenta una lettura senza tetto teneva ferme le pagine e la prima risposta (#1094).
-async function conTetto(fare, url, headers) {
+async function chiedi(url, headers) {
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   let tetto = null;
   try {
