@@ -873,6 +873,7 @@ async function wifi(q, aiuti) {
     return { ...male(r.errore), accesoPrima: acceso, ...extra };
   }
   annunciaCambio({ wifi: { acceso: true } });
+  await scelta();
   // Una rete aperta può avere davanti la sua pagina d'accesso: si apre in una scheda, e l'esito lo dice.
   let portale = null;
   if (rete.sicurezza === 'aperta' && computer().portale) {
