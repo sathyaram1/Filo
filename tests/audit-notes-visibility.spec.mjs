@@ -148,7 +148,7 @@ test('nella home i controlli sono solo quelli del browser: nessuna porta agli ap
     label: `${e.getAttribute('aria-label') || ''} ${e.textContent}`,
   })));
   expect(items.map((i) => i.command))
-    .toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'impostazioni', 'profilo', 'file']);
+    .toEqual(['cerca', 'perDopo', 'scaricamenti', 'cronologia', 'bacheca', 'ricorrenti', 'profilo', 'file', 'impostazioni']);
   // (l'etichetta del profilo cambia con lo stato di accesso: qui basta che
   //  nessun controllo si presenti come porta agli appunti)
   expect(items.some((i) => /appunt/i.test(i.label))).toBe(false);
