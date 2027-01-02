@@ -39,6 +39,7 @@ const DOMINI = [
   () => require('./domandePassi'), // #1972 — i link dei passi dell'owner nel browser del computer
   () => require('./misc'),
   () => require('./file'), // #950 — nome sensato ai file dell'utente
+  () => require('./cartelle'), // #4486 — l'app File: posti, cartelle, ricerca e operazioni sui file
   () => require('./trascini'), // #2300 — il contenuto dei trascinamenti interni, dietro un gettone
   () => require('./barraSiti'), // #1803 — la barra dei siti della nuova scheda
   () => require('./chatPura'), // #1381 — la Chat pura: conversazioni isolate coi modelli scelti
