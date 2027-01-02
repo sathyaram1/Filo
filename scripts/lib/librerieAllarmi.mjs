@@ -57,7 +57,7 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
     },
     non_riuscita: {
       titolo: titolo('non entra da solo'),
-      corpo: `L'aggiornamento riguarda ${quale}, e si è fermato: ${dettaglio}.\n\nDa fare: ${nome === 'filo-7-zip' ? `correggere la ricetta in \`scripts/7-zip\`, poi ${applica}` : 'aggiornarla a mano, con una deroga in `overrides` o insieme a chi la chiede'}. ${ferma}`,
+      corpo: `L'aggiornamento riguarda ${quale}, e si è fermato: ${dettaglio}.\n\nDa fare: ${nome === 'filo-7-zip' ? `correggere la ricetta in \`scripts/7-zip\`, poi ${applica}` : 'capire se la causa è innocua, poi aggiornarla a mano, con una deroga in `overrides` o insieme a chi la chiede'}. ${ferma}`,
     },
   };
   const c = casi[esito];
