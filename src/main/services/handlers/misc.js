@@ -892,7 +892,10 @@ module.exports = function register(on, ctx) {
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
       if (esito.esito === 'rinuncia') return nonParte(payload, vivo(), String(esito.motivo || 'Il tuo feedback non è partito.'));
       const consegnato = esito.esito === 'consegnato';
-      return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
+      return {
+        ok: true, queued: !consegnato, consegnato, id: r?.id,
+        ...(esito.saltati ? { saltati: esito.saltati } : {}), ...(esito.manutenzione ? { manutenzione: true } : {}),
+      };
     } catch (e) {
       console.error('[Filo feedback] submit failed', e);
       return { ok: false, error: e?.message || String(e) };

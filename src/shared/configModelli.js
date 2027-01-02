@@ -6,7 +6,7 @@
   'use strict';
 
   const MOTIVI = Object.freeze(['tempo', 'nome', 'certificato', 'rifiutata', 'rete',
-    'http_401', 'http_403', 'http_429', 'http_5xx', 'http_altro', 'formato']);
+    'http_401', 'http_403', 'http_429', 'http_5xx', 'http_altro', 'formato', 'manutenzione']);
   // Contato a parte: la lettura è riuscita solo con la rete del sistema, non con quella di Node (l'ipotesi G di #3305).
   const SOLO_SISTEMA = 'sistema';
 
@@ -22,9 +22,11 @@
     http_5xx: 'il server ha avuto un problema',
     http_altro: 'il server ha dato una risposta inattesa',
     formato: 'la risposta del server non si leggeva',
+    manutenzione: 'il server era in manutenzione',
   });
 
   const FRASE = 'Non riesco a scaricare l\'elenco dei modelli di Filo. Controlla la connessione e riprova.';
+  const FRASE_MANUTENZIONE = 'Il server di Filo è in manutenzione: appena torna scarico l\'elenco dei modelli.';
   const PAROLA = 'l\'elenco dei modelli';
 
   function spiegazione(motivo) {
@@ -36,7 +38,7 @@
 
   // Quello che una superficie mostra: la frase, la parola in corsivo e la sua spiegazione al passaggio.
   function avviso(motivo) {
-    return { frase: FRASE, parola: PAROLA, spiegazione: spiegazione(motivo) };
+    return { frase: motivo === 'manutenzione' ? FRASE_MANUTENZIONE : FRASE, parola: PAROLA, spiegazione: spiegazione(motivo) };
   }
 
   function motivoDaRisposta(status) {

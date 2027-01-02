@@ -77,7 +77,13 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null, 
   if (!esito.res) return { risposto: false, doc: null, motivo: esito.motivo };
   const { res } = esito;
   const via = esito.viaSistema ? { viaSistema: true, motivoNode: esito.motivoNode } : {};
-  if (res.status === 404) return { risposto: true, doc: {}, ...via };
+  // A database cancellato, o nato vuoto e non ancora riempito, manca ogni documento: «non c'è» non è una scelta
+  // dell'owner (#2825.1), e chi ha una copia se la tiene.
+  if (res.status === 404) {
+    return await globalThis.SN_MANUTENZIONE.attiva()
+      ? { risposto: false, doc: null, motivo: 'manutenzione', ...via }
+      : { risposto: true, doc: {}, ...via };
+  }
   if (res.status === 401 || res.status === 403) {
     return { risposto: !tokenMancato && !pubblico, doc: null, motivo: CM.motivoDaRisposta(res.status), ...via };
   }

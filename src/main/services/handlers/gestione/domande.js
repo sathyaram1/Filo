@@ -3,7 +3,7 @@
 const { callSecurityFunction, ownerOnly } = require('./porta');
 const { erroreDomande } = require('../../erroriChiamate');
 const { avvisoNellaFinestra } = require('../../avvisoFinestra');
-const Pendenti = require('../../codeManutenzione').risposte;
+const { risposte: Pendenti, errorePasseggero, rispostaPasseggera } = require('../../codeManutenzione');
 require('../../../../shared/manutenzione.js');
 
 module.exports = function registraDomande(on, ctx) {
@@ -20,15 +20,15 @@ module.exports = function registraDomande(on, ctx) {
     try {
       r = await callSecurityFunction('ownerDomande', data);
     } catch (e) {
-      const st = Number(e?.httpStatus) || 0;
       return {
         ok: false, error: erroreDomande(e, nonAncora),
         manutenzione: !!globalThis.SN_MANUTENZIONE?.eManutenzione(e),
-        // Senza stato è la rete o la sessione, che tornano: il server questa richiesta non l'ha giudicata.
-        riprovabile: !st || st === 401 || st === 429 || st >= 500,
+        riprovabile: errorePasseggero(e, Number(e?.httpStatus) || 0),
       };
     }
-    if (!r || r.ok === false) return { ok: false, error: (r && (r.detail || r.reason || r.error)) || 'Il server non ha risposto sulle domande.' };
+    if (!r || r.ok === false) {
+      return { ok: false, error: (r && (r.detail || r.reason || r.error)) || 'Il server non ha risposto sulle domande.', riprovabile: rispostaPasseggera(r) };
+    }
     return r;
   }
 

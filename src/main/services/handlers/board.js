@@ -16,7 +16,7 @@ const { ritiraSegnalazione, perLaPagina } = require('../ritiroSegnalazione');
 const { soloFilo } = require('./origine');
 const InPausa = require('../inPausa');
 const { avvisoNellaFinestra } = require('../avvisoFinestra');
-const Riaperture = require('../codeManutenzione').riaperture;
+const { riaperture: Riaperture, errorePasseggero, rispostaPasseggera } = require('../codeManutenzione');
 const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
@@ -110,7 +110,7 @@ module.exports = function register(on, ctx) {
         if (installazione && st === 403) return POSTO_NON_ATTIVO;
       } catch (_) { /* la verifica non è riuscita: resta la frase generica */ }
     }
-    return { ok: false, error: generico, ...(st === 429 || st >= 500 ? { riprovabile: true } : {}) };
+    return { ok: false, error: generico, ...(errorePasseggero(e, st) ? { riprovabile: true } : {}) };
   }
 
   async function inManutenzione(e, st = 404) {
@@ -132,8 +132,11 @@ module.exports = function register(on, ctx) {
 
   // La Bacheca in pausa (#1592): voti e «Ancora rotto?» non partono per chi non la vede, nemmeno da una pagina vecchia.
   const bachecaChiusa = async () => {
-    if ((await InPausa.cancello('bacheca').assicura()).visible) return null;
-    return { ok: false, code: 'paused', error: InPausa.FRASI_PAUSA.bacheca };
+    const s = await InPausa.cancello('bacheca').assicura();
+    if (s.visible) return null;
+    const inPausa = { ok: false, code: 'paused', error: InPausa.FRASI_PAUSA.bacheca };
+    // Chiusa perché l'interruttore non si è mai letto non è una risposta dell'owner (#2825.1).
+    return s.letto ? inPausa : (await inManutenzione()) || { ...inPausa, riprovabile: true };
   };
 
   // Con quale identità vota questa installazione (la bacheca ci riconosce il proprio voto) e se può farlo. Senza
@@ -260,9 +263,7 @@ module.exports = function register(on, ctx) {
   Riaperture.init({
     manda: async (data) => {
       const r = await riapri(data);
-      // «In pausa» letto da un database spento non è una risposta dell'owner.
-      const vuota = r.code === 'paused' && await inManutenzione();
-      return { ...r, riprovabile: Boolean(r.riprovabile || vuota || r.code === 'manutenzione' || r.code === 'offline') };
+      return { ...r, riprovabile: Boolean(r.riprovabile || ['manutenzione', 'offline', 'auth'].includes(r.code)) };
     },
     esito: (v, r, data) => {
       diceAttesaFinita({ ...v, ...(r.code ? { code: r.code } : {}) });
@@ -342,7 +343,7 @@ module.exports = function register(on, ctx) {
     if (motivo === 'daily_limit') {
       return { ok: false, error: `Hai già segnalato ${r.max} fix ancora rotti nelle ultime 24 ore: riprova domani.` };
     }
-    return { ok: false, error: RIAPERTURA_NON_PARTITA };
+    return { ok: false, error: RIAPERTURA_NON_PARTITA, ...(rispostaPasseggera(r) ? { riprovabile: true } : {}) };
   }
 
   // L'owner riapre con la sua credenziale (admin nelle regole): è il gesto di chi i fix li chiude.

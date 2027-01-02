@@ -32,7 +32,8 @@ function conFirestore(stato, fn) {
       stato.docs[doc] = { openToAll: JSON.parse(opts.body).fields.openToAll.booleanValue };
       return { ok: true, status: 200, async json() { return {}; }, async text() { return ''; } };
     }
-    letture.push(doc);
+    // Davanti a un documento che manca Filo chiede anche se il server è in manutenzione (#2825.1): non è un interruttore.
+    if (doc !== 'config/manutenzione') letture.push(doc);
     const d = stato.docs[doc];
     if (!d) return { ok: false, status: 404, async json() { return {}; }, async text() { return ''; } };
     return { ok: true, status: 200, async json() { return { fields: { openToAll: { booleanValue: d.openToAll } } }; }, async text() { return ''; } };

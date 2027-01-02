@@ -153,6 +153,7 @@
 
   // Chi ha premuto «Invia» aspetta il primo tentativo della sua voce, così dice «inviato» solo a consegna avvenuta
   // (#1667). Esito: 'consegnato' | 'in_coda' | 'rinuncia'; allo scadere di `entroMs` è 'in_coda'.
+  // Con `manutenzione` la voce aspetta il server, non la rete.
   const attese = new Map(); // id -> [risolvi]
   function rispondi(id, esito) {
     const l = attese.get(id);
@@ -409,7 +410,7 @@
           it.attesaAccesso = false;
           it.attempts = (it.attempts || 0) + 1;
           it.fallitiOra = (it.fallitiOra || 0) + 1;
-          rispondi(it.id, { esito: 'in_coda' });
+          rispondi(it.id, { esito: 'in_coda', ...(global.SN_MANUTENZIONE?.eManutenzione(e) ? { manutenzione: true } : {}) });
           if (it.fallitiOra >= TENTATIVI_PRIMA_DI_SCADERE && Date.now() - it.queuedAt > MAX_AGE_MS) {
             logFn('voce scaduta dopo troppi tentativi, rinuncio:', it.id);
             conta('rinuncia', 'scaduta');

@@ -310,14 +310,14 @@ async function raccontaAvvio() {
 async function mandaNonConvince(r, testo) {
   try {
     const b = await send({ type: MSG.BOARD_REOPEN, id: r.id, text: testo });
-    if (b && b.ok) return { ok: true, partita: true };
+    if (b && b.ok) return { ok: true, partita: !b.inAttesa, manutenzione: !!b.inAttesa };
   } catch (_) {}
   try {
     const f = await send({
       type: MSG.SUBMIT_FEEDBACK,
       payload: { text: `[Riapertura #${r.num || r.id}] ${testo}`, parentId: r.id, url: '', title: '' },
     });
-    if (f && f.ok) return { ok: true, partita: !f.queued };
+    if (f && f.ok) return { ok: true, partita: !f.queued, manutenzione: !!f.manutenzione };
     return { ok: false, error: f && f.frase ? f.error : '' };
   } catch (_) { return { ok: false }; }
 }
@@ -416,7 +416,8 @@ function voceRisolta(r, { sola, cambiata, finita }) {
       azioni.remove();
       const madre = r.num ? `alla #${r.num}` : 'a questa';
       expl.setAttribute('role', 'status');
-      expl.textContent = esito.partita ? `Inviata, collegata ${madre}.` : `Parte appena c’è rete, collegata ${madre}.`;
+      expl.textContent = esito.partita ? `Inviata, collegata ${madre}.`
+        : `${esito.manutenzione ? 'Il server è in manutenzione: parte da sola appena torna' : 'Parte appena c’è rete'}, collegata ${madre}.`;
       cambiata();
     }
   }

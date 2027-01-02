@@ -925,7 +925,9 @@
         // «Inviato» solo a consegna avvenuta (#1667); gli allegati saltati li dice l'avviso nella finestra.
         const n = res.saltati ? 0 : partito.images.length;
         const conto = n ? `, con ${n === 1 ? 'un’immagine' : `${n} immagini`}` : '';
-        const detto = res.consegnato ? `Grazie! Feedback inviato${conto}.` : 'Feedback in partenza: arriva da solo appena c’è rete.';
+        const detto = res.consegnato ? `Grazie! Feedback inviato${conto}.`
+          : res.manutenzione ? 'Il server è in manutenzione: il feedback parte da solo appena torna.'
+            : 'Feedback in partenza: arriva da solo appena c’è rete.';
         const altro = [suiAllegati, senzaSchermata].filter(Boolean).join(' ');
         Popup?.showToast?.([detto, altro].filter(Boolean).join(' '),
           { duration: altro ? 5500 : (!res.consegnato ? 4000 : 2800) });

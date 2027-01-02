@@ -314,6 +314,36 @@ test('«Ancora rotto?» in attesa: ritirata non parte; rifiutata resta fra le se
   });
 });
 
+test('«Ancora rotto?» in attesa: un inciampo passeggero non la fa cadere, e una pausa mai letta nemmeno (#2825.1)', async () => {
+  const bacheca = InPausa.cancello('bacheca');
+  const { assicura } = bacheca;
+  await inSolaLettura(async (stato, righe) => {
+    // L'app aperta a database spento: la Bacheca risulta chiusa perché nessuno ha potuto leggere l'interruttore.
+    bacheca.assicura = async () => ({ visible: false, letto: false });
+    try {
+      assert.deepEqual(await riapri(), { ok: true, inAttesa: true });
+      stato.chiuso = null;
+      await Riaperture.riprova();
+      assert.equal((await inAttesa()).voci.length, 1);
+    } finally { bacheca.assicura = assicura; }
+
+    stato.no = { ok: false, reason: 'server_error' };
+    await Riaperture.riprova();
+    signedIn = false;
+    await Riaperture.riprova();
+    signedIn = true;
+    tokenGuasto = Object.assign(new Error('identità rifiutata dal server'), { code: 'identita_rifiutata', status: 401 });
+    await Riaperture.riprova();
+    assert.equal((await inAttesa()).voci.length, 1);
+
+    tokenGuasto = null;
+    stato.no = null;
+    await Riaperture.riprova();
+    assert.deepEqual((await inAttesa()).voci, []);
+    assert.equal(righe[0].stato, 'inviata');
+  });
+});
+
 test('«Ancora rotto?» in attesa ritirata dalla riga fra le segnalazioni, o dalla chat: non parte più', async () => {
   const { ritiraSegnalazione } = require(join(__dirname, '..', '..', 'src', 'main', 'services', 'ritiroSegnalazione.js'));
   await inSolaLettura(async (stato, righe) => {

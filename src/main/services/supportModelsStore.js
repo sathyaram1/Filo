@@ -39,9 +39,7 @@
 
 const auth = require('../auth/google-auth');
 
-const PROJECT_ID = 'filo-8b9cb';
-const API_KEY = 'AIzaSyDN_fpshLW_K78QLV0MMiX1gd-OfO7x-CY'; // pubblica per design
-const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = require('./firestoreDoc');
 
 const SUPPORT_MODELS_DOC = 'config/supportModels';
 const JUDGE_SECRETS_DOC = 'config/judgeSecrets';
@@ -69,77 +67,6 @@ function clampTimeoutMs(n) {
   const v = Math.round(Number(n));
   if (!Number.isFinite(v)) return null;
   return Math.min(max, Math.max(min, v));
-}
-
-function toFsValue(v) {
-  if (v === null || v === undefined) return { nullValue: null };
-  if (typeof v === 'string') return { stringValue: v };
-  if (typeof v === 'boolean') return { booleanValue: v };
-  if (typeof v === 'number') {
-    return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v };
-  }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(toFsValue) } };
-  if (typeof v === 'object') {
-    const fields = {};
-    for (const [k, vv] of Object.entries(v)) fields[k] = toFsValue(vv);
-    return { mapValue: { fields } };
-  }
-  return { stringValue: String(v) };
-}
-
-function fromFsValue(val) {
-  if (!val) return null;
-  if ('stringValue' in val) return val.stringValue;
-  if ('integerValue' in val) return Number(val.integerValue);
-  if ('doubleValue' in val) return val.doubleValue;
-  if ('booleanValue' in val) return val.booleanValue;
-  if ('nullValue' in val) return null;
-  if ('arrayValue' in val) return (val.arrayValue.values || []).map(fromFsValue);
-  if ('mapValue' in val) {
-    const out = {};
-    for (const [k, v] of Object.entries(val.mapValue.fields || {})) out[k] = fromFsValue(v);
-    return out;
-  }
-  return null;
-}
-
-function fsDocToObject(doc) {
-  const out = {};
-  for (const [k, v] of Object.entries((doc && doc.fields) || {})) out[k] = fromFsValue(v);
-  return out;
-}
-
-// Legge un documento DICENDO com'è andata (#679). «Non esiste» e «non ti
-// riguarda» sono risposte del server, definitive finché non cambia chi usa
-// Filo; «non ho potuto chiedere» no. Senza questa distinzione il permesso
-// negato, che è la risposta normale per chiunque non gestisca Filo, passava
-// per un guasto di passaggio e faceva ripartire le letture ogni mezzo minuto.
-// `tokenMancato`: chi usa Filo è dentro ma la sessione non ha dato il token.
-// Il server risponde allora a un anonimo, e il suo «non ti riguarda» non parla
-// di questo account: tenerlo spegneva la configurazione dell'owner (#679.2).
-async function leggiDoc(docPath, idToken, { tokenMancato = false } = {}) {
-  const url = `${FIRESTORE_BASE}/${docPath}?key=${API_KEY}`;
-  const headers = {};
-  if (idToken) headers.Authorization = `Bearer ${idToken}`;
-  let res;
-  try {
-    res = await fetch(url, { headers });
-  } catch (_) {
-    return { risposto: false, doc: null };
-  }
-  if (res.status === 404) return { risposto: true, doc: {} };
-  if (res.status === 401 || res.status === 403) return { risposto: !tokenMancato, doc: null };
-  if (!res.ok) return { risposto: false, doc: null };
-  try {
-    const json = await res.json();
-    return { risposto: true, doc: fsDocToObject(json) };
-  } catch (_) {
-    return { risposto: false, doc: null };
-  }
-}
-
-async function fetchDoc(docPath, idToken) {
-  return (await leggiDoc(docPath, idToken)).doc;
 }
 
 async function patchDoc(docPath, fields, mask, idToken) {

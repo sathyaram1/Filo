@@ -65,6 +65,8 @@ test('il feedback del riquadro aspetta la fine della manutenzione e parte da sol
   expect(await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(1);
   await expect.poll(async () => (await server(app)).respinti).toBeGreaterThan(0);
   expect((await server(app)).feedback).toEqual([]);
+  // La rete c'è: dare la colpa a lei manderebbe a controllare la connessione (#2825.1).
+  await expect(page.locator('.sn-toast', { hasText: 'Il server è in manutenzione: il feedback parte da solo appena torna.' })).toBeVisible();
   await page.screenshot({ path: 'tests/.shots/manutenzione-feedback-in-attesa.png' });
 
   // Nessuno tocca più niente: lo manda il giro della coda, che passa almeno ogni mezzo minuto.
