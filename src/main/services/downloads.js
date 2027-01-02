@@ -951,40 +951,36 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   setImmediate(() => notifyDownloadStarted(webContents, { url, chain, filename, exe }));
   if (!attesa && !paginaInvece) annunciaPartenza(rec, webContents);
 
-  // Il segnale non è il TEMPO senza byte (un server lento veniva ucciso con un errore falso)
-  // ma la caduta dichiarata da Chromium: grazia alla ripresa, poi fallisce se non avanza.
-  const STALL_MS = 3 * 60 * 1000;
-  const INTERRUPT_GRACE_MS = 20_000;
+  // Il segnale di una caduta lo dà Chromium: pochi secondi perché si riprenda da solo, poi il pezzo passa a
+  // ripresaScaricamenti.js. Il TEMPO senza byte conta solo a lungo: un server lento non è caduto.
+  const silenzio = () => (!Riprese.daSoli() ? 3 * 60_000 : rec.receivedBytes && Riprese.riprendibile(rec) ? Riprese.SILENZIO_MS : Riprese.SILENZIO_DA_CAPO_MS);
+  const grazia = () => (Riprese.daSoli() ? 3000 : 20_000);
   // Il rifiuto del sito (primoClicDelFile.js) può arrivare qualche millisecondo dopo la caduta che ha causato.
   const ESITO_DEL_SITO_MS = 200;
   let maxRecv = 0;
+  const statoDelSito = () => PrimoClic.statoDi(ses, url);
   // '' se il sito non ha rifiutato: allora è la rete, che può tornare.
-  const rifiuto = () => PrimoClic.percheRifiutato(PrimoClic.statoDi(ses, url));
+  const rifiuto = () => PrimoClic.percheRifiutato(statoDelSito());
 
   function armWatchdog() {
     if (rec._stallTimer) clearTimeout(rec._stallTimer);
     rec._stallTimer = setTimeout(() => {
       rec._stallTimer = null;
-      if (rec._final || rec.paused) return;
-      // Rete di sicurezza: si mette in PAUSA invece di annullare, perché pause() lascia su disco
-      // il pezzo già scaricato mentre cancel() lo butta. E un avviso arriva comunque.
-      finalize('interrupted');
-      try { if (!item.isPaused()) item.pause(); } catch (_) {}
-    }, STALL_MS);
+      if (!rec._final && !rec.paused) finalize('interrupted');
+    }, silenzio());
   }
 
   // Chromium ha segnalato una caduta: si aspetta che si riprenda da solo.
   function armInterruptGrace() {
     if (rec._resumeTimer) return;   // finestra già aperta: non riavviarla
+    rec._caduto = true;
     rec._resumeTimer = setTimeout(() => {
       rec._resumeTimer = null;
-      if (rec._final || rec.paused) return;
-      // Passata la grazia è un guasto, non lentezza: annullare ferma il ciclo di ritentativi.
-      // finalize PRIMA di cancel(): 'done' arriva sincrono e l'esito diventerebbe «annullato».
-      finalize('interrupted');
-      try { item.cancel(); } catch (_) {}
-    }, INTERRUPT_GRACE_MS);
+      if (!rec._final && !rec.paused) finalize('interrupted');
+    }, grazia());
   }
+  rec._passa = (come) => { if (!rec._final) finalize('interrupted', come); };
+  Riprese.segui(rec, item, ses, chain);
 
   function clearInterruptGrace() {
     if (rec._resumeTimer) { clearTimeout(rec._resumeTimer); rec._resumeTimer = null; }
