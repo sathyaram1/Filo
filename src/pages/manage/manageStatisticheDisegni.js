@@ -54,7 +54,7 @@
         mgFsFinestra.textContent = testo + (rovescio ? ' Le due date erano al contrario: le ho raddrizzate.' : '');
       }
 
-      // Un mittente per pasticca, col conteggio dentro la finestra: la barra dei
+      // Un'origine per pasticca, col conteggio dentro la finestra: la barra dei
       // filtri dice anche quanto contiene ogni voce, come la barra delle sezioni.
       // Il conteggio è quello SENZA filtro: è il numero che serve per decidere
       // quale pasticca accendere dopo, e calcolarlo col filtro attivo mandava a
