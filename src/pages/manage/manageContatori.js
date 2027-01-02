@@ -230,6 +230,7 @@
   const formatInt = (n) => new Intl.NumberFormat('it-IT', { useGrouping: true }).format(Math.round(Number(n) || 0));
   const copieTesto = (n) => `${formatInt(n)} ${Number(n) === 1 ? 'copia' : 'copie'}`;
   const sotto = (c) => !c || c.sotto === true;
+  const INT = window.SN_MG_INTERRUZIONI.crea({ formatInt, breve, SOTTO, SPIEGA_SOTTO });
 
   function disegna() {
     if (!somme) return;
