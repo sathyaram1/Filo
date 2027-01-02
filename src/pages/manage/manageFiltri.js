@@ -32,6 +32,7 @@
     function mostraNelFiltro(fb) {
       if (!fb) return;
       if (pagina.soloNonFidate && MR.isFidato(fb)) impostaSoloNonFidate(false);
+      if (!M.filtraOrigini([fb], pagina.originiScelte).length) { pagina.originiScelte = []; renderList(); }
       if (!pagina.livelliScelti.length || MR.manageTabFor(fb, opzSezioni()) !== 'inbox') return;
       if (!MR.filtraLivelli([fb], pagina.livelliScelti, opzSezioni()).length) pagina.livelliScelti = [];
     }
