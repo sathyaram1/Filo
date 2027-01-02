@@ -283,6 +283,11 @@
   // nascono le carte, e chi le riceve le controlla con `cartaDiAvviso`.
   const chiaveTimer = (id) => `timer:${id}`;
   const chiaveDownload = (id) => `download:${id}`;
+  // Di una carta di sinistra spostata o tolta a mano l'appunto di Filo dice il tipo: il nome di un file o di una mail
+  // l'ha scelto un altro.
+  const NOME_DEL_TIPO = { timer: 'timer', download: 'scaricamento', avviso: 'avviso', cornice: 'avviso', lavoro: 'lavoro in corso',
+    crediti: 'Uso di Filo', ascolto: 'In ascolto', posta: 'avviso della posta' };
+  const nomeDiChiave = (k) => NOME_DEL_TIPO[String(k || '').split(':')[0]] || '';
   const CARTA_DI_AVVISO = new RegExp(`^(${[chiaveTimer(''), chiaveDownload('')].join('|')})[A-Za-z0-9_-]{1,80}$`);
   const cartaDiAvviso = (k) => (typeof k === 'string' && CARTA_DI_AVVISO.test(k) ? k : '');
 
