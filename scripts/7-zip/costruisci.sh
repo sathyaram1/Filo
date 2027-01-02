@@ -50,7 +50,7 @@ cat > "$PACCHETTO/package.json" <<JSON
     "settezip": "$VERSIONE",
     "codice": "https://github.com/ip7z/7zip/tree/$COMMIT",
     "emsdk": "$EMSDK_VERSIONE",
-    "ricetta": "$REVISIONE"
+    "ricetta": "$RICETTA"
   }
 }
 JSON
