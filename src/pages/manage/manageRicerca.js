@@ -47,13 +47,30 @@
       pagina.disegnaNatiFidati();
     }
 
+    // Aperta dalle Domande la lente cerca fra quelle (#2976.1): i risultati li disegna manageDomande.js nel suo pannello.
+    const DOMANDE = window.SN_MG_DOMANDE;
+    const TESTI = { feedback: [mgSearchInput?.placeholder, mgSearchInput?.getAttribute('aria-label')], domande: ['Cerca fra le domande', 'Cerca una domanda'] };
+    let fraDomande = false;
+    function cercaFraDomande(id) {
+      const scritto = mgSearchInput.value;
+      const cercato = DOMANDE.cerca(scritto, { id });
+      setSearchMsg(!cercato && scritto.trim() ? 'Scrivi un numero o almeno due lettere' : '', null);
+      return cercato;
+    }
+
     // La aprono e la chiudono solo i cambi di vista (selectTab): chi la chiude con un gesto torna a quella di prima.
-    function openSearch({ fuoco = true } = {}) {
+    function openSearch({ fuoco = true, fraDomande: dalleDomande = false } = {}) {
       pagina.searchMode = true;
+      fraDomande = dalleDomande;
       if (mgSearchBar) mgSearchBar.hidden = false;
+      if (mgSearchInput) {
+        const [invito, nome] = TESTI[fraDomande ? 'domande' : 'feedback'];
+        mgSearchInput.placeholder = invito;
+        mgSearchInput.setAttribute('aria-label', nome);
+      }
       RIGHE.ferma();
       annullaRidisegno();
-      invita();
+      if (fraDomande) setSearchMsg('', null); else invita();
       if (fuoco && mgSearchInput) { try { mgSearchInput.focus(); } catch (_) {} }
     }
     // Un invito finché non si cerca davvero: nessun numero, non c'è niente da contare (#495).
