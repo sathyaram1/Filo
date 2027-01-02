@@ -479,6 +479,18 @@ Tastiera.init({
   impostazioni: () => impostazioniHome,
   usa: (id) => Carte.usa(id),
 });
+// Le cartelle del computer (#4486), nella colonna o a tutta scheda: la barra resta questa.
+const AppFile = self.SN_DASH_FILE;
+AppFile.init({
+  send, dash: $('dash'), host: $('fileApp'), doc: $('fileDoc'), proposta: $('fileProposta'), bolle: bubblesEl, campo: inputEl, tasto: sendBtn,
+  impostazioni: () => impostazioniHome,
+  aggiornaTasto: () => aggiornaTasto(),
+  // Le parole sono di un messaggio già cominciato, o di un comando: non si cercano.
+  siCerca: () => !Term.isEnabled() && !Accoglienza.isActive() && !pendingImages.length && !pendingFiles.length && !inArrivo.length && !riferimenti.length && !Rispondi.inCorso() && !/^[/$]/.test(inputEl.value),
+  aspetta: () => !!(pendingImages.length || pendingFiles.length || riferimenti.length || Rispondi.commenti() || ripresa || sending),
+  percorsoDelFile: (f) => percorsoDelFile(f),
+  chiedi: (t) => chiediDallaColonna(t),
+});
 // I collegamenti dell'utente, app della griglia (#2711).
 const BarraSiti = self.SN_DASH_BARRA_SITI;
 BarraSiti.init({
