@@ -10,9 +10,9 @@ import { primaFinestra } from '../../helpers/primaFinestra.mjs';
 export const N = 360;
 export const CONTA = 'function calcola(feedback) { return { numero: { valore: feedback.length, ids: feedback.map((f) => f.id) } }; }';
 
-export async function conGestione(risposte, prova) {
+export async function conGestione(risposte, prova, { quanti = N } = {}) {
   const userData = cartellaTemporanea('filo-v4302-');
-  const dati = gestioneGrande(N, join(userData, 'documenti-finti.json'));
+  const dati = gestioneGrande(quanti, join(userData, 'documenti-finti.json'));
   const app = await avviaGrande(userData, dati);
   try {
     await app.evaluate((_e, risposte) => {
