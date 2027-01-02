@@ -208,12 +208,26 @@
   // la frase di chi chiede di entrare in un account o nei suoi dati («Posta Facile vuole accedere alla tua posta»). La frase
   // arriva intera al guardiano: «questo articolo richiede l'accesso al tuo account» non è un'altra app.
   const CARTA_SALVATA = /[•●∙*·]{3,}[\s-]{0,3}\d{4}\b|\b(?:visa|mastercard|maestro|amex|american express|postepay|carta|card|karte|carte|tarjeta|cartao)\b[^\d]{0,30}\b(?:termina|finisce|ending|ends|endet|endend|finit|finissant|terminant|terminada|final)\b[^\d]{0,12}\d{4}\b/;
-  const CHIEDE_ACCESSO = /\b(vuole|vorrebbe|chiede di|richiede) (accedere|l'accesso|accesso|il permesso|l'autorizzazione)\b|\b(wants?|would like|is requesting|requests?)( permission)?( to)? (access|permission)\b|\blet this app access\b|\bmochte (auf .{1,80} )?zugreifen\b|\b(souhaite|demande a) acceder\b|\b(quiere|solicita|desea) (acceder|acceso)\b|\b(quer|deseja|solicita) (acessar|acesso)\b/;
-  const haCartaSalvata = (testo) => CARTA_SALVATA.test(String(testo == null ? '' : testo).toLowerCase());
-  const chiedeAccesso = (testo) => CHIEDE_ACCESSO.test(norma(testo));
+  const DELL_ACCOUNT = "[^.!?]{0,80}\\b(?:account|cont[oi]|profil[oi]|dat[io]|post[ae]|e-?mails?|mails?|gmail|casell[ae]|calendari[oi]?|contatt[oi]|rubrica|files?|drive|foto|messagg[io]|data|profiles?|inbox|mailbox|calendars?|contacts|photos?|messages|repositor(?:y|ies)|konto|konten|daten|postfach|kalender|kontakte|comptes?|donnees|courrier|cuentas?|datos|correo|contas?|dados)\\b";
+  const ENTRARE = '(?:accedere|leggere|gestire|vedere|modificare)';
+  const CHIEDE_ACCESSO = new RegExp([
+    `\\b(?:vuole|vorrebbe|desidera|chiede|richiede)(?: di)?(?: poter)? (?:${ENTRARE}|l'accesso|accesso|il permesso|l'autorizzazione)\\b${DELL_ACCOUNT}`,
+    `\\b(?:wants?|would like|is requesting|requests?|is asking)(?: permission)?(?: to| for)? (?:access|permission|read|view|manage)\\b${DELL_ACCOUNT}`,
+    `\\bconsenti(?:re)? (?:a|ad|al|alla|all') ?[^.!?]{1,60}? di ${ENTRARE}\\b`, '\\b(?:let|allow) [^.!?]{1,60}? (?:to )?access\\b',
+    `\\bmochte ${DELL_ACCOUNT}[^.!?]{0,40}\\bzugreifen\\b`, `\\b(?:souhaite|demande a) acceder\\b${DELL_ACCOUNT}`,
+    `\\b(?:quiere|solicita|desea) (?:acceder|acceso)\\b${DELL_ACCOUNT}`, `\\b(?:quer|deseja|solicita) (?:acessar|acesso)\\b${DELL_ACCOUNT}`,
+  ].join('|'));
+  const haCartaSalvata = (testo) => CARTA_SALVATA.test(norma(testo));
+  // → la frase, da dove comincia, o ''.
+  function chiedeAccesso(testo) {
+    const t = norma(String(testo == null ? '' : testo).replace(/\s*\n\s*/g, ' · '));
+    const m = CHIEDE_ACCESSO.exec(t);
+    return m ? `${t.slice(Math.max(0, m.index - 80), m.index).split(/[.!?·]/).pop()}${m[0]}`.trim() : '';
+  }
   // Dove un pulsante può far partire un invio o un pagamento da uno script, qualunque cosa dica: né la scritta né il ruolo
-  // bastano a dirlo innocuo.
-  const delicato = (x) => conPagamento(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo));
+  // bastano a dirlo innocuo. Il riquadro di un servizio di pagamento sta anche nelle schede dei negozi: lì solo il passo
+  // avanti può pagare, perché la carta può essere dentro il riquadro.
+  const delicato = (scritta, x) => campiCarta(x) || !!x.cartaSalvata || (!!x.modulo && !moduloDiRicerca(x.modulo)) || (conPagamento(x) && VA_AVANTI.test(scritta));
   const accessoConGoogle = (href) => /^https:\/\/accounts\.google\.com\/(o\/oauth2|signin|v3\/signin|servicelogin)/i.test(String(href || ''));
   const contoAltrui = (href) => /^https:\/\/accounts\.google\.com\/o\/oauth2/i.test(String(href || ''));
 
