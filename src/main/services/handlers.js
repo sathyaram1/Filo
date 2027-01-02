@@ -170,6 +170,7 @@ async function eseguiAzioneFilo(action, {
     const g = await Guardate.guarda(action, {
       ing, decidi, origine, segnale, domanda: domanda || parole, ricordo, posto: azioniDelTurno || (sender && sender.wc), insiste: assistente ? type : '',
       voci: () => require('./guardiano').conversazione({ chatId, parole, azioni: azioniViste || [] }),
+      sePaga: () => TabellaAzioni.prepara(TABELLA, 'sePaga', type, action, opzioni),
     });
     if (g.fermo) {
       if (g.fermo.output) contaSe('confermaDecisa', type, ingressiContati(ing, { ...decisione, risposta: 'no' }, { origine }), 'negata');
