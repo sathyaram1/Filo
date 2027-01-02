@@ -1246,8 +1246,8 @@
   //                sotto, il resto per priorità DESC (Claude affronta prima le
   //                alte), poi severità del blocco, poi recenza.
   //   altre      → createdAt DESC.
-  // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` è il filtro
-  // della fiducia, `opts.livelli` quello dei Ricevuti.
+  // `opts.releasedVersion` (DB3) è passato a manageTabFor per il gate "Risolti"; `opts.soloNonFidate` e
+  // `opts.origini` sono i filtri di ogni scheda (filtraVista), `opts.livelli` quello dei Ricevuti.
   function listForManageTab(feedbacks, tab, opts) {
     const perId = perIdDi(feedbacks);
     const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts && opts.soloNonFidate);
