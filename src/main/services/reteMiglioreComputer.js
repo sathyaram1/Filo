@@ -161,6 +161,6 @@ function allUscita() {
 // Il cambio da solo si offre dove il sistema dice le reti in vista: altrove resta lo storico.
 const possibile = async () => process.platform === 'win32' || Reti().viste();
 
-const api = { avvia, ferma, allUscita, possibile, regia: () => regia, CHIAVE };
+const api = { avvia, ferma, allUscita, possibile, regia: () => regia, senzaInternet: () => require('./reteMiglioreChat').senzaInternet(), CHIAVE };
 globalThis.SN_RETE_MIGLIORE_MAIN = api;
 module.exports = { ...api, computerVero };
