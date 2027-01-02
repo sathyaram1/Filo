@@ -165,7 +165,7 @@ test('#495 — la ricerca dice quanti risultati ha trovato, e zero è una rispos
   await expect(head).toHaveText('Ricevuti (1)');
 
   // Aperta la ricerca, non c'è ancora niente da contare: solo il nome.
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(head).toHaveText('Ricerca');
 
   // Due risultati → "(2)", e sono davvero due card.
@@ -209,7 +209,7 @@ test('#495 — un risultato che punta a un feedback non più caricato non viene 
     fb('a1', 'unlabeled'), fb('a2', 'todo'),
   ]);
 
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await page.locator('#mgSearchInput').fill('feedback');
   await page.locator('#mgSearchInput').press('Enter');
   await expect(page.locator('.mg-item')).toHaveCount(1);
