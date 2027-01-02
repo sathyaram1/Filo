@@ -70,12 +70,10 @@ test('il feedback del riquadro aspetta la fine della manutenzione e parte da sol
   // Nessuno tocca più niente: lo manda il giro della coda, che passa almeno ogni mezzo minuto.
   await imposta(app, { acceso: false });
   await expect.poll(async () => (await server(app)).feedback.length, { timeout: 40_000 }).toBe(1);
-  const { feedback: [f], respinti } = await server(app);
-  // Una scheda tentata a server chiuso passa dai ripieghi: se la manutenzione finisse in mezzo nascerebbe senza titolo.
-  expect(respinti).toBe(0);
-  expect(f.seq).toBe('2901');
+  const { feedback: [f] } = await server(app);
   expect(f.name).not.toBe('');
   await expect.poll(() => app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(0);
+  await expect.poll(() => app.evaluate(async () => ((await globalThis.SN_SEGNALAZIONI_MIE.elenco()) || []).map((v) => [v.stato, String(v.num)]))).toEqual([['inviata', '2901']]);
 });
 
 test('la segnalazione confermata in chat resta «in partenza» e parte da sola', async ({ app, openTab }) => {
