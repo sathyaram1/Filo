@@ -181,7 +181,7 @@ async function leggiPrecedenti(piattaforma, t) {
     await Promise.all(t.mime.map(async (m) => {
       const r = await esegui('xdg-mime', ['query', 'default', m]);
       const v = r.ok ? r.stdout.trim() : '';
-      out[m] = v && v !== DESKTOP && v !== DESKTOP_APRI ? v : null;
+      out[m] = mie.includes(v) ? null : v;
     }));
   }
   return out;
