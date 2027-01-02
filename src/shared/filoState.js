@@ -230,7 +230,7 @@
         .map((t) => ({
           id: t.id,
           kind: t.kind || 'timer', // 'alarm' per le sveglie (#322)
-          label: t.label,
+          label: nascondi(t.label),
           // Assente = una volta sola. Serve all'agente per sapere a quale sveglia si riferisce.
           repeat: Array.isArray(t.repeat) && t.repeat.length ? t.repeat : null,
           endsAt: t.endsAt,
