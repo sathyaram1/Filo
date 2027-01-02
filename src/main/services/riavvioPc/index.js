@@ -95,7 +95,7 @@ async function unaVolta(si) {
 // risposta in chat che ha chiesto l'elenco. `guardo`: la seconda lettura non c'è ancora, e il sì aspetta.
 const FERMO = () => ({ fase: '', righe: [], nota: '', nome: '', causa: '', da: 'carta', turno: null, guardo: false, programmi: [], rit: null, recenti: [], mostrati: new Set(), viste: new Map(), chiuso: false, cambiato: false });
 let vivo = FERMO();
-const NIENTE_VISTO = { perche: [], aperti: [], perse: [], scade: null, dopo: '' };
+const NIENTE_VISTO = { perche: [], aperti: [], perse: [], sveglia: null, scade: null, dopo: '' };
 let visto = NIENTE_VISTO;
 // `perse` esce senza i titoli delle pagine: lo leggono il modello e la carta a riposo.
 const senzaTitoli = (perse) => perse.map(({ passa, frase }) => ({ passa, frase }));
