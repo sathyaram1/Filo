@@ -88,7 +88,7 @@ async function perLaChat(elenco) {
   const nomeDi = nomiIn([...(await nomiMostrati(g.conosciute())), ...elenco]);
   const inVista = elenco.filter((x) => x.gruppo !== 'lontani').map((x) => x.nome);
   const d = g.perLaChat([...new Set(inVista)], nomeDi);
-  return { ...d, possibile: await Main().possibile(), daPermettere: await Main().daPermettere(), nomeDi };
+  return { ...d, possibile: await Main().possibile(), daPermettere: await Main().daPermettere(), nomeDi, maiDaSola: g.maiDaSola };
 }
 
 module.exports = { arricchisci, storico, evita, perLaChat };
