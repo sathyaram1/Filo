@@ -20,7 +20,7 @@ async function apriDomande(page, lista) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate((l) => window.__mgTest.setDomande(l, { riferimenti: {} }), lista);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -120,7 +120,7 @@ test('la proposta si accetta con un pulsante, che la affida a un agente con le p
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
   await riga('D-40').click();
   const k = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"]');
@@ -188,7 +188,7 @@ test('un’assorbita che l’elenco non porta si chiede una volta, e il titolo a
   }, ASSORBITA);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   const riga = page.locator('#mgDomandeLista .mg-domanda[data-id="D-40"]');
   await riga.click();
   const righe = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-40"] .mg-dq-assorbite li');
@@ -219,7 +219,7 @@ test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
 
   const riga = (id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
