@@ -53,9 +53,7 @@ async function aiutoFinto(app, risposte) {
 async function shellCheRegistra(app) {
   await app.evaluate(({ shell }) => {
     globalThis.__aperti = [];
-    globalThis.__cartelle = [];
     shell.openPath = async (p) => { globalThis.__aperti.push(p); return ''; };
-    shell.showItemInFolder = (p) => { globalThis.__cartelle.push(p); };
   });
 }
 
