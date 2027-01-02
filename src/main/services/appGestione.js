@@ -221,7 +221,8 @@ function crea({
     if (daSalvare.length) salvaVoti(daSalvare);
     return !inciampo && !io.ferma.signal.aborted;
   }
-  const avviaClassifica = () => { classificaTutto().catch((e) => { inciampo = spiega(e); cambiata(); }); };
+  let classifica0 = null;           // l'ultima partita, coi conti che rifà alla fine
+  const avviaClassifica = () => { classifica0 = Promise.all([classifica0, classificaTutto().catch((e) => { inciampo = spiega(e); cambiata(); })]).then(() => {}); };
 
   async function stimaDi(giudizio) {
     const righe = mancanti(giudizio);
