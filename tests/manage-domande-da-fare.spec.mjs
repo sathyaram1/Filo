@@ -83,7 +83,7 @@ test('un «da fare» sta nella stessa lista col suo segno, e il contatore lo con
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE], RIF]);
   await conto(page).toBe('1 da fare');
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_DECIDERE], RIF]);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  await conto(page).toBe('1');
 });
 
 test('aperto, un «da fare» dice cosa fare e perché; «Fatto» manda la scelta che riprende il lavoro collegato', async ({ openTab }) => {
@@ -107,7 +107,7 @@ test('aperto, un «da fare» dice cosa fare e perché; «Fatto» manda la scelta
     expect.objectContaining({ id: 'D-21', scelta: 0 }),
   ]);
   await expect(dq.locator('.mg-dq-opzione[data-indice="0"] .mg-dq-badge--scelta')).toHaveText('Scelta');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  await conto(page).toBe('1');
 
   // La domanda vera accanto resta com'era: consiglio, opzioni e segno «da decidere».
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-20"]').click();
