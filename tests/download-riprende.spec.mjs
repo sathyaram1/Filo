@@ -384,7 +384,39 @@ test('un programma già accettato che alla ripresa arriva da un altro sito si ri
   } finally { await srv.close(); await altro.close(); }
 });
 
-test('un altro clic sullo stesso link mentre quel download aspetta riprende quello: una riga e un file', async ({ filo }) => {
+test('un programma salvato dal tasto destro resta un programma anche se alla ripresa il sito gli dà un altro nome', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = Buffer.concat([Buffer.from('MZ'), corpoACaso()]);
+  const voce = { corpo, riprese: true, etag: '"v"', pezzo: 24 * 1024, altre: { 'Content-Type': 'video/mp4' } };
+  const innocuo = { ...voce, altre: { ...voce.altre, 'Content-Disposition': 'inline; filename="foto.png"' } };
+  const altro = await serverCheCade({ 'clip.exe': innocuo }, { host: '127.0.0.2' });
+  const file = { 'clip.exe': { ...voce } };
+  const srv = await serverCheCade(file, { pagina: '<video id="v" src="/clip.exe" preload="none" width="320" height="180" style="background:#888"></video>' });
+  const conferma = async () => filo.shell.evaluate((i) => window.filoShell.downloads.confirm(i, true), (await filo.voce('clip.exe')).id);
+  try {
+    await filo.shell.evaluate((u) => window.filoShell.tabs.open(u), `${srv.base}/`);
+    let page = null;
+    await expect.poll(() => Boolean(page = filo.app.windows().find((w) => w.url() === `${srv.base}/`))).toBe(true);
+    await page.locator('#v').click({ button: 'right' });
+    await (await stratoConMenu(page)).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
+    await filo.diventa('clip.exe', 'pending');
+    await conferma();
+    await filo.oltre('clip.exe', 2 * MB);
+    file['clip.exe'].rispondi = (_q, res) => { res.writeHead(302, { Location: `${altro.base}/clip.exe` }); res.end(); return true; };
+    srv.singhiozza();
+    await filo.diventa('clip.exe', 'pending');
+    expect((await filo.voce('clip.exe')).filename).toBe('clip.exe');
+    expect(existsSync(join(filo.dir, 'clip.exe'))).toBe(false);
+    await conferma();
+    await filo.diventa('clip.exe', 'completed', 60_000);
+    expect(arrivato(filo, 'clip.exe')).toBe(impronta(corpo));
+    const { id, exe } = await filo.voce('clip.exe');
+    expect(exe).toBe(true);
+    expect(await filo.shell.evaluate((i) => window.filoShell.downloads.openFile(i), id)).toMatchObject({ ok: false, needsConfirm: true });
+  } finally { await srv.close(); await altro.close(); }
+});
+
+test('un altro clic sullo stesso link mentre quel download aspetta riprende quello: una riga e un file',async ({ filo }) => {
   test.setTimeout(150_000);
   const corpo = corpoACaso();
   const srv = await serverCheCade({ 'dati.bin': { corpo, riprese: true, etag: '"uno"', pezzo: 48 * 1024 } });
