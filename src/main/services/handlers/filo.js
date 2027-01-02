@@ -998,10 +998,14 @@ module.exports = function register(on, ctx) {
     return { ok: true, layout, primoIncontro };
   }));
   on(MSG.CARTE_HOME_MODIFICA, soloFilo(async (msg, sender) => {
-    const esito = await require('../carteHome').modifica(msg && msg.mossa);
+    const Carte = require('../carteHome');
+    const mossa = msg && msg.mossa;
+    const esito = await Carte.modifica(mossa);
     if (esito.errore) return { ok: false, error: esito.errore, layout: esito.layout };
     if (esito.cambiato) ctx.annunciaCarteHome(esito.layout, sender);
-    return { ok: true, layout: esito.layout };
+    // `cambiato`, `inVista` e `collegamento` servono all'appunto del gesto (src/shared/filoAccaduti.js).
+    const coll = globalThis.SN_CARTE_HOME.collegamento(mossa.carta) ? (await Carte.nomiCollegamenti())[mossa.carta] : '';
+    return { ok: true, layout: esito.layout, cambiato: esito.cambiato, ...(esito.inVista ? { inVista: true } : {}), ...(coll ? { collegamento: coll } : {}) };
   }));
   on(MSG.LAVORI_IN_CORSO, soloFilo(async (msg, sender) => ({
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),
