@@ -20,7 +20,7 @@
   };
   const opzioniDi = (v) => (global.SN_CONST && global.SN_CONST.opzioniPannelloDestro
     ? global.SN_CONST.opzioniPannelloDestro(v)
-    : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false });
+    : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false });
 
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
