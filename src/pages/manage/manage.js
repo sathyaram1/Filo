@@ -247,12 +247,10 @@
     // esattamente come quelle delle immagini, e tenerne una sola delle due
     // avrebbe lasciato metà del difetto in piedi.
     fileWhyCache.clear();
-    // Le statistiche dicono «riservata all'owner» finché non lo sei. Se
-    // l'accesso arriva mentre quella scheda è aperta, deve accorgersene da
-    // aperta: senza, restava il rifiuto finché non si cambiava scheda e si
-    // tornava indietro.
-    const panFs = document.getElementById('panel-fbstats');
-    if (nuovo && panFs && panFs.classList.contains('mg-panel--active')) STATISTICHE.loadFsData();
+    // Statistiche e Log dicono «riservata all'owner» finché non lo sei: se l'accesso arriva con la vista già aperta, si
+    // rileggono da sole.
+    if (nuovo && SCHEDA.attiva() === 'fbstats') STATISTICHE.loadFsData();
+    if (nuovo && SCHEDA.attiva() === 'log') loadWorkerLog();
   }
 
   // Vero da quando l'avvio ha chiesto le impostazioni: un accesso arrivato dopo le richiede di nuovo.
