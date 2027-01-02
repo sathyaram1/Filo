@@ -500,6 +500,7 @@ module.exports = function creaRiprese(D) {
         for (let fatto = 0; fatto < value.length;) fatto += (await fh.write(value, fatto, value.length - fatto, pos + fatto)).bytesWritten;
         pos += value.length;
         rec.receivedBytes = pos;
+        rec._scritti = pos;
         // Solo terreno nuovo azzera le pause: un sito che cade sempre a metà non si richiede all'infinito.
         if (pos > r.massimo) { r.massimo = pos; r.volta = 0; r.rifiutiMs = 0; }
         const ora = Date.now();
