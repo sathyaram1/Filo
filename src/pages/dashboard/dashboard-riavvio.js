@@ -46,6 +46,8 @@
     const c = {
       ...base, icona: 'reload', titolo: 'Windows', stato: [s.frase, s.aperti].filter(Boolean).join(' '), hover: s.perche || '',
       piedeSopra: true, filo: s.frase, togli: null, etichettaTogli: null,
+      // A riavvio cominciato la frase può nominare un programma.
+      ...(s.fase ? { esterno: 'riavvio' } : {}),
     };
     if (s.fase === 'elenco') {
       return { ...c, voci: s.righe.map(riga), nota: s.nota, principale: { etichetta: s.chiude ? 'Chiudi e riavvia' : 'Riavvia', forte: true, fai: fai('conferma') }, secondaria: LASCIA };
