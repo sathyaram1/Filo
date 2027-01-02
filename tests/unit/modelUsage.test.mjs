@@ -87,7 +87,7 @@ test('ogni funzione censita ha un modello di default', () => {
   const facoltative = new Set(Usage.ENTRIES.filter((e) => e.facoltativa).map((e) => e.ref));
   for (const e of Usage.ENTRIES.filter((x) => x.facoltativa)) {
     assert.equal(e.from, 'user', `${e.id}: facoltativa vale per le funzioni di chi usa Filo`);
-    assert.match(e.note, /Vuoto: .*spenta/, `${e.id}: la nota dice che vuota è spenta`);
+    assert.match(e.note, /Vuoto: (?:.*spenta|il modello del guardiano\.)/, `${e.id}: la nota dice cosa succede se è vuota`);
   }
   const senza = Usage.userActions().filter((a) => !globalThis.SN_TEST_MODELS.models[a] && !facoltative.has(a));
   assert.deepEqual(senza, [], `funzioni senza modello di partenza: ${senza.join(', ')}`);
