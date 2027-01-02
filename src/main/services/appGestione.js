@@ -178,7 +178,7 @@ function crea({
         fallite = 0;
         speso[g.id] = (speso[g.id] || 0) + (Number(risposta.usd) || 0);
         // Corretto a mano mentre la risposta era in viaggio: vince la mano.
-        if (!(voti.get(k) || {}).m) { voti.set(k, { c: A().categoriaDa(risposta.text, g), i: A().improntaFeedback(perGiudizio(r)) }); daSalvare.push(k); }
+        if (!(voti.get(k) || {}).m) { voti.set(k, { c: A().categoriaDa(risposta.text, g), i: improntaDi(r) }); daSalvare.push(k); }
       } catch (e) {
         if (io.ferma.signal.aborted) return;
         fallite += 1;
