@@ -371,7 +371,7 @@ export function etichettaChiamata(input) {
 
 /**
  * Il contesto dai risultati letti ([{ nome, cosa, car, img }]): token per strumento, i comandi della shell con l'uscita
- * più lunga (sommati per comando) e i risultati singoli più lunghi. PURA.
+ * più lunga e i più ripetuti (sommati per comando), e i risultati singoli più lunghi. PURA.
  */
 export function contestoDaiRisultati(risultati, taratura) {
   const out = Object.assign(contestoVuoto(), taratura || {});
