@@ -169,6 +169,17 @@ module.exports = function creaRiprese(D) {
     else if (v.causa) ferma(rec, v.causa);
     else aspetta(rec, v.motivo);
   }
+  // Un «Salva immagine come…» o un video in streaming caduto: il suo pezzo, se c'è, è già in `_r`.
+  function adotta(rec, stato = 0) {
+    const r = dati(rec);
+    if (r.pezzo && !riprendibile(rec)) buttaPezzo(rec);
+    r.sicuri = grandezza(r.pezzo);
+    r.massimo = Math.max(r.massimo, r.sicuri);
+    rec.receivedBytes = r.sicuri;
+    if (rec.state === 'pending') { Object.assign(rec, { _quarantena: true, _nomeChiesto: rec._nome, savePath: r.pezzo }); racconta(rec); return; }
+    if (!D.daSoli()) ferma(rec, '');
+    else aspetta(rec, stato ? R.verdettoStato(stato).motivo || 'sito' : R.motivoDaErrore('', { inRete: inRete() }));
+  }
   // Dopo una caduta Chromium può aver ripreso dalla pagina d'ingresso di un wi-fi: quella non è il file.
   function paginaDopoCaduta(rec, p) {
     if (!rec._caduto || R.HTML.test(rec.mime || '')) return false;
