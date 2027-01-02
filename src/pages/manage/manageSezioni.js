@@ -143,6 +143,7 @@
         apriBozza: (img) => apriBozza(img),
         soloNonFidate: () => pagina.soloNonFidate,
         impostaSoloNonFidate: (v) => impostaSoloNonFidate(v),
+        cercaFraFeedback: (testo) => { selectTab('cerca', { fra: 'feedback' }); scriviECerca(testo); },
       });
     }
 
