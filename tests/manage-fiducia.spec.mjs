@@ -302,7 +302,7 @@ test('Domande: le righe portano lo stesso segno, la pastiglia aperta gli stessi 
     await page.locator('#mgDomandeCol').screenshot({ path: `tests/.shots/fiducia-domande-${t}.png` });
   }
   await expect(d('D-31').locator('.mg-fiducia-segno')).toHaveAttribute('title', /^Fidata\. L’ha scritta una sessione/);
-  await expect(tabBtn(page, 'domande')).toHaveText('Da rispondere (2)');
+  await conto(page, 'domande').toBe('2');
   const filtro = page.locator('#mgDomandeFiduciaFiltro');
   await expect(filtro).toBeVisible();
   await expect(filtro).toContainText('Solo non fidate (1)');
