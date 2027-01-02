@@ -907,7 +907,6 @@
     return { costo, motivo };
   }
 
-  const base = P.classifyOneDet;
-  P.classifyOneDet = (raw, c) => costoPezzo(raw, c, base(raw, c));
-  Object.assign(P, { PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIANO_ALTRI, shellLanciata, leggeLoStdin, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, senzaScritture, metaNota, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
+  // Il costo si aggiunge al livello in cmdScript.js, che sa quali file il pezzo lancia.
+  Object.assign(P, { detSenzaCosto: P.classifyOneDet, scaricaELancia, righeDi, prima, operandiLetti, fileDellaShell, SCARICA, PORTE: { inCasa: INGRESSO_IN_CASA.concat(PROGRAMMI_IN_CASA), diSistema: INGRESSO_DI_SISTEMA, profiliPs: PROFILI_PS }, LANCIANO_ALTRI, shellLanciata, leggeLoStdin, SCARICANO_ALTRI, gitParti, scaricatoDa, costoPezzo, costoDeiPezzi, scaricatiNelTubo, scrittureNet, postoDelComando: posto, MOTIVI_COSTO: M, noteVuote, redirezioni, senzaScritture, metaNota, scriveIlDet: scrive, costoScaricaELancia, costoSpedizioniDalTesto });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
