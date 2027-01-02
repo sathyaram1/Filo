@@ -298,6 +298,8 @@
     if (paginaDiPagamento(x.url) && pulsante) return esito('acquisto', 'pagina di pagamento');
     if (x.inviaModulo && conPagamento(x)) return esito('acquisto', 'campi della carta');
     if (pulsante && conPagamento(x) && (SCRITTE.invio.test(scritta) || x.inviaModulo || (bottone && CONCLUDE_IL_PAGAMENTO.includes(verboDi(scritta))))) return esito('acquisto', 'campi della carta');
+    // Nel modulo dove si scrive la carta il passo avanti può pagare, anche se giura di cambiare solo la vista.
+    if (bottone && x.modulo && Array.isArray(x.modulo.campi) && x.modulo.campi.some(campoCarta) && VA_AVANTI.test(scritta.split(/[^\p{L}]/u)[0])) return esito('acquisto', 'campi della carta');
     if (SCRITTE.carrello.test(scritta)) return esito('carrello', 'scritta');
     if (bottone && compraDallaScritta(scritta, x)) return esito('acquisto', 'scritta');
     if (DA_ACCOUNT.test(scritta) || contoAltrui(x.href)) return daAccount('account');
