@@ -517,6 +517,29 @@ test('#4502 dentro un modulo, su un link e in una scritta lunga il guardiano pes
   }
 });
 
+test('#4502 nella chat il tasto di conferma accorcia la scritta lunga di un pulsante, e il popup la dice intera', async ({ app }) => {
+  test.setTimeout(60_000);
+  const s = await serverDelleProve();
+  try {
+    const page = await home(app);
+    const url = `${s.base}/piano-lungo`;
+    await aperta(app, url);
+    await modelloFinto(app, [{ toolCalls: [chiamata('c', 'CLICCA', { url, elemento: 1 })] }, { text: 'Aspetto il tuo sì.' }]);
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento.' } });
+    await chiedi(page, 'attivami il piano Plus');
+    const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: '100 GB' });
+    await expect(b).toBeVisible({ timeout: 30_000 });
+    expect(await b.innerText()).toMatch(/^Premere.{0,90}…/);
+    expect(await b.innerText()).not.toContain('tua Visa');
+    await expect(b, 'intera al passaggio del mouse').toHaveAttribute('title', /ogni mese sulla tua Visa/);
+    await confermaDalBottone(page, '100 GB');
+    expect(await confirmText(page)).toContain('ogni mese sulla tua Visa');
+  } finally {
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
 test('Filo legge una pagina come la lettura normale: il testo spostato fuori schermo no, il pulsante che sta per comparire sì', async ({ app }) => {
   const s = await serverDelleProve();
   try {
