@@ -189,6 +189,10 @@
     // con { giorno, voce, confermato? }, rispondono a una proposta → { ok } | { ok:false, error, digita? }: con `digita`
     // va scritta la parola, e poi si rimanda con `confermato`.
     FILO_RIFLESSIONE: 'filo_riflessione',
+    // Cosa aspetta l'utente e cosa è stato fermato (#4505), solo pagine filo://. { cosa: 'elenco' } → { ok, righe }; le altre
+    // vogliono { id } e, dove serve, { confermato, testo }. Forma delle righe e delle risposte: src/main/services/inSospeso.js.
+    IN_SOSPESO: 'in_sospeso',
+    IN_SOSPESO_CAMBIATO: 'in_sospeso_cambiato',   // broadcast {}: chi mostra l'elenco lo rilegge
     // La salute del computer (#4268), solo pagine filo://. `cosa` e i suoi campi: handlers/salute.js.
     SALUTE_COMPUTER: 'salute_computer_pagina',
     SALUTE_CAMBIATA: 'salute_cambiata',           // broadcast { id }: un piano è cambiato, chi lo mostra lo rilegge
