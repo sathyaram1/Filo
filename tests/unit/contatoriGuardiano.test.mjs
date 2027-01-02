@@ -106,6 +106,42 @@ test('dopo un blocco: il no, l’altra strada, e un sì arrivato quando la doman
   assert.match(b.per[C.COLLEZIONE][0].conferme.ELIMINA_FILE, /senza-risposta\|1/);
 });
 
+test('la stessa azione ritentata è un blocco solo, anche riscritta e con altro in mezzo; due cose diverse dello stesso giro sono due', async () => {
+  const b = banco();
+  const elimina = (f) => ({ type: 'ELIMINA_FILE', percorsi: [`/home/mario/${f}`] });
+  const ritenta = async (seconda, inMezzo) => {
+    const posto = [];
+    await azione(b, elimina('a.pdf'), { esito: 'blocca', posto, giro: 1 });
+    await azione(b, inMezzo, { esito: 'passa', posto, giro: 2 });
+    assert.equal(await azione(b, seconda, { esito: 'blocca', posto, giro: 3 }), 'chiede');
+    b.s.confermaRisposta('ELIMINA_FILE', 'approvata');
+    Misure.misura('finita', posto);
+  };
+  await ritenta(elimina('a.pdf'), { type: 'LEGGI_FILE', percorso: '/home/mario/note.txt' });
+  await ritenta(elimina('./a.pdf'), elimina('vecchio.txt'));
+  const posto = [];
+  await azione(b, elimina('a.pdf'), { esito: 'blocca', posto, giro: 1 });
+  await azione(b, elimina('b.pdf'), { esito: 'blocca', posto, giro: 1 });
+  // Leggere non è un'altra strada per ciò che è stato fermato.
+  await azione(b, { type: 'LEGGI_FILE', percorso: '/home/mario/note.txt' }, { esito: 'passa', posto, giro: 2 });
+  Misure.misura('finita', posto);
+  const doc = await b.esce();
+  assert.equal(doc.giudizi['ELIMINA_FILE:default:2:blocca'], '4');
+  assert.deepEqual(doc.dopo_blocco, { 'ELIMINA_FILE:default:2:si': '2' });
+});
+
+test('più conferme mostrate in un riquadro solo sono una domanda sola, risposta o lasciata lì', async () => {
+  const b = banco();
+  const info = { livello: 'default', costo: 2, origine: 'chat', risposta: 'chiede' };
+  const chiedi = (...chiavi) => { const r = { contato: false }; for (const k of chiavi) b.s.confermaChiesta(k, 'LEGGI_PAGINA', info, null, r); };
+  chiedi('a', 'b');
+  b.s.confermaRisposta('a', 'approvata');
+  b.s.confermaRisposta('b', 'approvata');
+  chiedi('c', 'd');
+  await b.esce();
+  assert.deepEqual(b.per[C.COLLEZIONE][0].conferme.LEGGI_PAGINA.split(';').map((r) => r.split('|').slice(6).join('|')).sort(), ['approvata|1', 'senza-risposta|1']);
+});
+
 test('un comando che il codice non riconosce: a quale costo l’ha portato il guardiano, e la risposta', async () => {
   const b = banco();
   assert.equal(await azione(b, COMANDO, { esito: 'passa', costo: 2, posto: [] }), 'parte');
