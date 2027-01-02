@@ -209,7 +209,7 @@
   /** «Conti.xlsx e 1 senza documento»: cosa torna di un programma. */
   function codaDi(g) {
     if (g.incognito) return g.incognito > 1 ? `${g.incognito} finestre in incognito non tornano` : 'la finestra in incognito non torna';
-    if (g.browser && !g.documenti.length) return 'le finestre in incognito non tornano';
+    if (g.browser && !g.documenti.length) return 'l’incognito non torna';
     if (!g.documenti.length) return g.senza ? 'senza documento' : '';
     return g.documenti.map(nomeFile).join(', ') + (g.senza ? ` e ${g.senza} senza documento` : '');
   }
