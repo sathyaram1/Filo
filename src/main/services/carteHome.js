@@ -20,7 +20,7 @@ function modifica(mossa) {
     const spente = CON_LE_SPENTE.includes(tipo) ? { spente: await vociSpente() } : {};
     const esito = Carte().applica(prima, { ...mossa, ...spente });
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
-    if (esito.cambiato && !DA_SOLE.includes(tipo)) ricorda({ layout: prima });
+    if (esito.cambiato && !DA_SOLE.includes(tipo)) ricorda({ layout: prima, carta: mossa.carta });
     if (!esito.errore) contaMossa(mossa);
     return { ...esito, prima };
   });
