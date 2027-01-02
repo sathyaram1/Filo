@@ -223,6 +223,22 @@ test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «st
   await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
   await expect(si).toHaveCount(0);
 
+  // Un browser perde le finestre in incognito: l'avviso che le riguarda si legge intero, nella riga o all'hover.
+  await app.evaluate(() => {
+    const b = (nome, exe, p) => ({ h: `h${p}`, p, exe: `C:\\Programmi\\${exe}.exe`, app: '', titolo: `Posta - ${nome}`, nome, appesa: false, chiede: false });
+    Object.assign(globalThis.__pc, { pausa: 100, finestre: [b('Google Chrome', 'chrome', 14), b('Microsoft Edge', 'msedge', 15), b('Brave', 'brave', 16)] });
+    globalThis.SN_RIAVVIO_PC_MAIN.chiedi();
+  });
+  await expect(si).toBeEnabled({ timeout: 10_000 });
+  await expect(c.locator('.dash-carta-voce')).toHaveCount(3);
+  for (const v of await c.locator('.dash-carta-voce').all()) await expect(v).toHaveAttribute('title', /l’incognito non torna/);
+  expect(await c.locator('.dash-carta-voce-coda').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), 'code tagliate').toEqual([]);
+  await dueTemi(casa, 'browser');
+  // «Lascia stare» chiude l'elenco e basta: Filo non deve leggere che l'utente ha fermato il riavvio.
+  await c.getByRole('button', { name: 'Lascia stare' }).click();
+  await expect(si).toHaveCount(0);
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+
   const pref = await openTab('filo://preferences/preferences.html');
   const ferma = pref.locator('#riavvioFermo');
   await expect(ferma.locator('#riavvioFermoTesto')).toHaveText(/^Fermo fino a.*0?8:00$/);
