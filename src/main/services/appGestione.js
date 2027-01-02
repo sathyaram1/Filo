@@ -77,6 +77,7 @@ function crea({
     for (const r of feed.righe) { const v = voti.get(chiaveDi(giudizio.id, r.id)); if (v) out[r.id] = v.c; }
     return out;
   }
+  const incerti = (g) => feed.righe.filter((r) => (voti.get(chiaveDi(g.id, r.id)) || {}).c === A().NON_CLASSIFICATO).length;
   async function prova(versione) {
     const grezzo = await esegui({ codice: versione.codice, righe: A().esempi(versione.giudizio), adesso: adesso() });
     return A().risultatoDa(grezzo, new Set(['a1', 'a2', 'a3']));
