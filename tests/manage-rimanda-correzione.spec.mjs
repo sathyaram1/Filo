@@ -3,6 +3,7 @@
 // secondo gesto sullo stesso tasto manda lo stesso. Sulle altre fermate niente cambia.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
