@@ -222,7 +222,6 @@
     const eraSospeso = sospeso;
     sospeso = false;
     const campi = [];
-    const spediti = [];
     const sulGesto = []; // tolti sulla parola del gesto: un no del sito, che può arrivare dopo, li rimette
     const qui = paginaQui();
     for (const [el, s] of seguiti) {
