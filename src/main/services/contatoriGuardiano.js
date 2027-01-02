@@ -6,6 +6,7 @@ function crea(dip = {}) {
   const contatori = dip.contatori;
   const G = dip.G || globalThis.SN_CONTATORI_GUARDIANO;
   const scrivi = (campo, tipo, info, voce) => { contatori.guardiano((ora) => G.registra(ora, campo, tipo, info, voce)); };
+  const tipoDi = (action) => String((action && action.type) || '').toUpperCase();
 
   // `info`: { livello, costo }. `e`: l'esito del guardiano, con la sua attesa in `ms`.
   function giudizio(tipo, info, e) {
@@ -16,38 +17,57 @@ function crea(dip = {}) {
   const ignota = (tipo, info) => scrivi('ignote', tipo, info, 'portata');
   const script = (tipo, info, esito) => scrivi('script', tipo, info, esito);
 
-  // I blocchi ancora senza seguito della richiesta in corso, per il posto da cui parte (azioniGuardate.js): tipo → { livello, costo }.
+  // I blocchi ancora senza seguito della richiesta in corso, per il posto da cui parte: il turno della chat (l'elenco delle
+  // sue azioni), che è una richiesta sola anche se l'utente aggiunge qualcosa a metà, o la pagina dell'Aiuto.
   const aperti = new WeakMap();
-  function apertiDi(posto, domanda) {
-    const nuovo = { domanda: String(domanda || ''), tipi: new Map() };
-    if (!posto || typeof posto !== 'object') return nuovo;
-    const v = aperti.get(posto);
-    if (v && v.domanda === nuovo.domanda) return v;
-    aperti.set(posto, nuovo);
-    return nuovo;
+  const delTurno = (posto) => Array.isArray(posto);
+  function apertiDi(posto, detta) {
+    const domanda = delTurno(posto) ? '' : String(detta || '');
+    const v = posto && typeof posto === 'object' ? aperti.get(posto) : null;
+    if (v && v.domanda === domanda) return v.blocchi;
+    const blocchi = [];
+    if (posto && typeof posto === 'object') aperti.set(posto, { domanda, blocchi });
+    return blocchi;
   }
 
-  // Un'azione bloccata due volte nella stessa richiesta è un blocco solo: la seconda volta porta la domanda all'utente, e
-  // contarla farebbe sembrare smentito a metà un guardiano smentito sempre.
-  function bloccata(tipo, info, e, { posto = null, domanda = '', chiede = false } = {}) {
-    const a = apertiDi(posto, domanda);
-    const prima = a.tipi.get(tipo);
-    if (!prima) giudizio(tipo, info, e);
-    if (chiede) a.tipi.delete(tipo); else if (!prima) a.tipi.set(tipo, info);
-    return prima || info;
+  // Un'azione bloccata due volte nella stessa richiesta è un blocco solo: contarne due farebbe sembrare smentito a metà un
+  // guardiano smentito sempre. È la stessa se è scritta uguale, o se torna a chiedere, riscritta, in un altro giro (`giro`).
+  function bloccata(action, info, e, { posto = null, domanda = '', giro = null, chiede = false } = {}) {
+    const tipo = tipoDi(action);
+    const firma = globalThis.SN_ACTION_LEVELS.firmaModifica(action);
+    const blocchi = apertiDi(posto, domanda);
+    let b = blocchi.find((x) => x.firma === firma)
+      || (chiede ? blocchi.findLast((x) => x.tipo === tipo && (giro === null || x.giro !== giro)) : null);
+    if (!b) {
+      giudizio(tipo, info, e);
+      b = { tipo, firma, info, giro, lettura: globalThis.SN_ACTION_LEVELS.diSolaLettura(action) };
+      blocchi.push(b);
+    }
+    b.superato = false;
+    if (chiede) blocchi.splice(blocchi.indexOf(b), 1);
+    return b.info;
   }
-  // Un'azione partita dopo un blocco nella stessa richiesta: Filo ha trovato un'altra strada. Non lo sono i gesti dentro Filo
-  // (costo 1: un timer, il tema), che con ciò che è stato fermato non c'entrano.
-  function partita(tipo, costo, { posto = null, domanda = '' } = {}) {
+  // Un'azione partita dopo un blocco: se l'azione fermata non torna, Filo ha trovato un'altra strada. Non lo sono i gesti
+  // dentro Filo (costo 1: un timer, il tema), né leggere qualcosa quando a essere fermato non era una lettura.
+  function partita(action, costo, { posto = null, domanda = '' } = {}) {
     if (!posto || typeof posto !== 'object' || !aperti.has(posto)) return;
-    const a = apertiDi(posto, domanda);
-    if (costo === 1 && !a.tipi.has(tipo)) return;
-    for (const [t, info] of a.tipi) scrivi('dopo_blocco', t, info, 'altra_strada');
-    a.tipi.clear();
+    const tipo = tipoDi(action);
+    const lettura = globalThis.SN_ACTION_LEVELS.diSolaLettura(action);
+    for (const b of apertiDi(posto, domanda)) {
+      if (b.tipo === tipo || (costo !== 1 && (!lettura || b.lettura))) b.superato = true;
+    }
+    // L'Aiuto fa un'azione per messaggio, e non ha una fine da aspettare.
+    if (!delTurno(posto)) finita(posto);
+  }
+  function finita(posto) {
+    const v = aperti.get(posto);
+    if (!v) return;
+    for (const b of v.blocchi) if (b.superato) scrivi('dopo_blocco', b.tipo, b.info, 'altra_strada');
+    v.blocchi = v.blocchi.filter((b) => !b.superato);
   }
   const dopoIlBlocco = (tipo, info, voce) => scrivi('dopo_blocco', tipo, info, voce);
 
-  return { giudizio, ignota, script, bloccata, partita, dopoIlBlocco };
+  return { giudizio, ignota, script, bloccata, partita, finita, dopoIlBlocco };
 }
 
 // Per gli agganci: una misura che non c'è o che si rompe non ferma mai chi la chiama.
