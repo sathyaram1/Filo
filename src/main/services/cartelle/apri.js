@@ -54,7 +54,9 @@ async function mostra(percorso, win = null) {
 /** «Apri la cartella»: la cartella stessa. → false se non si è aperta. */
 async function cartella(dir, win = null, opz = {}) {
   const p = path.resolve(String(dir || ''));
-  if (!/\.app$/i.test(p) && !Posti.chiusa(p) && await accesa() && vai(p, { win, ...opz })) return true;
+  // Su Mac aprire una cartella .app lancia il programma, e il percorso può averlo scritto un modello: la si mostra.
+  if (/\.app$/i.test(p)) { shell().showItemInFolder(p); return true; }
+  if (!Posti.chiusa(p) && await accesa() && vai(p, { win, ...opz })) return true;
   return !(await shell().openPath(p));
 }
 
