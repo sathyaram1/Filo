@@ -636,6 +636,7 @@ async function tratti(wc, rif) {
 }
 async function clicca(wc, rif, { costoMax = 0, visto = null } = {}) {
   const dopo = seguiNavigazione(wc);
+  require('../tabs/precaricoScaduto').gesto(wc);
   const r = await nellaPagina(wc, { op: 'clicca', rif, costoMax, visto });
   const navigata = await dopo();
   if (!r.ok) return r;
