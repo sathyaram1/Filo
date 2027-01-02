@@ -239,8 +239,15 @@
     },
 
     // Ciò che il guardiano non ha fatto partire (#4500, #4501): il perché e cosa resta da fare, uguale in chat e nell'Aiuto.
-    azioneFermata: ({ motivo = '', url = '', ricordo = false } = {}) => {
+    azioneFermata: ({ motivo = '', url = '', ricordo = false, spezza = false, cartella = '' } = {}) => {
       const perche = `Motivo: ${JSON.stringify(String(motivo || ''))}. `;
+      // «Scarica ed esegui» in una riga sola (#4503): il controllo legge il file fra i due comandi.
+      if (spezza) {
+        return 'NON fatta: il comando prepara del codice e lo esegue nella stessa riga, e Filo legge il codice prima che parta. '
+          + `Fallo in due comandi separati. Nel primo scarica o scrivi il file in questa cartella: ${JSON.stringify(String(cartella))} (senza eseguirlo). `
+          + 'Nel secondo esegui proprio quel file, passandolo al suo interprete (bash, python, node, powershell -File), con gli stessi '
+          + 'argomenti e nella stessa cartella di lavoro. Non chiedere niente all\'utente per questo: continua adesso.';
+      }
       if (url) {
         return `NON fatta: il controllo degli indirizzi scritti a memoria non fa partire questo. ${perche}`
           + 'Nessuna conferma lo sblocca: non riproporlo e non chiedere all\'utente di aprirlo. Cerca un\'altra strada (un indirizzo '
