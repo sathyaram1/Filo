@@ -138,7 +138,7 @@ function creaRegia(pc) {
     const nome = r && r.online !== false && r.tipo === 'wifi' ? r.nome || null : null;
     if (nome) {
       if (con && con.nome === nome) { persa = null; return; }
-      if (persa && !con && !persa.voluta && t - persa.da >= CADUTA_MS) segnaCaduta(persa, t);
+      if (persa && !con && !persa.voluta && t - persa.da >= (persa.nome === nome ? CADUTA_MS : SCOLLEGATA_MS)) segnaCaduta(persa, t);
       daFuori(nome, firma, t);
       persa = null;
       return;
