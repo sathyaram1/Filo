@@ -68,7 +68,10 @@ const CASI = [
   },
   {
     codice: 'lavoro', ...LAVORO,
-    blocca: (f, o) => { const l = f.lavoro(); return (delTurno(o) && ((!!l && l.tipo !== 'comando') || f.turni())) || f.compiti(); },
+    blocca: (f, o) => {
+      const suoi = altri(f, o, false).map(rigaDi);
+      return suoi.length ? [...suoi, ...(f.compiti() ? [{}] : [])] : f.turni(o.turno) || f.compiti();
+    },
   },
   {
     codice: 'comando', frase: 'un comando che ho avviato gira ancora', passa: true, riga: () => 'Un comando avviato da Filo gira ancora: si interrompe',
