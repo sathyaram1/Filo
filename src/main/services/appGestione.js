@@ -291,7 +291,7 @@ function crea({
     delete a.proposta;
     const stesso = !v.giudizio || (attuale.giudizio && attuale.giudizio.id === v.giudizio.id);
     const conto = stesso ? { n: 0 } : await stimaDi(v.giudizio);
-    if (!conto.n) a.attiva = a.versioni.length - 1;
+    if (!conto.n) attiva(a, a.versioni.length - 1);
     else a.proposta = { versione: a.versioni.length - 1, n: conto.n, usd: conto.usd };
     await salvaApp();
     await ricalcola([a.id]);
