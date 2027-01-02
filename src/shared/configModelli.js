@@ -22,9 +22,11 @@
     http_5xx: 'il server ha avuto un problema',
     http_altro: 'il server ha dato una risposta inattesa',
     formato: 'la risposta del server non si leggeva',
+    manutenzione: 'il server era in manutenzione',
   });
 
   const FRASE = 'Non riesco a scaricare l\'elenco dei modelli di Filo. Controlla la connessione e riprova.';
+  const FRASE_MANUTENZIONE = 'Il server di Filo è in manutenzione: appena torna scarico l\'elenco dei modelli.';
   const PAROLA = 'l\'elenco dei modelli';
 
   function spiegazione(motivo) {
