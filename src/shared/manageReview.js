@@ -1250,7 +1250,7 @@
   // `opts.origini` sono i filtri di ogni scheda (filtraVista), `opts.livelli` quello dei Ricevuti.
   function listForManageTab(feedbacks, tab, opts) {
     const perId = perIdDi(feedbacks);
-    const items = filtraFiducia((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts && opts.soloNonFidate);
+    const items = filtraVista((feedbacks || []).filter((f) => schedaInElenco(f, opts, perId) === tab), opts);
     if (tab === 'inbox') return sortReview(filtraLivelli(items, opts && opts.livelli, opts));
     // Aspettano (#3114): dal fermo più vecchio; senza istante in fondo.
     if (tab === 'waiting') {
