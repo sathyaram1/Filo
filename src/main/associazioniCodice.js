@@ -131,11 +131,12 @@ function piano(piattaforma, acceso, ctx) {
   if (piattaforma === 'linux') {
     const cartella = path.join(ctx.casa, '.local', 'share', 'applications');
     const voce = path.join(cartella, DESKTOP);
+    const integrata = ctx.integrata || '';
     if (acceso) {
       return {
         passi: [
-          { tipo: 'scrivi', percorso: voce, contenuto: desktopLinux({ ...ctx, mime: t.mime }) },
-          { tipo: 'esegui', file: 'xdg-mime', args: ['default', DESKTOP, ...t.mime] },
+          ...(integrata ? [] : [{ tipo: 'scrivi', percorso: voce, contenuto: desktopLinux({ ...ctx, mime: t.mime }) }]),
+          { tipo: 'esegui', file: 'xdg-mime', args: ['default', integrata || DESKTOP, ...t.mime] },
           { tipo: 'esegui', file: 'update-desktop-database', args: [cartella], facoltativo: true },
         ],
       };
