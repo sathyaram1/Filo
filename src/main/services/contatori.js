@@ -1012,9 +1012,9 @@ function crea(dip = {}) {
   function tastoAnnulla({ incognito = null } = {}) {
     if (incognito == null ? inIncognito() : incognito) return false;
     const l = recenti();
-    const a = l[l.length - 1];
-    if (!a) return false;
-    l.pop();
+    const i = l.findLastIndex((x) => !x.soloDaLi);
+    if (i < 0) return false;
+    const [a] = l.splice(i, 1);
     annullato(a.tipo);
     return true;
   }
