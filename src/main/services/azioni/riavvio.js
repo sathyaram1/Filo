@@ -39,9 +39,10 @@ function perModello(o) {
   const nomi = o.nomi && o.nomi.length
     ? `\nProgrammi aperti:\n${globalThis.SN_ESTERNO.imbusta({ tipo: 'TESTO_SALVATO', testo: o.nomi.map((x) => `- ${globalThis.SN_ESTERNO.neutralizza(x, { unaRiga: true })}`).join('\n') })}` : '';
   const ferma = o.impedisce || [];
-  const frasi = (motivi) => R().inFila(R().perche(motivi, [], o.perse), Infinity);
+  const frasi = (motivi) => R().inFila(R().perche(motivi, [], o.perse, o.sveglia), Infinity);
   const quando = (ms) => R().quandoDetto(ms, Date.now());
-  const sveglia = o.sveglia && ferma.includes('sveglia') ? `c'è una sveglia o un timer ${quando(o.sveglia)} che dopo il riavvio potrebbe non suonare` : '';
+  // Quale voce delle Preferenze ferma il riavvio da solo: proporre di accendere quella già accesa non cambierebbe niente.
+  const spento = `Nelle Preferenze ${[o.acceso ? '' : 'il riavvio da solo (riavvioPc.acceso) è spento', o.soloAvviso ? '«Avvisami soltanto» (riavvioPc.soloAvviso) è acceso' : ''].filter(Boolean).join(' e ')}`;
   if (o.operazione === 'riavvia') {
     return `Non ho ancora riavviato. Nella home, in alto a sinistra, la carta «Windows» mostra cosa si chiude e cosa si perde, col pulsante per riavviare: digli in una riga di premerlo lì. Il sì a parole non basta, e non ripetere l'azione.${o.rischi ? ` Cose che si perdono o si interrompono: ${o.rischi}, sono in cima all'elenco.` : ''}${nomi}`;
   }
