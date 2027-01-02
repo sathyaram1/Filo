@@ -65,7 +65,8 @@ test('un certificato che conosce solo il computer: la chiamata arriva, una volta
     expect(rete.richieste.filter((r) => r.via === '/scrivi')).toEqual([
       expect.objectContaining({ metodo: 'POST', corpo: '{"a":1}', auth: 'Bearer chiave', cookie: '' }),
     ]);
-    expect(esito.scaduta).toMatch(/TimeoutError|AbortError/);
+    expect(esito.scaduta).toBe('TimeoutError');
+    expect(esito.caduta).toBe('rete');
     await expect.poll(() => rete.richieste.find((r) => r.via === '/appesa')?.chiusa).toBe(true);
   } finally { rete.chiudi(); }
 });
