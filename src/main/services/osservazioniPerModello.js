@@ -1812,6 +1812,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
     return 'Cronologia degli appunti NON toccata.';
   }
   if (type === 'RITIRA_FEEDBACK' && res.output && !res.needsConfirm) return require('./segnalazioniPerModello').esito(action, res.output, nomiSalvati);
+  if (type === 'IN_SOSPESO' && res.output && !res.needsConfirm) return require('./sospesiPerModello').esito(action, res.output, nomiSalvati);
   if (type === 'VAI_ALLA_CHAT' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.trovata === false) return 'Nessuna conversazione con quell\'id nel filo. Se serve rifai filo(cerca) e usa un id preso da lì, mai inventato.';
