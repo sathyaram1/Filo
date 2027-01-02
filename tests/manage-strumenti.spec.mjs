@@ -4,7 +4,7 @@
 // Il main è finto (in pagina o nel processo main); la porta vera la prova tests/unit/strumentiOwner.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, fb, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
