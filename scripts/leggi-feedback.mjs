@@ -13,6 +13,7 @@ import { risolviFeedback } from './lib/pratica-locale.mjs';
 import { motiviDiLettura, noteFidateDaCampi, rigaRiservato, rigaSporco } from './lib/biglietto-locale.mjs';
 import { inBusta } from './lib/busta.mjs';
 import '../src/shared/feedbackThread.js';
+import '../src/shared/mittenti.js';
 import '../src/shared/feedbackPublicKey.js';
 import '../src/shared/feedbackCrypto.js';
 import '../src/shared/feedbackClientIdHash.js';
