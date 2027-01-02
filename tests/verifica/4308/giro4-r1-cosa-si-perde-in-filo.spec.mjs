@@ -8,7 +8,6 @@ import { windowsFinto, fermoDaDueOre, pc } from './finto.mjs';
 
 const elenco = (app) => app.evaluate(async () => {
   const R = globalThis.SN_RIAVVIO_PC_MAIN;
-  R.imposta({ riavvia: async () => false });
   await R.chiedi({ da: 'carta', conferma: true });
   const r = R.vista().righe.map((x) => x.testo);
   await R.lascia();
