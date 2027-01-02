@@ -479,6 +479,7 @@
 
   // Windows toglie punti e spazi in coda (`AppData.` è AppData); accenti e maiuscole non contano.
   function nomeNorm(seg) {
+    if (/^[\w.-]*[\w-]$/.test(seg)) return seg.toLowerCase(); // il nome comune non ha niente da togliere
     return seg.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ')
       .replace(/[ .]+$/, '').toLowerCase();
   }
