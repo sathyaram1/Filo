@@ -195,7 +195,7 @@
     }
     const tasto = (testo, fai, classe = 'sn-btn sn-btn-secondary') => { const b = nodo('button', classe, testo); b.addEventListener('click', fai); return b; };
     const conta = (n) => D.cifra(n);
-    const dollari = (v) => `${Number(v).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} $`;
+    const dollari = (v) => window.SN_NUMERI.dollari(v);
     const riga = (...pezzi) => { const r = nodo('div', 'ga-stato-riga'); r.append(...pezzi.filter(Boolean)); return r; };
 
     const puntini = () => { const p = nodo('span', 'mg-eval-dots'); p.append(nodo('i'), nodo('i'), nodo('i')); return p; };
