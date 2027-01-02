@@ -308,6 +308,6 @@
     doc().addEventListener('visibilitychange', () => { if (viste.size && !doc().hidden) rileggi(); });
   }
 
-  global.SN_SOSPESI = { monta, PAGINA, quando, comeRiferimento };
+  global.SN_SOSPESI = { monta, PAGINA, voceVediTutte };
   if (global.document) avvia();
 })(typeof globalThis !== 'undefined' ? globalThis : window);
