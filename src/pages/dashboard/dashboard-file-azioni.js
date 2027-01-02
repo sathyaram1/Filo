@@ -32,7 +32,7 @@
     if (r.niente) return;
     if (r.ok || (r.arrivati && r.arrivati.length)) f.ricarica({ scelti: scegli ? r.arrivati : null });
     const azioni = [];
-    if (r.annulla) azioni.push({ etichetta: 'Annulla', fai: () => annulla(r.annulla) });
+    if (r.annulla) azioni.push({ etichetta: 'Annulla', verbo: 'undo', fai: () => annulla(r.annulla) });
     let resto = r.resto || '';
     const om = r.omonimi || [];
     if (om.length) {
