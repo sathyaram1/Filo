@@ -345,7 +345,7 @@
       describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
-        return b.etichetta ? `Cliccato «${String(b.etichetta).slice(0, 60)}»` : 'Cliccato nella pagina';
+        return b.etichetta ? `Cliccato «${breve(b.etichetta, 60)}»` : 'Cliccato nella pagina';
       },
     },
     SCRIVI_NELLA_PAGINA: {
