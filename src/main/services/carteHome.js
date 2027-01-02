@@ -13,16 +13,32 @@ async function leggi() {
 // Due mosse quasi insieme (due schede della home, la chat e un trascinamento) leggerebbero la stessa
 // disposizione e la seconda cancellerebbe la prima: si mettono in fila.
 let coda = Promise.resolve();
-function modifica(mossa) {
+async function modifica(mossa) {
+  const tutta = !!mossa && (mossa.tipo === 'ripristina' || mossa.tipo === 'riprendi');
   const giro = coda.then(async () => {
     const prima = await leggi();
-    const esito = Carte().applica(prima, mossa);
+    const voci = tutta ? { spente: await spenteAdesso(prima) } : {};
+    const esito = Carte().applica(prima, tutta ? { ...mossa, ...voci } : mossa);
     if (esito.cambiato) await chrome.storage.local.set({ [chiave()]: esito.layout });
     if (!esito.errore) contaMossa(mossa);
-    return { ...esito, prima };
+    return { ...esito, prima: { ...prima, ...voci } };
   });
   coda = giro.catch(() => {});
-  return giro;
+  const esito = await giro;
+  // Fuori dalla fila: accendere una voce passa a sua volta da qui (`mostraVoce`).
+  if (esito.spente) {
+    const cambi = {};
+    for (const id of Carte().ID_SISTEMA) {
+      if (esito.prima.spente.includes(id) !== esito.spente.includes(id)) cambi[id] = !esito.spente.includes(id);
+    }
+    await require('./impostazioniEffettive').applySettingsUpdate({ homeSistema: cambi });
+    esito.layout = await leggi();
+  }
+  return esito;
+}
+// Le voci del computer che l'utente ha messo nel «+»: le tiene la loro impostazione.
+async function spenteAdesso(layout) {
+  return Carte().vociNelPiu(layout, globalThis.SN_SISTEMA.vociVisibili(await globalThis.SN_STORAGE.getSettings()));
 }
 
 // I collegamenti dell'utente (#2711) sono app della griglia: dopo ogni cambio delle voci, e alla lettura per chi le
