@@ -26,10 +26,13 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const settings = await getEffectiveSettings();
   const canServe = SN_CONST.canServeAction(settings, ACTIONS.FILO_DASHBOARD);
   const memory = await FiloMem.getMemory();
-  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
-  // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
   const filtro = await globalThis.SN_DELICATE.filtroSicuro();
   const riserbo = await HomeRiservata.riserbo(filtro, { cache: await FiloMem.getDashboardCache() });
+  // Un file fermo può essere nominato in ogni testo, e ognuno ci passa prima della sua busta: in un avviso come nella
+  // memoria. Ciò che scrive Filo (la data) no.
+  const { nascondi } = riserbo;
+  const { profilo, preferenze, espansioni } = Object.fromEntries(Object.entries(FiloMem.renderMemoryForPrompt(memory)).map(([k, v]) => [k, nascondi(v)]));
+  // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
   const RACCONTO = globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO;
   const conversazioni = (await ContestoFilo.messaggiDelFilo().catch(() => []))
     .filter((m) => m.esterno !== RACCONTO || riserbo.vale(m.ts))
