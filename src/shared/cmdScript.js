@@ -157,6 +157,10 @@
     const parole = argomenti(String(raw).replace(/^\s*(?:\[[\w.]+\]\s*)?\$[\w:]+\s*=\s*/, ''), c).map((a) => a.testo);
     const sorgente = /^(?:\.|&|source)$/.test(parole[0] || '');
     const l = det.level > 1 || sorgente ? lanciatiDi(parole, c) : { file: [], diretto: false, ignoto: false };
+    // Il pezzo si misura anche come se il `cd` di prima fosse fallito: dove il file non c'è non parte niente.
+    const nonParte = !!c.cdFallito && l.diretto && !l.file.some((f) => stato(f.percorso, c) !== null);
+    if (c.cdFallito) l.file = l.file.filter((f) => stato(f.percorso, c) !== null);
+    if (nonParte) return P.costoPezzo(raw, { ...c, letto: true }, { ...det, costo: 2, motivoCosto: LETTO, noto: 2, ignoto: '' });
     if (c.note) {
       if (!l.file.length && CAMBIANO.has(nomeProgramma(parole[0])) && det.level > 1) c.note.cambia = true;
       if (l.ignoto) c.note.lancioIgnoto = true;
