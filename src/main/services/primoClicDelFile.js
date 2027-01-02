@@ -1,5 +1,5 @@
 // Cosa ha detto davvero il primo clic su un file: la provenienza presentata a ogni sito della catena e la risposta avuta.
-// «Riprova» e «Ri-scarica» (downloads.js, riprovaConPagina.js) ripetono quella, mai di più: la politica della pagina o del
+// «Riprova» e «Ri-scarica» (downloads.js, ripresaScaricamenti.js) ripetono quella, mai di più: la politica della pagina o del
 // link non si ricalcola, si legge da ciò che Chromium ha mandato. Prove: tests/downloads-riprova-provenienza.spec.mjs.
 
 'use strict';
