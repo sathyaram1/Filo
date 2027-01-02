@@ -237,7 +237,7 @@
       disegna();
     }
 
-    const vista = { box, carica, fai, correggi, esito: (id) => esiti.get(id) };
+    const vista = { box, carica, fai, correggi, annulla, esito: (id) => esiti.get(id) };
     viste.add(vista);
     vista.pronta = carica();
     return vista;
