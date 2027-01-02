@@ -321,7 +321,7 @@
   function partiDellaRiga(parti, riga) {
     if (!Array.isArray(parti) || parti.length > 60 || !riga) return null;
     const p = parti.map((x) => (typeof x === 'string' ? x
-      : x && typeof x === 'object' && typeof x.citazione === 'string' ? { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) } : null));
+      : x && typeof x === 'object' && typeof x.citazione === 'string' ? { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(typeof x.intero === 'string' ? { intero: x.intero } : {}) } : null));
     if (p.some((x) => x == null) || !p.some(riquadro)) return null;
     return rigaDiParti(p).trim() === String(riga).trim() ? p : null;
   }
