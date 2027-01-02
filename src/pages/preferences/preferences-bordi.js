@@ -9,6 +9,11 @@
   let persist = null;
   let limitiDelCampo = null;
 
+  // La sua spunta, non se adesso esce: con la carta spenta `opzioniPannelloDestro` lo dà spento, e riaccendendola torna com'era.
+  const cartellinoScelto = (v) => opzioniPannelloDestro({ ...(v || {}), striscia: true }).cartellino;
+  // Senza carta le sue misure non fanno niente.
+  const righeCarta = () => { $('pannelloCartaRighe').hidden = !$('pannelloStriscia').checked; };
+
   function valoreDelCampo(k) {
     switch (k) {
       case 'barraLaterale.spinta': return $('barraSpinta').checked;
