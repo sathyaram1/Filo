@@ -65,6 +65,8 @@ export const OPZIONI_DI = Object.freeze({
   interventi: ['--giorni', '--ticket'], leggi: ['--breve', '--ticket'],
 });
 export const vuoleServer = (argv) => (argv || []).some((a) => OPZIONI_SERVER.includes(String(a)));
+// Le opzioni che si scrivono da sole: con un valore attaccato non si accenderebbero, e il segno andrebbe perso.
+export const SENZA_VALORE = Object.freeze([...OPZIONI_SERVER, '--sicurezza']);
 /** Le opzioni di `cmd` che npm si è preso (`npm_config_*`), come le riprende lo strumento della sessione locale. */
 export async function opzioniDaNpm(cmd, env = {}) {
   const opzioni = OPZIONI_DI[cmd];
