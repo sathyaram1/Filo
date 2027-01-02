@@ -12,6 +12,7 @@
       version: '0.3.82', date: '2027-01-02',
       features: [
         { testo: 'Su Windows scrivi a Filo «stanotte non riavviare», o «fino a venerdì», e il PC non si riavvia da solo fino ad allora. Se invece dici «riavvia stanotte», Filo tiene sveglio il PC fino a quell\'ora e ti avvisa subito se una sveglia lo impedirebbe.', segnalazione: 4308, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
+        { testo: 'Ogni pagina di Filo e ogni file ha nella barra la sua icona e un colore, e la Home porta il titolo della conversazione aperta. Le icone dei siti che si confondevano con la loro scheda ora risaltano, e un sito senza icona mostra la sua iniziale. Colori e interruttori sono in Preferenze.', segnalazione: 4472, apri: 'filo://preferences/preferences.html#sec-schede-aspetto' },
       ],
       fixes: [
         { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
