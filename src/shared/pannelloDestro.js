@@ -530,6 +530,7 @@
       espanso = false;
       if (aGriglia()) griglia.riposa(); else disegnaElenco();
       disegnaStato();
+      linguetta.chiusa();
       riferisci();
       avvisaApp();
     }
