@@ -48,8 +48,7 @@
     return 'http_altro';
   }
 
-  // Il fetch di Node mette il codice vero nella causa (ENOTFOUND, CERT_HAS_EXPIRED…), net.fetch di Electron nel
-  // messaggio (net::ERR_NAME_NOT_RESOLVED…): si guardano tutti e due, fino a tre livelli.
+  // Il fetch mette il codice vero nella causa (ENOTFOUND, CERT_HAS_EXPIRED…): si guarda fino a tre livelli.
   function motivoDaErrore(e) {
     const pezzi = [];
     for (let x = e, i = 0; x && i < 3; x = x.cause, i += 1) {
