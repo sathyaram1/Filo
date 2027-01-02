@@ -663,6 +663,7 @@ const AMBIENTE = {
   'bt-dimentica': ['INDIRIZZO'],
   'wifi-dimentica': ['RETE', 'UUID'],
   'wifi-nuova': ['RETE', 'PAROLA', 'SICUREZZA'],
+  'wifi-consumo': [],
   'bt-cerca': [],
   'bt-abbina': ['INDIRIZZO', 'LE'],
   'bt-uscita': ['INDIRIZZO', 'NOME'],
