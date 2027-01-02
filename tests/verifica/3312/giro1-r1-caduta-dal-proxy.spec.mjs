@@ -9,8 +9,8 @@ import { certificato } from '../../helpers/immagineFirmata.mjs';
 
 const ascolta = (s) => new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s.address().port)));
 
-// Un OpenRouter finto che lascia cadere le prime `cadute` risposte della chat (o tutte dopo il primo pezzo, `aMeta`).
-async function router({ tls, cadute = 0, aMeta = false }) {
+// Un OpenRouter finto che lascia cadere le prime `cadute` risposte della chat.
+async function router({ tls, cadute = 0 }) {
   const { der, privateKey } = certificato({ organizzazione: 'X', nomeComune: '127.0.0.1', usi: [] });
   const cert = `-----BEGIN CERTIFICATE-----\n${der.toString('base64').match(/.{1,64}/g).join('\n')}\n-----END CERTIFICATE-----\n`;
   const st = { turni: 0 };
@@ -28,7 +28,6 @@ async function router({ tls, cadute = 0, aMeta = false }) {
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       const pezzo = (t) => res.write(`data: ${JSON.stringify({ provider: 'DeepInfra', choices: [{ delta: { content: t } }] })}\n\n`);
       pezzo('Ecco fatto.');
-      if (aMeta) { setTimeout(() => req.socket.destroy(), 400); return undefined; }
       return res.end('data: [DONE]\n\n');
     });
   };
@@ -86,7 +85,6 @@ for (const strada of ['diretta', 'proxy']) {
       await prepara(app, r, strada);
       const home = await chiedi(openTab);
       await expect(home.locator('.dash-bubble-filo').last()).toContainText(/rete|connessione|internet/i, { timeout: 20_000 });
-    } finally { await shot(app); r.chiudi(); }
+    } finally { r.chiudi(); }
   });
 }
-const shot = async () => {};
