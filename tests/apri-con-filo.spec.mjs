@@ -80,25 +80,92 @@ test('con Filo acceso: la pagina va in una scheda nuova, il codice nell\'Editor,
   expect(sessione).toBe(true);
 });
 
+// Le prove non leggono e non cambiano il computer di chi le lancia: dicono loro che sistema è e chi apre cosa.
+const CHI = { jpg: 'foto', jpeg: 'foto', png: 'foto', html: 'web', htm: 'web', pdf: 'filo', mp3: 'foto' };
+const sistema = (app, piattaforma, chi = CHI) => app.evaluate(({ shell }, { piattaforma: p, chi: c }) => {
+  const rq = process.mainModule.require;
+  const { prova } = rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js'));
+  const filo = { win32: 'Filo.Pagina', darwin: 'ai.filo.desktop', linux: 'filo-apri.desktop' }[p];
+  const NOMI = { filo: { chi: filo, nome: 'Filo' }, foto: { chi: 'eog.desktop', nome: 'Visore' }, web: { chi: 'firefox.desktop', nome: 'Firefox' } };
+  prova.piattaforma = p;
+  prova.programmi = Object.fromEntries(Object.entries(c).map(([e, x]) => [e, NOMI[x]]));
+  prova.fatti.length = 0;
+  globalThis.__aperti2871 = [];
+  shell.openExternal = async (u) => { globalThis.__aperti2871.push(u); };
+}, { piattaforma, chi });
+const fatti = (app) => app.evaluate(() => {
+  const rq = process.mainModule.require;
+  return rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).prova.fatti;
+});
+const PAGINA_WINDOWS = 'ms-settings:defaultapps?registeredAppUser=Filo';
+
+test('Preferenze su Windows: ogni riga dice chi apre quei file, il clic porta alla pagina di Filo, e al ritorno si legge com\'è andata', async ({ app, openTab }) => {
+  await sistema(app, 'win32');
+  const prefs = await openTab('filo://preferences/preferences.html#sec-doppio-clic');
+  const riga = (id) => prefs.locator(`.dc-riga[data-tipo="${id}"]`);
+  await expect(prefs.locator('.dc-riga')).toHaveCount(9);
+  await expect(riga('foto')).toContainText('Visore');
+  await expect(riga('pdf')).toContainText('Filo');
+  await expect(riga('foto')).toHaveAttribute('title', /scegli Filo accanto[\s\S]*\.jpg .*\.png/);
+  await riga('foto').click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti2871)).toEqual([PAGINA_WINDOWS]);
+  // L'utente sceglie Filo per le sole .jpg e torna.
+  await sistema(app, 'win32', { ...CHI, jpg: 'filo' });
+  await app.evaluate(({ app: a, BrowserWindow }) => { a.emit('browser-window-focus', {}, BrowserWindow.getAllWindows()[0]); });
+  const avviso = await conAvviso(app, 'Con Filo si aprono .jpg, non ancora .jpeg e .png.');
+  await expect(avviso).toBeVisible();
+  await expect(riga('foto')).toContainText('Visore per .jpeg e .png, Filo per .jpg');
+});
+
+test('Preferenze su Linux: il clic cambia subito, e «Annulla» rimette il programma di prima', async ({ app, openTab }) => {
+  await sistema(app, 'linux');
+  const prefs = await openTab('filo://preferences/preferences.html#sec-doppio-clic');
+  await expect(prefs.locator('.dc-riga[data-tipo="foto"]')).toContainText('Visore');
+  await prefs.locator('.dc-riga[data-tipo="foto"]').click();
+  const avviso = await conAvviso(app, 'Le foto si aprono con Filo.');
+  expect((await fatti(app))[0].assegna).toMatchObject({ 'image/png': 'filo-apri.desktop', 'image/jpeg': 'filo-apri.desktop' });
+  await sistema(app, 'linux', { ...CHI, jpg: 'filo', jpeg: 'filo', png: 'filo' });
+  await avviso.getByRole('button', { name: 'Annulla' }).click();
+  await expect.poll(async () => (await fatti(app)).find((f) => f.assegna)?.assegna).toEqual({ 'image/png': 'eog.desktop', 'image/jpeg': 'eog.desktop' });
+});
+
+// Il caso della segnalazione: una foto data a Filo mentre il computer la apre con altro. Dal sì, il tasto porta alla scelta.
+test('una foto lasciata su Filo: la proposta compare una volta sola e dice cosa scegliere', async ({ app, shell }) => {
+  await sistema(app, 'win32');
+  await home(app);
+  const dir = cartellaTemporanea('filo-apri-con-');
+  const lascia = async (nome) => {
+    const file = join(dir, nome);
+    writeFileSync(file, Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64'));
+    const s = await shell.context().newCDPSession(shell);
+    const box = await shell.locator('.tab').first().boundingBox();
+    for (const type of ['dragEnter', 'dragOver', 'drop']) {
+      await s.send('Input.dispatchDragEvent', { type, x: box.x + 20, y: box.y + 10, data: { items: [], files: [file], dragOperationsMask: 1 } });
+    }
+  };
+  await lascia('nipote.png');
+  const avviso = await conAvviso(app, 'Vuoi aprire sempre le foto con Filo? Si apre una pagina di Windows: scegli Filo accanto a .jpg');
+  await avviso.page().screenshot({ path: 'tests/.shots/apri-con-filo-proposta.png' }).catch(() => {});
+  await avviso.getByRole('button', { name: 'Apri la pagina' }).click();
+  await expect.poll(() => app.evaluate(() => globalThis.__aperti2871)).toEqual([PAGINA_WINDOWS]);
+  await expect(avviso).toHaveCount(0);
+  await lascia('altra.png');
+  const ancora = await app.evaluate(async ({ BrowserWindow }, p) => {
+    const rq = process.mainModule.require;
+    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs);
+    return rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).proponi([p], w);
+  }, join(dir, 'musica.mp3'));
+  expect(ancora, 'una volta sola in tutto, non per tipo').toBe(false);
+});
+
 test.describe('dalla chat', () => {
-  test.afterEach(async ({ app }) => {
-    await app.evaluate(() => {
-      const rq = process.mainModule.require;
-      rq(rq('node:path').join(process.cwd(), 'src/main/aperturaDalSistema.js'))._perProve.usaPiattaforma(null);
-    }).catch(() => {});
-    await ripristina(app).catch(() => {});
-  });
+  test.afterEach(async ({ app }) => { await ripristina(app).catch(() => {}); });
 
   test('«apri gli html con Filo» su Windows: Filo si registra e apre le App predefinite sulla sua pagina', async ({ app }) => {
-    await app.evaluate(({ shell }) => {
-      const rq = process.mainModule.require;
-      rq(rq('node:path').join(process.cwd(), 'src/main/aperturaDalSistema.js'))._perProve.usaPiattaforma('win32');
-      globalThis.__aperti2871 = [];
-      shell.openExternal = async (u) => { globalThis.__aperti2871.push(u); };
-    });
+    await sistema(app, 'win32');
     const page = await home(app);
     await modelloFinto(app, [
-      { toolCalls: [{ id: 'p1', name: 'PROGRAMMA_PREDEFINITO', arguments: '{}' }] },
+      { toolCalls: [{ id: 'p1', name: 'PROGRAMMA_PREDEFINITO', arguments: '{"operazione":"scegli","famiglie":["pagine"]}' }] },
       { text: 'Ti ho aperto la pagina: accanto a .html scegli Filo.' },
     ]);
     const t0 = Date.now();
