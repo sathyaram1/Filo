@@ -985,9 +985,10 @@ function crea(dip = {}) {
   // ── Gli annulli subito dopo un'azione di Filo ───────────────────────────
   // `eventi`: gli id dei cambi che l'azione ha scritto nel registro; un «annulla» di uno di quelli, o Ctrl/Cmd+Z
   // subito dopo, disfa l'azione.
-  function azioneDiFilo(tipo, eventi = []) {
+  // `soloDaLi`: l'annulla sta solo sulla sua riga (un ricordo), e Ctrl+Z disfa altro.
+  function azioneDiFilo(tipo, eventi = [], { soloDaLi = false } = {}) {
     if (!C.tipiAzione().includes(tipo) || inIncognito()) return;
-    azioniDiFilo.push({ tipo, eventi: (eventi || []).map(String), t: adesso() });
+    azioniDiFilo.push({ tipo, eventi: (eventi || []).map(String), soloDaLi, t: adesso() });
     while (azioniDiFilo.length > 50) azioniDiFilo.shift();
   }
   function annullato(tipo) {
