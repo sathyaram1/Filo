@@ -155,6 +155,13 @@ async function leggi({ turno = null, ultimo = false, perElenco = false, gia = nu
   };
 }
 const nomiDi = (finestre) => [...new Set((finestre || []).map((w) => w.nome).filter(Boolean))];
+const svegliaDa = async (ms) => R().prossimaSveglia(await normale(() => Mem().listTimers()), ms);
+/** Cosa fermerebbe un riavvio a quell'ora: le sveglie si contano da lì, e ciò che di solito passa prima non conta. */
+async function ostacoli(f, quando) {
+  const sveglia = await svegliaDa(quando);
+  const m = R().motivi({ ...f, sveglia }, { ...(await config()), acceso: true, soloAvviso: false }, quando);
+  return { sveglia, m: m.filter((k) => !['usato', 'rimandato', 'lavora', 'suona'].includes(k)) };
+}
 
 // ── Il giro ─────────────────────────────────────────────────────────────────
 let sveglia = null;
