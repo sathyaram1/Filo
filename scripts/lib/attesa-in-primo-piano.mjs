@@ -14,8 +14,8 @@ export const STRUMENTI_SHELL = Object.freeze(['Bash', 'PowerShell']);
 // Il timeout di una chiamata Bash lanciata senza dirlo: le sessioni delle routine lo alzano al tetto (AMBIENTE in
 // orchestratore-cieco.mjs), così un'attesa di quattro minuti non finisce in sottofondo a due (#4474).
 export const TIMEOUT_DI_SERIE = 'BASH_DEFAULT_TIMEOUT_MS';
-export const FETTA_MS = 240 * 1000;
-export const FETTA_SENZA_TIMEOUT_MS = 90 * 1000;
+const FETTA_MS = 240 * 1000;
+const FETTA_SENZA_TIMEOUT_MS = 90 * 1000;
 
 /** Quanto dura una chiamata di aspetta o di veglia: la fetta corta dove il timeout alzato non è arrivato. PURA. */
 export function fettaAttesa(env = process.env) {
