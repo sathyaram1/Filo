@@ -1535,47 +1535,8 @@ function riprova(id, scope = '') {
   if (rec.state !== 'interrupted' && rec.state !== 'cancelled') {
     return { ok: false, error: 'Questo scaricamento non è fallito', ...elenco(scope) };
   }
-  return riprovaFile(rec, scope);
-}
-
-async function riprovaFile(rec, scope) {
-  rec._rifacendo = true;
-  let fatto;
-  try { fatto = await rifacimento(rec, rec.id); } finally { rec._rifacendo = false; }
-  const { errore, ses, indirizzo, conPagina } = fatto;
-  if (errore) return { ok: false, error: errore, ...elenco(scope) };
-  if (conPagina) return { ok: true, ...elenco(scope) };
-  // Tolta dall'elenco mentre si sceglieva da dove uscire: niente da far ripartire.
-  if (records.get(rec.id) !== rec || (rec.state !== 'interrupted' && rec.state !== 'cancelled')) return { ok: true, ...elenco(scope) };
-  const k = accoda(scope, indirizzo, { id: rec.id, origine: rec });
-  // La riga riparte subito: il server può metterci un attimo a rispondere, e un clic senza effetto sembra rotto.
-  Object.assign(rec, { state: 'progressing', receivedBytes: 0, totalBytes: 0, endedAt: null, paused: false, canResume: false, nota: '' });
-  rec._campioni = [];
-  rec._filoEsito = null;
-  rec._riprovaTimer = setTimeout(() => {
-    rec._riprovaTimer = null;
-    const coda = riprove.get(k);
-    if (coda) { const i = coda.findIndex((v) => v.id === rec.id); if (i >= 0) coda.splice(i, 1); if (!coda.length) riprove.delete(k); }
-    if (!records.has(rec.id) || liveItems.has(rec.id) || rec.state !== 'progressing') return;
-    rec.state = 'interrupted';
-    rec.endedAt = new Date().toISOString();
-    persist();
-    broadcast('error', rec);
-    avvisaNonRiuscito(rec);
-  }, RIPROVA_MS);
-  persist();
-  broadcast('progress', rec);
-  try {
-    ses.downloadURL(indirizzo);
-  } catch (_) {
-    clearTimeout(rec._riprovaTimer); rec._riprovaTimer = null;
-    prendiRiprova(scope, indirizzo);
-    rec.state = 'interrupted';
-    rec.endedAt = new Date().toISOString();
-    persist();
-    broadcast('error', rec);
-    return { ok: false, error: 'Non sono riuscito a far ripartire lo scaricamento', ...elenco(scope) };
-  }
+  if (!indirizzoDaRifare(rec)) return { ok: false, error: SENZA_INDIRIZZO_TEXT, ...elenco(scope) };
+  Riprese.riparti(rec);
   return { ok: true, ...elenco(scope) };
 }
 
