@@ -94,9 +94,12 @@
           mgListEmpty.textContent = `Nessun feedback fermo a ${pagina.livelliScelti.slice().sort().map((l) => l.toUpperCase()).join(' o ')}.`;
         }
       }
-      pagina.currentList = MR.filtraFiducia(base, pagina.soloNonFidate);
-      if (pagina.soloNonFidate && base.length && !pagina.currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
-      aggiornaFiltroFiducia(base);
+      const M = window.SN_MITTENTI;
+      const diOrigine = M.filtraOrigini(base, pagina.originiScelte);
+      pagina.currentList = MR.filtraVista(base, pagina.filtriVista);
+      if (pagina.soloNonFidate && diOrigine.length && !pagina.currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
+      aggiornaFiltroFiducia(diOrigine);
+      aggiornaFiltroOrigini(MR.filtraFiducia(base, pagina.soloNonFidate));
 
       // La Fila a fila accesa mostra un posto alla volta (#3114): il selettore conta le righe di ogni posto, la testa
       // dice il nome di quello scelto.
