@@ -496,6 +496,7 @@
         const ora = !!questo.aperti[g];
         testa.setAttribute('aria-expanded', String(ora));
         for (const r of righe) r.hidden = !ora;
+        global.SN_DASH_RETE.rimetti();
         testa.title = ora ? 'Chiudi' : spiega(g);
       }, 'dash-sis-gruppo');
       testa.dataset.gruppo = g;
