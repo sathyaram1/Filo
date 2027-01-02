@@ -3,6 +3,7 @@
 // Il server di prova sta su 127.0.0.1, che il download vero rifiuta (provato qui sotto): dove serve, si sostituisce.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 const NEWTAB = 'filo://newtab/';
 
