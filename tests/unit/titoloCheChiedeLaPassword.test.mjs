@@ -53,6 +53,7 @@ test('una password resta coperta: detta col suo nome, sotto la domanda nel messa
     assert.ok(m.includes('Girasole2024'));
     const o = P.oscura(m);
     assert.ok(!o.includes('Girasole2024'), o);
-    assert.ok(o.includes('Top 10 film del 2026') && o.includes('<<<FINE_VOCI_PAGINE>>>'), o);
+    assert.equal(o.split('Top 10 film del 2026').length, 3, o);
+    assert.equal(o.split('<<<FINE_').length, m.split('<<<FINE_').length, o);
   }
 });
