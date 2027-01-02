@@ -120,9 +120,10 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
     await page.screenshot({ path: `tests/.shots/4395-dettaglio-${tema}.png` });
   }
   await numero.click({ button: 'right' });
-  await expect(page.locator('.mg-ctx, .mg-menu, [role="menu"]').filter({ hasText: 'Copia #4101' }).first()).toBeVisible();
-  await page.screenshot({ path: 'tests/.shots/4395-destro-numero.png' });
-  await page.keyboard.press('Escape');
+  await expect(menuDi(page).voce('Apri #4101')).toHaveCount(1);
+  await menuDi(page).scegli('Copia #4101');
+  await expect(page.locator('#mgManageMsg')).toHaveText('#4101 copiato.');
+  expect(await app.evaluate(({ clipboard }) => clipboard.readText())).toBe('#4101');
   await numero.click();
   await expect(page.locator('#mgDetail')).toContainText('Testo di Il <b>menu</b> resta aperto');
 
