@@ -777,8 +777,12 @@ async function main() {
     }
     // 2. Spec mirati alle aree toccate. La suite completa gira SOLO in GitHub
     //    Actions, a ogni fusione su main: qui serve il segnale rapido.
-    if (blocking.length) {
-      if (!runSpecsALotti(blocking, `Spec delle aree toccate (${blocking.length})`, albero, memoria, corsa.fase, tetto)) {
+    const rossiInGithub = (noti) => new Set((lontani ? lontani.rosse : []).filter((p) => p.specs && !!p.noti === noti).flatMap((p) => p.specs));
+    const giaVerdi = new Set(lontani ? lontani.verdi : []);
+    const fermano = blocking.filter((s) => !giaVerdi.has(s));
+    const nonFermano = informative.filter((s) => !giaVerdi.has(s) && !rossiInGithub(true).has(s));
+    if (fermano.length) {
+      if (rossiInGithub(false).size || !runSpecsALotti(fermano, `Spec delle aree toccate (${fermano.length})`, albero, memoria, corsa.fase, tetto)) {
         console.error('\n✗ Spec rossi: non pubblico. Sistema e rilancia.');
         if (tetto && tetto.rimasti.length) console.error(`  Al tetto del lancio (${tetto.minuti} minuti) restavano ancora ${tetto.rimasti.length} spec da correre.`);
         if (unitRossi) console.error('  Rossi anche i controlli di logica, più sopra.');
