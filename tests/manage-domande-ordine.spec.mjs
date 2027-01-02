@@ -90,7 +90,7 @@ test('il ⇅ riordina le domande da rispondere per numero, priorità e tipo, e l
 test('l’ordine vale anche in archivio e si ricorda alla riapertura della Gestione', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   // Predefinito in archivio: dalla più recente.
   await expect.poll(() => righe(page)).toEqual(['D-2', 'D-20']);
   await scegli(page, 'Per numero (recenti prima)');
