@@ -62,7 +62,7 @@ const scrittura = (u) => ({ status: u.status, reviewDecision: u.reviewDecision, 
 test('dai Ricevuti: «💻 Lavoro server» lo porta «In coda» col segno e il sì dell’owner, in una scrittura', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [fb()]);
-  await expect(tabBtn(page, 'inbox')).toHaveText('Ricevuti (1)');
+  await conto(page, 'inbox').toBe('1');
   await page.locator('.mg-item').click();
 
   const btn = page.locator('#mgAcceptLocalBtn');
