@@ -248,7 +248,7 @@ async function azioneClicca(action, ctx) {
   if (r.cambiata) return cambiata(visto, r, 'Non ho cliccato', s.url);
   if (!r.ok) return fallito(r);
   if (b && ((r.giudizio && r.giudizio.genere === 'acquisto') || (visto && visto.paga))) await ricordaVenditore(b.sito);
-  return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? b.etichetta : '', genere: r.giudizio ? r.giudizio.genere : '' } };
+  return { executed: true, kept: true, output: { paginaAgita: true, ...r, cliccato: b ? inBreve(b.etichetta) : '', genere: r.giudizio ? r.giudizio.genere : '' } };
 }
 
 async function azioneScrivi(action, ctx) {
