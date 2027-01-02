@@ -128,10 +128,7 @@
     },
     // #4308 — «riavvia» prepara solo l'elenco nella home: il sì è un clic lì. «quando» invece riavvia senza un altro sì.
     RIAVVIO_PC: {
-      campo: null,
       costo: (a) => ({ perche: 0, quando: 2 }[String((a && a.operazione) || '')] ?? 1),
-      fonte: (a, out) => ((out.nomi || []).length
-        ? { classe: 3, campo: null, chiave: 'sistema:finestre', motivo: 'ho letto i nomi dei programmi aperti, che non hai scritto tu' } : null),
       describe: (a) => ({
         riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: 'Non riavviare il PC', perche: 'Guardare se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
