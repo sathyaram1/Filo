@@ -15,7 +15,8 @@ node scripts/routine-channel.mjs operazione <operazione> '<dati in JSON>'
 
 Uscita 4 è un rifiuto: non si cerca un'altra strada. Con `rate_limited` riprendi dopo un minuto. Feedback e domande si
 aprono (`deliver <biglietto> feedback --name … --text …`, `domanda.mjs chiedi <file.json>`) solo se l'ambito ha
-`feedback.apri` o `domanda.apri`.
+`feedback.apri` o `domanda.apri`. Un feedback che spiega una falla di sicurezza porta `--sicurezza`, o alla chiusura il suo
+testo va nella bacheca pubblica.
 
 ## Il rapporto
 
