@@ -43,8 +43,8 @@
     }
 
     return {
-      autoreTesto, origineTesto, parolaOrigineHtml, senderKeyOf, chiaveServerMittente,
- mittenteDaChiave, reindexByClient,
+      autoreTesto, origineTesto, parolaOrigineHtml, senderKeyOf, chiaveServerMittente, mittenteDaChiave,
+      reindexByClient,
     };
   }
 
