@@ -453,7 +453,7 @@ test('in incognito «Lascia finire» vale anche per un video salvato dal tasto d
   try {
     const page = await apriIncognito(filo, `${srv.base}/`);
     await page.locator('#v').click({ button: 'right' });
-    await menuDi(page).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
+    await (await stratoConMenu(page)).locator('.sn-menu button', { hasText: 'Salva video come' }).click();
     const voce = async () => (((await nellIncognito(filo, 'list')) || {}).items || [])[0] || {};
     await expect.poll(async () => (await voce()).receivedBytes || 0, { timeout: 30_000 }).toBeGreaterThan(2 * MB);
     expect(filo.pezzi()).toHaveLength(1);
