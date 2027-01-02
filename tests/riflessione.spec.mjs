@@ -264,7 +264,7 @@ test('una proposta arrivata da un backup non esegue altro da quello che dice', a
   }, `touch "${segno}"`);
   await casa.reload();
   await riga(casa).locator('.dash-pagine-testa').click();
-  await riga(casa).getByRole('button', { name: 'Fallo' }).click();
+  await riga(casa).getByRole('button', { name: 'Approva' }).click();
   const no = riga(casa).getByRole('button', { name: 'non riuscito' });
   await expect(no).toBeVisible();
   await expect(no).toHaveAttribute('title', /non è una cosa che la riflessione può fare/);
