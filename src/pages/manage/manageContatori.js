@@ -461,7 +461,8 @@
     const trh = document.createElement('tr');
     for (const col of def.colonne) {
       const th = document.createElement('th');
-      th.textContent = col.titolo;
+      if (col.id) intestazioneOrdinabile(th, def, col);
+      else th.textContent = col.titolo;
       if (col.piccolo) { const s = document.createElement('small'); s.textContent = col.piccolo; th.appendChild(s); }
       trh.appendChild(th);
     }
