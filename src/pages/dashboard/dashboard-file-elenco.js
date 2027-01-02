@@ -187,6 +187,7 @@
       if (forma !== `${o.vista}|${o.ricerca}|${o.colonna}|${o.iniziale}`) svuotaNodi();
       host.dataset.ordine = o.ricerca ? '' : o.chiave;
       host.classList.toggle('a-miniature', o.vista === 'miniature');
+      host.style.setProperty('--file-mini-alta', `${Math.round(o.lato * 0.72)}px`);
       voci = nuove;
       posto = new Map(voci.map((v, i) => [v.p, i]));
       const restano = [...scelti].filter((p) => posto.has(p));
