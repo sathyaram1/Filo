@@ -135,7 +135,7 @@
     ['ora', 0, [2, 2]], ['batteria', 2], ['rete', 5], ['volume', 6], ['bluetooth', 7], ['cerca', 8],
     ['editor', 9, [3, 2]], ['suggerimenti', 15, [3, 1]], ['perDopo', 18], ['scaricamenti', 19],
   ];
-  const RISERVA = ['impostazioni', 'cronologia', 'bacheca', 'profilo'];
+  const RISERVA = ['file', 'impostazioni', 'cronologia', 'bacheca', 'profilo'];
 
   const VERSIONE = 3;
   // Chiavi di carte di sinistra già passate (download di ieri, timer finiti): ordine e «tolta» sono solo
