@@ -65,7 +65,9 @@
 
     let fsRangeKey = '30g';
     let fsCustom   = { da: '', a: '' };
-    let fsCreators = [];       // vuoto = tutti i mittenti
+    const MT = window.SN_MITTENTI;
+    const ORIGINI = MT.ORIGINI;
+    let fsCreators = [];       // le origini scelte; vuoto = tutte
     let fsAperto   = '';       // quale riquadro è espanso
     let fsFeedbacks = null;    // l'insieme completo (null = non ancora letto)
     let fsCompleto  = true;    // il freno sulle pagine non è scattato
