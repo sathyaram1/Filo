@@ -12,7 +12,7 @@
   function crea({ formatInt, breve, SOTTO, SPIEGA_SOTTO }) {
     const noto = (c) => !!c && !c.sotto && !c.vuoto;
     const scrivi = (c) => (noto(c) ? formatInt(c.n) : SOTTO);
-    const decimale = (x) => x.toLocaleString('it-IT', { maximumFractionDigits: x < 1 ? 2 : 1 });
+    const decimale = (x) => x.toLocaleString('it-IT', { maximumFractionDigits: x < 1 ? 2 : 1, useGrouping: true });
     const quota = (r) => {
       if (!r || r.vuoto) return VUOTO;
       if (r.sotto) return SOTTO;
