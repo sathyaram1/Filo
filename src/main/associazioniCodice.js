@@ -33,9 +33,8 @@ function regWindows(acceso, { eseguibile, argomenti = [], ext, precedenti = {} }
       righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=hex(0):`, '');
     }
   } else {
-    righe.push(`[-${CLASSI}\\${PROGID}]`, '');
+    // La classe e «Apri con» restano: sono l'offerta di aperturaDalSistema.js, che vale anche con la scelta spenta.
     for (const e of ext) {
-      righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=-`, '');
       const prima = precedenti[e];
       righe.push(`[${CLASSI}\\.${e}]`, prima ? `@=${regStringa(prima)}` : '@=-', '');
     }
