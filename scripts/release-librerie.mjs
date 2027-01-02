@@ -38,10 +38,12 @@ const comandi = {
   // Il commit nasce sul main di questo checkout, con due file soli, in un ramo a parte.
   async prepara(nome, tipo, scrivi) {
     const c = contesto();
-    const r = await prepara({ nome, tipo, costruita: process.env.SETTE_ZIP_CHIESTA ? !!process.env.SETTE_ZIP_URL : undefined }, { ...c, urlSetteZip: process.env.SETTE_ZIP_URL || '' });
+    const r = tipo === 'android'
+      ? { esito: 'niente', nome, fuori: await avvisiAndroid(testo('android/gradle/verification-metadata.xml'), leggi, Object.keys(c.ferme.avvisiAccettati)) }
+      : await prepara({ nome, tipo, costruita: process.env.SETTE_ZIP_CHIESTA ? !!process.env.SETTE_ZIP_URL : undefined }, { ...c, urlSetteZip: process.env.SETTE_ZIP_URL || '' });
     const { pkg, lock, ...esito } = r;
     console.log(JSON.stringify(esito, null, 1));
-    const file = pkg && { 'package.json': testoPkg(testo('package.json'), pkg), 'package-lock.json': `${JSON.stringify(lock, null, 2)}\n` };
+    const file = pkg && { 'package.json': `${JSON.stringify(pkg, null, 2)}\n`, 'package-lock.json': `${JSON.stringify(lock, null, 2)}\n` };
     if (scrivi) { for (const [f, t] of Object.entries(file || {})) writeFileSync(join(ROOT, f), t); return; }
     const main = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
     const ramo = `librerie/${nome.replace(/^@/, '').replace(/[^a-zA-Z0-9._-]/g, '-')}`;
