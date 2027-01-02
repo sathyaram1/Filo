@@ -302,9 +302,15 @@
     const meta = document.createElement('div');
     meta.className = 'dl-meta';
     const p = pct(r);
-    if (isActive(r)) {
+    const detto = frase(r);
+    if (detto && r.state !== 'progressing') {
+      // #4307 — cosa aspetta, o cosa deve fare l'utente: la stessa frase della carta e dell'avviso.
+      meta.textContent = detto;
+      meta.title = dettaglio(r);
+      if (r.causa) meta.classList.add('dl-perche');
+    } else if (isActive(r)) {
       // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file («Unisco video e audio»).
-      const stato = r.nota || stateLabel(r);
+      const stato = r.nota || detto || stateLabel(r);
       const base = p != null
         ? `${stato} · ${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
         : (r.receivedBytes ? `${stato} · ${fmtBytes(r.receivedBytes)} scaricati` : stato);
