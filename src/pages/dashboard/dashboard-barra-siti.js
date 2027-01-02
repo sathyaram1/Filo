@@ -210,7 +210,7 @@
         if (!s || !s.url) return false;
         // Nel posto sotto il puntatore, come un indirizzo lasciato lì.
         const sotto = punto && Number.isFinite(punto.x) ? document.elementFromPoint(punto.x, punto.y) : null;
-        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
+        muovi({ tipo: 'aggiungi', url: s.url, nome: s.titolo, icona: /^filo:/i.test(s.url) || s.icona === inizialeDi(s.url) ? '' : s.icona, ...nelPosto(Carte().cellaSotto(sotto).cella) });
         return true;
       }, { ogniScheda: true, sopra: (x) => global.SN_DASH_BARRA_APP.avvicina(x) });
     }
