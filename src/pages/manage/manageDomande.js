@@ -1867,20 +1867,14 @@
   async function apriDomanda(id) {
     const chiave = String(id || '').trim();
     if (D.numeroDi(chiave) === null) return false;
-    let d = trova(chiave);
-    if (!d && !finte) {
-      const m = await chiedi({ type: T.mostra, id: chiave });
-      if (m && m.ok && m.domanda) {
-        aggiorna(m.domanda);
-        Object.assign(stato.riferimenti, (m.riferimenti && typeof m.riferimenti === 'object') ? m.riferimenti : {});
-        d = trova(chiave);
-      }
-    }
+    const d = await leggiUna(chiave);
     if (!d) return false;
     // Aprire una domanda precisa la deve far vedere anche col filtro della fiducia acceso.
     if (soloNonFidate() && MR.isFidato(d) && dip.impostaSoloNonFidate) dip.impostaSoloNonFidate(false);
-    // Prima di cambiare scheda: la scheda nuova apre da sé la prima, se quella aperta non è fra le sue.
-    apri([d.id]);
+    // Prima di cambiare scheda: la scheda nuova apre da sé la prima, se quella aperta non è fra le sue. Da una ricerca
+    // il cambio di scheda la chiude e rimette ciò che c'era prima: lì va la domanda nuova.
+    if (ricerca) ricerca.prima = { scheda: ricerca.prima.scheda, aperta: { ids: [d.id], gruppo: null }, tieni: null };
+    else apri([d.id]);
     const tab = MR.schedaDomanda(d) || 'domande';
     if (dip.apriScheda) dip.apriScheda(tab); else { scheda = tab; disegna(); }
     return true;
