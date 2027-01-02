@@ -305,11 +305,11 @@ test('le voci del computer sono app della griglia: si spostano, ma non vanno nel
 // #2781.1 — una voce che il computer non dice non tiene un posto: le altre stanno una dopo l'altra.
 test('alla prima apertura le voci che il computer dice stanno una dopo l\'altra, senza buchi', () => {
   const p = diPrima();
-  assert.deepEqual(p.griglia.slice(8, 10), ['ora', null], 'prima della lettura c\'è solo l\'ora');
+  assert.deepEqual(p.griglia.slice(9, 11), ['ora', null], 'prima della lettura c\'è solo l\'ora');
   const fisso = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'volume'] }).layout;
-  assert.deepEqual(fisso.griglia.slice(8, 12), ['ora', 'rete', 'volume', null]);
+  assert.deepEqual(fisso.griglia.slice(9, 13), ['ora', 'rete', 'volume', null]);
   const portatile = C.applica(p, { tipo: 'colloca', voci: ['ora', 'rete', 'bluetooth', 'batteria'] }).layout;
-  assert.deepEqual(portatile.griglia.slice(8, 13), ['ora', 'rete', 'bluetooth', 'batteria', null]);
+  assert.deepEqual(portatile.griglia.slice(9, 14),['ora', 'rete', 'bluetooth', 'batteria', null]);
   // Una voce che arriva dopo prende il primo posto libero; chi ha già un posto non si muove, e la mossa si ripete senza effetto.
   const dopo = C.applica(C.applica(fisso, { tipo: 'sposta', carta: 'rete', cella: 15 }).layout, { tipo: 'colloca', voci: C.ID_SISTEMA });
   assert.deepEqual(dopo.layout.griglia.slice(8, 13), ['ora', 'bluetooth', 'volume', 'batteria', null]);
