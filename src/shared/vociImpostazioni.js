@@ -270,6 +270,7 @@
         sfondoHomeParole: 'la richiesta di uno sfondo a parole: parte con Invio e fa la stessa cosa della chat, con le azioni sulle immagini',
       },
       messaggi: {
+        RETE_DA_SOLA: 'legge se questo computer dà a Filo le reti in vista, per nascondere il cambio automatico dove non può funzionare: non salva niente',
         AVVISI_CENTRO_VOCI: 'legge quali avvisi al centro dello schermo questo computer può dare, per nascondere gli altri: non salva niente',
         AVVISI_CENTRO_ESEMPIO: 'mostra un avviso d’esempio col valore del cursore: dalla chat l’esempio compare da sé dopo il cambio',
         SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
