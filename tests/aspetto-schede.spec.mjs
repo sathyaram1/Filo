@@ -44,7 +44,7 @@ const schede = (shell) => shell.evaluate(() => {
 });
 const contrasto = (shell, a, b) => shell.evaluate(([x, y]) => window.SN_TAB_COLOR.contrastRatio(window.SN_TAB_COLOR.resolveCssColor(document, x), y), [a, b]);
 const tema = async (app, shell, quale) => {
-  await app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ theme: t }), quale);
+  await imposta(app, { theme: quale });
   await shell.emulateMedia({ colorScheme: quale });
   await expect.poll(() => shell.evaluate(() => window.SN_TAB_COLOR.relativeLuminance(window.SN_TAB_COLOR.resolveCssColor(document, 'var(--tab-bg)')) < 0.2)).toBe(quale === 'dark');
 };
