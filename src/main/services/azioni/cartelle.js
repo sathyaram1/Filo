@@ -46,7 +46,7 @@ async function azioneApriCartella(action, { sender }) {
 async function preparaCreaCartella(action, { sender, confirmed }) {
   if (confirmed) return null;
   delete action._verso;
-  action.nome = detto(action.nome ?? action.cartella);
+  action.nome = require('../cartelle/operazioni').nomeScritto(detto(action.nome ?? action.cartella));
   if (!action.nome) return fermo({ error: 'manca il nome della cartella nuova' });
   const { r, no } = await cartellaDetta(detto(action.dove ?? action.in) || 'Documenti', sender);
   if (no) return no;
