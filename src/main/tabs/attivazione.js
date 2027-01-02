@@ -19,6 +19,7 @@ const { RiservaNuovaScheda, vistePerAnnunci, riserveDi } = require('./riservaNuo
 const PaginaPrecostruita = require('./paginaPrecostruita');
 const SchedaPorta = require('../schedaPortaPassword');
 const ZoomPerSito = require('./zoomPerSito');
+const Precedenza = require('../precedenza');
 const { ospiteDelloZoom, ospiteDelSito } = ZoomPerSito;
 
 class AttivazioneSchede {
