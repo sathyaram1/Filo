@@ -17,6 +17,7 @@ require(join(ROOT, 'src', 'main', 'services', 'loader.js'));
 const auth = require(join(ROOT, 'src', 'main', 'auth', 'google-auth.js'));
 const Defaults = require(join(ROOT, 'src', 'main', 'services', 'defaultsStore.js'));
 const FsDoc = require(join(ROOT, 'src', 'main', 'services', 'firestoreDoc.js'));
+const { conLeDueReti } = require(join(ROOT, 'src', 'main', 'services', 'reteDiSistema.js'));
 const Arrivo = require(join(ROOT, 'src', 'main', 'services', 'configModelliArrivo.js'));
 const IE = require(join(ROOT, 'src', 'main', 'services', 'impostazioniEffettive.js'));
 const CM = globalThis.SN_CONFIG_MODELLI;
