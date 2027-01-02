@@ -64,6 +64,18 @@ test('la mappa: un costo per ogni famiglia di comandi', () => {
   for (const [k, cmds] of Object.entries(attesi)) for (const cmd of cmds) assert.equal(costo(cmd), Number(k), cmd);
 });
 
+test('#4502 — di chi lancia altro la gravità la dice il guardiano, che può solo salire', () => {
+  const ingressi = (comando) => AL.ingressi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx() }, {});
+  for (const cmd of ['docker exec db psql -c "drop database prova"', 'node script.js', 'npm run deploy', 'npx create-cosa-sconosciuta', './avvia.sh', 'ssh server ls',
+    'find . -exec frobnicate {} ;', 'eval "$X"', 'docker exec db ls; frobnicate']) {
+    const i = ingressi(cmd);
+    assert.deepEqual([i.costo, i.ignota, i.minimo], [3, true, 3], cmd);
+  }
+  // Un programma che non si conosce può rivelarsi innocuo; ciò che si riconosce non si rivede.
+  assert.deepEqual([ingressi('frobnicate').ignota, ingressi('frobnicate').minimo], [true, 0]);
+  for (const cmd of ['npm install reqeusts', 'git push', 'chmod +x avvia.sh', 'mkdir nuova', 'ls']) assert.equal(ingressi(cmd).ignota, false, cmd);
+});
+
 test('#1994.5 — in un tubo un file delicato, sudo e un invio forzato costano come da soli; un filtro non costa', () => {
   const attesi = {
     0: ['cd ~/progetto && ls -a | grep .env', 'git -C ~/progetto log --oneline | head -20'],
