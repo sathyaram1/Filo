@@ -20,7 +20,7 @@ export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = 
     const nome = decodeURIComponent(u.pathname.slice(1));
     if (!nome) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!doctype html><html><body style="padding:40px">${Object.keys(file).map((n) => `<p><a href="/${n}">${n}</a></p>`).join('')}${pagina}</body></html>`);
+      res.end(`<!doctype html><html><body style="padding:40px">${Object.keys(file).map((n) => `<p><a href="/${n}">${n}</a></p>`).join('')}${typeof pagina === 'function' ? pagina() : pagina}</body></html>`);
       return;
     }
     const f = file[nome];
