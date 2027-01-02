@@ -1108,6 +1108,7 @@
       else if (action === 'tab-connesso-si') restaConnesso(id, true);
       else if (action === 'tab-connesso-no') restaConnesso(id, false);
       else if (action === 'tab-dimentica-sito') dimenticaSito(id);
+      else if (action.startsWith('tab-colore:')) api.tabs.open(`filo://preferences/preferences.html#tok-schede.${action.slice('tab-colore:'.length)}`);
       else if (action === 'tab-osserva') osserva(id);
       else if (action === 'tab-osserva-chat') apriMenuChat();
       else if (action.startsWith(CHAT)) osservaChat(id, action.slice(CHAT.length));
