@@ -181,7 +181,8 @@ test('un indirizzo scritto in un seguito mentre Filo lavora si legge al primo co
   test.setTimeout(120_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await modello(app, [
-    { aspetta: true, ...comando(`Orari dei treni per Napoli su ${LINK_DAL_COMANDO}`) },
+    // Senza «https://»: con lo schema il comando stesso aspetterebbe un OK, come uno che va in rete (#2293).
+    { aspetta: true, ...comando(`Orari dei treni per Napoli su ${LINK_DAL_COMANDO.replace('https://', '')}`) },
     { strumenti: [{ nome: 'LEGGI_PAGINA', args: { url: LINK_SEGUITO } }] },
     { testo: `Il primo treno parte alle 6:15: [gli orari](${LINK_SEGUITO}). Per Napoli guarda [qui](${LINK_DAL_COMANDO}).` },
   ]);
