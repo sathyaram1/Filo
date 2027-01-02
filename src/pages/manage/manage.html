@@ -298,7 +298,8 @@
     .mg-dom-consiglio:hover { background: color-mix(in srgb, var(--sn-accent) 14%, transparent); }
     .mg-dom-consiglio:focus-visible { outline: 2px solid var(--sn-accent); outline-offset: 1px; }
     .mg-domande-stato { margin: 6px 4px 12px; font-size: 13px; color: var(--sn-muted); }
-    .mg-domande-stato[hidden], #mgDomandeRiprova[hidden], .mg-domande-lista[hidden], .mg-dom-conferma[hidden] { display: none; }
+    ::highlight(mg-trovate) { background-color: color-mix(in srgb, var(--sn-accent) 30%, transparent); }
+    .mg-domande-stato[hidden], .mg-domande-avviso .sn-btn[hidden],.mg-domande-lista[hidden], .mg-dom-conferma[hidden] { display: none; }
     .mg-domande-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
     .mg-domande-prio {
       margin: 10px 4px 2px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
