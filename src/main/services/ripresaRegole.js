@@ -35,7 +35,8 @@ function leggiRisposta({ stato, leggi, da = 0, prima = {} }) {
   const lastModified = leggi('last-modified') || '';
   const codificata = !!leggi('content-encoding') && !/^identity$/i.test(leggi('content-encoding'));
   const diverso = (!!prima.etag && !!etag && prima.etag !== etag) || (!!prima.lastModified && !!lastModified && prima.lastModified !== lastModified);
-  const nuovi = { etag, lastModified };
+  // Il segno di un corpo compresso è di quello, non dei byte che finiscono sul disco.
+  const nuovi = codificata ? { etag: '', lastModified: '' } : { etag, lastModified };
   if (stato === 206) {
     const r = contentRange(leggi('content-range'));
     if (diverso) return { come: 'rifai', perche: 'cambiato' };
