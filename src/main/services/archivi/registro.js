@@ -78,6 +78,15 @@ function radice(v) {
   return x;
 }
 
+/** I file aperti da dentro un archivio: { nomi, radice }, col percorso dell'archivio da cui viene la provenienza. */
+async function apertiDaDentro() {
+  await carica();
+  return [...voci.values()].filter((v) => !v.ambito).map((v) => ({
+    nomi: [v.da && v.da.nome, ...(v.copie || []).map((c) => c[0])].filter(Boolean).map((n) => String(n).split('/').pop()),
+    radice: radice(v).percorso,
+  })).filter((x) => x.nomi.length);
+}
+
 const urlDi = (id) => `${URL_PAGINA}?id=${encodeURIComponent(id)}`;
 
 /** Toglie ciò che una finestra in incognito ha aperto e scelto. → gli id dei suoi file. */
