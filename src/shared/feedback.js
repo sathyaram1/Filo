@@ -2216,6 +2216,7 @@
     listResolved,
     listAll,
     listAllPaged,
+    listaDallaCopia,
     listVersions,
     // Il giro al minuto della dashboard: i soli feedback scritti dopo un
     // istante. Un giro a vuoto costa una lettura, non una per feedback.
