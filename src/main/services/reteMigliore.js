@@ -317,7 +317,7 @@ function creaRegia(pc) {
 
   // ── Cosa si dice ──
 
-  function frasi(nome, t, nomeDi) {
+  function frasi(nome, t) {
     if (!dati) return { frase: '', hover: '' };
     const r = dati.sto.reti[nome];
     const mia = con && con.nome === nome;
