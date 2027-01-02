@@ -105,6 +105,48 @@ test('uno screenshot e un file scaricato davanti a Filo non lo fanno scrivere pe
   }
 });
 
+// Un file chiesto da una pagina di `host` tre minuti fa, finito mentre l'utente è altrove.
+async function scaricaLontano({ app, shell, openTab, testServer, srv, host, nome }) {
+  const page = await openTab(testServer.html(`<!doctype html><html><head><title>Pagina con link</title></head>
+    <body style="padding:40px"><a id="pdf" href="${srv.base.replace('127.0.0.1', host)}/${nome}">Scarica l'archivio</a></body></html>`).replace('127.0.0.1', host));
+  await page.locator('#pdf').click();
+  await expect.poll(() => statoDi(shell, nome), { timeout: 20_000 }).toBe('progressing');
+  await app.evaluate(({}, nome) => {
+    const rq = process.mainModule.require;
+    const DL = rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js'));
+    for (const r of DL._records.values()) if (r.filename === nome) r.startedAt = new Date(Date.now() - 3 * 60_000).toISOString();
+  }, nome);
+  await davanti(app, false);
+  srv.rilascia();
+  await expect.poll(() => statoDi(shell, nome), { timeout: 20_000 }).toBe('completed');
+}
+
+test.describe('da una pagina di sanità, col livello di privacy di serie', () => {
+  const SANITA = 'fascicolosanitario.regione-di-prova.test';
+  test.use({ hostInPiu: [SANITA] });
+
+  // #1589.9 — il messaggio non l'ha chiesto nessuno: del referto e della pagina salvata al modello va solo il sito.
+  test('il download finito si racconta senza il nome del file, e della pagina salvata parte solo il sito', async ({ app, shell, openTab, testServer }) => {
+    test.setTimeout(120_000);
+    const srv = await apriServer();
+    try {
+      await home(app);
+      await modelloHome(app);
+      await davanti(app, true);
+      await app.evaluate(async ({}, url) => globalThis.SN_SAVED_PAGES.save({ url, title: 'Esami di Mario Rossi' }), `https://${SANITA}/esami/rossi`);
+      await scaricaLontano({ app, shell, openTab, testServer, srv, host: SANITA, nome: 'lento-Referto_Mario_Rossi.pdf' });
+      await expect.poll(() => spontanei(app), { timeout: 15_000 }).toEqual([`È arrivato un file da ${SANITA}.`]);
+      const prompt = await app.evaluate(() => globalThis.__home.join('\n'));
+      expect(prompt).not.toContain('Referto_Mario');
+      expect(prompt).not.toContain('Mario Rossi');
+      expect(prompt).not.toContain('esami/rossi');
+      expect(prompt).toContain(`[pagina riservata: solo il sito] ${SANITA}`);
+    } finally {
+      await srv.close();
+    }
+  });
+});
+
 test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volta, dicendo quale file è arrivato', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(120_000);
   const srv = await apriServer();
