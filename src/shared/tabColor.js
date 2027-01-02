@@ -281,7 +281,7 @@
     for (let d = 0.01; d <= 1; d += 0.01) {
       for (const x of [l + d, l - d]) {
         if (x < 0 || x > 1) continue;
-        const prova = hslToRgb(h, s, x);
+        const prova = hslToRgb(h, satA(x), x);
         if (va(prova)) return prova;
         const v = voto(prova);
         if (v > punti) { migliore = prova; punti = v; }
