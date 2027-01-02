@@ -16,6 +16,7 @@ const CHIAVE = 'filo_riavvio';
 const CARTA = 'riavvio-pc';
 const RIGA = 'riavvio-fatto';
 const MINUTO = 60 * 1000;
+const GIORNO_MS = 24 * 60 * MINUTO;
 const GIRO_LENTO_MS = 10 * MINUTO;  // nessun aggiornamento aspetta
 const GIRO_MS = 5 * MINUTO;
 const GIRO_VICINO_MS = MINUTO;      // quasi il momento
