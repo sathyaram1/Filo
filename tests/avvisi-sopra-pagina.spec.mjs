@@ -5,6 +5,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { sceltiInFile } from './helpers/appFile.mjs';
 
 const FILE = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(2048));
 
