@@ -249,6 +249,7 @@ test('il nome lungo di un pulsante nella domanda ha i puntini in mezzo, e intero
     expect(voce.testo, 'chi decide vede che manca un pezzo').toMatch(/ … .*prima della scadenza$/);
     expect(voce.hover).toBe(NOME_LUNGO);
     await page.mouse.move(voce.centro.x, voce.centro.y);
+    await expect(page.locator('[data-sn-fumetto] .tip')).toHaveText(NOME_LUNGO, { timeout: 5_000 });
     await page.screenshot({ path: 'tests/.shots/agire-nelle-pagine-nome-lungo.png' });
   } finally {
     await ripristina(app);
