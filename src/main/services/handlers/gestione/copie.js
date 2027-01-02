@@ -102,10 +102,7 @@ module.exports = function creaCopie() {
     leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
     leggiCambiati: async ({ since, fields }) => FEEDBACK().listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields }),
     conta: async () => FEEDBACK().countAll({ timeoutMs: 20000, idToken: await liveToken() }),
-    leggiVersioni: async () => {
-      const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['__name__'] });
-      return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
-    },
+    leggiVersioni: versioniDiTutti,
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
     disco: discoDi(LISTA, { portachiavi }),
   });
