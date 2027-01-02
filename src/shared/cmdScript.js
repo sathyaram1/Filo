@@ -161,6 +161,8 @@
       if (!l.file.length && CAMBIANO.has(nomeProgramma(parole[0])) && det.level > 1) c.note.cambia = true;
       if (l.ignoto) c.note.lancioIgnoto = true;
       for (const f of l.file) {
+        // Il pezzo si misura anche come se il `cd` di prima fosse fallito: lì il file di solito non c'è.
+        if (c.cdFallito && stato(f.percorso, c) !== 'file') continue;
         if (c.note.cambia) c.note.cambiati.add(f.percorso);
         if (!c.note.lanciati.has(f.percorso)) c.note.lanciati.set(f.percorso, f.tipo);
       }
