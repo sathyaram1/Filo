@@ -25,7 +25,7 @@ export function comandoComune(cosa) {
     .replace(/\s+(?!\S*\.\w+…$)(?!\[…\]$)\S*…$/, '')
     .replace(/(^|\s)(?=[\w-]*\d)(?=[\w-]*[A-Z])[\w-]{12,}(?=\s|$)/g, '$1[…]')
     .replace(/(?:\s*\[…\])+$|…$/, '')
-    .replace(/(^|[\s=:,#])\d+(?:[.,:]\d+)*(?=$|[\s,:])/g, '$1N')
+    .replace(/(^|[\s=:,#])\d+(?:[.,:]\d+)*(?=p?(?:$|[\s,:]))/g, '$1N')
     .trim() || unaRiga(cosa) || '(senza testo)';
 }
 
