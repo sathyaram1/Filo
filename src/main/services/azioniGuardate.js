@@ -54,7 +54,7 @@ async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = n
   // `seguito`: di cosa è la risposta che l'utente darà, per i contatori.
   const conta = (chiede) => {
     if (e.esito !== 'blocca') misura('giudizio', tipo, info, e);
-    const blocco = e.esito === 'blocca' ? misura('bloccata', tipo, info, e, { posto: ricordo ? null : posto, domanda: insiste || domanda, chiede }) : null;
+    const blocco = e.esito === 'blocca' ? misura('bloccata', action, info, e, { posto: ricordo ? null : posto, domanda: insiste || domanda, giro, chiede }) : null;
     return chiede && (blocco || ignota) ? { seguito: { blocco: blocco || null, ignota } } : {};
   };
   const riga = { esito: e.esito, testo: A.rigaGuardiano({ ...e, costo: decisione.costo }) };
