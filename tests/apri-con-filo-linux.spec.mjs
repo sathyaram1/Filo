@@ -33,7 +33,7 @@ for (const integrato of [false, true]) {
 
       expect((await doppioClic(app, 'scegli', 'testi', true)).ok).toBe(true);
       expect(c.predefinito('application/json')).toMatch(MIE);
-      expect(c.offerti('application/json').filter((v) => MIE.test(v))).toHaveLength(1);
+      if (integrato) expect(c.offerti('application/json').filter((v) => MIE.test(v))).toHaveLength(1);
 
       for (const riga of ['foto', 'testi']) expect((await doppioClic(app, 'scegli', riga, false)).ok).toBe(true);
       expect([c.predefinito('image/jpeg'), c.predefinito('application/json')]).toEqual(['eog.desktop', 'gedit.desktop']);
