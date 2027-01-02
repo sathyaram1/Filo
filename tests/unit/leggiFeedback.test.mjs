@@ -139,7 +139,7 @@ test('chi l’ha mandato, in parole', () => {
   for (const clientId of ['local:claude', 'owner:me', 'routine:verifier', 'agent:x', 'non-provato:owner:me']) {
     assert.equal(mod.mittenteInParole({ clientId }), 'un utente', clientId);
   }
-  assert.equal(mod.mittenteInParole({ clientId: 'routine:verifier', senderProof: 'server' }), 'un’automazione (verifier)');
+  assert.equal(mod.mittenteInParole({ clientId: 'routine:verifier', senderProof: 'server' }), 'un’automazione (chi verifica)');
   assert.equal(mod.mittenteInParole({ clientId: 'c-utente' }), 'un utente');
 });
 

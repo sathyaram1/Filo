@@ -7,7 +7,7 @@
 
   function init(pagina) {
     const {
-      mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
+      mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, origineTesto, autoreTesto, sendToMain, formatDateTime,
       opzioniLivelli, feedbacksColNumero, apriFeedbackDi, opzioniFusioni, loadMergeApprovals, ridisegnaPannelloAperto,
       formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
       stopCardEvaluating, openDetail, opzSezioni, ACTION_TITLE, TITOLO_CORREZIONE, applyAction, leggiSegno,
@@ -647,7 +647,7 @@
 
       const html = `
       <div class="mg-sender-info">
-        <div class="mg-sender-stat"><strong>${esc(senderLabel(group[0] || { clientId: mittente }))}</strong></div>
+        <div class="mg-sender-stat"><strong title="${esc(autoreTesto(group[0]))}">${esc(origineTesto(group[0]))}</strong></div>
         <div class="mg-sender-stat">${esc(mittente === '__anon__' ? 'anonimo' : mittente)}</div>
         <div class="mg-sender-stat">${esc(oldestStr)}</div>
         <div class="mg-sender-stat">Feedback totali: <strong>${total}</strong></div>

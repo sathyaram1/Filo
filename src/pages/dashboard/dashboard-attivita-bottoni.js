@@ -15,6 +15,7 @@
   const { iconaSitoEl, bottoniSalvate, bottoneRimettiSalvata } = global.SN_DASH_ATT_SALVATE;
   const { cartaRiassunto, renderBottoneRiordino, renderDeleteArchivePanel } = global.SN_DASH_ATT_SCHEDE;
   const RA = global.SN_RIGHE_ATTIVITA;
+  const MAX_SCRITTA = 80;
   const {
     rigaLetturaPagina, indirizzoLetto, sceltaContatori, sceltaAutonomia,
     testoRicercaDocumenti, testoRinominati, testoEliminati,
@@ -193,7 +194,10 @@
         // che annunciano il resto.
         if (domanda.parti) {
           const s = document.createElement('span');
-          conRiquadri(s, domanda.parti);
+          // La scritta di un pulsante del sito può essere un paragrafo: qui si accorcia, intera sta nel popup e al passaggio del mouse.
+          const lunga = (p) => /^(?:CLICCA|SCRIVI_NELLA_PAGINA)$/.test(type) && p && p.citazione && p.citazione.length > MAX_SCRITTA;
+          conRiquadri(s, domanda.parti.map((p) => (lunga(p) ? { ...p, citazione: `${p.citazione.slice(0, MAX_SCRITTA - 1)}…` } : p)));
+          btn.title = domanda.parti.some(lunga) ? global.SN_ESITO.primaRigaConferma(String(a._confirm.text || '')) : '';
           btn.replaceChildren(s);
         } else btn.textContent = global.SN_ESITO.primaRigaConferma(String(a._confirm.text || '')) || 'Esegui';
         const segnalazione = RA.testoSegnalazione(a);

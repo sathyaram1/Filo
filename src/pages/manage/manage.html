@@ -691,7 +691,7 @@
     .mg-fs-intro { font-size: 13px; color: var(--sn-muted); margin: 0 0 18px; }
     .mg-fs-denied, .mg-fs-loading { font-size: 13px; color: var(--sn-muted); padding: 24px 0; }
 
-    /* Barra della finestra + filtro per creatore: due file di pasticche. */
+    /* Barra della finestra + filtro per origine: due file di pasticche. */
     .mg-fs-bar {
       display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
       margin-bottom: 10px;
@@ -938,12 +938,8 @@
     .mg-and-seg[data-voce="p1"] { background: var(--mg-prio-1); }
     .mg-and-seg[data-voce="p0"] { background: var(--mg-prio-0); }
     .mg-and-seg[data-voce="utenti"] { background: var(--sn-accent); }
-    .mg-and-seg[data-voce="owner"] { background: var(--sn-success); }
-    .mg-and-seg[data-voce="sessione_locale"] { background: color-mix(in srgb, var(--sn-success) 45%, var(--sn-bg)); }
+    .mg-and-seg[data-voce="tu"] { background: var(--sn-success); }
     .mg-and-seg[data-voce="routine"] { background: var(--sn-muted); }
-    .mg-and-seg[data-voce="manutentore"] { background: color-mix(in srgb, var(--sn-accent) 45%, var(--sn-bg)); }
-    .mg-and-seg[data-voce="audit"] { background: var(--sn-error); }
-    .mg-and-seg[data-voce="altro"] { background: var(--sn-border); }
     .mg-and-seg[data-voce="fusioni_main"] { background: var(--sn-success); }
     .mg-and-seg[data-voce="domande"] { background: var(--sn-accent); }
     .mg-and-seg[data-voce="sicurezza"] { background: var(--sn-error); }
@@ -1037,9 +1033,13 @@
       transition: transform calc(0.1s * var(--sn-motion, 1));
     }
     .mg-fiducia-segno:hover { transform: scale(1.25); }
-    /* Subito dopo il titolo (Risolti, Archiviati, ricerca) lo scudo resta sulla sua riga: il titolo gli cede il posto
-       invece di mandarlo a capo da solo. */
-    .mg-item-title:has(+ .mg-fiducia-segno) { min-width: min(calc(var(--mg-title-min, 8em) - 20px), 100%); }
+    /* Subito dopo il titolo (Risolti, Archiviati, ricerca) lo scudo resta sulla sua riga: il titolo gli tiene il posto
+       nel suo margine, così a nessuna larghezza va a capo da solo. */
+    .mg-item-title:has(+ .mg-fiducia-segno) {
+      --mg-posto-scudo: calc(var(--mg-scudo-size, 11px) + 6px);
+      min-width: min(calc(var(--mg-title-min, 8em) - 20px), 100%); margin-right: var(--mg-posto-scudo);
+    }
+    .mg-item-title + .mg-fiducia-segno { margin-left: calc(-6px - var(--mg-scudo-size, 11px)); }
     /* Quello che sta già a destra (priorità, data) tiene lo spazio libero: lo scudo gli si mette accanto. */
     :is(.mg-priority, .mg-posto, .mg-domanda-data, .mg-domanda-prio) ~ .mg-fiducia-segno { margin-left: 0; }
     .mg-fiducia-segno svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -1107,8 +1107,14 @@
       .mg-item--evaluating { animation: none; }
       .mg-eval-dots i { animation-duration: calc(2.5s * max(var(--sn-motion, 1), 2.5 - 10000 * var(--sn-motion, 1))); }
     }
-    /* Icona d'autore (chi ha scritto il feedback): owner/utente/Claude/Filo. */
-    .mg-item-author { flex: 0 0 auto; font-size: 13px; line-height: 1; align-self: center; }
+    /* L'origine (#4389), sempre nello stesso punto: il titolo comincia alla stessa altezza qualunque sia la parola. Le
+       persone si riconoscono per prime, le routine, di solito le più numerose, sono le più quiete. */
+    .mg-item-author {
+      flex: 0 0 auto; min-width: var(--mg-origine-larghezza, 3.6em); font-size: 11px; align-self: center;
+      color: var(--mg-origine-color, var(--sn-fg));
+    }
+    .mg-item-author[data-origine="utenti"] { font-weight: 700; }
+    .mg-item-author[data-origine="routine"] { color: var(--mg-origine-quieta-color, var(--sn-muted)); }
     .mg-item-num { font-size: 11px; color: var(--sn-muted); font-weight: 600; flex: 0 0 auto; }
     /* Il segno dei Ricevuti: la forma del livello che ha fermato la pratica, più piccola di quella del dettaglio
        perché sta nella riga del titolo. Il contorno nel colore del testo la tiene leggibile anche sul bianco. */
@@ -2443,7 +2449,7 @@
       <div class="mg-review" id="mgReviewGrid">
 
         <div class="mg-col" id="mgListCol">
-          <!-- Il tasto destro, o il glifo ⇅, apre il menu di riordino (numero / priorità / creatore). -->
+          <!-- Il tasto destro, o il glifo ⇅, apre il menu di riordino (numero / priorità / origine). -->
           <div class="mg-col-head mg-list-head-row" id="mgListHeadRow">
             <!-- La Fila a fila accesa (SPEC-FILA § 1, #3114): un posto alla volta, ricordato; una riga lasciata su una voce
                cambia posto. Lo scrive manageFila.js. -->
@@ -2457,6 +2463,8 @@
                 title="Riordina i feedback — clic o tasto destro" aria-label="Riordina i feedback">⇅</button>
             </span>
           </div>
+          <!-- Per origine (#4389), in ogni scheda dei feedback: si comporta come quello dei livelli. Voci: manageFiltri.js. -->
+          <div class="mg-livelli-filtro" id="mgOriginiFiltro" role="group" aria-label="Filtra per origine" hidden></div>
           <!-- Ricevuti per livello (SPEC-DOMANDE §2.2): nessuno acceso = tutto, più accesi = unione. Non si ricorda. -->
           <div class="mg-livelli-filtro" id="mgLivelliFiltro" role="group" aria-label="Filtra i Ricevuti per livello" hidden>
             <button type="button" class="mg-livello-btn" data-livello="l1" aria-pressed="false" title="Fermi al filtro d’ingresso">L1<span class="mg-livello-count"></span></button>
@@ -2692,7 +2700,7 @@
     </section>
 
     <!-- Due sorgenti, due date: i feedback (data d'invio) e il registro dei worker (data di lavorazione).
-         Finestra e creatore valgono su tutta la scheda; i conti li fa src/shared/feedbackStats.js. -->
+         Finestra e origine valgono su tutta la scheda; i conti li fa src/shared/feedbackStats.js. -->
     <section class="mg-panel" id="panel-fbstats" data-panel="fbstats">
       <div class="mg-fs" id="mgFsRoot">
         <h2>Statistiche feedback</h2>
@@ -2712,8 +2720,8 @@
             <span class="mg-fs-finestra" id="mgFsFinestra"></span>
           </div>
 
-          <!-- Filtro per creatore -->
-          <div class="mg-fs-bar" id="mgFsCreators" role="group" aria-label="Filtro per creatore"></div>
+          <!-- Filtro per origine -->
+          <div class="mg-fs-bar" id="mgFsCreators" role="group" aria-label="Filtro per origine"></div>
 
           <!-- Da dove partono davvero i numeri qui sotto -->
           <p class="mg-fs-nota" id="mgFsNota" hidden></p>

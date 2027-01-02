@@ -4,10 +4,11 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, menuAperto, pannelloFermo } from './helpers/barra.mjs';
-import { homeIntera, TASTO } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima, TASTO } from './helpers/tastiHome.mjs';
 
 test('Nella home Impostazioni e Profilo sono app della griglia; le altre voci stanno nella barra laterale', async ({ app, openTab }) => {
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await openTab('filo://newtab/');
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="impostazioni"]')).toBeVisible({ timeout: 8_000 });
   await expect(page.locator('.dash-altro-griglia.vista .dash-altro-app[data-id="profilo"]')).toBeVisible();

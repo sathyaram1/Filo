@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -62,7 +63,7 @@ async function piazzaUnPezzo(gioco) {
 
 test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo la scheda e dal menu App ritrovo la partita', async ({ app, shell }) => {
   test.setTimeout(90_000);
-  const casa = await home(app);
+  const casa = await conLeCarteSotto(app, await home(app));
   // La home intera, prima di cercare la carta: su main è il «prima» del confronto.
   await casa.waitForTimeout(1500);
   await casa.screenshot({ path: join(SHOTS, 'scacchissimi-home-di-filo.png') });
@@ -138,7 +139,7 @@ test('dentro il pacchetto: i caratteri a mano, i video del tutorial e le AI scri
 // #1378.1 — chi torna alla home con una partita a metà lo legge sulla carta, e «Riprendi» la apre dov'era.
 test('con una partita lasciata a metà la carta della home dice contro chi e «Riprendi» la riapre', async ({ app }) => {
   test.setTimeout(90_000);
-  const casa = await home(app);
+  const casa = await conLeCarteSotto(app, await home(app));
   const carta = casa.locator('#tieni .dash-carta[data-tipo="scacchissimi"]');
   await expect(carta).toBeVisible();
   await expect(carta.locator('.dash-carta-az.principale')).toHaveText('Gioca');

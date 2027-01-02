@@ -8,14 +8,34 @@ export async function homeIntera(app) {
   await app.evaluate(async () => { await chrome.storage.local.set({ filo_onboarding: { done: true } }); });
 }
 
-export const TASTO = (id) => `#altro .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
+// La home di chi l'aveva già sistemata prima della griglia unica (#4310): un'icona per posto, e le carte sotto la griglia.
+// Una disposizione che lo spec ha già cambiato resta (riavvii compresi). → true se l'ha scritta: la home va ricaricata.
+export async function grigliaDiPrima(app) {
+  return app.evaluate(async () => {
+    const C = globalThis.SN_CARTE_HOME;
+    const chiave = globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME;
+    const ora = (await chrome.storage.local.get(chiave))[chiave];
+    if (ora && !ora.partenza) return false;
+    await chrome.storage.local.set({ [chiave]: { ...C.predefinitaDiPrima(), versione: C.VERSIONE } });
+    return true;
+  });
+}
+
+// La stessa, su una home già aperta: torna quando è ridisegnata.
+export async function conLeCarteSotto(app, page) {
+  if (await grigliaDiPrima(app)) await page.reload();
+  await expect(page.locator('#tieni .dash-carta').first()).toBeVisible({ timeout: 15_000 });
+  return page;
+}
+
+export const TASTO = (id) => `:is(#altro, #altroFuori) .dash-altro-app[data-tasto="1"][data-id="${id}"]`;
 
 // Il campo della ricerca, aperta col clic sul suo tasto come farebbe l'utente; se il tasto non è in vista (nel «+», o la
 // home del primo incontro) la si apre come la apre «cerca nel filo» dalla chat.
 export async function campoRicerca(page) {
   const campo = page.locator('#cercaInput');
   if (await campo.isVisible().catch(() => false)) return campo;
-  const tasto = page.locator(`.dash-altro-griglia.vista ${TASTO('cerca').replace('#altro ', '')}`);
+  const tasto = page.locator(`.dash-altro-griglia.vista .dash-altro-app[data-id="cerca"]`);
   if (await tasto.isVisible().catch(() => false)) await tasto.click();
   else await page.evaluate(() => window.SN_DASH_CERCA.apri());
   await expect(campo).toBeVisible({ timeout: 10_000 });

@@ -4,6 +4,7 @@
 
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as S from './lib/spinte.mjs';
@@ -11,8 +12,9 @@ import * as S from './lib/spinte.mjs';
 const QUI = fileURLToPath(import.meta.url);
 // Il checkout di Filo di questo script: lì vivono i biglietti locali anche quando spinge il clone di filo-security.
 const FILO = resolve(dirname(QUI), '..');
-// L'invio in sottofondo aspetta un attimo: le spinte di un salvataggio dopo l'altro partono insieme.
-const ATTESA_INVIO_MS = 2000;
+// Le spinte di un salvataggio dopo l'altro partono insieme. In routine una chiamata ogni 30 s invece che ogni 2 le taglia
+// del 71% (misura su 437 rami, #4272); di più taglia poco e lascia più spinte non dichiarate a una sessione che muore.
+const ATTESA_INVIO_MS = { routine: 30000, locale: 2000 };
 
 async function leggiStdin() {
   if (process.stdin.isTTY) return '';
@@ -39,7 +41,7 @@ export async function prePush({ repo, radice, url = '', righe, env = process.env
   const spinte = S.spinteDelPrePush(radice, righe);
   let n = 0;
   for (const g of S.perAutore(radice, chi, spinte)) n += S.accoda(radice, g.chi, repo, g.spinte);
-  if (n && !env.FILO_SPINTE_SENZA_INVIO) lanciaInvio(radice, env);
+  if (n && !env.FILO_SPINTE_SENZA_INVIO) lanciaInvio(radice, env, ATTESA_INVIO_MS[chi.tipo]);
   return n;
 }
 
@@ -103,9 +105,10 @@ export function postRewrite({ radice, righe } = {}) {
   }
 }
 
-function lancia(radice, env) {
-  const figlio = spawn(process.execPath, [QUI, '--invia', radice, '--attendi', String(ATTESA_INVIO_MS)], {
-    detached: true, stdio: 'ignore', env, windowsHide: true,
+function lancia(radice, env, attesaMs) {
+  // Fuori dalla cartella del lavoro: lì dentro sembrerebbe lavoro vivo, e il rilascio aspetterebbe lui (lavoro-vivo.mjs).
+  const figlio = spawn(process.execPath, [QUI, '--invia', radice, '--attendi', String(attesaMs)], {
+    cwd: tmpdir(), detached: true, stdio: 'ignore', env, windowsHide: true,
   });
   figlio.unref();
 }

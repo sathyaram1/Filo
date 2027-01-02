@@ -21,6 +21,9 @@
   let nelPiu = () => [];
   let mostrateFirma = '';
   let stato = null;
+  // Quanto dura la batteria, o quanto manca alla carica: { tipo, testo }, null finché Filo non sa dirlo.
+  let durata = null;
+  let disegnata = null;
   // Senza scelta una voce si vede.
   let visibili = {};
   const voci = {};
@@ -71,6 +74,7 @@
     let r = null;
     try { r = await send({ type: MSG.SISTEMA_STATO, subito }); } catch (_) {}
     if (r && Array.isArray(r.pannelli)) pannelli = r.pannelli;
+    if (r) durata = r.durataBatteria || null;
     if (r && r.ok && r.stato) aggiornato(r.stato);
   }
 
@@ -185,11 +189,14 @@
   }
   const contaVoce = (voce, come) => contaGesto({ gesto: 'riquadro_sistema', voce, come });
 
+  // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
+  const appDi = (v) => ({ bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME })[v];
+  // Il clic sulla voce, dalla griglia o dall'elenco delle app: la sua app, o il riquadro per l'ora.
+  const usa = (v, ancora) => (appDi(v) ? appDi(v).apri() : apriBox(v, ancora));
   function creaVoce(v) {
-    // #2396, #2400, #2406, #2407 — queste sono app: il clic dà loro la colonna; il tasto destro resta il riquadro rapido.
-    const app = { bluetooth: global.SN_DASH_BLUETOOTH, rete: global.SN_DASH_WIFI, batteria: global.SN_DASH_BATTERIA, volume: global.SN_DASH_VOLUME }[v];
+    const app = appDi(v);
     return P().creaVoce(v, {
-      apri: (el) => (app ? app.apri() : apriBox(v, el)),
+      apri: (el) => usa(v, el),
       riquadro: (el, punto) => apriBox(v, el, punto),
       passa: v === 'batteria' && app && app.precarica,
       frase: () => (descrizione()[v] || {}).copia,
@@ -241,6 +248,7 @@
     }
     for (const q of viste()) aggiornaVista(q, d);
     global.SN_DASH_VOLUME?.statoNuovo(d.volume);
+    if (disegnata) disegnata();
   }
 
   // ── Il riquadro della voce: tasto destro, clic, Invio. Dice tutto quello che la voce sa, e la toglie ──
@@ -716,6 +724,13 @@
   function apri(v, errore = null) {
     const x = voci[v];
     if (!x) return;
+    // La voce non si vede (tolta dalla griglia, o la barra è nascosta): il riquadro non avrebbe un posto, l'app sì.
+    const app = appDi(v);
+    if (app && !x.el.checkVisibility({ visibilityProperty: true })) {
+      app.apri();
+      if (errore) diRifiuto(errore);
+      return;
+    }
     apriBox(v, x.el);
     if (errore && box && box.errore) mostraErrore(box.errore, errore);
   }
@@ -820,7 +835,7 @@
 
   function imposta(voce, mostra) {
     cambiaVisibili({ ...visibili, [voce]: mostra });
-    send({ type: MSG.UPDATE_SETTINGS, settings: { homeSistema: { [voce]: mostra } } }).catch(() => {});
+    return send({ type: MSG.UPDATE_SETTINGS, settings: { homeSistema: { [voce]: mostra } } }).catch(() => {});
   }
 
   function apriBox(v, ancora, punto) {
@@ -843,9 +858,13 @@
     const comandi = creaComandi(questo, x);
     if (comandi) { el.appendChild(comandi); questo.comandi = comandi; }
     // #2394 — niente «Copia» del riquadro: la frase la porta chi trascina la voce in chat, il nome lo copia il tasto destro.
-    const azioni = [voceAvvisi(v), [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); imposta(v, false); }]].filter(Boolean);
+    // Nella griglia la voce ha anche le sue misure, e toglierla è una mossa che si annulla (dashboard-griglia.js).
+    const Carte = global.SN_DASH_CARTE;
+    const misure = (Carte ? Carte.vociMisura(v) : []).map((m) => [m.etichetta, () => { chiudiBox(); m.fai(); }]);
+    const togli = [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); if (Carte) Carte.togliVoce(v); else imposta(v, false); }];
+    const azioni = [...misure, voceAvvisi(v), togli].filter(Boolean);
     for (const altra of nelPiu()) {
-      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); global.SN_DASH_CARTE.rimettiVoce(altra); }]);
+      if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); Carte.rimettiVoce(altra); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
@@ -899,11 +918,12 @@
     const r = await comanda(richiesta);
     inVolo.delete(cosa);
     disegna();
-    // Un rifiuto non è muto: la frase del main, e dove si rimedia.
-    if (!r.ok) {
-      try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
-    }
+    if (!r.ok) diRifiuto(r);
     return r;
+  }
+  // Un rifiuto non è muto: la frase del main, e dove si rimedia.
+  function diRifiuto(r) {
+    try { global.SN_POPUP?.showToast?.([r.frase || P().NON_RISPOSTO, r.dove].filter(Boolean).join(' ')); } catch (_) {}
   }
 
   // Per la griglia: il nodo di ogni voce (resta lo stesso, la griglia lo sposta nel suo posto), quali si vedono, quali
@@ -911,7 +931,9 @@
   global.SN_DASH_SISTEMA = {
     interruttori, commuta,
     quandoInterruttori: (fn) => { perInterruttori = fn; },
-    init, aggiornato, applicaImpostazioni, elencoArrivato, chiudiBox, scrive, apri, imposta,
+    init, aggiornato, applicaImpostazioni, elencoArrivato, chiudiBox, scrive, apri, usa, imposta,
+    quandoDisegna: (fn) => { disegnata = fn; },
+    durataBatteria: () => durata,
     voce: (v) => (voci[v] ? voci[v].el : null),
     mostrata: (v) => ORDINE.includes(v) && mostra(v, descrizione()),
     letta: () => !!stato,

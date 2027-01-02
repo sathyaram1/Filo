@@ -35,6 +35,7 @@
     'desktop', 'out', 'elf',
     // Interpretati ovunque ci sia l'interprete (su Windows basta il doppio clic).
     'jar', 'js', 'py', 'pyw', 'pyc', 'pyo', 'pyz', 'pyzw',
+    'ahk', 'au3', 'rb', 'rbw', 'pl',
   ];
 
   const SET = new Set(ESTENSIONI);

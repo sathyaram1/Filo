@@ -186,7 +186,7 @@ test('il segno messo da una sessione dice chi l’ha messo come la testata, non 
   await apri(page, [fb({ localOnly: { by: 'local:claude', at: SEGNO.at } })], { tab: 'queue' });
   const etichetta = page.locator('.mg-item[data-id="loc-1"] .mg-local-badge');
   await expect(etichetta).toBeVisible();
-  await expect(etichetta).toHaveAttribute('title', /Segno messo da Claude \(sessione locale\)/);
+  await expect(etichetta).toHaveAttribute('title', /Segno messo da sessione sul PC/);
   await expect(etichetta).not.toHaveAttribute('title', /local:claude/);
 });
 

@@ -35,6 +35,8 @@ const CASI = [
   { operazione: 'elimina' },
   { operazione: 'sistema' },
   { operazione: 'guarda' },
+  { operazione: 'quando' },
+  { operazione: 'perche' },
   { _daSola: true },
   { cosa: 'fotogramma' },
 ];
@@ -45,7 +47,7 @@ const ATTESI = {
     + 'LEGGI_DOCUMENTO LEGGI_ESITO LEGGI_FILE LEGGI_GESTIONE LEGGI_IMPOSTAZIONI LEGGI_MEMORIA LEGGI_TRASPARENZA POSTA_CERCA POSTA_ELENCO '
     + 'POSTA_LEGGI POSTA_MEMORIA RITIRA_FEEDBACK SCHEDE_CHIUSE VAI_ALLA_CHAT VEDI_SCHERMO',
   '0,1': 'COMANDA_VIDEO',
-  '0,1,2': 'SALUTE_COMPUTER',
+  '0,1,2': 'SALUTE_COMPUTER RIAVVIO_PC',
   '0,2': 'CERCA_WEB IMMAGINI_WEB LEGGI_PAGINA RITAGLIA_VIDEO TRASCRIVI_MEDIA',
   '0,2,3,4': 'ESEGUI_COMANDO',
   '0,3': 'CLICCA',

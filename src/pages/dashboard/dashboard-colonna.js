@@ -10,7 +10,8 @@
   let cambio = false;
 
   // Il menu del tasto destro, una conferma o il riquadro rapido aperti sopra l'app non sono «fuori»: agiscono su di lei.
-  const SOPRA = '.sn-menu, .sn-confirm-host, .sn-select-pop, .sn-tooltip';
+  const CON_ESC = '.sn-menu, .sn-confirm-host, .sn-select-pop';
+  const SOPRA = `${CON_ESC}, .sn-tooltip`;
   const nostra = (nome) => { const s = global.history.state; return !!(s && s.filoColonna && (!nome || s.filoColonna === nome)); };
   const segna = (nome) => global.history.pushState({ ...(global.history.state || {}), filoColonna: nome }, '');
   // La voce tolta da una chiusura con Esc o la X torna indietro dopo: un'app riaperta nel frattempo non si richiude.
@@ -37,6 +38,13 @@
       if (!t || a.colonna.contains(t) || t.closest(SOPRA)) return;
       a.chiudi();
     }, true);
+    // Esc vale dovunque sia il cursore: un'app aperta a parole lo lascia nella chat. Ultimo di tutti, sulla finestra: chi
+    // lo usa da sé (un campo che si rinomina, un menu, l'elenco delle app, una citazione) l'ha già preso.
+    global.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !attuale || document.querySelector(CON_ESC)) return;
+      e.preventDefault();
+      attuale.chiudi();
+    });
   }
 
   // `chiudi`: la chiusura dell'app, che a sua volta chiama lascia(). `clicFuori`: un clic fuori dalla colonna la chiude
@@ -50,16 +58,6 @@
       cambio = true;
       try { attuale.chiudi(); } finally { cambio = false; }
     }
-    if (!host._colonnaEsc) {
-      host._colonnaEsc = true;
-      // Esc vale col fuoco dentro l'app; chi lo usa da sé (un campo che si rinomina, un menu) lo ferma prima.
-      host.addEventListener('keydown', (e) => {
-        if (e.key !== 'Escape' || e.defaultPrevented || !attuale || attuale.host !== host) return;
-        e.preventDefault();
-        e.stopPropagation();
-        attuale.chiudi();
-      });
-    }
     attuale = { nome, host, chiudi, clicFuori, colonna };
     if (!tornando) {
       if (nostra()) global.history.replaceState({ ...global.history.state, filoColonna: nome }, '');
@@ -67,6 +65,7 @@
     }
     colonna.dataset.app = nome;
     host.hidden = false;
+    global.SN_DASH_BARRA_APP.appPresa(nome);
     // La stessa entrata per ogni app: la classe si rimette per far ripartire l'animazione.
     host.classList.remove('dash-colonna-entra');
     void host.offsetWidth;
@@ -81,7 +80,8 @@
     host.classList.remove('dash-colonna-attiva', 'dash-colonna-entra');
     delete colonna.dataset.app;
     if (!cambio && !daCronologia && nostra(nome)) { tornando = true; global.history.back(); }
+    if (!cambio) global.SN_DASH_BARRA_APP.appLasciata();
   }
 
-  global.SN_DASH_COLONNA = { init, prendi, lascia, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
+  global.SN_DASH_COLONNA = { init, prendi, lascia, chiudi: () => { if (attuale) attuale.chiudi(); }, di: () => (attuale ? attuale.nome : null), inCambio: () => cambio };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

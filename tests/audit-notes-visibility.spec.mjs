@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { homeIntera } from './helpers/tastiHome.mjs';
 
 const EDITOR = 'filo://editor/editor.html';
 
@@ -149,9 +150,12 @@ async function openLauncherPopup(shell, app) {
 test('nella home i controlli sono solo quelli del browser: nessuna porta agli appunti', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
-  // I tasti di «altro» (#2372), in vista e nel «+»: ci sono anche nella home del primo incontro, che li tiene nascosti.
-  const controls = page.locator('#altro .dash-altro-app[data-tasto="1"]');
-  await expect(controls.first()).toBeAttached({ timeout: 8_000 });
+  // L'elenco del «+» ha tutte le app, quelle già nella griglia comprese (#4310).
+  await homeIntera(app);
+  await page.reload();
+  await page.locator('#altroPiu').click();
+  const controls = page.locator('#altroFuori .dash-altro-app[data-tasto="1"]');
+  await expect(controls.first()).toBeVisible({ timeout: 8_000 });
 
   // Assert POSITIVO sull'insieme completo: se tornasse una voce "Appunti"
   // (o qualsiasi altra porta separata) l'elenco non combacerebbe più.

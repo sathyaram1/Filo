@@ -59,7 +59,7 @@
       updateLivelliFiltro();
       if (!sezioniAttendibili()) return;
       const counts = pagina.dataLoaded
-        ? MR.manageTabCounts(pagina.allFeedbacks, opzSezioni({ starredOnly: pagina.starredOnly, confirmedOnly: pagina.confirmedOnly, livelli: pagina.livelliScelti, soloNonFidate: pagina.soloNonFidate }))
+        ? MR.manageTabCounts(pagina.allFeedbacks, opzSezioni({ starredOnly: pagina.starredOnly, confirmedOnly: pagina.confirmedOnly, livelli: pagina.livelliScelti, ...pagina.filtriVista }))
         : null;
       const capped = counts ? loadHitCap() : false;
       // Una sezione che ha ricevuto schede mentre si guardava altro lo dice.

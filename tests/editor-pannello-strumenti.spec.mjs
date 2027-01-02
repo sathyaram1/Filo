@@ -1,9 +1,10 @@
 // #1876 — Il pannello degli strumenti dell'Editor: Salva nelle impostazioni di uno strumento non lo chiude (#1433.1), e
-// con l'Aiuto ridotto alla casella striscia e pannello stanno contro il bordo destro (#1433.2).
+// con l'Aiuto ridotto alla casella linguetta e pannello stanno contro il bordo destro (#1433.2).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
 import { EDITOR, strumento, pannelloAperto } from './helpers/strumentiEditor.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const SHOTS = 'tests/.shots';
@@ -24,12 +25,6 @@ async function scrivi(ed, testo) {
   await ed.click('#doc');
   await ed.keyboard.type(testo);
 }
-// Col puntatore, come l'utente: un clic sulla striscia apre il pannello «di passaggio», che si chiude uscendone.
-async function apriDallaStriscia(ed) {
-  const s = await ed.locator('.pd-striscia').boundingBox();
-  await ed.mouse.click(s.x + s.width / 2, 400);
-  await expect.poll(() => pannelloAperto(ed)).toBe(true);
-}
 async function contaCaratteri(ed, bottone = '#cfgSave') {
   await strumento(ed, 'word-count').locator('.pd-contenuto').click({ button: 'right' });
   await menuDi(ed).scegli('Impostazioni di');
@@ -40,10 +35,10 @@ async function contaCaratteri(ed, bottone = '#cfgSave') {
 }
 const conteggio = (ed) => strumento(ed, 'word-count').locator('.ed-wc').innerText().then((t) => t.replace(/\s+/g, ' ').trim());
 
-test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia aperto il pannello e mostra subito i caratteri', async ({ openTab }) => {
+test('aperto dalla linguetta, Salva nelle impostazioni del Conteggio lascia aperto il pannello e mostra subito i caratteri', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await contaCaratteri(ed);
   await expect.poll(() => conteggio(ed)).toBe('10 caratteri');
   // Oltre il tempo d'uscita del pannello, col puntatore fermo dove ha premuto Salva.
@@ -55,10 +50,10 @@ test('aperto dalla striscia, Salva nelle impostazioni del Conteggio lascia apert
   await expect.poll(() => pannelloAperto(ed)).toBe(false);
 });
 
-test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
+test('aperto dalla linguetta, Annulla nelle impostazioni del Conteggio lascia aperto il pannello e il conteggio com\'era', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await contaCaratteri(ed, '#cfgCancel');
   await ed.waitForTimeout(900);
   expect(await pannelloAperto(ed)).toBe(true);
@@ -68,7 +63,7 @@ test('aperto dalla striscia, Annulla nelle impostazioni del Conteggio lascia ape
 test('col lucchetto chiuso, Salva nelle impostazioni del Conteggio lascia il pannello aperto', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'ciao mondo');
-  await apriDallaStriscia(ed);
+  await apriDallaLinguetta(ed);
   await ed.click('.pd-lucchetto');
   await expect.poll(() => ed.evaluate(() => document.documentElement.classList.contains('pd-bloccato'))).toBe(true);
   await contaCaratteri(ed);
@@ -77,7 +72,7 @@ test('col lucchetto chiuso, Salva nelle impostazioni del Conteggio lascia il pan
   expect(await pannelloAperto(ed)).toBe(true);
 });
 
-test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bordo destro; riaperto l\'Aiuto, tornano accanto', async ({ app, openTab }) => {
+test('con l\'Aiuto ridotto alla casella, linguetta e pannello stanno contro il bordo destro; riaperto l\'Aiuto, tornano accanto', async ({ app, openTab }) => {
   await finestra(app, 1280, 800);
   const ed = await apriEditor(openTab);
   await scrivi(ed, 'Un paragrafo per vedere dove sta il foglio.');
@@ -86,27 +81,28 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
     const wrap = document.querySelector('.ed-doc-wrap');
     const cs = getComputedStyle(wrap);
     const p = document.querySelector('.pd-pannello').getBoundingClientRect();
-    const s = document.querySelector('.pd-striscia').getBoundingClientRect();
     const a = document.querySelector('html > .sn-sidebar');
     return {
       vw: window.innerWidth,
       barra: Math.round(window.innerWidth - (wrap.getBoundingClientRect().left + wrap.clientLeft + wrap.clientWidth)),
       foglio: Math.round(wrap.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)),
       pannello: { left: Math.round(p.left), right: Math.round(p.right) },
-      striscia: { left: Math.round(s.left), right: Math.round(s.right) },
+      linguetta: Math.round(document.querySelector('.pd-linguetta').getBoundingClientRect().right),
       aiuto: a ? { left: Math.round(a.getBoundingClientRect().left), ridotto: a.classList.contains('sn-sidebar-collapsed') } : null,
     };
   });
-  const libero = (await misure()).foglio;
+  const m0 = await misure();
+  const libero = m0.foglio;
 
   await aiutoDallaBarra(app);
   await expect(ed.locator('.sn-sidebar')).toBeVisible();
   await ed.locator('.sn-sidebar-collapse').click();
   await expect(ed.locator('.sn-sidebar')).toHaveClass(/sn-sidebar-collapsed/);
 
-  // La striscia è sul bordo destro, dopo la barra di scorrimento, e non a metà finestra.
-  await expect.poll(async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.striscia.right); }).toBeLessThanOrEqual(1);
-  await apriDallaStriscia(ed);
+  // La linguetta esce dal bordo destro, non da metà finestra.
+  await ed.mouse.move(600, 300);
+  await expect.poll(async () => { const m = await misure(); return m.vw - m.linguetta; }).toBeLessThanOrEqual(m0.barra + 1);
+  await apriDallaLinguetta(ed);
   const alBordo = async () => { const m = await misure(); return Math.abs(m.vw - m.barra - m.pannello.right); };
   await expect.poll(alBordo).toBeLessThanOrEqual(1);
   await ed.waitForTimeout(900);
@@ -136,7 +132,7 @@ test('con l\'Aiuto ridotto alla casella, striscia e pannello stanno contro il bo
   await expect.poll(async () => (await misure()).foglio).toBe(libero - 272);
   await ed.screenshot({ path: `${SHOTS}/editor-pannello-aiuto-ridotto-lucchetto.png` });
 
-  // Riaperto l'Aiuto intero, striscia e pannello tornano alla sua sinistra.
+  // Riaperto l'Aiuto intero, linguetta e pannello tornano alla sua sinistra.
   await aiutoDallaBarra(app);
   await expect(ed.locator('.sn-sidebar')).not.toHaveClass(/sn-sidebar-collapsed/);
   await expect.poll(async () => {

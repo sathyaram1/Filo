@@ -44,6 +44,7 @@
   <script src="filo://shared/riflessione.js"></script>
   <script src="filo://shared/paroleBarra.js"></script>
   <script src="filo://shared/saluteComputer.js"></script>
+  <script src="filo://shared/riavvioPc.js"></script>
   <script src="filo://shared/stimaCosto.js"></script>
   <script src="filo://shared/tastieraSchermo.js"></script>
   <script src="filo://shared/vociImpostazioni.js"></script>
@@ -1084,7 +1085,7 @@
 
       <section id="sec-pannello">
         <h2>Pannello degli strumenti</h2>
-        <p class="sn-muted">Il pannello che si apre dal bordo destro delle app di Filo, come l'Editor, con gli strumenti dell'app. Resta sempre raggiungibile dalla striscia sul bordo e con la scorciatoia.</p>
+        <p class="sn-muted">Il pannello che si apre dal bordo destro delle app di Filo, come l'Editor, con gli strumenti dell'app. Resta sempre raggiungibile con la scorciatoia.</p>
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="pannelloSpinta" />
@@ -1094,8 +1095,20 @@
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="pannelloStriscia" />
-            <span>Mostra la striscia sottile sul bordo destro</span>
+            <span>Bordo di carta che esce quando il mouse si avvicina</span>
           </label>
+        </div>
+        <div id="pannelloCartaRighe">
+          <div class="sn-toggle-row">
+            <label>
+              <input type="checkbox" id="pannelloCartellino" />
+              <span>Cartellino la prima volta, finché non apri il pannello</span>
+            </label>
+          </div>
+          <label for="pannelloSporge" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto sporge la carta (pixel, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="pannelloSporge" step="1" style="width:120px;" />
+          <label for="pannelloDa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Da dove compare (percento della larghezza della finestra, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="pannelloDa" step="5" style="width:120px;" />
         </div>
         <div class="sn-toggle-row">
           <label>
@@ -1694,6 +1707,23 @@
           </select>
         </div>
         <button type="button" class="sn-btn sn-btn-secondary" id="apriNovita" style="margin-top:14px;">Novità</button>
+        <!-- #4308 — dove non si sa se un aggiornamento aspetta un riavvio la voce non c'è. -->
+        <div class="solo-windows" id="riavvioPcBlocco" style="margin-top:18px;">
+          <div class="sn-toggle-row">
+            <label>
+              <input type="checkbox" id="riavvioAcceso" />
+              <span>Riavvia il PC quando Windows lo chiede e non lo usi</span>
+            </label>
+          </div>
+          <label for="riavvioMinuti" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Da quanto il PC è fermo quando si riavvia (minuti, da 5 a 720)</label>
+          <input type="number" id="riavvioMinuti" min="5" max="720" step="1" style="width:120px;" />
+          <div class="sn-toggle-row" style="margin-top:12px;">
+            <label>
+              <input type="checkbox" id="riavvioSoloAvviso" />
+              <span>Avvisami soltanto: lo riavvio io</span>
+            </label>
+          </div>
+        </div>
       </section>
 
       <!-- #969, #1461 — i contatori anonimi: cosa esce lo dice la pagina Privacy, che dice anche come spegnerli. -->

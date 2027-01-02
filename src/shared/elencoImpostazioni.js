@@ -99,6 +99,11 @@
         'salute.spesaMax': 'Quanto può spendere al mese la ricerca sulle cartelle che non si spiegano.',
       }),
     } },
+    { nome: 'Riavvio del computer', voci: {
+      'riavvioPc.acceso': siNo('Il riavvio che un aggiornamento di Windows aspetta: Filo lo fa a PC fermo e senza programmi aperti.'),
+      'riavvioPc.minuti': numero('Da quanti minuti il PC è fermo quando Filo lo riavvia.', limiti(global.SN_RIAVVIO_PC.LIMITI.minuti), 5),
+      'riavvioPc.soloAvviso': siNo('Filo dice nella home che il riavvio aspetta, e non lo fa mai da solo.'),
+    } },
     { nome: 'Schede e barre', voci: {
       'tabPreview.enabled': siNo('Passando il mouse su una scheda compare una carta con la sua immagine.'),
       'tabPreview.size': scelta('Quanto è grande la carta di una scheda.', ['piccola', 'media', 'grande']),
@@ -128,7 +133,10 @@
       'pannelloDestro.spinta': siNo('Spingendo il mouse sul bordo destro si apre il pannello degli strumenti.'),
       'pannelloDestro.attesaMs': numero('Millisecondi sul bordo prima che il pannello si apra.', limiti(C.BARRA_LATERALE_LIMITI.attesaMs), MS),
       'pannelloDestro.uscitaMs': numero('Millisecondi dopo che il mouse esce prima che il pannello si chiuda.', limiti(C.BARRA_LATERALE_LIMITI.uscitaMs), MS),
-      'pannelloDestro.striscia': siNo('Una striscia sottile segna dove sta il pannello.'),
+      'pannelloDestro.striscia': siNo('Vicino al bordo destro esce un pezzo di carta: un clic, o il mouse fermo lì, apre il pannello.'),
+      'pannelloDestro.cartellino': siNo('Un cartellino mostra dove sta il pannello, finché non lo apri una volta. Riacceso, riparte.'),
+      'pannelloDestro.sporge': numero('Pixel di carta che escono dal bordo quando il mouse è vicino.', limiti(C.PANNELLO_DESTRO_LIMITI.sporge)),
+      'pannelloDestro.da': numero('A che punto della larghezza deve arrivare il mouse perché la carta esca, in percento.', limiti(C.PANNELLO_DESTRO_LIMITI.da), 5),
       'pannelloDestro.bloccato': siNo('Il pannello resta aperto accanto alla pagina. La barra delle foto ha il suo lucchetto, a parte.'),
       'avvisoSchermoPieno.durataMs': numero('Millisecondi in cui resta l\'avviso che un sito è a schermo intero.', limiti(C.AVVISO_SCHERMO_PIENO_LIMITI.durataMs), 500),
       'zoomPagina.riquadroMs': numero('Millisecondi in cui resta in vista la percentuale dello zoom.', limiti(C.ZOOM_PAGINA_LIMITI.riquadroMs), 500),

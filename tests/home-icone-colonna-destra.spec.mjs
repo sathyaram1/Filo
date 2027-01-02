@@ -6,12 +6,13 @@ import { test, expect } from './fixtures/electron.mjs';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { menuAperto } from './helpers/barra.mjs';
-import { homeIntera, tastoHome, TASTO } from './helpers/tastiHome.mjs';
+import { homeIntera, grigliaDiPrima, tastoHome, TASTO } from './helpers/tastiHome.mjs';
 
 const SHOTS = join(resolve(dirname(fileURLToPath(import.meta.url)), '..'), 'tests', '.shots');
 
 async function home(app, openTab) {
   await homeIntera(app);
+  await grigliaDiPrima(app);
   const page = await openTab('filo://newtab/');
   await expect(page.locator(TASTO('impostazioni'))).toBeVisible({ timeout: 8_000 });
   return page;

@@ -1,0 +1,105 @@
+/* La griglia della home oltre le icone (#4310): le app grandi, l'angolo che le ridimensiona, l'elenco di tutte le app. Le
+   icone e i posti vuoti sono in dashboard.css (.dash-altro*). Una grande ha il fondo di una piccola: cambia quanto dice. */
+
+/* Una griglia sola: arriva in fondo alla colonna. Le altezze delle righe le scrive dashboard-griglia.js. */
+.dash-right.sola:not([data-app]) > .dash-altro { flex: 1 1 0; display: flex; flex-direction: column; }
+.dash-right.sola .dash-altro-griglia.vista { flex: 1 1 0; min-height: calc(var(--dash-righe) * (var(--dash-app-riga) + 2px) - 2px); }
+.dash-altro { --dash-app-riga: calc(38px + var(--dash-app-icona)); }
+.dash-altro-griglia.vista { position: relative; }
+
+/* Quanto è alta lo dicono le righe, mai i suoi documenti: un elenco lungo non spinge la griglia oltre la colonna. */
+.dash-altro-cella.grande { contain: size; min-height: 0; display: flex; }
+.dash-altro-ombra { position: absolute; inset: 0; z-index: 2; border-radius: 12px; background: var(--dash-line); box-shadow: inset 0 0 0 1px var(--dash-line-strong); pointer-events: none; }
+.dash-altro-angolo { position: absolute; right: 0; bottom: 0; z-index: 1; width: 18px; height: 18px; cursor: nwse-resize; opacity: 0; transition: opacity calc(0.18s * var(--sn-motion, 1)) ease; }
+.dash-altro-angolo::after { content: ''; position: absolute; right: 5px; bottom: 5px; width: 6px; height: 6px; border: solid var(--dash-ink-mute); border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+.dash-altro-cella:hover > .dash-altro-angolo { opacity: 1; }
+.dash-altro-angolo:hover::after { border-color: var(--dash-accent); }
+
+/* ── le voci del computer su più posti: il disegno a sinistra, due righe accanto ── */
+.dash-altro-griglia.vista .grande > .dash-sis-voce { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 7px 12px; }
+.grande > .dash-sis-voce > .dash-sis-testo { display: none; }
+.dash-sis-largo { min-width: 0; display: grid; gap: 1px; text-align: left; font-size: 12.5px; line-height: 1.35; color: var(--dash-ink); }
+.dash-sis-largo > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dash-sis-largo > .dash-sis-largo-poi { font-size: 11px; color: var(--dash-ink-mute); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.dash-sis-largo > [hidden] { display: none; }
+.grande[data-app="volume"] { align-items: center; }
+.dash-altro-griglia.vista .grande[data-app="volume"] > .dash-sis-voce { flex: 0 0 calc((100% - 2px) / 2); flex-direction: column; justify-content: center; gap: 5px; padding: 9px 2px 7px; }
+.grande[data-app="volume"] > .dash-sis-voce > .dash-sis-testo { display: block; }
+.dash-vol-griglia { flex: 1 1 auto; min-width: 0; padding: 0 12px 0 2px; }
+
+/* L'ora: le cifre riempiono lo spazio che hanno, e sotto il giorno. */
+.grande[data-app="ora"] { container: dash-ora / size; }
+.grande[data-app="ora"] > .dash-sis-voce .dash-sis-icona { font-size: min(28px, 17cqw); height: auto; line-height: 1; }
+.dash-altro-griglia.vista .grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; }
+.grande[data-app="ora"]:not([data-misura="2x1"]) > .dash-sis-voce .dash-sis-icona { font-size: min(52cqh, 32cqw); letter-spacing: -0.03em; }
+.grande[data-app="ora"]:not([data-misura="2x1"]) .dash-sis-largo { max-width: 100%; }
+
+/* ── le carte dentro la griglia ── */
+.grande > .dash-carta {
+  flex: 1 1 auto; min-width: 0; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; align-content: start; column-gap: 8px;
+  padding: 8px 12px 0; border-color: transparent; background: transparent; border-radius: 12px; transition: background calc(0.18s * var(--sn-motion, 1)) ease, opacity calc(0.18s * var(--sn-motion, 1)) ease;
+}
+.grande > .dash-carta:hover, .grande > .dash-carta:focus-visible { border-color: transparent; background: var(--dash-line); box-shadow: none; }
+.grande > .dash-carta .dash-carta-testa { grid-area: 1 / 1; }
+.grande > .dash-carta .dash-carta-tit { font-size: 12.5px; }
+.grande > .dash-carta .dash-carta-stato { grid-area: 1 / 2; margin: 0; align-self: center; font-size: 11px; }
+/* Senza niente da elencare lo stato prende la riga sua, intero. */
+.grande > .dash-carta:not(:has(.dash-carta-voci)) .dash-carta-stato { grid-area: 2 / 1 / 3 / 3; align-self: start; margin-top: 3px; font-size: 12px; }
+/* Solo righe intere: l'altezza si divide per quante ce ne stanno, e si scorre di riga in riga.
+   Quante restano sotto lo dice il numero accanto al titolo. */
+.grande > .dash-carta :is(.dash-carta-voci, .dash-carta-pastiglie) { grid-area: 2 / 1 / 3 / 3; container-type: size; overflow-y: auto; scrollbar-width: none; scroll-snap-type: y mandatory; }
+.grande > .dash-carta :is(.dash-carta-voci > li, .dash-pastiglia) { --riga: calc(100cqh / max(1, round(down, 100cqh / var(--riga-minima), 1))); scroll-snap-align: start; }
+.grande > .dash-carta .dash-carta-voci { margin-top: 2px; gap: 0; }
+.grande > .dash-carta .dash-carta-voci > li { --riga-minima: calc(1lh + 6px); flex: none; height: var(--riga); font-size: 12.5px; line-height: 1.3; }
+.grande > .dash-carta .dash-carta-voce { height: 100%; padding-top: 0; padding-bottom: 0; }
+.dash-carta-altre { grid-area: 1 / 2; align-self: center; font-size: 11px; color: var(--dash-ink-mute); font-variant-numeric: tabular-nums; }
+.dash-carta-altre:empty { display: none; }
+.grande > .dash-carta .dash-carta-voce:hover, .grande > .dash-carta .dash-carta-voce:focus-visible { background: var(--dash-line); }
+/* Il foglio bianco: senza documenti lo spazio è quello in cui se ne comincia uno, non un vuoto. */
+.grande:not([data-misura$="x1"]) > .dash-carta .dash-carta-voci:has(> .foglio) { display: flex; margin-top: 8px; }
+.grande:not([data-misura$="x1"]) > .dash-carta .foglio { flex: 1 1 auto; height: auto; margin-bottom: 8px; display: flex; }
+.grande:not([data-misura$="x1"]) > .dash-carta .foglio > .dash-carta-voce {
+  flex: 1 1 auto; margin: 0; align-items: center; justify-content: center; border: 1px solid var(--dash-line); border-radius: 10px; background: var(--dash-card);
+}
+.grande:not([data-misura$="x1"]) > .dash-carta .foglio > .dash-carta-voce:hover { border-color: var(--dash-line-strong); color: var(--dash-ink); }
+.grande:not([data-misura$="x1"]) > .dash-carta .foglio .dash-carta-voce-testo { flex: none; }
+.grande > .dash-carta .dash-carta-pastiglie { margin-top: 2px; row-gap: 0; align-content: start; }
+.grande > .dash-carta .dash-pastiglia { --alta: calc(1lh + 6px); --riga-minima: calc(var(--alta) + 4px); box-sizing: border-box; height: var(--alta); padding-block: 0; --aria: calc((var(--riga) - var(--alta)) / 2); margin-block: var(--aria); scroll-margin-top: var(--aria); }
+
+/* ── l'elenco di tutte le app: copre la pagina fino alla colonna, che resta libera per trascinarci dentro ── */
+.dash-tutte {
+  position: fixed; inset: 0 auto 0 0; z-index: 40; box-sizing: border-box; overflow-y: auto; padding: 32px 40px;
+  background: var(--dash-paper); display: flex; flex-direction: column; gap: 24px;
+}
+.dash-tutte-nome { margin: 0 0 8px; font-size: 13px; font-weight: 400; color: var(--dash-ink-mute); }
+.dash-tutte-voci { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.dash-altro-app.dash-voce-app {
+  min-width: 0; min-height: 52px; padding: 0 12px; flex-direction: row; gap: 12px; text-align: left; font-size: 14px; line-height: 1.3;
+  background: color-mix(in srgb, var(--dash-ink) 5%, var(--dash-paper)); color: var(--dash-ink);
+}
+.dash-altro-app.dash-voce-app:hover, .dash-altro-app.dash-voce-app:focus-visible { background: color-mix(in srgb, var(--dash-ink) 11%, var(--dash-paper)); }
+.dash-voce-nome { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+.dash-voce-segno { flex: none; display: inline-flex; color: var(--dash-accent); }
+.dash-voce-segno svg { width: 16px; height: 16px; }
+/* ── la colonna come barra a scomparsa: col lucchetto aperto la chat prende lo spazio, fino a una riga che si legge ── */
+.dash-destra-piede { flex: none; display: flex; justify-content: flex-end; padding-top: 4px; margin-bottom: -14px; }
+.dash-destra-piede > .gp-tasto { color: var(--dash-ink-mute); }
+.dash-destra-piede > .gp-tasto:hover { background: var(--dash-line); color: var(--dash-ink); }
+.dash-destra-piede > .gp-tasto.gp-acceso { color: var(--dash-accent); }
+.dash-destra.ridotta > .dash-destra-piede { visibility: hidden; }
+.dash.sciolta {
+  --dash-misura: 800px;
+  --dash-resto: calc(100cqw - var(--dash-lato) - var(--dash-colonna) - 2 * var(--dash-gap) - var(--dash-misura) - var(--dash-lato-destra));
+  grid-template-columns: minmax(0, var(--dash-colonna)) minmax(min(240px, 50%), 1fr) clamp(0px, var(--dash-resto), var(--dash-colonna));
+}
+.dash.sciolta .dash-input-wrap { max-width: var(--dash-misura); }
+html.pd-ospite .pd-pannello {
+  top: 0; bottom: var(--pd-libero, 0px); border-radius: 0; border-width: 0 0 0 1px; border-color: var(--dash-line-strong); padding: 12px 14px 22px 15px;
+  background: var(--dash-paper); color: var(--dash-ink); box-shadow: -10px 0 30px rgba(0, 0, 0, calc(0.28 * var(--sn-ombra, 1)));
+}
+html.pd-ospite.pd-sollevato .pd-pannello { border-bottom-width: 1px; border-bottom-left-radius: 14px; }
+html.pd-ospite:not(.pd-aperto) .pd-pannello { box-shadow: none; }
+html.pd-ospite .pd-pannello > .pd-testa, html.pd-ospite .pd-pannello > .pd-corpo, html:not(.pd-ospite) .pd-pannello > .dash-destra { display: none; }
+.pd-pannello > .dash-destra { flex: 1 1 auto; }
+@media (prefers-reduced-motion: reduce) { .dash-altro-angolo, .grande > .dash-carta { transition: none; } }
+@media (max-width: 720px) { .dash-tutte { padding: 20px 16px; } .dash-tutte-voci { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); } }

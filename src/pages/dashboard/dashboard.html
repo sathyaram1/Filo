@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="filo://style/theme.css" />
   <link rel="stylesheet" href="filo://style/cursori.css" />
   <link rel="stylesheet" href="dashboard.css" />
+  <link rel="stylesheet" href="dashboard-griglia.css" />
   <link rel="stylesheet" href="filo-attesa.css" />
   <link rel="stylesheet" href="dashboard-bluetooth.css" />
   <link rel="stylesheet" href="dashboard-wifi.css" />
@@ -34,6 +35,7 @@
   <script src="filo://shared/contenutoEsterno.js"></script>
   <script src="filo://shared/testoDiAltri.js"></script>
   <script src="filo://shared/messages.js"></script>
+  <script src="filo://shared/caselleAlSicuro.js"></script>
   <script src="filo://shared/pslIcann.js"></script>
   <script src="filo://src/vendor/public-suffix-list/privata.js"></script>
   <script src="filo://shared/piattaformeCondivise.js"></script>
@@ -54,6 +56,7 @@
   <script src="filo://shared/fotoPiano.js"></script>
   <script src="filo://shared/fotoRitocco.js"></script>
   <script src="filo://shared/grigliaPannello.js"></script>
+  <script src="filo://shared/linguettaDestra.js"></script>
   <script src="filo://shared/pannelloDestro.js"></script>
   <script src="filo://shared/fotoApp.js"></script>
   <script src="filo://shared/datiPersonali.js"></script>
@@ -138,6 +141,7 @@
       </div>
     </section>
 
+    <div class="dash-destra" id="destra">
     <aside class="dash-right" id="right" aria-label="Quello che tieni">
       <!-- La ricerca nel filo (#869, #2372): aperta dal suo tasto, prende la colonna (dashboard-cerca.js). -->
       <div class="dash-cerca" id="cercaFilo" hidden></div>
@@ -153,6 +157,9 @@
       <section class="dash-altro" id="altro" aria-label="App"></section>
       <div class="dash-carte" id="tieni"></div>
     </aside>
+      <!-- Il lucchetto della barra delle app (#4310), lo stesso della barra della foto (dashboard-barra-app.js). -->
+      <div class="dash-destra-piede"><button type="button" class="gp-tasto gp-lucchetto" id="lucchettoApp"></button></div>
+    </div>
 
     <form class="dash-input-wrap" id="inputForm" autocomplete="off" data-filo-sopra-avvisi="spinge">
       <div class="dash-dir" id="dashDir" hidden></div>
@@ -166,6 +173,7 @@
         placeholder="Chiedi qualsiasi cosa…"
         autofocus
         aria-label="Scrivi a Filo"
+        data-si-conserva
       ></textarea>
       <button class="dash-send" id="sendBtn" type="submit" aria-label="Invia" title="Invia">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -192,6 +200,7 @@
   <script src="filo://shared/actionLevelsPosta.js"></script>
   <script src="filo://shared/actionLevelsTerminale.js"></script>
   <script src="filo://shared/actionLevelsHome.js"></script>
+  <script src="filo://shared/riavvioPc.js"></script>
   <script src="filo://shared/actionLevelsSistema.js"></script>
   <script src="filo://shared/actionLevelsTurno.js"></script>
   <script src="filo://shared/actionLevels.js"></script> <!-- dice al filo dell'attesa se un'azione legge o esce (#1374) -->
@@ -229,7 +238,10 @@
   <script src="filo://shared/lettoreAudio.js"></script>
   <script src="dashboard-ascolto.js"></script>
   <script src="dashboard-posta.js"></script>
+  <script src="dashboard-riavvio.js"></script>
   <script src="dashboard-carte-suggerimenti.js"></script>
+  <script src="dashboard-griglia.js"></script>
+  <script src="dashboard-barra-app.js"></script>
   <script src="dashboard-carte.js"></script>
   <script src="dashboard-editor-campo.js"></script>
   <script src="filo://shared/indirizziTrascinati.js"></script>

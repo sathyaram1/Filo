@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { superficieDelMenu } from './helpers/menuContestuale.mjs';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
 
@@ -14,7 +15,7 @@ async function suggerimenti(page, elenco) {
 
 test('un suggerimento che apre un sito dice quale, con l\'indirizzo intero all\'hover e nel tasto destro', async ({ app }) => {
   test.setTimeout(60_000);
-  const page = await home(app);
+  const page = await conLeCarteSotto(app, await home(app));
   const vera = 'https://www.comune.milano.it/servizi/carta-identita?da=home';
   const lunga = 'https://accesso.portale-dei-servizi-digitali-per-i-cittadini.rinnovi.sito-finto.test/entra';
   await suggerimenti(page, [

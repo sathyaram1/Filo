@@ -6,9 +6,9 @@
 
   function init(pagina) {
     const {
-      mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
+      mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
       mgListEmpty, FB, MR, LIST_TABS, schedaPerSezione, setListHead, annullaRidisegno, renderList, sendToMain,
-      authorIconHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
+      parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
       selectTab,
     } = pagina;
 
@@ -40,8 +40,9 @@
     function hideTabBars() {
       if (mgArchiveFilter) mgArchiveFilter.hidden = true;
       if (mgLivelliFiltro) mgLivelliFiltro.hidden = true;
-      // La ricerca cerca fra tutte: il filtro della fiducia non la tocca, quindi non si offre.
+      // La ricerca cerca fra tutte: i filtri della fiducia e dell'origine non la toccano, quindi non si offrono.
       if (mgFiduciaFiltro) mgFiduciaFiltro.hidden = true;
+      if (mgOriginiFiltro) mgOriginiFiltro.hidden = true;
       if (mgReevalBar)     mgReevalBar.hidden = true;
       if (mgAlignedBar)    mgAlignedBar.hidden = true;
       if (FILA) FILA.mostraSelettore(false);
@@ -174,7 +175,7 @@
         item.className = 'mg-item mg-item--result';
         item.dataset.id = fb._id;
         item.innerHTML = `
-        ${authorIconHtml(fb)}
+        ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         <span class="mg-item-title">${esc(title)}</span>
         ${fiduciaSegnoHtml(fb)}

@@ -398,6 +398,8 @@ app.whenReady().then(async () => {
   // Una finestra normale può nascere anche senza di noi (la scadenza che deve
   // farsi sentire ne apre una): senza aggiornarlo, questo punta a una chiusa.
   onFinestraNormale((w) => { mainWindow = w; });
+  // #4308 — se il PC si è appena riavviato, la riapertura non riordina le schede: chi la fa aspetta questa risposta.
+  require('./services/riavvioPc').allAvvio();
   mainWindow = createMainWindow();
   // Nelle prove, quando è nata la finestra e quando la prima scheda ha potuto partire (tests/seconda-apertura.spec.mjs).
   if (process.env.NODE_ENV === 'test') {
@@ -463,6 +465,8 @@ app.whenReady().then(async () => {
   try { require('./services/riflessione').avvia(); } catch (e) { console.warn('[Filo] riflessione non avviata:', e?.message || e); }
   // #4268 — la salute del computer: guarda da sola, e parla solo se c'è qualcosa da sistemare.
   try { require('./services/salute').avvia(); } catch (e) { console.warn('[Filo] salute del computer non avviata:', e?.message || e); }
+  // #4308 — il riavvio che un aggiornamento di Windows aspetta, e ciò che si riapre dopo.
+  try { require('./services/riavvioPc').avvia(); } catch (e) { console.warn('[Filo] riavvio del computer non seguito:', e?.message || e); }
   // #535 — le mail nuove di Gmail, lette in sottofondo.
   try { require('./services/postaGiro').avvia(); } catch (e) { console.warn('[Filo] giro della posta non avviato:', e?.message || e); }
 
@@ -496,6 +500,7 @@ app.on('before-quit', () => {
   try { require('./services/altreApp').allUscita(); } catch (_) {}
   // La scorciatoia dello stop è del sistema finché la striscia è a schermo: si restituisce uscendo.
   try { require('./strisciaLavoro').allUscita(); } catch (_) {}
+  try { require('./services/riavvioPc').allUscita(); } catch (_) {}
   try {
     // Chi scrive e cosa (la finestra ancora da riaprire, quella già chiusa) lo decide tabs.js.
     const stato = mainWindow?._filoTabs?.statoPerLUscita?.() || null;

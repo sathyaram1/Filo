@@ -9,7 +9,7 @@
       arrivate, ridisegnoAtteso, mgDetailEmpty, mgDetail, LIVELLI, mgWorkState, MR, mgOwnerBar, mgUserNote,
       mgUserNoteText, mgUserNoteBtn, mgManage, FUSIONI, mgSideBody, mgSide, mgForme, mgClasse, salvaFraseAutomatico,
       updateTabCounts, rimettiIntero, ridisegnaRispettandoLaBozza, dettaglioDaRileggere, completaDettaglio,
-      statoLeggibile, formatDate, esc, senderLabel, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
+      statoLeggibile, formatDate, esc, origineTesto, autoreTesto, senderKeyOf, leggiSegno, fermoRestaLocale, workStateHtml,
       aggiungiDichiara, reflectAssorbite, renderThread, renderActions, disegnaSegnoTestata, setClarifyMsg, collassaFrase,
       riflettiFrase, setUserNoteMsg, rispostaOfferta, reflectAttese, reflectFiducia, reflectSicurezza, sendToMain, renderList,
     } = pagina;
@@ -87,10 +87,10 @@
 
       const clientId = fb.clientId || 'anonimo';
       const dateStr  = formatDate(fb.createdAt);
-      // Chi ha scritto, in chiaro (#443): l'identificativo grezzo diceva
-      // "filo:chat" dove serviva leggere "Filo, per conto di un utente". Resta
-      // ispezionabile passandoci sopra e nel pannello del mittente.
-      mgDetailHead.innerHTML = `Da <a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(clientId)}">${esc(senderLabel(fb))}</a> il ${dateStr} <span id="mgSicurezzaTestata"></span>${origineHtml(fb)}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
+      // La parola della lista, col suo hover; l'identificativo grezzo sta nel pannello del mittente, che si apre da qui.
+      const origine = origineTesto(fb);
+      const autore = autoreTesto(fb);
+      mgDetailHead.innerHTML = `<a class="mg-sender-link" id="senderLink" href="#" data-client="${esc(clientId)}" title="${esc(autore)}" aria-label="${esc(`${origine}. ${autore}`)}">${esc(origine)}</a> · ${dateStr} <span id="mgSicurezzaTestata"></span>${origineHtml(fb)}<div class="mg-segno" id="mgSegnoTestata" hidden></div>`;
       document.getElementById('senderLink').addEventListener('click', (e) => {
         e.preventDefault();
         LIVELLI.openSidebarSender(senderKeyOf(fb));

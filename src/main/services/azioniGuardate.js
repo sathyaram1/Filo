@@ -25,20 +25,27 @@ const daChiedere = (decisione, origine, riga) => ({
 
 // `decidi(ingressi)` → la decisione della tabella (autonomiaFonti.js). `ricordo`: un ricordo bloccato resta bloccato, e non
 // conta fra i blocchi della richiesta. `voci`: una funzione, perché la conversazione si legge solo se serve.
+// `sePaga`: cosa fare quando è il guardiano a dire che l'azione paga (il tetto di spesa) → un esito che la ferma, o null.
 // → { decisione } oppure { fermo }, l'esito dell'azione che non parte.
-async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false } = {}) {
+async function guarda(action, { ing, decidi, origine = 'chat', voci, segnale = null, posto = null, domanda = '', insiste = '', ricordo = false, sePaga = null } = {}) {
   const A = globalThis.SN_AUTONOMIA;
   let decisione = decidi(ing);
   if (decisione.risposta !== 'guardiano' && decisione.costo < A.COSTO_MAX && !ing.ignota) return { decisione };
   const fatti = globalThis.SN_ACTION_LEVELS.fattiFor(action);
   // Insieme: quasi sempre servono tutti e due, e l'utente aspetta una volta sola.
-  const [e, costo] = await Promise.all([
-    Promise.resolve(voci ? voci() : []).then((v) => Guardiano.giudica({ azione: action, tipo: ricordo ? 'ricordo' : 'azione', voci: v, fatti, segnale })),
-    ing.ignota ? Guardiano.ignota({ azione: action, fatti, segnale }) : null,
+  const dette = await Promise.resolve(voci ? voci() : []);
+  const [e, effetto] = await Promise.all([
+    Guardiano.giudica({ azione: action, tipo: ricordo ? 'ricordo' : 'azione', voci: dette, fatti, segnale }),
+    ing.ignota ? Guardiano.ignota({ azione: action, voci: dette, fatti, segnale }) : null,
   ]);
   if (e.interrotto) return { fermo: { executed: false, kept: false } };
   // Il guardiano giudica ciò che il programma non riconosce: la parte riconosciuta non la abbassa.
-  if (costo != null) decisione = decidi({ ...ing, costo: Math.max(costo, ing.minimo || 0) });
+  if (effetto) {
+    action._effetto = effetto;
+    decisione = decidi({ ...ing, costo: Math.max(effetto.costo, ing.minimo || 0) });
+    const fermo = effetto.paga && sePaga ? await sePaga() : null;
+    if (fermo) return { fermo };
+  }
   const riga = { esito: e.esito, testo: A.rigaGuardiano({ ...e, costo: decisione.costo }) };
   // Chiede già la tabella: il guardiano dice la sua solo dove una svista costa di più.
   if (decisione.risposta !== 'guardiano') {

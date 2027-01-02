@@ -24,6 +24,13 @@
     const op = String((a && a.operazione) || '').trim().toLowerCase();
     const noto = P ? P.nomeDetto(a && a.elemento, (a && a._output && a._output.app) || (a && a.app)) : '';
     const giaCosi = fatto && !!(a && a._output && a._output.giaCosi);
+    // La barra delle app della home (#4310): non ha strumenti suoi, si mostra e si nasconde.
+    if (((a && a._output && a._output.app) || (a && a.app)) === 'home') {
+      const home = { apri: ['Mostrare le app della home', 'Le app della home sono in vista'], chiudi: ['Chiudere le app della home', 'Le app della home sono chiuse'],
+        blocca: ['Tenere in vista le app della home', 'Le app della home restano in vista'],
+        sblocca: ['Nascondere le app della home', 'Le app della home sono nascoste: tornano andando sul bordo destro'] }[op];
+      if (home) return `${home[fatto ? 1 : 0]}${giaCosi ? ', com\'erano già' : ''}`;
+    }
     if (giaCosi && op === 'annulla') return 'Nel pannello degli strumenti non c\'è niente da annullare';
     const nome = noto ? `«${noto}»` : (a && a.elemento ? `«${String(a.elemento).slice(0, 60)}»` : 'uno strumento');
     if (giaCosi) return noto ? `${nome}: nel pannello degli strumenti è già così` : 'Il pannello degli strumenti è già così';
@@ -56,6 +63,8 @@
     const frase = (prima, dopo) => (fatto ? piatto([prima, ...nome, dopo]) : [prima, ...nome, dopo]);
     if (op === 'ripristina') return fatto ? 'Carte della home rimesse com\'erano all\'inizio' : 'Rimettere le carte della home com\'erano all\'inizio';
     if (op === 'annulla_ripristino') return fatto ? 'Carte della home rimesse come le aveva disposte l\'utente' : 'Rimettere le carte della home come le aveva disposte l\'utente';
+    if (op === 'annulla') return fatto ? 'La home è com\'era prima dell\'ultima mossa' : 'Annullare l\'ultima mossa sulla home';
+    if (op === 'ingrandisci' || op === 'riduci') return fatto ? frase('App', op === 'riduci' ? ' rimpicciolita' : ' ingrandita') : frase(op === 'riduci' ? 'Rimpicciolire' : 'Ingrandire', ' nella home');
     // Una voce del computer nella griglia (#2781): togliere la nasconde.
     if (def && !C.carta(id) && !C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Voce', ' nascosta dalla home') : frase('Nascondere la voce', ' dalla home');
@@ -69,7 +78,9 @@
       return fatto ? frase('Tasto', ' spostato') : frase('Spostare il tasto', '');
     }
     if (op === 'togli' && !id) return fatto ? frase('Carta', ' tolta dalla home') : frase('Togliere la carta', ' dalla home');
-    if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
+    // Da sotto la griglia una carta diventa un'icona; dalla griglia va nel «+».
+    const nelPiu = !!(def && a._output && Array.isArray(a._output.altro) && a._output.altro.includes(def.titolo));
+    if (op === 'togli') return fatto ? frase('Carta', ` tolta dalla home${a._mossaNelPiu ? '' : nelPiu ? ': resta fra tutte le app, nel «+»' : ': ora è un\'icona fra le app'}`) : frase('Togliere la carta', ' dalla home');
     if (op === 'rimetti' || op === 'aggiungi') return fatto ? frase('Carta', ' rimessa nella home') : frase('Rimettere la carta', ' nella home');
     return fatto ? frase('Carta', ' spostata nella home') : frase('Spostare la carta', ' nella home');
   }

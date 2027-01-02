@@ -203,6 +203,10 @@
   const testo = (s) => (typeof s === 'string' ? s.trim() : '');
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
+  // In chat la stessa mossa ha un nome suo: senza, il segno direbbe «misura» a chi rilegge. Il verso lo dice `passo`, anche
+  // quando è l'angolo a scegliere la misura.
+  const OPERAZIONE_CARTA = (x) => (x.tipo === 'misura' ? { operazione: Number(x.passo) < 0 ? 'riduci' : 'ingrandisci' }
+    : x.tipo === 'annulla' ? { operazione: 'annulla' } : {});
   const GESTI = {
     filo_installa_aggiornamento: {
       azione: () => ({ type: 'INSTALLA_AGGIORNAMENTO' }),
@@ -254,7 +258,7 @@
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
     // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
     carte_home_modifica: {
-      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME' } : null),
+      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME', ...OPERAZIONE_CARTA(m.mossa) } : null),
       riuscita: riuscito,
     },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
@@ -279,6 +283,11 @@
       riuscita: riuscito,
     },
     segnalazioni_mie_ritira: { azione: (m) => (stringa(m.id) ? { type: 'RITIRA_FEEDBACK', id: m.id } : null), riuscita: riuscito },
+    // I tasti della carta (#4308). «Lascia stare» annulla ciò che «riavvia» ha preparato.
+    riavvio_pc_pagina: {
+      azione: (m) => { const op = { chiedi: 'riavvia', stasera: 'ricorda', lascia: 'annulla' }[m.cosa]; return op ? { type: 'RIAVVIO_PC', operazione: op } : null; },
+      riuscita: riuscito,
+    },
   };
 
   // L'azione e il suo esito nella forma di executeFiloAction, o null se il messaggio non è un gesto del catalogo o il

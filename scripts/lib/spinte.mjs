@@ -18,6 +18,7 @@ export const TETTO_SPINTE_CHIAMATA = 500;
 export const TETTO_COMMIT_CHIAMATA = 20000;
 export const CODA = 'filo-spinte';
 const TURNO = '.turno';
+const FINESTRA = '.finestra';
 // Un invio morto a metà non tiene la coda per sempre.
 const TURNO_SCADUTO_MS = 2 * 60 * 1000;
 export const ATTESA_TURNO_MS = 20000;
@@ -577,19 +578,34 @@ async function prendiTurno(dir, attesaMs, sleep = dormi) {
 }
 
 /**
+ * La finestra in cui le spinte si raccolgono (#4272): chi la apre aspetta `ms`, chi ne trova una aperta lascia a lui le
+ * sue. Sta fuori dal turno: la consegna, che non aspetta, svuota la coda subito. → false: ci pensa un altro.
+ */
+async function raccogli(dir, ms, sleep = dormi) {
+  const finestra = join(dir, FINESTRA);
+  try { if (Date.now() - statSync(finestra).mtimeMs > 2 * ms) rmSync(finestra, { recursive: true, force: true }); } catch (_) { /* nessuna aperta */ }
+  try { mkdirSync(finestra); } catch (e) { if (e && e.code === 'EEXIST') return false; }
+  await sleep(ms);
+  // Si chiude prima di leggere la coda: una spinta che arriva adesso ne apre un'altra.
+  try { rmSync(finestra, { recursive: true, force: true }); } catch (_) { /* scade da sola */ }
+  return true;
+}
+
+/**
  * Dichiara al server le spinte in coda nella copia di `root`, una alla volta per copia (chi arriva dopo aspetta fino a
  * `attesaMs`). Mai un'eccezione. → { inviate, rifiutate, restano, guasto?, occupata?, errori }: `restano` = ancora in
  * coda (un guasto, o uno sporco non ancora ricevuto), `rifiutate` = tolte perché il server ha detto no (restano buco).
+ * `deps.attendiMs`: prima raccoglie per quel tempo.
  */
 export async function inviaSpinte({ root, deps = {}, attesaMs = ATTESA_TURNO_MS } = {}) {
   const out = { inviate: 0, rifiutate: 0, restano: 0, errori: [] };
   const dir = cartellaCoda(root);
   if (!dir) return out;
   if (!vociInCoda(dir).length) return out;
+  if (deps.attendiMs && (!(await raccogli(dir, deps.attendiMs, deps.sleep)) || !vociInCoda(dir).length)) return out;
   const turno = await prendiTurno(dir, attesaMs, deps.sleep);
   if (!turno) return Object.assign(out, { restano: vociInCoda(dir).length, occupata: true });
   try {
-    if (deps.attendiMs) await (deps.sleep || dormi)(deps.attendiMs);
     const tenute = new Set();
     for (let giro = 0; giro < 5; giro += 1) {
       const voci = vociInCoda(dir).filter((v) => !tenute.has(v._file));

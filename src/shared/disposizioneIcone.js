@@ -87,7 +87,7 @@
     run: v('Esegui', 'run', 'g', 'eseguire', ['esegui', 'avvia', 'lancia']),
     reload: v('Rileggi', 'reload', 'l', 'rileggere', ['rileggi', 'ricarica', 'rigenera', 'aggiorna']),
     keep: v('Tieni', 'pin', 'p', 'tenere', ['tieni', 'tienila', 'metti fra i preferiti']),
-    add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova']),
+    add: v('Aggiungi', 'plus', 'w', 'aggiungere', ['aggiungi', 'nuovo', 'nuova', 'metti nella griglia']),
     // Verbi che una prima parola condivisa portava altrove («Riprendi» non è «Riproduci», «Regala» non è «Invito»):
     // la sentinella tiene la tabella di quale verbo vuole ogni etichetta scritta.
     resume: v('Riprendi', 'resume', 'p', 'riprendere', ['riprendi']),
@@ -150,6 +150,9 @@
     minimize: v('Riduci', 'minimize', 'n', 'ridurre la finestra', ['riduci la finestra', 'minimizza']),
     maximize: v('Ingrandisci', 'maximize', 'g', 'ingrandire la finestra', ['ingrandisci', 'massimizza']),
     newWindow: v('Finestra', 'windowFrame', 'f', 'aprire una finestra', ['apri una finestra normale', 'nuova finestra']),
+    // Un passo di misura di un'app nella griglia della home.
+    bigger: v('Più grande', 'piuGrande', 'g', 'ingrandire', ['più grande']),
+    smaller: v('Più piccola', 'piuPiccola', 'n', 'rimpicciolire', ['più piccola']),
     quit: v('Esci', 'esci', 'q', 'uscire da Filo', ['esci da filo']),
   });
 

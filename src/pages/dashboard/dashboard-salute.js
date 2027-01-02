@@ -63,7 +63,7 @@
   // ── Il pulsante ─────────────────────────────────────────────────────────────
   const DOPPIO_CLIC_MS = 700;
   const AZIONI = {
-    proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Il computer non si riavvia da solo.'],
+    proposta: ['Sistema tutto', 'sistema', 'Ricontrollo ogni voce prima di toccarla. Mentre usi il computer non lo riavvio.'],
     lavoro: ['Ferma', 'ferma', 'Finisco la voce in corso e mi fermo'],
     ferma: ['Continua', 'sistema', 'Riparto da dove mi sono fermato'],
     annullato: ['Rifai', 'rifai', 'Tolgo di nuovo quello che ho rimesso'],

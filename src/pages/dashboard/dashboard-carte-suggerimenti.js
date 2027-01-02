@@ -3,7 +3,6 @@
 (function (global) {
   'use strict';
 
-  const VISIBILI = 5;
   // L'icona del sito se si carica, altrimenti quella del tipo di suggerimento.
   const ICONA_SUGGERIMENTO = { gmail: 'mailOpen', calendar: 'calendar', editor: 'editor', file: 'folder', note: 'note', link: 'globe', web: 'globe' };
 
@@ -44,10 +43,10 @@
     } catch (_) { return null; }
   }
 
-  function carta({ el, dati, senzaChiave, disegna }) {
+  function carta({ el, dati, quante, senzaChiave, disegna }) {
     const tutti = dati.suggerimenti.filter((s) => s && s.text && s.carta !== 'crediti')
       .sort((a, b) => (b.importance || 0) - (a.importance || 0));
-    const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, VISIBILI);
+    const visibili = dati.tuttiSuggerimenti ? tutti : tutti.slice(0, quante);
     const conSito = (s) => { const w = doveApre(s); return `${s.text}${w ? ` (${w.sito})` : ''}`; };
     const voci = visibili.map((s, i) => {
       const w = doveApre(s);
@@ -56,7 +55,7 @@
         ...(w ? { coda: w.sito, codaSito: true, titolo: `${s.text}\n${w.indirizzo}`, spiegazione: w.indirizzo } : {}),
       };
     });
-    if (tutti.length > VISIBILI) {
+    if (tutti.length > quante) {
       voci.push({
         testo: dati.tuttiSuggerimenti ? 'Mostra meno' : `Mostra tutti (${tutti.length})`, piano: true,
         fai: () => { dati.tuttiSuggerimenti = !dati.tuttiSuggerimenti; disegna(); },

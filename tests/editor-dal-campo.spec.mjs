@@ -6,6 +6,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync, rmSync, readdirSync } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
+import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 
 const SHOTS = 'tests/.shots/editor-dal-campo';
 
@@ -21,6 +22,7 @@ async function finestraCon(app, prova) {
 
 async function home(app) {
   const h = await finestraCon(app, (u) => u.startsWith('filo://newtab') && !u.includes('incognito'));
+  await conLeCarteSotto(app, h);
   await expect(h.locator('#tieni .dash-carta[data-tipo="editor"]')).toBeVisible({ timeout: 15_000 });
   return h;
 }

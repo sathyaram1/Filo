@@ -2,7 +2,7 @@
 // niente passaggio da «…», niente carta rifatta. #2949: un cambio che non tocca la prontezza non lo dice affatto.
 import { test, expect } from './fixtures/electron.mjs';
 
-const CARTA = '#tieni .dash-carta[data-tipo="suggerimenti"]';
+const CARTA = '#right .dash-carta[data-tipo="suggerimenti"]';
 
 // Senza un modello i suggerimenti della home sono le pagine salvate per dopo.
 const salva = (app, url, title) => app.evaluate((_e, p) => globalThis.SN_SAVED_PAGES.save(p), { url, title });
@@ -21,7 +21,7 @@ async function homeConSuggerimento(app, openTab) {
       for (const g of giri) for (const n of g.removedNodes) if (n.matches && n.matches('.dash-carta[data-tipo="suggerimenti"]')) window.__tolte += 1;
       const st = document.querySelector(`${sel} .dash-carta-stato`);
       if (st) window.__stati.push(st.textContent);
-    }).observe(document.getElementById('tieni'), { childList: true, subtree: true, characterData: true });
+    }).observe(document.getElementById('right'), { childList: true, subtree: true, characterData: true });
     chrome.runtime.onMessage.addListener((m) => { if (m && m.type === window.SN_MSG.MSG.FILO_READY_CHANGED) window.__pronti += 1; });
   }, CARTA);
   return home;

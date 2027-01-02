@@ -1,4 +1,4 @@
-// I disegni della scheda «Statistiche feedback» di Gestione (#998): barre della finestra e dei mittenti, nota sulle
+// I disegni della scheda «Statistiche feedback» di Gestione (#998): barre della finestra e delle origini, nota sulle
 // fonti, riquadri, torta dei giri e tempi, da un conto già fatto (src/shared/feedbackStats.js). Tocca il
 // DOM solo dentro init(scheda), che manageStatistiche.js chiama. Prove: tests/manage-statistiche-feedback.spec.mjs.
 
@@ -10,8 +10,9 @@
       pagina, roleLabel, esc, FS, FS_COLORI, mgFsRangeBar, mgFsCustom, mgFsFinestra, mgFsFrom, mgFsTo, mgFsCreators,
       mgFsNota, mgFsTiles, mgFsPie, mgFsPieMid, mgFsPieHint, mgFsPieVuoto, mgFsLegend, mgFsEsiti, mgFsAltro,
     } = scheda;
+    const MT = window.SN_MITTENTI;
 
-    // ── La barra della finestra e quella dei mittenti ────────────────────────
+    // ── La barra della finestra e quella delle origini ───────────────────────
     function renderFsBars(stat) {
       // Ogni pasticca dice, passandoci sopra, DA CHE GIORNO parte davvero: «30
       // giorni» conta anche oggi, e senza le date vere si resta a indovinare.
@@ -54,7 +55,7 @@
         mgFsFinestra.textContent = testo + (rovescio ? ' Le due date erano al contrario: le ho raddrizzate.' : '');
       }
 
-      // Un mittente per pasticca, col conteggio dentro la finestra: la barra dei
+      // Un'origine per pasticca, col conteggio dentro la finestra: la barra dei
       // filtri dice anche quanto contiene ogni voce, come la barra delle sezioni.
       // Il conteggio è quello SENZA filtro: è il numero che serve per decidere
       // quale pasticca accendere dopo, e calcolarlo col filtro attivo mandava a
@@ -62,34 +63,21 @@
       const conti = Object.create(null);
       for (const c of (stat ? stat.ricevuti.creatoriTutti : [])) conti[c.kind] = c.n;
       const tuttiOn = scheda.fsCreators.length === 0;
-      // Le due pasticche di gruppo: «quanto è arrivato dalle persone» e «quanto
-      // hanno prodotto le routine» sono le due domande che ci si fa qui, e con
-      // una pasticca per mittente costavano sei clic e la conoscenza di quale
-      // voce è una routine. La segnalazione chiedeva per esempio i feedback
-      // «lanciati da prober o altre routine cloud».
-      const gruppi = FS.GRUPPI_CREATORI.map((gr) => {
-        const on = fsGruppoAcceso(gr);
-        const n = gr.kinds.reduce((s, k) => s + (conti[k] || 0), 0);
-        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(gr.key)}"`
-          + ` aria-pressed="${on}" title="${esc(`${gr.label}: ${gr.kinds.map((k) => fsEtichettaCreatore(k)).join(', ')}`)}">`
-          + `${esc(gr.label)}<span class="mg-chip-n">${esc(fsNum(n))}</span></button>`;
-      }).join('');
-      const voci = gruppi + FS.CREATORI.map((kind) => {
-        const meta = FS.CLASSI_META[kind] || { icon: '', label: kind };
-        const on = scheda.fsCreators.indexOf(kind) >= 0;
-        const n = conti[kind] || 0;
-        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(kind)}"`
-          + ` aria-pressed="${on}" title="${esc(meta.label)}">${meta.icon} ${esc(meta.label)}`
-          + `<span class="mg-chip-n">${esc(fsNum(n))}</span></button>`;
+      // L'hover dice chi raccoglie e quale insieme conta: la lista a sinistra mostra una sezione per volta, qui ci sono
+      // tutte.
+      const voci = MT.ORIGINI.map(({ key, label }) => {
+        const on = scheda.fsCreators.indexOf(key) >= 0;
+        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(key)}"`
+          + ` aria-pressed="${on}" title="${esc(`${MT.autoriDi(key).join(', ')}.\nArrivati in questa finestra, in tutte le sezioni.`)}">${esc(label)}`
+          + `<span class="mg-chip-n">${esc(fsNum(conti[key] || 0))}</span></button>`;
       }).join('');
       // Anche «Tutti» porta il suo numero, come ogni altra pasticca della barra:
       // era l'unica senza, e senza numero non aveva nemmeno niente da offrire col
       // tasto destro.
-      const tuttiN = FS.CREATORI.reduce((s, k) => s + (conti[k] || 0), 0)
-        + (conti[FS.CREATORE_ILLEGGIBILE] || 0);
-      mgFsCreators.innerHTML = '<span class="mg-fs-bar-label">Creatore</span>'
+      const tuttiN = MT.ORIGINI.reduce((s, o) => s + (conti[o.key] || 0), 0);
+      mgFsCreators.innerHTML = '<span class="mg-fs-bar-label">Origine</span>'
         + `<button type="button" class="mg-chip${tuttiOn ? ' mg-chip--on' : ''}" data-fs-creator="__tutti"`
-        + ` aria-pressed="${tuttiOn}" title="Tutti i mittenti, senza filtro">Tutti`
+        + ` aria-pressed="${tuttiOn}" title="Tutte le origini, senza filtro">Tutti`
         + `<span class="mg-chip-n">${esc(fsNum(tuttiN))}</span></button>` + voci;
     }
 
@@ -131,14 +119,13 @@
           ? `${fsContoInFrase('senzaData', 1, 'Una segnalazione')} ${esc('non ha una data d\'arrivo leggibile: resta fuori da ogni finestra, «Tutto» compreso.')}`
           : `${fsContoInFrase('senzaData', sd, fsNum(sd))} ${esc('segnalazioni non hanno una data d\'arrivo leggibile: restano fuori da ogni finestra, «Tutto» compreso.')}`);
       }
-      // Il mittente viaggia cifrato come lo stato. Senza la chiave privata non si
-      // legge, e la ripartizione per mittente (una delle cose chieste) non può
-      // essere completa: si dice, invece di attribuirli tutti a una persona.
+      // Senza classe scritta e col mittente assente o non leggibile l'autore non si sa: si dice, invece di lasciar
+      // credere che sia una routine.
       const mi = stat.ricevuti.mittentiIgnoti;
       if (mi > 0) {
         righe.push(mi === 1
-          ? `Di ${fsContoInFrase('mittentiIgnoti', 1, 'una segnalazione')} ${esc('non si è potuto leggere il mittente: serve la chiave dell\'owner su questo computer. Nel filtro per creatore non c\'è.')}`
-          : `Di ${fsContoInFrase('mittentiIgnoti', mi, fsNum(mi))} ${esc('segnalazioni non si è potuto leggere il mittente: serve la chiave dell\'owner su questo computer. Nel filtro per creatore non ci sono.')}`);
+          ? `Di ${fsContoInFrase('mittentiIgnoti', 1, 'una segnalazione')} ${esc('non si sa chi l\'ha aperta: è contata fra le Routine.')}`
+          : `Di ${fsContoInFrase('mittentiIgnoti', mi, fsNum(mi))} ${esc('segnalazioni non si sa chi le ha aperte: sono contate fra le Routine.')}`);
       }
       mgFsNota.innerHTML = righe.join(' ');
       mgFsNota.hidden = righe.length === 0;
@@ -150,37 +137,15 @@
     // lavorati e i lanci sulla data in cui le routine hanno girato. Passandoci
     // sopra si legge, invece di doverlo dedurre da due numeri che non tornano.
     const FS_SPIEGA = {
-      ricevuti: 'Segnalazioni la cui DATA D\'INVIO cade nella finestra. Cliccalo per la divisione per categoria e per mittente.',
+      ricevuti: 'Segnalazioni la cui DATA D\'INVIO cade nella finestra. Cliccalo per la divisione per categoria e per origine.',
       lavorati: 'Segnalazioni su cui una routine ha lavorato nella finestra, contate sulla DATA DI LAVORAZIONE: una segnalazione vecchia lavorata ieri conta qui, non fra i ricevuti.',
-      prober: 'Quante volte è partita l\'esplorazione dell\'app. Un lancio non ha un mittente, quindi il filtro per creatore non lo tocca.',
-      lanci: 'Tutte le esecuzioni delle routine nella finestra, di qualunque mestiere. Un\'esecuzione non ha un mittente, quindi il filtro per creatore non la tocca. Cliccalo per la divisione per mestiere.',
+      prober: 'Quante volte è partita l\'esplorazione dell\'app. Un lancio non ha un\'origine, quindi il filtro non lo tocca.',
+      lanci: 'Tutte le esecuzioni delle routine nella finestra, di qualunque mestiere. Un\'esecuzione non ha un\'origine, quindi il filtro non la tocca. Cliccalo per la divisione per mestiere.',
       attesa: 'Quanto è rimasta in attesa una segnalazione prima che tu la prendessi in mano, al centro dell\'ordine.',
       durata: 'Dal primo all\'ultimo passaggio di lavorazione della stessa segnalazione, al centro dell\'ordine.',
       audit: 'Il controllo di sicurezza sul lavoro fatto, sulle segnalazioni lavorate in questa finestra.',
       arenati: 'Lavorazioni che si sono fermate e che il server ha rimesso in coda da solo.',
     };
-
-    // Il nome del mittente di una riga della ripartizione. Un mittente che non
-    // si è potuto leggere (chiave privata assente) NON è «Utente»: ha un nome
-    // suo, lo stesso che la scheda usa già per la categoria illeggibile.
-    function fsEtichettaCreatore(kind) {
-      if (kind === FS.CREATORE_ILLEGGIBILE) return FS.ETICHETTA_ILLEGGIBILE;
-      const gr = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
-      if (gr) return gr.label;
-      return (FS.CLASSI_META[kind] || { label: kind }).label;
-    }
-    // Il ruolo di una routine che ha scritto il feedback (`mittenteRuolo`), coi nomi del registro dei lanci.
-    const FS_RUOLI_MITTENTE = { residuo: 'Rilievi residui', ignoto: 'Ruolo non indicato' };
-    function fsEtichettaRuolo(ruolo) {
-      return FS_RUOLI_MITTENTE[ruolo] || roleLabel(ruolo);
-    }
-
-    // Un gruppo è acceso quando il filtro è ESATTAMENTE quel gruppo: se ci si
-    // aggiunge o si toglie un mittente a mano, la pasticca si spegne invece di
-    // dichiarare una selezione che non è più la sua.
-    function fsGruppoAcceso(gr) {
-      return gr.kinds.length === scheda.fsCreators.length && gr.kinds.every((k) => scheda.fsCreators.includes(k));
-    }
 
     /**
      * Un riquadro. `modo`:
@@ -265,7 +230,7 @@
           + ` data-fs-bar="${esc(v.key)}"${gruppo ? ` data-fs-bargroup="${esc(gruppo)}"` : ''}`
           + (apribile ? ` type="button" title="${esc(`Mostra le ${v.n === 1 ? 'segnalazione contata' : 'segnalazioni contate'}`)}"` : '')
           + '>'
-          + `<span class="mg-bar-label" title="${esc(v.label)}">${esc(v.label)}</span>`
+          + `<span class="mg-bar-label" title="${esc(v.dettaglio || v.label)}">${esc(v.label)}</span>`
           + `<span class="mg-bar-track"><span class="mg-bar-fill" style="width:${Math.round((v.n / max) * 100)}%"></span></span>`
           + `<span class="mg-bar-n">${esc(fsNum(v.n))}</span></${tag}></li>`;
       }).join('') + '</ul>';
@@ -274,14 +239,11 @@
     function fsDettaglio(stat) {
       if (scheda.fsAperto === 'ricevuti') {
         return { titolo: 'Feedback ricevuti, divisi per categoria', html: fsBars(stat.ricevuti.categorie, 'categorie')
-          + '<h4 style="margin-top:14px">…e per chi li ha mandati</h4>'
+          + '<h4 style="margin-top:14px">…e per origine</h4>'
           + fsBars(stat.ricevuti.creatori.map((c) => ({
-            key: c.kind, n: c.n, ids: c.ids, label: fsEtichettaCreatore(c.kind),
-          })), 'creatori')
-          + ((stat.ricevuti.ruoliRoutine || []).length
-            ? '<h4 style="margin-top:14px">…e le routine, per ruolo</h4>'
-              + fsBars(stat.ricevuti.ruoliRoutine.map((r) => ({ key: r.key, n: r.n, ids: r.ids, label: fsEtichettaRuolo(r.key) })), 'ruoliRoutine')
-            : '') };
+            key: c.kind, n: c.n, ids: c.ids, label: MT.etichettaOrigine(c.kind),
+            dettaglio: c.autori.map((a) => fsRigaConto(a.autore, a.n)).join('\n'),
+          })), 'creatori') };
       }
       if (scheda.fsAperto === 'lavorati') {
         return { titolo: 'Dove sono arrivati, oggi', html: fsBars(stat.lavorati.stati, 'stati') };
@@ -574,7 +536,7 @@
     }
 
     return {
-      renderFsBars, renderFsNota, fsEtichettaCreatore, fsEtichettaRuolo, fsGruppoAcceso, fsNum, fsRigaCritiche,
+      renderFsBars, renderFsNota, fsNum, fsRigaCritiche,
       fsEspandibili, renderFsTiles, renderFsPie, renderFsEsiti, renderFsAltro,
     };
   }

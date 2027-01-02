@@ -51,7 +51,7 @@ function leggi(app) {
   return inFila(() => leggiEMigra(app));
 }
 
-// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra', id, primaDi?, con?, config? }; per un'app a griglia quelle di
+// op: { op: 'posa'|'togli'|'scambia'|'rimetti'|'configura'|'migra'|'conosci', id, primaDi?, con?, config? }; per un'app a griglia quelle di
 // mossaGriglia (src/shared/pannelliApp.js). null se la mossa non vale (elemento ignoto, già fuori).
 async function modifica(app, op) {
   if (!P() || !P().catalogo(app) || !op || typeof op !== 'object') return null;
@@ -61,7 +61,9 @@ async function modifica(app, op) {
     let dopo = null;
     // «Annulla» a parole: la griglia di prima dell'ultima mossa, che non è di chi l'ha fatta (il mouse, la chat).
     const chiave = `${storage.inIncognito() ? 'incognito ' : ''}${app}`;
-    if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
+    if (P().catalogo(app).ospite) dopo = op.op === 'blocca' ? { ...prima, bloccato: op.bloccato === true } : null;
+    else if (op.op === 'conosci') dopo = { ...prima, conosciuta: true };
+    else if (P().catalogo(app).griglia && op.op === 'annulla') dopo = P().mossaGriglia(app, prima, { op: 'disponi', griglia: dellaMossaPrima.get(chiave) });
     else if (P().catalogo(app).griglia) dopo = P().mossaGriglia(app, prima, { ...op, id });
     else if (op.op === 'posa') dopo = P().posa(app, prima, id, op.primaDi ? String(op.primaDi) : null);
     else if (op.op === 'scambia') dopo = P().scambia(app, prima, id, String(op.con || op.primaDi || ''));
@@ -73,11 +75,26 @@ async function modifica(app, op) {
     if (JSON.stringify(dopo) === JSON.stringify(prima)) return { stato: prima, prima, cambiato: false, valida: true };
     const salvati = await tutti();
     await storage.set({ [CHIAVE]: { ...salvati, [app]: dopo } });
-    if (prima.griglia && op.op !== 'blocca') dellaMossaPrima.set(chiave, prima.griglia);
+    if (prima.griglia && op.op !== 'blocca' && op.op !== 'conosci')dellaMossaPrima.set(chiave, prima.griglia);
+    if (P().catalogo(app).ospite) require('./carteHome').ricordaLucchetto(prima.bloccato);
     return { stato: dopo, prima, cambiato: true, valida: true };
   });
   if (esito.cambiato) annuncia(app, esito.stato);
   return esito;
+}
+
+// Il cartellino riacceso riparte per tutti i tipi di contenuto.
+async function dimenticaConosciute() {
+  const cambiati = await inFila(async () => {
+    const salvati = await tutti();
+    const apps = Object.keys(salvati).filter((a) => P().catalogo(a) && salvati[a] && salvati[a].conosciuta);
+    if (!apps.length) return [];
+    const dopo = { ...salvati };
+    for (const a of apps) { dopo[a] = { ...salvati[a] }; delete dopo[a].conosciuta; }
+    await storage.set({ [CHIAVE]: dopo });
+    return apps.map((a) => [a, P().normalizza(a, dopo[a])]);
+  });
+  for (const [a, stato] of cambiati) annuncia(a, stato);
 }
 
 // A ogni pagina di Filo aperta, in ogni finestra: un pannello con la copia vecchia, alla prima mossa, la riscriverebbe.
@@ -98,4 +115,4 @@ function annuncia(app, stato) {
   try { require('../shortcuts').seguiPannelli(); } catch (_) {}
 }
 
-module.exports = { leggi, modifica, annuncia, CHIAVE, COLLEZIONE_EDITOR };
+module.exports = { leggi, modifica, dimenticaConosciute, annuncia, CHIAVE, COLLEZIONE_EDITOR };
