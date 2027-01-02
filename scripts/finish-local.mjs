@@ -77,6 +77,8 @@ import { PROVE_DI_CHI_DECIDE, specsForChangedFiles, motivoDellaScelta, specDella
 import { leggiMappa, testoDellaMappa } from './lib/mappaDelRamo.mjs';
 import { NOME_PARTE, dopoLaFusione, partiServerInSospeso, riaperturaConAltraInArrivo } from './lib/parti-lavoro.mjs';
 import { apriProvaSulCommit, flagDelRegistro, leggiRossiDellaCorsa, rossiDelleRighe, pulisciResti, gitIn, provaUnitSullaFusione, refspecMain } from './lib/unit-sulla-fusione.mjs';
+import { proveInGithub, testoEsiti } from './lib/prove-in-github.mjs';
+import { repoDaRemoto } from './rossi-della-suite.mjs';
 import { unitLontane, VAR_LONTANE, specSulPc, cambiatiDelRamo } from './lib/unit-sul-pc.mjs';
 import { cartellaDelServer } from './server-fondi-pratica.mjs';
 import { motivoNonSpedibile, installaControlloSpedizione } from './lib/copie-di-dati.mjs';
