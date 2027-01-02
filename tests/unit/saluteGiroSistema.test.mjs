@@ -213,7 +213,7 @@ test('chi chiede del computer ha subito una risposta coi dati dell\'ultima volta
 
 test('un sì dato il giorno dopo senza risposta da Windows Update fa ciò che c\'era scritto', async () => {
   const r = await Salute.proponi({ chiesto: true });
-  await ultimo('proposta');
+  await messaggioDi(r);
   await new Promise((x) => setTimeout(x, 20));
   c.adesso += 2 * GIORNO;
   c.offerte = { ...offerte(), windows: null, driver: null };
