@@ -99,4 +99,4 @@ async function cambiato(action) {
   return !!letto && !(await Letti.ancoraUguale(letto, comandoDi(action), action._perimetro));
 }
 
-module.exports = { attacca, di, giudica, daSpezzare, spezza, rigaDelBlocco, sommati: somma2, ricordaIlSi, giaConsentito, cambiato, CAMBIATO };
+module.exports = { attacca, di, giudica, daSpezzare, spezza, rigaDelBlocco, sommati, ricordaIlSi, giaConsentito, cambiato, CAMBIATO };
