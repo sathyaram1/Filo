@@ -62,25 +62,13 @@
       const conti = Object.create(null);
       for (const c of (stat ? stat.ricevuti.creatoriTutti : [])) conti[c.kind] = c.n;
       const tuttiOn = scheda.fsCreators.length === 0;
-      // Le due pasticche di gruppo: «quanto è arrivato dalle persone» e «quanto
-      // hanno prodotto le routine» sono le due domande che ci si fa qui, e con
-      // una pasticca per mittente costavano sei clic e la conoscenza di quale
-      // voce è una routine. La segnalazione chiedeva per esempio i feedback
-      // «lanciati da prober o altre routine cloud».
-      const gruppi = FS.GRUPPI_CREATORI.map((gr) => {
-        const on = fsGruppoAcceso(gr);
-        const n = gr.kinds.reduce((s, k) => s + (conti[k] || 0), 0);
-        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(gr.key)}"`
-          + ` aria-pressed="${on}" title="${esc(`${gr.label}: ${gr.kinds.map((k) => fsEtichettaCreatore(k)).join(', ')}`)}">`
-          + `${esc(gr.label)}<span class="mg-chip-n">${esc(fsNum(n))}</span></button>`;
-      }).join('');
-      const voci = gruppi + FS.CREATORI.map((kind) => {
-        const meta = FS.CLASSI_META[kind] || { icon: '', label: kind };
-        const on = scheda.fsCreators.indexOf(kind) >= 0;
-        const n = conti[kind] || 0;
-        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(kind)}"`
-          + ` aria-pressed="${on}" title="${esc(meta.label)}">${meta.icon} ${esc(meta.label)}`
-          + `<span class="mg-chip-n">${esc(fsNum(n))}</span></button>`;
+      // L'hover dice chi raccoglie e quale insieme conta: la lista a sinistra mostra una sezione per volta, qui ci sono
+      // tutte.
+      const voci = MT.ORIGINI.map(({ key, label }) => {
+        const on = scheda.fsCreators.indexOf(key) >= 0;
+        return `<button type="button" class="mg-chip${on ? ' mg-chip--on' : ''}" data-fs-creator="${esc(key)}"`
+          + ` aria-pressed="${on}" title="${esc(`${MT.autoriDi(key).join(', ')}.\nArrivati in questa finestra, in tutte le sezioni.`)}">${esc(label)}`
+          + `<span class="mg-chip-n">${esc(fsNum(conti[key] || 0))}</span></button>`;
       }).join('');
       // Anche «Tutti» porta il suo numero, come ogni altra pasticca della barra:
       // era l'unica senza, e senza numero non aveva nemmeno niente da offrire col
