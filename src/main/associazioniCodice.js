@@ -1,6 +1,6 @@
-// Filo come programma predefinito per i file di codice (#1435), solo se l'utente lo accende (Preferenze o a parole):
-// spento non scrive niente nel sistema, e spegnendolo rimette i programmi di prima. Tre rami, uno per sistema; i tipi
-// stanno in src/shared/linguaggiCodice.js. Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md.
+// Filo come programma predefinito per i file di codice (#1435), solo se l'utente lo accende (Preferenze o a parole), e
+// spegnendolo tornano i programmi di prima. In «Apri con» Filo c'è comunque (aperturaDalSistema.js). Tre rami, uno per
+// sistema; i tipi stanno in src/shared/linguaggiCodice.js. Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md.
 'use strict';
 
 const path = require('node:path');
