@@ -56,6 +56,14 @@
     const frase = (prima, dopo) => (fatto ? piatto([prima, ...nome, dopo]) : [prima, ...nome, dopo]);
     if (op === 'ripristina') return fatto ? 'Carte della home rimesse com\'erano all\'inizio' : 'Rimettere le carte della home com\'erano all\'inizio';
     if (op === 'annulla_ripristino') return fatto ? 'Carte della home rimesse come le aveva disposte l\'utente' : 'Rimettere le carte della home come le aveva disposte l\'utente';
+    // `_output`, com'è finita davvero: nel «+» (`altro`), o fuori dal «+» (`inVista`), e il nome del collegamento toccato.
+    const esito = (fatto && a && a._output) || {};
+    if (esito.collegamento) {
+      const suo = (dopo) => piatto(['Collegamento ', cit(String(esito.collegamento).slice(0, 60)), dopo]);
+      if (op === 'togli') return suo(' messo nel «+»');
+      return suo(esito.inVista || op !== 'sposta' ? ' rimesso in vista' : ' spostato nella home');
+    }
+    const nelPiu = !a?._mossaNelPiu && !!def && Array.isArray(esito.altro) && esito.altro.includes(def.titolo);
     // Una voce del computer nella griglia (#2781): togliere la nasconde.
     if (def && !C.carta(id) && !C.tasto(id)) {
       if (op === 'togli') return fatto ? frase('Voce', ' nascosta dalla home') : frase('Nascondere la voce', ' dalla home');
