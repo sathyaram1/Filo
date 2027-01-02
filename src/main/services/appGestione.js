@@ -300,8 +300,8 @@ function crea({
     const a = trova(id);
     if (!a || (a.eliminata && !anche)) throw new Error('Questa app non c’è più.');
     const f = foto(a);
+    if (fa(a) === false) return { id: a.id, nome: a.nome, cambiato: false };
     const n = ricorda(f);
-    if (fa(a) === false) { annulli.pop(); return { id: a.id, cambiato: false }; }
     await salvaApp();
     return { id: a.id, nome: a.nome, annulla: n, cambiato: true };
   }
