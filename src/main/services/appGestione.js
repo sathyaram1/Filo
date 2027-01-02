@@ -529,6 +529,8 @@ function crea({
     dimentica() {
       if (classe) classe.ferma.abort();
       feed = null;
+      documenti = new Map();
+      sfondo = null;
       esiti.clear();
       risultati.togli();
     },
