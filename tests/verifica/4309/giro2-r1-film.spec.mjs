@@ -31,7 +31,7 @@ test('r1 il video che si ferma perché la rete tace non fa risultare via chi lo 
   try {
     const url = `http://127.0.0.1:${server.address().port}/`;
     const page = await openTab(url);
-    await page.evaluate(() => document.getElementById('a').play());
+    await page.evaluate(() => { document.getElementById('a').play().catch(() => {}); });
     const presente = () => app.evaluate((_e, modulo) => {
       globalThis.SN_SISTEMA_MAIN._perProve.inattivita('idle');
       try { return process.mainModule.require(modulo).computerVero().presente(); } finally { globalThis.SN_SISTEMA_MAIN._perProve.inattivita(); }
