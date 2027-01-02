@@ -2761,7 +2761,7 @@
     tipoProcesso, nomeEccezione, eventoLettura, eventoSalvataggio, eventoRinomina, eventoDimensione, eventoFlush,
     unisciSistema, sistemaVuoto,
     documento, documentoGiorno, documentoChiamate, senzaChiamate, documentoNavigazione, senzaNavigazione, idDocumento, valida,
-    validaChiamate, validaNavigazione, leggiUso, leggiMisura, leggiErrori, leggiRicerca, leggiModelli, leggiChiamate, leggiNavigazione,
+    validaChiamate, validaNavigazione, leggiAttese, leggiUso, leggiMisura, leggiErrori, leggiRicerca, leggiModelli, leggiChiamate, leggiNavigazione,
     registraTurno, registraStrumento, registraAzioniDelGiro, registraRecupero, registraReazione, registraCopia, registraChatChiusa,
     documentoChat, haChat,
     leggiSistema, sistemaInChiaro,
