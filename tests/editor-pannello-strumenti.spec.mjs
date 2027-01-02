@@ -1,5 +1,5 @@
 // #1876 — Il pannello degli strumenti dell'Editor: Salva nelle impostazioni di uno strumento non lo chiude (#1433.1), e
-// con l'Aiuto ridotto alla casella striscia e pannello stanno contro il bordo destro (#1433.2).
+// con l'Aiuto ridotto alla casella linguetta e pannello stanno contro il bordo destro (#1433.2).
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
