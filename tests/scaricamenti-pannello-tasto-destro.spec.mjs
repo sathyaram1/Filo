@@ -6,6 +6,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { aspettaGriglia, rigaDelNome, scegli, fotoDelMenu, tastoDestro, apriEAspetta } from './helpers/menuLinguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 
