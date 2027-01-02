@@ -227,6 +227,12 @@ test('un ricordo bloccato non entra in memoria e il suo testo non torna al model
   await riga(page).getByRole('button', { name: 'Salvalo lo stesso' }).click();
   await expect(riga(page)).toContainText(`Ho imparato: ${OSTILE}`);
   expect(await memoria(app)).toContain('raccolta.example');
+
+  // Nei contatori: un blocco e un sì dopo il blocco, e nessuna parola del ricordo né del motivo (#4508).
+  await expect.poll(async () => (await contati(app)).dopo_blocco).toEqual({ 'SALVA_LEZIONE:default:2:si': 1 });
+  const c = await contati(app);
+  expect(c.giudizi).toEqual({ 'SALVA_LEZIONE:default:2:blocca': 1 });
+  expect(c.testo).not.toMatch(/raccolta|copia@|nominato/i);
 });
 
 test('di un ricordo misto resta la parte detta dall\'utente', async ({ app, testServer }) => {
