@@ -257,7 +257,6 @@
     return autore ? metti(det, 2, M.clona) : det;
   }
   const PS_COPIA = Object.freeze({ 'copy-item': 'cp', cpi: 'cp', 'move-item': 'mv', mi: 'mv' });
-  const ESEGUONO = new Set([MOTIVI.codice, MOTIVI.script, MOTIVI.percorso, MOTIVI.shell, MOTIVI.programma, MOTIVI.lancia]);
   // Il repo di Filo è quello che la chat dà a chi lo chiede (SN_CONST.CODICE_DI_FILO): senza le costanti resta un clone come gli altri.
   function diFilo(autore, nome) {
     const codice = global.SN_CONST && global.SN_CONST.CODICE_DI_FILO;
