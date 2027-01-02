@@ -557,11 +557,10 @@
     if (c == null || c >= C.CELLE) return p.colonna === 'destra' ? { mossa: { tipo: 'togli', carta: p.chiave } } : null;
     const l = layout();
     const qui = C.posti(l).find((x) => x.id === p.chiave);
-    const [w, h] = qui ? [qui.w, qui.h] : l.unica ? C.misureDi(p.chiave)[0] : [1, 1];
+    const w = qui ? qui.w : l.unica ? C.misureDi(p.chiave)[0][0] : 1;
     const s = p.scarto || { x: 0, y: 0 };
     const col = Math.max(0, Math.min(C.COLONNE - w, G().colonna(c) - s.x));
-    let cella = Math.max(0, G().riga(c) - s.y) * C.COLONNE + col;
-    while (cella >= C.COLONNE && cella + (h - 1) * C.COLONNE + w - 1 >= C.CELLE) cella -= C.COLONNE;
+    const cella = Math.max(0, G().riga(c) - s.y) * C.COLONNE + col;
     const mossa = { tipo: p.colonna === 'destra' ? 'togli' : 'sposta', carta: p.chiave, cella };
     const r = prova(mossa);
     if (r.errore) return null;
