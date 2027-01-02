@@ -351,10 +351,10 @@
     const titolo = el('span', 'mg-domanda-titolo', d.illeggibile ? 'Non si legge' : String(d.titolo || '(senza titolo)'));
     // Sotto il titolo quello che la scheda deve dire senza aprire: la scelta e il principio di un'automatica,
     // il lavoro che una in smistamento tiene fermo, chi ha risposto fuori da qui (#2011).
-    const sotto = [];
+    const sotto = qui === TROVATE && NOMI_SCHEDA[tab] ? [NOMI_SCHEDA[tab]] : [];
+    const scelta = tab === 'domande-automatiche' || qui === TROVATE ? (d.opzioni || [])[sceltaFatta(d)] : null;
+    if (scelta && scelta.testo) sotto.push(`scelta: ${scelta.testo}`);
     if (tab === 'domande-automatiche') {
-      const o = (d.opzioni || [])[sceltaFatta(d)];
-      if (o && o.testo) sotto.push(`scelta: ${o.testo}`);
       const da = principioUsato(d);
       if (da) sotto.push(`principio di ${da}`);
       else if (fuoriElenco(d)) sotto.push('fuori dall’elenco');
