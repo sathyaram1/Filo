@@ -527,6 +527,9 @@ test('l\'appunto di una mossa della home non porta il nome scelto da un sito, a 
   assert.equal(aParole('togli'), 'Collegamento messo nel «+»');
   assert.equal(aMano({ tipo: 'sposta', carta: 'sito:abc', cella: 3 }), 'Collegamento spostato nella home');
   assert.equal(aParole('sposta'), 'Collegamento spostato nella home');
+  // Un timer e una sveglia hanno la stessa chiave: quale dei due lo dice la home.
+  const tolta = (genere) => A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'nascondi', chiave: 'timer:1' }, genere }, { ok: true, cambiato: true, layout: {} }).action.carta;
+  assert.deepEqual([tolta('sveglia'), tolta('timer')], ['sveglia', 'timer']);
 });
 
 // #1561.2, #1561.7 — la porta vera (src/main/services/accaduti.js) senza Electron: disco e provenienza finti, il filo
