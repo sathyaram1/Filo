@@ -41,9 +41,18 @@ const SES = {
 // Quello che il primo tentativo ha letto dalla scheda (contestoDi), senza la sessione.
 const contesto = (over = {}) => ({ pagina: 'https://pagina.example/articolo?id=7&token=abc', politica: '', origine: 'https://pagina.example', ua: 'Mozilla/5.0 (Filo)', politiche: [], kind: 'image', ...over });
 
-async function riprovaFinita(id, opzioni) {
-  await R.riprova({ id, scope: '', ses: SES, nome: 'foto.png', pagina: 'https://pagina.example/articolo?id=7&token=abc', ...opzioni });
-  return DL._records.get(id) || [...DL._records.values()].find((r) => r.url === opzioni.indirizzo);
+// La riga com'è dopo un primo tentativo caduto, e il clic su «Riprova».
+let quanti = 0;
+async function riprovaFinita({ indirizzo, nome = 'foto.png', perConto, presentata }) {
+  const id = `r${++quanti}`;
+  DL._records.set(id, {
+    id, url: indirizzo, filename: nome, state: 'interrupted', _sessione: SES, _nome: nome, _pagina: 'https://pagina.example/articolo?id=7&token=abc',
+    ...(perConto ? { _perConto: perConto } : {}), ...(presentata ? { _presentata: presentata } : {}),
+  });
+  assert.equal(DL.riprova(id).ok, true);
+  const rec = DL._records.get(id);
+  for (let i = 0; i < 200 && rec.state === 'progressing'; i++) await new Promise((r) => setTimeout(r, 20));
+  return rec;
 }
 
 test('dallo stesso sito presenta solo l\'origine della pagina, non il suo indirizzo intero, e l\'immagine arriva', async () => {
