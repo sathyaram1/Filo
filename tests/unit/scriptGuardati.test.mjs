@@ -24,7 +24,7 @@ const Script = servizio('scriptGuardati');
 const { guarda } = servizio('azioniGuardate');
 
 const WIN = process.platform === 'win32';
-const CASA = fs.mkdtempSync(join(fs.realpathSync(os.tmpdir()), 'filo-prova-script-'));
+const CASA = cartellaTemporanea('filo-prova-script-');
 const SCARICATI = join(CASA, 'Downloads');
 fs.mkdirSync(join(CASA, 'clone', 'scripts'), { recursive: true });
 fs.mkdirSync(SCARICATI);
