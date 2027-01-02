@@ -42,11 +42,6 @@ test('l’avviso di fine scaricamento compare sopra la pagina e «Apri cartella�
   try {
     const page = await testServer.openReady(openTab, `<!doctype html><html><body style="padding:40px">
       <a id="dl" href="${fileUrl}">Scarica il report</a></body></html>`);
-    await app.evaluate(({ shell: sh }) => {
-      globalThis.__cartelle = [];
-      sh.showItemInFolder = (p) => { globalThis.__cartelle.push(p); };
-    });
-
     await page.locator('#dl').click();
 
     const vista = await avvisi();
