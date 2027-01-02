@@ -117,7 +117,7 @@ test('un programma compilato chiede a ogni livello: «Non avviarlo» è in evide
   const exe = join(dir, 'ripara-stampante.exe');
   writeFileSync(exe, Buffer.from([0x4d, 0x5a, 0x90, 0, 3, 0, 0, 0]), { mode: 0o755 });
   await prepara(app, [{ toolCalls: [comando('a', process.platform === 'win32' ? `& "${exe}"` : `"${exe}"`)] }, { text: 'Aspetto te.' }]);
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ autonomyLevel: 'automatico' }));
+  await livelloAutonomia(app, 'automatico');
   await chiedi(page, 'scarica questo e sistemami la stampante');
   await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 30_000 });
   const c = await confirmState(page);
