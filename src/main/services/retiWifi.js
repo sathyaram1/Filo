@@ -266,7 +266,10 @@ async function collegataLetta(nome, ora = Date.now()) {
 async function decora({ reti, scansione, acceso = null, ora = Date.now() } = {}) {
   await carica();
   const [s, storia] = await Promise.all([impostazioni(), V.storiaReti()]);
-  return componi(reti, scansione, { storia, voci: archivio.reti, nomiUtente: nomiDi(s), ora, acceso });
+  const r = componi(reti, scansione, { storia, voci: archivio.reti, nomiUtente: nomiDi(s), ora, acceso });
+  // #4309 — come va ogni rete: un guasto lì non toglie l'elenco.
+  try { r.elenco = await require('./reteMiglioreHome').arricchisci(r.elenco, { escluse: (s && s.wifiEscluse) || {} }); } catch (e) { console.warn('[Filo] reti senza storico:', e && e.message ? e.message : e); }
+  return r;
 }
 
 // Il nome mostrato di una rete sola, com'è nell'elenco: quello dell'utente, del modello, o il suo.
