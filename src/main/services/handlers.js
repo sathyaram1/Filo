@@ -140,7 +140,7 @@ async function eseguiAzioneFilo(action, {
   const prima = ingressiOra();
   // La richiesta in corso, per i conti del guardiano (#4508): nell'Aiuto un'azione richiesta con un altro messaggio è la stessa.
   const posto = azioniDelTurno || (sender && sender.wc);
-  const richiestaInCorso = { posto, domanda: assistente ? type : domanda || parole };
+  const richiestaInCorso = { posto, domanda: assistente ? type : domanda || parole, giro };
   const contatiPrima = prima ? ingressiContati(prima, { ...decisioneAutonomia(prima, { origine, impostazioni }), risposta: 'no' }, { origine }) : {};
   const guardato = confirmed || daUnaPagina || prima?.segreto ? null
     : await require('./indirizziGuardati').giudica(action, {
