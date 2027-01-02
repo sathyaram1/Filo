@@ -62,7 +62,7 @@ test('il mittente efficace dell’app è lo stesso di Gestione e del server', ()
 
 // Chi passa il `clientId` grezzo di un feedback a queste funzioni legge il solo nome: è il buco del rilievo di #595.
 test('nessuno classifica un feedback passando il clientId grezzo', () => {
-  const RE = /\b(authorKind|originOf|isFromModel|isFromOwner)\(\s*[^()]*\.clientId\s*\)/;
+  const RE = /\b(origineDi|autoreDi|isFromModel)\(\s*[^()]*\.clientId\s*\)/;
   const trovati = [];
   const visita = (dir) => {
     for (const nome of readdirSync(dir)) {
