@@ -28,10 +28,6 @@ const ATTESA_AZIONE_MS = 60 * 1000;
 const CONFERMA_SCADE_MS = 10 * 60 * 1000;
 // Un'intervista di benvenuto ferma da un giorno senza essere chiusa è abbandonata al passo dove si è fermata.
 const INTERVISTA_FERMA_MS = 24 * 60 * 60 * 1000;
-// La lettura dell'owner: mille pseudonimi a pagina, e duecento pagine prima di dire «almeno».
-const PAGINA_LETTURA = 1000;
-const TETTO_PAGINE = 200;
-
 // Una chat chiusa aspetta il suo tipo al più due giorni (la classificazione ritenta all'avvio dopo): poi esce senza.
 const CHIUSA_ASPETTA_MS = 2 * 24 * 60 * 60 * 1000;
 const TETTO_CHIUSE_IN_ATTESA = 500;
