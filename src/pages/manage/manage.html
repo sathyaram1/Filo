@@ -274,7 +274,8 @@
     .mg-head-tasti { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; margin-left: auto; }
     /* In una colonna stretta va a capo la pasticca, non il nome della scheda col suo numero. */
     .mg-list-head-row { flex-wrap: wrap; row-gap: 4px; }
-    #mgListHead { white-space: nowrap; }
+    /* Il nome di un'app scritta a parole può essere più largo della colonna: allora va a capo, non si taglia. */
+    #mgListHead { min-width: 0; overflow-wrap: anywhere; }
 
     /* Domande: elenco a sinistra, la domanda (o il gruppo intero) a destra; tutta l'altezza come la lista dei feedback. */
     #panel-domande.mg-panel--active { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
