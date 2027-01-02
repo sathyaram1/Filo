@@ -131,8 +131,7 @@ function verdettoPagina({ inizio = '', chiesto = '', arrivato = '', stessoSito =
   return { causa: 'modulo' };
 }
 
-const sembraPagina = (inizio) => /^\uFEFF?\s*(<!--[\s\S]*?-->\s*)*<(!doctype\s+html|html)\b/i.test(String(inizio || ''));
-
 module.exports = {
-  HTML, ATTESA_MASSIMA_MS, validatore, intestazioni, leggiRisposta, pausaMs, retryAfterMs, motivoDaErrore, verdettoStato, verdettoPagina, sembraPagina,
+  HTML, ATTESA_MASSIMA_MS, RIFIUTI_SENZA_PAGINA, validatore, intestazioni, leggiRisposta, pausaMs, retryAfterMs, motivoDaErrore, verdettoStato,
+  verdettoPagina, collegamentoRinnovato, stessoFile,
 };
