@@ -203,8 +203,8 @@
   function init(deps) {
     d = deps;
     // Una scheda portata giù dalla fila (#2084) e lasciata sulla griglia diventa un collegamento. Anche una pagina di
-    // Filo: quello che non entra lo dice il main, con l'avviso. Le pagine di Filo hanno tutte l'icona di Filo: la lettera
-    // del nome le distingue.
+    // Filo: quello che non entra lo dice il main, con l'avviso. L'icona di una pagina di Filo e un'iniziale non si
+    // salvano: si ridisegnano, o un sito che poi prende la sua icona resterebbe con la lettera.
     if (global.SN_SCHEDA_TRASCINATA && d.griglia) {
       global.SN_SCHEDA_TRASCINATA.registraChat(d.griglia, (s, punto) => {
         if (!s || !s.url) return false;
