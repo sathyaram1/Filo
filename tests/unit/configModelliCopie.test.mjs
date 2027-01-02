@@ -45,7 +45,6 @@ async function scena({ disco = '', installer = '', rete, ripiego = null, contato
     Defaults._setAdesso(() => ora);
     Defaults._setRiletture({ fallita: () => esiti.push('fallita'), riuscita: () => esiti.push('riuscita') });
     FsDoc._setTimeoutLettura(200);
-    FsDoc._setRipiego(ripiego);
     auth.getIdToken = async () => 'token-che-il-server-rifiuta';
     auth.isAdmin = () => false;
     globalThis.SN_CONTATORI_MAIN = contatori || undefined;
