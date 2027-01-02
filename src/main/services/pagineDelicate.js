@@ -135,6 +135,8 @@ async function filtro(settingsIn, { incognito = false, tipo = 'testo', wc = null
   };
   const f = (url) => decidi(url);
   f.regola = regola;
+  // Le scelte dell'utente in una riga: se cambia, ciò che Filo aveva scritto da solo nasceva da una regola diversa.
+  f.impronta = JSON.stringify([regola, opzioni.sitiUtente, opzioni.nonDelicati]);
   // Una scheda archiviata porta ciò che la pagina era quando si è chiusa; si decide coi livelli di adesso. Un sito tolto
   // dopo dai segnati per il campo ne è fuori.
   f.voce = (it) => {
