@@ -788,7 +788,7 @@
   const colonne = window.SN_PANE_LAYOUT.colonne({
     griglia: document.getElementById('mgReviewGrid'),
     chiave: (window.SN_CONST?.STORAGE_KEYS?.MANAGE_UI) || 'manageUi',
-    predefinite: { leftW: 220, rightW: 280 },
+    predefinite: { leftW: 260, rightW: 280 },   // 260: origine, numero, titolo e scudo su una riga sola (#4389)
     minimi: { leftW: 150, rightW: 180 },
     minCentro: 320,   // il dettaglio (la conversazione) non deve sparire
     divisore: 12,     // deve combaciare con la .mg-review in manage.html
