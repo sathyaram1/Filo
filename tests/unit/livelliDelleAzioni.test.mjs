@@ -40,6 +40,7 @@ const CASI = [
   { operazione: 'perche' },
   { _daSola: true },
   { cosa: 'fotogramma' },
+  { scarta: 'ab12cd34' },
 ];
 
 // I costi visti sui casi: le azioni.
