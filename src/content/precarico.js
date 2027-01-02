@@ -298,6 +298,8 @@
   }
 
   function suMossa(e) {
+    // Fra due punti dello stesso componente «mouseover» non esce dal componente: il passaggio lo dice solo la mossa.
+    if (e.composedPath()[0] !== e.target && linkDi(e) !== sopra) { suPassaggio(e); return; }
     if (!sopra || !arrivato || !e.isTrusted) return;
     if (Math.hypot(e.clientX - arrivato.x, e.clientY - arrivato.y) <= LIMITI.PAGINA_TREMOLIO_PX) return;
     const ora = performance.now();
