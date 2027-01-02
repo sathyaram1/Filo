@@ -64,7 +64,7 @@
 .grande:not([data-misura$="x1"]) > .dash-carta .foglio > .dash-carta-voce:hover { border-color: var(--dash-line-strong); color: var(--dash-ink); }
 .grande:not([data-misura$="x1"]) > .dash-carta .foglio .dash-carta-voce-testo { flex: none; }
 .grande > .dash-carta .dash-carta-pastiglie { margin-top: 2px; row-gap: 0; align-content: start; }
-.grande > .dash-carta .dash-pastiglia { --alta: calc(1lh + 6px); --riga-minima: calc(var(--alta) + 4px); box-sizing: border-box; height: var(--alta); padding-block: 0; margin-block: calc((var(--riga) - var(--alta)) / 2); }
+.grande > .dash-carta .dash-pastiglia { --alta: calc(1lh + 6px); --riga-minima: calc(var(--alta) + 4px); box-sizing: border-box; height: var(--alta); padding-block: 0; --aria: calc((var(--riga) - var(--alta)) / 2); margin-block: var(--aria); scroll-margin-top: var(--aria); }
 
 /* ── l'elenco di tutte le app: copre la pagina fino alla colonna, che resta libera per trascinarci dentro ── */
 .dash-tutte {
