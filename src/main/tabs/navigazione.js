@@ -19,6 +19,7 @@ const Storia = require('./storia');
 const Arrivo = require('./arrivoPagina');
 const SchedeRecenti = require('./schedeRecenti');
 const ElencoRecenti = require('../elencoRecenti');
+const { vestita } = require('../movimento');
 
 // La regola sta in src/main/tabs/arrivoPagina.js: qui si applica alla scheda.
 function segnaPagina(tab, url, modo = {}) {
