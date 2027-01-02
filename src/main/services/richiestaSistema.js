@@ -21,6 +21,7 @@ function normalizza(r, { nomeValido, normalizzaIndirizzo, passoVolume }) {
     // #2396 — i dispositivi mai abbinati che il computer vede adesso.
     if (cosa === 'bluetooth' && vero(q.cerca)) { out.cerca = true; return out; }
     const nome = testo(cosa === 'wifi' ? (q.rete ?? q.nome ?? q.ssid) : (q.dispositivo ?? q.nome));
+    const cancellaStorico = vero(q.cancellaStorico ?? q.cancella_storico);
     // #4309 — lo storico: rimettere quello appena cancellato, o cancellarlo di tutte le reti.
     if (cosa === 'wifi' && q.rimettiStorico != null) { out.rimettiStorico = testo(q.rimettiStorico); return out; }
     if (cosa === 'wifi' && !nome && vero(q.cancellaStorico)) { out.cancellaStorico = true; return out; }
