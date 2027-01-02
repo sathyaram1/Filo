@@ -83,6 +83,9 @@ const SCRITTURE_ANONIME_DICHIARATE = {
   'contatori-tempi':
     'i tempi di risposta di un’ora dei contatori (#3181), accanto all’ora e con lo stesso id: stesse ragioni, e solo numeri ' +
     'sotto chiavi di elenchi chiusi (elementi di Filo, gesti, attese, fasce, classe del PC), mai un indirizzo, un titolo o un testo.',
+  'contatori-guardiano':
+    'il guardiano in un’ora dei contatori (#4508), accanto all’ora e con lo stesso id: stesse ragioni, e solo numeri sotto ' +
+    'chiavi di elenchi chiusi (tipo di azione, livello, costo, esito, fasce), mai la richiesta, un ricordo, un comando o il motivo.',
 };
 
 const VERBI_SCRITTURA = ['write', 'create', 'update', 'delete'];
