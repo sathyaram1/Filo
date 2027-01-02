@@ -6,9 +6,7 @@ const { AsyncLocalStorage } = require('node:async_hooks');
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const Somme = require('./contatoriSomme');
-const TempiSomme = require('./contatoriTempiSomme');
-const GuardianoSomme = require('./contatoriGuardianoSomme');
+const Lettura = require('./contatoriLettura');
 
 const CHIAVE = 'contatoriGiornalieri';
 // Il segno dell'uscita (#1466): «aperta» all'avvio, «chiusa» con la durata della chiusura all'ultimo istante, letto
