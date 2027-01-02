@@ -513,6 +513,14 @@ module.exports = function creaRiprese(D) {
     if (!rec.exe || (rec._consenso && rec._consensoSito === sito(servito))) return false;
     return D.chiedeConferma(D.cliccatoDi(rec), rec.siteUncertain, servito);
   }
+  function chiediSi(rec) {
+    azzera(rec);
+    Object.assign(rec, { state: 'pending', _quarantena: true, _nomeChiesto: rec._nome || rec.filename });
+    if (!dati(rec).pezzo) rec.savePath = '';
+    racconta(rec);
+    D.chiediNellaFinestra(null, rec);
+    return { chiede: true };
+  }
 
   async function scarica(rec, g, x, l, { da, perche, guardia }) {
     const r = dati(rec);
