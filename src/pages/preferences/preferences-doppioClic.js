@@ -19,10 +19,11 @@
       const s = stato && stato.righe.find((x) => x.id === r.id);
       chi.textContent = stato ? T.inParole(s && s.chi) || '–' : '';
       const sistema = stato && stato.dalSistema && r.id !== 'testi';
-      el.title = `${sistema ? 'Si apre una pagina di Windows: scegli Filo accanto alle estensioni che vuoi.\n' : ''}${tutte(r)}`;
+      const cosa = soloFilo(r.id) ? `scegli ${s.prima || 'un altro programma'} al posto di Filo` : 'scegli Filo accanto alle estensioni che vuoi';
+      el.title = `${sistema ? `Si apre una pagina di Windows: ${cosa}.\n` : ''}${tutte(r)}`;
     }
   }
-  const soloFilo = (id) => { const s = stato && stato.righe.find((x) => x.id === id); return !!(s && s.chi && s.chi.length === 1 && s.chi[0].filo); };
+  const soloFilo =(id) => { const s = stato && stato.righe.find((x) => x.id === id); return !!(s && s.chi && s.chi.length === 1 && s.chi[0].filo); };
 
   let giro = 0;
   async function carica() {
