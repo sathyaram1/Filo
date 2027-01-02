@@ -270,7 +270,7 @@
           const v = a();
           const p = percento(v);
           if (p) return D.cella({ numero: p, nome: v.nome, grande: misura !== '1x1' });
-          return D.inPiccolo(v.risultato, { nome: v.nome, misura, icona: v.errore ? '' : BOX.icona('sparkles', 26), vecchio: vecchio(v) });
+          return D.inPiccolo(v.risultato, { nome: v.nome, misura, icona: v.errore && !v.risultato ? '' : BOX.icona('sparkles', 26), vecchio: vecchio(v) });
         }),
       };
     }
