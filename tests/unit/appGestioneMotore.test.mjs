@@ -131,6 +131,103 @@ test('categorie cambiate: la cifra, il sì, e i numeri di prima finché i nuovi 
   assert.equal(b.giudicate.length, 4);
 });
 
+test('il nome segue ciò che l’app conta e torna indietro con lei; quello scelto dall’owner si dice al modello', async () => {
+  const b = banco({ risposte: [{ nome: 'Per giorno', capito: '', codice: CONTA }, { nome: 'Per settimana', capito: '', codice: CONTA }, { capito: '', codice: CONTA }] });
+  await b.m.nutri([fb(1)]);
+  const { id } = await b.m.scriviNuova({ frase: 'x' });
+  assert.equal((await b.m.cambia({ id, frase: 'per settimana' })).nome, 'Per settimana');
+  await b.m.versionePrima({ id });
+  assert.equal((await una(b)).nome, 'Per giorno');
+  await b.m.rinomina({ id, nome: 'Il mio' });
+  await b.m.cambia({ id, frase: 'solo i miei' });
+  assert.equal((await una(b)).nome, 'Il mio');
+  assert.match(b.scritte[2].messages[1].content, /scelto il proprietario/);
+});
+
+test('un feedback che non si riesce a classificare non toglie il risultato, e si dice', async () => {
+  let giu = false;
+  const b = banco({ risposte: [{ nome: 'G', capito: '', giudizio: GIUDIZIO, codice: PER_CATEGORIA }], giudica: () => { if (giu) throw new Error('servizio giù'); return 'interfaccia'; } });
+  await b.m.nutri([fb(1), fb(2)]);
+  const { id } = await b.m.scriviNuova({ frase: 'x' });
+  assert.equal((await una(b)).intero, undefined);
+  await b.m.fermo();
+  giu = true;
+  await b.m.aggiorna([fb(3)]);
+  await b.m.fermo();
+  const a = await una(b);
+  assert.deepEqual([a.intero, a.risultato.numero.valore, a.avanza.errore], [true, 2, 'servizio giù']);
+  giu = false;
+  await b.m.ferma({ id, si: false });
+  await b.m.fermo();
+  assert.deepEqual([(await una(b)).avanza, (await una(b)).risultato.numero.valore], [undefined, 3]);
+});
+
+test('un’app che non finisce in tempo non si rifà a ogni feedback: una volta al giorno, dopo le altre', async () => {
+  const b = banco({ risposte: [{ nome: 'L', capito: '', codice: 'function calcola(f) { if (f.length > 3 || f[0].id === "f1") throw Object.assign(new Error("x"), { lento: true }); return { numero: { valore: 1 } }; }' }, { nome: 'Q', capito: '', codice: CONTA }] });
+  await b.m.nutri([fb(1)]);
+  await b.m.scriviNuova({ frase: 'lenta' });
+  await b.m.scriviNuova({ frase: 'quanti' });
+  b.calcoli.length = 0;
+  await b.m.aggiorna([fb(2)]);
+  await b.m.fermo();
+  assert.deepEqual(b.calcoli, ['Q']);
+  assert.equal((await una(b, 1)).risultato.numero.valore, 2);
+  b.passa(86400e3);
+  await b.m.aggiorna([fb(3)]);
+  await b.m.fermo();
+  assert.deepEqual(b.calcoli, ['Q', 'Q', 'L']);
+});
+
+test('un’app che conta una lista di Gestione dà il numero della lista, anche al riavvio a pagina chiusa', async () => {
+  const perGruppo = 'function calcola(f) { const n = {}; for (const r of f) n[r.gruppo] = (n[r.gruppo] || 0) + 1; return { tabella: { colonne: ["g", "n"], righe: Object.keys(n).sort().map((g) => ({ celle: [g, n[g]] })) } }; }';
+  const tutti = [
+    fb(1), fb(2, { status: 'unlabeled' }), fb(3, { status: 'aligned', branch: 'worker/x' }), fb(4, { status: 'done', resolvedInVersion: '9.9.9' }),
+    fb(5, { status: 'done', resolvedInVersion: '1.0.0' }), fb(6, { status: 'archived' }), fb(7), fb(8, { unitoIn: 'f9' }), fb(9, { unisce: [{ id: 'f8', num: '8' }] }),
+  ];
+  const vuote = { pending: [], failed: [], recent: [] };
+  const ambiente = { releasedVersion: '2.0.0', fusioni: { ...vuote, pending: [{ id: 'r', feedbackId: 'f7' }] }, fusioniLette: true, locali: null, lavoriServer: true };
+  const b = banco({ risposte: [{ nome: 'L', capito: '', codice: perGruppo }] });
+  const conti = async (x) => Object.fromEntries((await una(x)).risultato.tabella.righe.map((r) => r.celle));
+  await b.m.nutri(tutti);
+  await b.m.scriviNuova({ frase: 'x' });
+  await b.m.ambiente(ambiente);
+  const MR = globalThis.SN_MANAGE_REVIEW;
+  const liste = MR.manageTabCounts(tutti, ambiente);
+  const attesi = { ricevuti: liste.inbox, aspettano: liste.waiting, fila: liste.queue, risolti: liste.resolved, archiviati: liste.archived };
+  const suoi = await conti(b);
+  assert.equal(suoi[''], '1');
+  for (const [g, n] of Object.entries(attesi)) assert.equal(Number(suoi[g] || 0), n, g);
+  assert.ok(attesi.aspettano >= 2 && attesi.fila >= 2);
+
+  const dopo = banco({ archivio: b.archivio(), risultati: b.risultati.ora() });
+  await dopo.m.nutri(tutti);
+  assert.deepEqual(await conti(dopo), suoi);
+});
+
+// La strada vera di «Esporta dati» e dell'importazione, sui due lati: esportazione.conIDepositi e handlers/storage.js.
+test('i giudizi pagati e le correzioni a mano passano da «Esporta dati» a un altro computer senza richiamare il modello', async () => {
+  const Motore = require('../../src/main/services/appGestione.js');
+  const { conIDepositi } = require('../../src/main/services/esportazione.js');
+  const lista = { list: async () => [] };
+  Object.assign(globalThis, { SN_ARCHIVED_TABS: lista, SN_HISTORY: lista, SN_AI_CACHE: { esporta: async () => ({}) } });
+  const b = banco({ risposte: [{ nome: 'G', capito: '', giudizio: GIUDIZIO, codice: PER_CATEGORIA }] });
+  await b.m.nutri([fb(1), fb(2)]);
+  const { id } = await b.m.scriviNuova({ frase: 'x' });
+  await b.m.fermo();
+  await b.m.correggiCategoria({ id, feedbackId: 'f1', categoria: 'sicurezza' });
+  Motore.registra(b.m);
+  const zip = JSON.parse(JSON.stringify(await conIDepositi({})));
+
+  const altro = banco({ archivio: b.archivio() });
+  await altro.m.rileggi();
+  await altro.m.rimettiGiudizi(zip[Motore.CHIAVE_BACKUP]);
+  await altro.m.nutri([fb(1), fb(2)]);
+  await altro.m.fermo();
+  assert.deepEqual(altro.giudicate, []);
+  assert.deepEqual(altro.m.categorieDi({ id, ids: ['f1', 'f2'] }), { f1: { c: 'sicurezza', m: 1 }, f2: { c: 'interfaccia' } });
+  assert.equal((await una(altro)).risultato.numero.valore, 1);
+});
+
 test('fermata riprende da lì; un servizio giù si ferma e lo dice; eliminata si rimette', async () => {
   let b;
   let giu = false;
