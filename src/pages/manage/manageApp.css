@@ -36,9 +36,10 @@ button.ga-coda:disabled { cursor: default; color: var(--sn-muted); }
 .ga-coda-numero { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1; }
 .ga-punti { display: inline-flex; gap: 2px; }
 .ga-punti i { width: 6px; height: 6px; border-radius: 50%; background: var(--ga-prio); }
-.ga-coda[data-prio="3"] { --ga-prio: var(--sn-error); }
-.ga-coda[data-prio="2"] { --ga-prio: var(--sn-accent); }
-.ga-coda[data-prio="1"] { --ga-prio: color-mix(in srgb, var(--sn-accent) 45%, var(--sn-bg)); }
+.ga-coda[data-prio="3"] { --ga-prio: var(--mg-prio-3); }
+.ga-coda[data-prio="2"] { --ga-prio: var(--mg-prio-2); }
+.ga-coda[data-prio="1"] { --ga-prio: var(--mg-prio-1); }
+/* La priorità zero non ha pallini pieni nemmeno nella lista. */
 .ga-coda[data-prio="0"] .ga-punti i { background: none; box-shadow: inset 0 0 0 1px var(--sn-muted); }
 .ga-cella--code-piccola { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .ga-cella--code-piccola .ga-coda { gap: 3px; }
