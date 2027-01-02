@@ -55,7 +55,8 @@ import red.filo.app.comune.contratti.nomeBreve
 
 /** Dà [pezzi] uno alla volta, ogni [ogni] millisecondi. [richieste]: cosa gli è stato chiesto. */
 class ModelloFinto(var pezzi: List<Pezzo>, private val ogni: Long = 0, override var limiti: LimitiDelModello = LimitiDelModello()) : Modello {
-    val richieste = mutableListOf<Richiesta>()
+    // Chi prepara più risposte insieme le chiede da fili di lavoro diversi.
+    val richieste = CopyOnWriteArrayList<Richiesta>()
 
     override fun chiedi(richiesta: Richiesta): Flow<Pezzo> = flow {
         richieste += richiesta
