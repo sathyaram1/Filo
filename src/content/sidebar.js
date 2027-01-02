@@ -1220,10 +1220,13 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
 
   // #2096 — una domanda scritta dal tasto destro di una pagina di Filo (una voce delle impostazioni): «Spiega cosa fa»
   // la manda, «Chiedi a Filo» la lascia nella casella da finire. Sui siti l'Aiuto sta nello strato: lì non serve.
-  function chiediDaPagina(testo, { invia = false } = {}) {
+  // `riferimento` ({ titolo, testo }): la cosa di cui si parla, allegata come se l'avesse trascinata l'utente.
+  function chiediDaPagina(testo, { invia = false, riferimento = null } = {}) {
     const t = String(testo || '').trim();
-    if (!t || nelloStrato) return false;
+    if ((!t && !riferimento) || nelloStrato) return false;
     apri({ source: 'menu' });
+    const r = riferimento && riferimentiAmmessi() ? formaRiferimento(riferimento) : null;
+    if (r) { aggiungiRiferimento(r); if (!t) return true; }
     const ta = root && root.querySelector('.sn-sidebar-input textarea');
     if (!ta) return false;
     if (invia) { submit({ userMessage: t }); return true; }
