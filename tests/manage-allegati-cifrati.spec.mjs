@@ -1,6 +1,7 @@
 // #1337: le caselle di risposta di Gestione caricano davvero (cifrato), solo la rete del deposito è finta; con la
 // cifratura che si rompe a metà la frase nomina i file mancanti e quelli già attaccati (#602.1).
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
