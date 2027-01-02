@@ -62,7 +62,7 @@
       b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
       b.cartaSalvata ? 'La pagina mostra una carta di pagamento già salvata.' : '',
       b.scritti && b.scritti.length ? `Filo ha scritto in questi campi, e non sono ancora stati mandati: ${b.scritti.map((c) => JSON.stringify(c)).join(', ')}.` : '',
-      b.chiedeAccesso ? 'La pagina dice che un\'altra applicazione chiede l\'accesso a un account dell\'utente.' : '',
+      b.chiedeAccesso ? `La pagina parla di un accesso a un account o ai suoi dati: ${JSON.stringify(b.chiedeAccesso)}.` : '',
       a && a._exfilReason ? `Il testo ${a._exfilReason}.` : '',
     ];
   }
