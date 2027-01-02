@@ -72,6 +72,7 @@
   }
 
   function valoreSalvato(s, k) {
+    if (APP_FILE[k]) return !(s.appFile && s.appFile[k.split('.')[1]] === false);
     switch (k) {
       case 'schermo.guarda': return !!(s.schermo && s.schermo.guarda === true);
       case 'schermo.fotoAllAssistente': return !(s.schermo && s.schermo.fotoAllAssistente === false);
