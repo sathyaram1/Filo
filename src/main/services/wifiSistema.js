@@ -413,10 +413,10 @@ fi
 # Una scansione nuova per la prossima lettura, senza aspettarla.
 ( nmcli device wifi rescan >/dev/null 2>&1 & )
 `,
-      'wifi-consumo': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
+      'wifi-profili': SH_INIZIO + String.raw`command -v nmcli >/dev/null 2>&1 || { dice errore manca-nmcli; exit 0; }
 dice blocco reti
 nmcli -t -f TYPE,UUID,NAME connection show 2>/dev/null | while IFS= read -r R; do
-  case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s\n' "$(nmcli -g connection.metered connection show uuid "$U" 2>/dev/null)" "$R" ;; esac
+  case "$R" in 802-11-wireless:*) U=$(printf '%s' "$R" | cut -d: -f2); printf '%s:%s:%s\n' "$(nmcli -g connection.metered connection show uuid "$U" 2>/dev/null)" "$(nmcli -g 802-11-wireless-security.key-mgmt connection show uuid "$U" 2>/dev/null)" "$R" ;; esac
 done | grezzo
 dice letto 1
 `,
