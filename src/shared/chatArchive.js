@@ -521,6 +521,16 @@
     return `${from > 0 ? '…' : ''}${body}${to < text.length ? '…' : ''}`;
   }
 
+  // Un nome raccontato da Filo e i siti da cui viene, nei soli campi che conosce.
+  function nomeEProvenienza(m) {
+    const da = (Array.isArray(m.da) ? m.da : []).filter((x) => x && typeof x.sito === 'string' && x.sito).slice(0, 4).map((x) => ({
+      sito: x.sito.slice(0, 260),
+      ...(typeof x.delicata === 'string' && x.delicata ? { delicata: x.delicata.slice(0, 20) } : {}),
+      ...(x.casa === true ? { casa: true } : {}),
+    }));
+    return { testo: String(m.testo == null ? '' : m.testo).slice(0, 300), ...(da.length ? { da } : {}) };
+  }
+
   // ── Turni → messaggi da salvare ──────────────────────────────────────────
   // Una voce dello storico del thread della dashboard, ridotta a quello che ha
   // senso rileggere. Le immagini incollate NON entrano: sono data URL da
