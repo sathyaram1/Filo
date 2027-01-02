@@ -8,7 +8,8 @@
   const A = () => global.SN_FILE_APP;
   const Avvisi = () => global.SN_DASH_FILE_AVVISI;
   const E = () => global.SN_DASH_FILE_ELENCO;
-  const MAC = /mac/i.test(navigator.platform || '');
+  const cifra = (n) => global.SN_NUMERI.cifra(n);
+  let MAC = false;
   const ctrl = (e) => (MAC ? e.metaKey : e.ctrlKey);
 
   // `f`: l'app (dashboard-file.js).
