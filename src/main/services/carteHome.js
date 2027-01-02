@@ -57,7 +57,14 @@ function ricordaVoce(voce, mostrata) {
   else ricorda({ carta: voce, mostrata });
 }
 const ricordaLucchetto = (bloccato) => ricorda({ bloccato });
-async function annulla() {
+// Uno alla volta, come le mosse: due Ctrl+Z di fila disferebbero due volte la stessa.
+let ritorni = Promise.resolve();
+function annulla() {
+  const giro = ritorni.then(ritorna);
+  ritorni = giro.catch(() => {});
+  return giro;
+}
+async function ritorna() {
   const ultima = ultimaMossa();
   if (!ultima) return { layout: await leggi(), cambiato: false, errore: 'da quando Filo è aperto la home non è cambiata: non c\'è niente da annullare' };
   // Il ritorno passa dalle stesse porte delle mosse, che lo ricorderebbero: un altro «annulla» va alla mossa prima.
