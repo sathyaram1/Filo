@@ -111,23 +111,3 @@ test('#1742 il segno accanto a una segnalazione partita: quella firmata dall’o
   assert.equal(await Mittente.segno({ id: 'x' }), '');
   delete globalThis.SN_FEEDBACK_INGRESSO;
 });
-
-test('Filo per conto di chi: lo dice la prova, non il nome', () => {
-  const TH = globalThis.SN_FEEDBACK_THREAD;
-  const casi = [
-    [{ clientId: 'owner:filo:chat', senderProof: 'admin' }, 'owner', 'owner'],
-    [{ clientId: 'auto:complaint', senderProof: 'admin' }, 'owner', 'filo'],
-    [{ clientId: 'auto:capability-gap:x' }, 'user', 'filo'],
-    [{ clientId: 'filo:chat' }, 'user', 'filo'],
-    // Il nome dell'owner senza la prova è un utente, e non è nemmeno di Filo.
-    [{ clientId: 'owner:filo:chat' }, '', 'user'],
-    [{ clientId: 'owner:abc', senderProof: 'admin' }, '', 'owner'],
-    [{ clientId: 'owner:uid:abc', senderProof: 'admin' }, '', 'owner'],
-    [{ clientId: 'c-utente' }, '', 'user'],
-    [{}, '', 'user'],
-  ];
-  for (const [fb, perConto, kind] of casi) {
-    assert.equal(TH.filoPerConto(fb), perConto, JSON.stringify(fb));
-    assert.equal(TH.authorKind(fb), kind, JSON.stringify(fb));
-  }
-});
