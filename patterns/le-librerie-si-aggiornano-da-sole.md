@@ -1,0 +1,34 @@
+# Le librerie di altri si aggiornano da sole
+
+[← Tutti i pattern di sicurezza](../PATTERNS-SICUREZZA.md)
+
+**Regola.** Ogni giorno `.github/workflows/librerie.yml` guarda le librerie del lock, Electron, gli strumenti di
+costruzione e 7-Zip, senza modelli:
+
+| Caso | Cosa succede |
+|---|---|
+| difetto nel registro degli avvisi | subito la più piccola versione corretta, non l'ultima |
+| ogni altra versione nuova | solo se è pubblicata da sette giorni, anche le indirette che cambiano insieme |
+| prove verdi | la fusione la fa il server, che rifà lo stesso giudizio |
+| prove rosse, nessuna correzione | un lavoro per libreria; finché è aperto non se ne apre un altro |
+| porta una libreria nuova, anche indiretta | un lavoro che chiede all'owner (D-468) |
+
+Il giudizio sta in un posto solo, `src/shared/librerie.js`: lo usano lo script e il server.
+
+- Una libreria da tenere indietro, o un avviso che non tocca Filo, si scrive col motivo in `scripts/librerie-ferme.json`.
+- Le indirette vanno in un gruppo: i loro padri ne fissano gli intervalli, e una corsa di prove per ognuna durerebbe giorni.
+- La major di una diretta si prova a parte: se è rossa, le correzioni della major di adesso continuano ad arrivare.
+- Dove c'è un segreto non si installa niente: npm rifà solo il lock, e le prove girano in un'altra corsa, su un ramo.
+- `npm ci` in GitHub gira senza gli script di installazione. Una libreria che comincia ad averne uno si ferma.
+
+**7-Zip.** Lo costruisce `.github/workflows/sette-zip.yml` da `scripts/7-zip`, dal codice ufficiale. Il pacchetto sta nel
+ramo `filo-7-zip` e package.json lo prende all'indirizzo del suo commit: non cancellare quel ramo. Cambiando la ricetta si
+alza `RICETTA`, e l'indirizzo nuovo lo stampa la corsa.
+
+**Perché.** Una versione manomessa si scopre di solito in ore o giorni: prenderla subito porta codice ostile a tutti gli
+utenti. Dependabot e Renovate fondono da soli su main, dove scrive solo il server, e non fermano un'indiretta nuova.
+
+**Fuori.** Le librerie Android (le loro impronte si riscrivono in diciotto minuti, da un deposito che rifiuta metà delle
+richieste), i sorgenti copiati in `src/vendor` e le librerie del server.
+
+**Quando.** Si tocca il lock, un workflow che installa, o un lavoro aperto dal controllo.
