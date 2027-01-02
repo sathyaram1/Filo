@@ -89,8 +89,8 @@ async function mainFinto(app, { interruzioni = false } = {}) {
       if (!suo) globalThis.__ctLetture += 1;
       if (globalThis.__ctGuasto || (suo && globalThis.__ctGuastoGuardiano)) return new Response(JSON.stringify([{ error: { status: 'PERMISSION_DENIED' } }]), { status: 403 });
       const [dal, al] = filtri.map((f) => f.fieldFilter.value.stringValue);
-      const righe = docs.filter((d) => d.giorno >= dal && d.giorno <= al).map((d) => ({
-        document: { name: `progetti/x/contatori-giornalieri/${C.idDocumento(d)}`, fields: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, valoreFs(v)])) },
+      const righe = (suo ? delGuardiano : docs).filter((d) => d.giorno >= dal && d.giorno <= al).map((d) => ({
+        document: { name: `progetti/x/${coll}/${C.idDocumento(d)}`, fields: Object.fromEntries(Object.entries(d).map(([k, v]) => [k, valoreFs(v)])) },
       }));
       return new Response(JSON.stringify(righe.length ? righe : [{ readTime: 'adesso' }]), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
