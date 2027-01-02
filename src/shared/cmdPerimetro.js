@@ -120,7 +120,7 @@
   // Chi lancia altro si riconosce, ma cosa succede lo decide ciò che lancia (#4502): il guardiano ne dice la gravità, e può
   // solo salire.
   const LANCIANO_ALTRO = new Set([...ESEGUONO, MOTIVI.rete, MOTIVI.gitRischia, MOTIVI.dentro, MOTIVI.blocco, MOTIVI.graffe,
-    MOTIVI.calcolo, MOTIVI.ambiente, MOTIVI.divide, MOTIVI.unisce, MOTIVI.forma]);
+    MOTIVI.calcolo, MOTIVI.ambiente, MOTIVI.divide, MOTIVI.unisce, MOTIVI.forma, MOTIVI.righe, MOTIVI.accento, MOTIVI.aParte]);
   const percheDi = (d) => d.motivoCosto || d.motivo;
   const sconosciutoDi = (d) => (percheDi(d) === MOTIVI.programma && (d.motivoCosto ? d.pezzoCosto : d.pezzo)) || '';
   const ignotoDi = (d) => (d.ignoto != null ? d.ignoto : sconosciutoDi(d) || (costoDi(d) >= 3 && LANCIANO_ALTRO.has(percheDi(d)) ? percheDi(d) : ''));
