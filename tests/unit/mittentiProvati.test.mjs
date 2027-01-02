@@ -13,6 +13,7 @@ const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 require(join(ROOT, 'src', 'shared', 'feedbackStatus.js'));
 require(join(ROOT, 'src', 'shared', 'feedbackThread.js'));
+require(join(ROOT, 'src', 'shared', 'mittenti.js'));
 require(join(ROOT, 'src', 'shared', 'manageReview.js'));
 const TH = globalThis.SN_FEEDBACK_THREAD;
 const MR = globalThis.SN_MANAGE_REVIEW;
