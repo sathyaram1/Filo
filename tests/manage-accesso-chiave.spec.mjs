@@ -88,8 +88,6 @@ async function spia(app, page) {
   });
 }
 
-const testoScheda = async (page, tab) => (await page.locator(`.mg-tab[data-tab="${tab}"]`).innerText()).trim().replace(/\s+/g, ' ');
-
 test('#1042 — senza chiave la Gestione lo dice; caricata da file gli stati si leggono e le schede si dividono', async ({ app, openTab }) => {
   test.skip(conChiaveDiSviluppo, 'su questo computer c’è la chiave dello sviluppo: non è la Filo installata');
   test.setTimeout(120_000);
