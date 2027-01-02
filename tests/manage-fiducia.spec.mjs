@@ -111,7 +111,7 @@ async function controllaCoppia(page, fidata, nonFidata, dove) {
 }
 
 const riga = (page, f) => page.locator(`#mgList .mg-item[data-id="${f._id}"]`);
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab), tab);
 const tema = (page, t) => page.evaluate((x) => document.documentElement.setAttribute('data-sn-theme', x), t);
 
 test('nessuna scheda «Lavori server»: il lavoro col segno sta In coda con l’etichetta «server»', async ({ openTab }) => {
