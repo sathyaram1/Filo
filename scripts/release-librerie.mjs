@@ -43,7 +43,7 @@ const comandi = {
     const c = contesto();
     const r = tipo === 'android'
       ? { esito: 'niente', nome, fuori: await avvisiAndroid(testo('android/gradle/verification-metadata.xml'), leggi, Object.keys(c.ferme.avvisiAccettati)) }
-      : await prepara({ nome, tipo, costruita: process.env.SETTE_ZIP_CHIESTA ? !!process.env.SETTE_ZIP_URL : undefined }, { ...c, urlSetteZip: process.env.SETTE_ZIP_URL || '' });
+      : await prepara({ nome, tipo, corrette, costruita: process.env.SETTE_ZIP_CHIESTA ? !!process.env.SETTE_ZIP_URL : undefined }, { ...c, urlSetteZip: process.env.SETTE_ZIP_URL || '' });
     const { pkg, lock, ...esito } = r;
     console.log(JSON.stringify(esito, null, 1));
     const file = pkg && { 'package.json': `${JSON.stringify(pkg, null, 2)}\n`, 'package-lock.json': `${JSON.stringify(lock, null, 2)}\n` };
