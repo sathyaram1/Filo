@@ -289,7 +289,7 @@
     return lista.map((d) => ({ priorita: ordine === 'priority' ? d.priorita : '', gruppo: '', domande: [d] }));
   }
   // Le intestazioni di priorità solo dove la lista è davvero divisa per priorità.
-  function conTeste(tab) { return ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
+  function conTeste(tab) { return tab !== TROVATE && (ordine === 'priority' || (ordine === 'smart' && !CHIUSE.includes(tab)); }
   function inOrdine(tab) { return blocchi(tab).flatMap((b) => b.domande); }
 
   function el(tag, cls, testo) {
