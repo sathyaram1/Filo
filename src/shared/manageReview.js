@@ -1901,17 +1901,10 @@
     const n = Number(doppi) || 0;
     const r = riserva && typeof riserva === 'object' ? riserva : {};
     let stato = '';
-    let classe = '';
-    if (fb) {
-      stato = statusUnreadable(fb) ? publicStateLabel(fb) : ((FS().STATUSES[normalizeStatus(fb).status] || {}).label || '');
-      const MT = global.SN_MITTENTI;
-      const m = MT && MT.mittenteDi ? MT.mittenteDi(fb) : null;
-      classe = (m && CLASSE_BREVE[m.classe]) || '';
-    } else {
-      stato = (FS().STATUSES[String(r.stato || '')] || {}).label || '';
-      classe = CLASSE_BREVE[String(r.mittenteClasse || '')] || '';
-    }
-    const testo = [stato, classe].filter(Boolean).join(' · ');
+    if (fb) stato = statusUnreadable(fb) ? publicStateLabel(fb) : ((FS().STATUSES[normalizeStatus(fb).status] || {}).label || '');
+    else stato = (FS().STATUSES[String(r.stato || '')] || {}).label || '';
+    const origine = fb || r.mittenteClasse ? MT().etichettaOrigine(MT().origineDi(fb || r)) : '';
+    const testo = [stato, origine].filter(Boolean).join(' · ');
     return testo || n > 1 ? { testo, doppi: n } : null;
   }
 
