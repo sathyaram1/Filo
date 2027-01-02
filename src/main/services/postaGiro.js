@@ -100,7 +100,7 @@ async function strumentoDi(t, stato) {
     return 'Fermata: farebbe uscire un codice, una password o altro che non deve uscire. Non proporla in un\'altra forma; l\'utente lo saprà.';
   }
   if (res && (res.error || (res.output && res.output.error))) return `Errore: ${breve(res.error || res.output.error)}.`;
-  stato.proposte.push({ id: id('p'), testo: C().testoProposta(azione), azione, stato: 'attesa', ...(res && res.needsConfirm === 3 ? { digita: true } : {}) });
+  stato.proposte.push({ id: id('p'), testo: C().testoProposta(azione), azione, stato: 'attesa', ...(res && res.needsConfirm === 3 ? { digita: true } : {}), ...(res && res.conto ? { conto: res.conto } : {}) });
   return 'Proposta all\'utente: decide lui.';
 }
 
