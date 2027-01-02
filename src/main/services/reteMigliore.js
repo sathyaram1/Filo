@@ -455,7 +455,7 @@ function creaRegia(pc) {
     svegliato: () => { svegliato = ora(); persa = null; if (con) con.st = R().nuovo(); },
     conosciute: () => Object.keys(dati ? dati.sto.reti : {}),
     // Perché Filo non passa mai da solo a questa rete, oltre al divieto dell'utente; '' se può.
-    maiDaSola: (voce) => R().vietata(voce, dati ? dati.sto : R().vuoto(), { consumo: consumo.nomi || [] }),
+    maiDaSola: (voce) => R().vietata(voce, dati ? dati.sto : R().vuoto(), deiProfili()),
     daSalvare: () => (sporco ? dati : null),
     inCambio: () => inCambio,
     taciSimbolo: () => inCambio || ora() - tornata < RITORNO_TACE_MS,
