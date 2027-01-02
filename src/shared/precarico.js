@@ -253,7 +253,7 @@
   }
 
   const api = Object.freeze({
-    LIMITI, motivoEscluso, apreQui, indirizzoDaPrecaricare, reteARisparmio, visibiliAcceso, motivoFermoVisibili, prossimo,
+    LIMITI, motivoEscluso, diceAzione, apreQui, indirizzoDaPrecaricare, reteARisparmio, visibiliAcceso, motivoFermoVisibili, prossimo,
     passoVisibili, giudizioPermesso, puoPartire, toccoDiventaClic, stessoSitoDi, MODI_PAGINA, modoPagina, motivoFermoPagina,
   });
   global.SN_PRECARICO = api;
