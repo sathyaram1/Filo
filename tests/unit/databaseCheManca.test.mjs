@@ -52,7 +52,7 @@ afterEach(() => {
 });
 
 const GIORNO = 24 * 60 * 60 * 1000;
-async function resistea(buco) {
+async function provaBuco(buco) {
   await Defaults.refresh();
   await InPausa.cancello('bacheca').rileggiOra();
   assert.equal((await Support.get()).sanitizer, 'kimi');
@@ -70,5 +70,5 @@ async function resistea(buco) {
   DOCS['config/models'].models.mapValue.fields.chat = s('kimi');
 }
 
-test('database cancellato: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => resistea('cancellato'));
-test('database ricreato e vuoto: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => resistea('vuoto'));
+test('database cancellato: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => provaBuco('cancellato'));
+test('database ricreato e vuoto: restano modelli, Bacheca aperta e slot di supporto, e si rilegge appena torna', () => provaBuco('vuoto'));
