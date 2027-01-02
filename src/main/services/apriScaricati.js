@@ -175,11 +175,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
       // ok:true + missing:true = «cartella aperta, ma il file dentro non c'è più»; `avviso` lo dice alle superfici.
       // Se la cartella c'è e il sistema non l'ha aperta è un'altra storia, e va detta com'è.
       const aperta = { ok: true, missing: true, avviso: `${opts.scaduto ? CERCATO_TROPPO_TEXT : 'Il file non c’è più'}: ho aperto la cartella dov’era` };
-      const done = (msg) => (msg
-        ? { ok: false, missing: true, error: 'Non è stato possibile aprire la cartella' }
-        : aperta);
-      if (r && typeof r.then === 'function') return r.then(done);
-      return aperta;
+      return apriCartella(dir).then((r) => (r.ok ? aperta : { ok: false, missing: true, error: r.error }));
     } catch (e) { return { ok: false, error: e?.message || 'apertura cartella fallita' }; }
   }
 
