@@ -236,6 +236,9 @@
     const url = t.url || '';
     const p = voceDi(url);
     if (p) {
+      // A tutta scheda la home è una cartella (dashboard-file.js), e due cartelle si distinguono dal nome.
+      const cartella = p.logo && /^(.+) — File$/.exec(t.title || '');
+      if (cartella) return cartella[1];
       if (p.logo) return (t.conversazione && acceso('titolo', token) && String(t.conversazione)) || p.nome;
       if (p.nome) return p.nome;
       const pulito = senzaPrefisso(t.title);
