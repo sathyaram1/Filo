@@ -16,7 +16,11 @@
     cartella: 'folder', foto: 'image', pdf: 'filePdf', doc: 'fileDoc', foglio: 'fileFoglio', video: 'fileVideo', audio: 'fileMusica',
     archivio: 'archive', pagina: 'globe', testo: 'fileTesto', programma: 'terminal', altro: 'fileAltro',
   };
-  const iconaDi = (v, size = 20) => icona(ICONE[v.c ? 'cartella' : v.t || A().famiglia(v.n)] || 'fileAltro', size);
+  const SCRITTO = /^(txt|md|markdown|log|rtf)$/;
+  function iconaDi(v, size = 20) {
+    const t = v.c ? 'cartella' : v.t || A().famiglia(v.n);
+    return icona(t === 'testo' && SCRITTO.test(A().estensione(v.n)) ? 'fileDoc' : ICONE[t] || 'fileAltro', size);
+  }
 
   const RIGA = 36;
   const RIGA_RISULTATO = 48;
