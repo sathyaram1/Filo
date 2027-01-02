@@ -219,7 +219,8 @@ async function applica(acceso, { prima = {}, t = tipi() } = {}) {
         await fs.promises.rm(passo.percorso, { force: true });
       } else if (passo.tipo === 'pulisci') {
         const prima = await fs.promises.readFile(passo.percorso, 'utf8').catch(() => null);
-        if (prima !== null && prima.includes(DESKTOP)) await fs.promises.writeFile(passo.percorso, pulisciMimeapps(prima));
+        const dopo = prima === null ? null : passo.voci.reduce((t, v) => pulisciMimeapps(t, v), prima);
+        if (dopo !== prima) await fs.promises.writeFile(passo.percorso, dopo);
       } else if (passo.tipo === 'esegui') {
         const r = await esegui(passo.file, passo.args);
         if (!r.ok && !passo.facoltativo) return { ok: false, motivo: 'comando', errore: `${passo.file}: ${r.errore}` };
