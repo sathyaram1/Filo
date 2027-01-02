@@ -649,7 +649,7 @@ test('con l\'esploratore fuori dal filtro, le sue segnalazioni non si contano pi
   assert.equal(tutti.prober.ritrovamenti, 2);
   assert.equal(tutti.prober.ritrovamentiIds.length, 2);
 
-  const solePersone = S.compute(Object.assign({ range: S.rangeOf('30g', ORA), creatori: ['utente'] }, dati));
+  const solePersone = S.compute(Object.assign({ range: S.rangeOf('30g', ORA), creatori: ['utenti'] }, dati));
   assert.equal(solePersone.prober.ritrovamenti, 0);
   assert.equal(solePersone.prober.ritrovamentiIds.length, 0);
   // Il NUMERO GRANDE del riquadro resta: una partenza dell'esploratore non ha
