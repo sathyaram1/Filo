@@ -189,8 +189,8 @@
       if (x.risultato) voce('close', 'Togli', () => { compito('risultato', { id: x.compito, risultato: x.risultato, mossa: 'togli' }).catch(() => {}); });
     } else if (x) {
       if (inAttesa(x)) {
-        voce('check', 'Fallo', () => { n.querySelectorAll('button')[0].click(); });
-        voce('close', 'No', () => { n.querySelectorAll('button')[1].click(); });
+        voce('check', 'Approva', () => { n.querySelectorAll('button')[0].click(); });
+        voce('close', 'Scarta', () => { n.querySelectorAll('button')[1].click(); });
       } else if (x.daRifare.length) voce('redo', 'Rifai', () => { n.querySelector('button').click(); });
       else if (x.daAnnullare.length) voce('undo', 'Annulla', () => { n.querySelector('button').click(); });
     } else {
