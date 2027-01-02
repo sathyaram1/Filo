@@ -53,8 +53,9 @@
   }
 
   // `chiudi`: la chiusura dell'app, che a sua volta chiama lascia(). `clicFuori`: un clic fuori dalla colonna la chiude
-  // (Cerca no: i suoi risultati si guardano al centro, e lì si clicca).
-  function prendi(nome, { host, chiudi, clicFuori = false }) {
+  // (Cerca no: i suoi risultati si guardano al centro, e lì si clicca). `prima('esc'|'indietro')`: l'app ha ancora
+  // qualcosa da togliere, e resta.
+  function prendi(nome, { host, chiudi, clicFuori = false, prima = null }) {
     const colonna = host && host.closest('.dash-right');
     if (!colonna) return;
     init();
