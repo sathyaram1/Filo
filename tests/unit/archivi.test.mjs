@@ -27,7 +27,7 @@ const estrai = (zip, o = {}) => Estrazione.estrai(aperto(zip), { confermato: tru
 test('un .rar e un .7z con la password si estraggono', async () => {
   const dir = cartellaTemporanea('filo-arc-');
   const rar = await estrai(rarGrezzo(join(dir, 'pratica.rar'), 'perché.txt', 'dal rar'));
-  assert.equal(rar.ok && readFileSync(join(rar.percorso, 'perché.txt'), 'utf8'), 'dal rar', rar.frase);
+  assert.equal(rar.ok && readFileSync(rar.percorso, 'utf8'), 'dal rar', rar.frase);
   const chiuso = await archivio(join(dir, 'segreto.7z'), { 'uno.txt': 'dal 7z' }, ['-pgiusta', '-mhe=on']);
   assert.equal((await estrai(chiuso)).ok, false);
   const aperta = await estrai(chiuso, { password: 'giusta' });
