@@ -85,7 +85,8 @@ test('la prova della segnalazione: la bolletta della luce di marzo è il primo r
     await expect(menu.voce('Metti nel messaggio')).toHaveCount(1);
     await page.screenshot({ path: 'tests/.shots/cerca-documenti-menu.png' });
     await menu.scegli('Mostra nella cartella');
-    await expect.poll(() => app.evaluate(() => globalThis.__cartelle)).toEqual([bolletta]);
+    await expect.poll(() => sceltiInFile(app)).toEqual([bolletta]);
+    await page.evaluate(() => SN_DASH_FILE.chiudi());
 
     await file.click({ button: 'right' });
     await menu.scegli('Metti nel messaggio');
