@@ -211,8 +211,17 @@ async function unGiro() {
   if (cfg.acceso && !m.length && !vivo.fase) { f = conPerse(f, await _dip.perse({ ultimo: true })); m = R().motivi(f, cfg, ora); }
   visto = guardato(f, m, cfg);
   if (cfg.acceso && !m.length && !vivo.fase) { tieniSveglio(false); await daSolo(cfg); return GIRO_MS; }
-  tieniSveglio(cfg.acceso && R().mancaSoloTempo(m));
-  const dire = R().daDire({ ...f, aspetta: a.aspetta }, m, cfg, st.detti, ora);
+  tieniSveglio(cfg.acceso && R().mancaSoloTempo(m, !!st.permesso));
+  // L'ora chiesta è passata: cosa l'ha fermato si segna finché l'utente non torna.
+  const p = st.permesso;
+  if (p && ora >= p.quando) {
+    if (!p.motivi) p.motivi = guardatoA < p.quando && ora - p.quando > 2 * GIRO_MS ? ['dormiva'] : m;
+    else if (!m.includes('usato') && p.motivi[0] !== 'dormiva') p.motivi = m;
+    if (p.motivi === m) Object.assign(p, { aperti: visto.aperti, perse: visto.perse });
+    if (f.fermoS < 60 && ora - p.quando >= SALTATO_MS) saltato();
+    await salva();
+  }
+  const dire = R().daDire({ ...f, aspetta: a.aspetta, saltato: !!st.saltato && !st.saltato.detto }, m, cfg, st.detti, ora);
   if (dire) {
     if (dire === 'ora') {
       // A meno di un'ora la prima volta vale anche come seconda.
