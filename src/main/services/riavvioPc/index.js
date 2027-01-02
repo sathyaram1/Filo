@@ -222,7 +222,7 @@ async function unGiro() {
   if (cfg.acceso && !m.length && !vivo.fase) { f = conPerse(f, await _dip.perse({ ultimo: true })); m = R().motivi(f, cfg, ora); }
   visto = guardato(f, m, cfg);
   if (cfg.acceso && !m.length && !vivo.fase) { tieniSveglio(false); await daSolo(cfg); return GIRO_MS; }
-  tieniSveglio(cfg.acceso && R().mancaSoloTempo(m, !!st.permesso));
+  tieniSveglio(cfg.acceso && await conviene(f, cfg, ora));
   // L'ora chiesta è passata: cosa l'ha fermato si segna finché l'utente non torna.
   const p = st.permesso;
   if (p && ora >= p.quando) {
