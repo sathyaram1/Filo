@@ -330,11 +330,11 @@ module.exports = function creaRiprese(D) {
     return riprendibile(rec) || (r.totale && n === r.totale) ? n : 0;
   }
 
-  const inizioDi = async (risposta) => {
+  const inizioDi = async (risposta, massimo = INIZIO_PAGINA) => {
     const lettore = risposta.body && risposta.body.getReader();
     let testo = '';
     try {
-      while (lettore && testo.length < INIZIO_PAGINA) {
+      while (lettore && testo.length < massimo) {
         const { done, value } = await lettore.read();
         if (done) break;
         testo += Buffer.from(value).toString('utf8');
@@ -345,20 +345,32 @@ module.exports = function creaRiprese(D) {
   };
   const chiudiCorpo = async (x) => { try { await x.body?.cancel?.(); } catch (_) {} };
 
-  async function tenta(rec, { manuale = false } = {}) {
+  // `caduta`: la connessione è caduta adesso. Un attimo di respiro, e finché il sito non risponde la riga non resta a
+  // lungo «In corso».
+  async function tenta(rec, { manuale = false, caduta = false } = {}) {
     if (rec._motore || D.liveItems.has(rec.id) || deposito.chiuso() || Date.now() - (rec._rifacendo || 0) < RIFA_VIDEO_MS) return;
-    const g = { ac: new AbortController() };
+    const g = { ac: new AbortController(), risposto: false };
     rec._motore = g;
     const prima = rec._fine;
     let esito;
+    const tace = caduta && setTimeout(() => {
+      if (rec._motore !== g || g.risposto || rec.state !== 'progressing') return;
+      azzera(rec);
+      Object.assign(rec, { state: 'waiting', attesa: { motivo: inRete() ? 'sito' : 'rete', da: new Date().toISOString(), alle: 0 }, _campioni: [] });
+      racconta(rec);
+    }, TACE_MS);
     rec._fine = (async () => {
       if (prima) await prima;
+      if (caduta) await new Promise((ok) => setTimeout(ok, DOPO_CADUTA_MS));
+      if (g.ac.signal.aborted) return;
       try { esito = await giro(rec, g); } catch (e) { esito = daErrore(rec, e); }
     })();
     await rec._fine;
+    clearTimeout(tace);
     if (rec._motore !== g) return;
     rec._motore = null;
     if (deposito.chiuso() || !esito || esito.passato) return;
+    if (esito.subito) { tenta(rec, { manuale }); return; }
     if (esito.fatto) { senzaFinestra.delete(rec); D.arrivato(rec); salva(); return; }
     if (esito.chiede) { salva(); return; }
     if (esito.causa !== undefined) { ferma(rec, esito.causa, esito); return; }
