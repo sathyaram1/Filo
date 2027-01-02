@@ -23,11 +23,9 @@
 
     // Ricerca «a senso»: un modello ordina i feedback per pertinenza; se manca o risponde male
     // si ripiega sulle parole, la ricerca non si rompe mai. Logica pura in SN_MANAGE_SEARCH.
-    function toggleSearchIcon(on) {
-      if (!mgSearchToggle) return;
-      mgSearchToggle.classList.toggle('mg-search-toggle--active', on);
-      mgSearchToggle.setAttribute('aria-expanded', on ? 'true' : 'false');
-    }
+    const INVITO = 'Scrivi un numero, oppure cosa cerchi e premi Invio.';
+    // Ciò che la vista mostra adesso, per ritrovarlo tornando indietro senza richiamare il modello.
+    let mostrati = null;
 
     function setSearchMsg(text, kind) {
       if (!mgSearchMsg) return;
