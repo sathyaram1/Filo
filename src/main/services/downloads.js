@@ -347,6 +347,8 @@ function daDisco(raw) {
   const rec = { ...raw };
   // I campi col trattino basso sono stato vivo di questa sessione: dal disco non arrivano, da un backup non si prendono.
   for (const k of Object.keys(rec)) if (k.startsWith('_')) delete rec[k];
+  // Ciò che serve per riprendere sta in un file suo (ripresaScaricamenti.js), che rimette le voci riprendibili.
+  for (const k of ['attesa', 'causa', 'manca', 'rimedio', 'daCapo', 'aMano']) delete rec[k];
   const paese = paeseValido(rec.paese);
   if (paese) rec.paese = paese; else delete rec.paese;
   // Una conferma non sopravvive al riavvio: chi l'avrebbe data non è più
