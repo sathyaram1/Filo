@@ -208,6 +208,10 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     base.avvisi = note.filter((a) => rotte.some((v) => semver.satisfies(v, a.vulnerable_versions))).map(L.idAvviso);
     chiesto = correggi({ pkg, lock }, nome, { rotte, schedaDi: s, avvisi: note, semver });
     if (!chiesto) return { ...base, esito: 'senza_correzione' };
+  } else if (!diretta(pkg, nome)) {
+    // Un'indiretta rimasta fuori dal gruppo perché porta una libreria nuova: la chiede chi ne ripara il lavoro.
+    chiesto = { pkg, lock };
+    comando = ['update', nome];
   } else {
     const v = ultimaMatura(await scheda(nome), { ora: installata(lock, nome), tipo, adesso, semver, sotto: ferme.ferme[nome]?.sotto });
     if (!v) return { ...base, esito: 'niente' };
