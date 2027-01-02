@@ -113,6 +113,7 @@ async function eseguiAzioneFilo(action, {
   const conRiquadro = !soloConferma && !(confirmed && action._confirm && action._confirm.level < 3);
   const u = await controllaUscita(action, { sender, contesto, provenienza, parole, domanda, conRiquadro });
   delete action._segretoLetto;
+  delete action._effetto;
   if (u.letto && conRiquadro) action._segretoLetto = u.regola;
   else if (u.blocca) {
     const comando = type === 'ESEGUI_COMANDO' ? { command: String(action.comando ?? action.command ?? action.cmd ?? '').trim() } : {};
