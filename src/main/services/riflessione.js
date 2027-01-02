@@ -486,5 +486,5 @@ async function ripensa({ giorno, voce: id, da = 'no' }) {
   return { ok: true };
 }
 
-module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci, imposta, avvia, controlla, staRiflettendo, rifletti, rispondi, ripensa, leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
+module.exports = { CONFIG, cambiaRiga, righeCambiate, aggiungiVoci, imposta, avvia, controlla, staRiflettendo, rifletti, rispondi, ripensa, tutte, vocePer,leggiArgomenti, ultimoUso, ultimaVolta, FONTI, _dip, _dimenticaUso: () => { usoDi = { oggi: null, giorno: null }; } };
 globalThis.SN_RIFLESSIONE_MAIN = module.exports;
