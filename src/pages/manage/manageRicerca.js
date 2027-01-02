@@ -94,6 +94,8 @@
       searchSeq++;               // invalida ricerche eventualmente in volo
       stopClassify();
       pagina.searchMode = false;
+      if (fraDomande) DOMANDE.finisciRicerca();
+      fraDomande = false;
       mostrati = null;
       resultCards = new Map();
       if (mgSearchBar) mgSearchBar.hidden = true;
