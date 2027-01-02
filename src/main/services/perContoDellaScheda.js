@@ -342,7 +342,7 @@ async function perConto(contesto, url, {
       && (!cookieStessoSito || stessoSitoWeb(pagina, u.href)) ? 'include' : 'omit';
     const iniziatore = conCookie === 'include' && !refererDelClic ? iniziatorePer(origine, u.href) : '';
     const conPolitica = refererDelClic ? 'unsafe-url' : 'strict-origin';
-    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal });
+    const passo = await dip.richiesta(ses, u.href, { headers, credenziali: conCookie, iniziatore, referrerPolicy: referer ? conPolitica : 'no-referrer', signal, ...(inPiu ? { cache: 'no-store' } : {}) });
     if (passo.rimando) {
       let prossimo;
       try { prossimo = new URL(passo.rimando, u.href); } catch (_) { throw new Error('bad-url'); }
