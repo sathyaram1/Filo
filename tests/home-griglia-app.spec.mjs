@@ -212,7 +212,7 @@ test('un gesto a mano sulla home lascia a Filo l\'appunto di ciò che è success
   const daTogliere = page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli');
   await ultimo(() => daTogliere.click({ force: true }), TOLTA);
   await ultimo(() => trascina(page, cella(page, 'editor').locator('button'), page.locator('#altroPiu')), 'Carta «Editor» messa nel «+»');
-  await ultimo(() => trascina(page, cella(page, 'cerca').locator('button'), celle(page).nth(17)), 'Tasto «Cerca» spostato');
+  await ultimo(() => trascina(page, cella(page, 'cerca').locator('button'), celle(page).nth(17)), 'Tasto «Cerca nel filo» spostato');
   const voce = (nome) => async () => { await page.locator('#altroPiu').click({ button: 'right' }); await menu.scegli(nome); };
   await ultimo(voce('Disposizione di partenza'), 'Carte della home rimesse com\'erano all\'inizio');
   await ultimo(() => page.locator('#dashFlash').getByText('Annulla').click(), 'Carte della home rimesse come le aveva disposte l\'utente');
