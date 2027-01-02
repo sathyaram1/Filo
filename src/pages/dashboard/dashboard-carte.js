@@ -1236,28 +1236,42 @@
 
   // «Annulla» (#4310): il main tiene tutte le mosse, qui si sa solo quante ne ha fatte questa home da quando l'utente ha
   // scritto l'ultima volta: Ctrl+Z vale per quelle, poi torna del testo.
-  let annullabili = [];
+  let annullabili = 0;
   let giroMosse = 0;
-  const siAnnulla = (fai) => { annullabili.push(fai); giroMosse += 1; };
+  // La mossa partita per ultima: l'annullo la aspetta, o disferebbe quella prima.
+  let inViaggio = Promise.resolve();
+  function contaAnnullabili(n) {
+    annullabili = Math.max(0, n);
+    // Fuori da un campo Ctrl+Z è «pagina indietro» (src/content/content.js): finché c'è una mossa da annullare è della home.
+    if (annullabili) document.documentElement.dataset.filoCtrlZ = 'pagina';
+    else delete document.documentElement.dataset.filoCtrlZ;
+  }
+  function siAnnulla(partita) {
+    giroMosse += 1;
+    contaAnnullabili(annullabili + 1);
+    inViaggio = partita || inViaggio;
+  }
   function annulla() {
-    return d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa: { tipo: 'annulla' } }).then((r) => {
+    giroMosse += 1;
+    contaAnnullabili(annullabili - 1);
+    inViaggio = inViaggio.catch(() => {}).then(() => d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa: { tipo: 'annulla' } })).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
-      return !!(r && r.ok);
     });
+    return inViaggio;
   }
   // L'«Annulla» di un avviso vale per la mossa che racconta: se nel frattempo ce n'è stata un'altra, si rimette solo lei.
-  function annullaAvviso(fai, rimetti) {
+  function annullaAvviso(rimetti) {
     const giro = giroMosse;
-    return () => {
-      if (giroMosse !== giro) { rimetti(); return; }
-      giroMosse += 1;
-      annullabili.pop();
-      fai();
-    };
+    return () => (giroMosse === giro ? annulla() : rimetti());
+  }
+  // Una mossa chiesta a parole: se intanto l'utente scrive ancora, Ctrl+Z resta del testo.
+  function mossaAParole() {
+    const campo = document.activeElement;
+    if (document.visibilityState === 'visible' && !(global.SN_CAMPO_TESTO.campoDiTesto(campo) && campo.value)) siAnnulla();
   }
   function agganciaAnnulla() {
     document.addEventListener('input', (e) => {
-      if (global.SN_CAMPO_TESTO.campoDiTesto(e.target)) annullabili = [];
+      if (global.SN_CAMPO_TESTO.campoDiTesto(e.target)) contaAnnullabili(0);
       // L'elenco delle app copre il campo della chat: chi ci scrive lo deve vedere.
       if (e.target.id === 'input') Griglia().apriElenco(false);
     }, true);
