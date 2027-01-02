@@ -68,7 +68,7 @@ test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla bar
     { _id: 'vecchio', createdAt: '2026-12-01T10:00:00', mittenteClasse: 'utente' },
   ];
   const ids = A.arriviIds(fbs, ['2026-12-09'], []);
-  assert.deepEqual({ ...ids['2026-12-09'] }, { utenti: ['u1', 'u2'], owner: ['o1'] });
+  assert.deepEqual({ ...ids['2026-12-09'] }, { utenti: ['u1', 'u2'], tu: ['o1'] });
   assert.equal('2026-12-01' in ids, false, 'un giorno fuori finestra non c\'è');
   assert.deepEqual({ ...A.arriviIds(fbs, ['2026-12-09'], ['owner'])['2026-12-09'] }, { owner: ['o1'] });
   // Il conto delle barre è la lunghezza di questi elenchi, non un conto a parte.
