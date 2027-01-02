@@ -217,7 +217,7 @@ module.exports = function creaRiprese(D) {
     if (causa === 'accesso' || causa === 'modulo') guardaAccesso(rec);
     sveglia();
     racconta(rec, gia ? 'progress' : 'error');
-    if (gia) return;
+    if (gia || muto) return;
     D.contaFine(rec);
     D.contaNonRiuscito(rec);
     if (!causa || rec._avvisata !== causa) { rec._avvisata = causa; avvisa(rec); salva(); }
