@@ -1276,10 +1276,9 @@
       if (e.target.id === 'input') Griglia().apriElenco(false);
     }, true);
     document.addEventListener('keydown', (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili.length) return;
+      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z' || e.defaultPrevented || !annullabili) return;
       e.preventDefault();
-      giroMosse += 1;
-      annullabili.pop()();
+      annulla();
     }, true);
   }
 
