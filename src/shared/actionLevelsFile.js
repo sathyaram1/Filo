@@ -113,6 +113,30 @@
         return n === 1 ? 'Spostato nel cestino un elemento (torna al suo posto con «Rimetti»)' : `Spostati nel cestino ${n} elementi (tornano al loro posto con «Rimetti»)`;
       },
     },
+    APRI_CARTELLA: {
+      costo: 0,
+      describe: (a) => ['Aprire in File la cartella ', cit(String((a && (a.cartella ?? a.percorso)) || ''), true)],
+    },
+    // Una cartella vuota non tocca niente di ciò che c'è, e si toglie con «Annulla».
+    CREA_CARTELLA: {
+      costo: 1,
+      consenso: (a) => (a && a._verso && a._verso.fuori ? FUORI : ''),
+      describe: (a) => ['Creare la cartella ', cit(nomeLeggibile(a && a.nome)), ...(a && a._verso ? ['\nDentro:\n', cit(a._verso.p, true)] : [])],
+      describeDone: (a) => (a && a._output && a._output.gia ? 'La cartella c\'era già' : 'Creata una cartella (si toglie con «Annulla»)'),
+    },
+    // Come rinominare: si torna indietro con «Annulla», ma un programma che cercava il file lì non lo trova più. I file e la
+    // cartella li trova il main (`_file`, `_verso`) prima del gate.
+    SPOSTA_FILE: {
+      costo: (a) => (a && a.copia === true ? 1 : 2),
+      consenso: (a) => (a && a._verso && a._verso.fuori ? FUORI : ''),
+      describe: (a) => descriviSpostamento(a),
+      describeDone: (a) => {
+        const o = (a && a._output) || {};
+        const n = Number(o.portati) || 0;
+        const verbo = o.copia ? (n === 1 ? 'Copiato' : 'Copiati') : (n === 1 ? 'Spostato' : 'Spostati');
+        return n ? `${verbo} ${n === 1 ? 'un elemento' : `${n} elementi`} (si torna indietro con «Annulla»)` : 'Erano già lì';
+      },
+    },
     // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
     RIMETTI_FILE: {
       costo: 1,
