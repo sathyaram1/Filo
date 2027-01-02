@@ -31,8 +31,18 @@ const FONTI = {
 };
 
 const titoloDi = (t) => String(t.title || t.url || '');
-// Con `conTurno` falso chi chiede è la chat, e il turno in volo è il suo.
-const delTurno = (o) => o.conTurno !== false;
+// I lavori di Filo in corso. `o.turno` è la risposta che sta chiedendo (lavoriInCorso.mio): lei non si conta.
+const altri = (f, o, comandi) => f.lavori().filter((l) => (l.tipo === 'comando') === comandi && !(o.turno && l.id === o.turno.id));
+// Oltre, la riga prenderebbe mezza carta: l'intero sta all'hover.
+const TESTO_RIGA = 80;
+// La riga di un lavoro nell'elenco del riavvio. Ciò che succede in incognito si conta, e non si racconta.
+function rigaDi(l) {
+  if (l.ambito || !(l.testo || l.tipo === 'salute')) return {};
+  const breve = l.testo.length > TESTO_RIGA ? `${l.testo.slice(0, TESTO_RIGA - 1).trimEnd()}…` : l.testo;
+  const con = (prima, dopo) => ({ riga: `${prima} «${breve}»${dopo}: si interrompe`, ...(breve === l.testo ? {} : { titolo: l.testo }) });
+  if (l.tipo === 'salute') return { riga: 'Filo sta sistemando il computer: si interrompe' };
+  return l.tipo === 'comando' ? con('Il comando', ' gira ancora') : con('Filo sta rispondendo a', '');
+}
 
 function timerVicino(elenco, ora) {
   return (elenco || []).some((t) => {
