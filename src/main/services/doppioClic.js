@@ -347,8 +347,10 @@ function ascoltaRitorno() {
 }
 
 /** Più righe insieme, a parole (chat): `operazione` 'scegli' | 'rimetti' | 'stato'. → { ok, frase } */
-async function daParole(ids, operazione = 'scegli') {
+async function daParole(ids, operazione = 'scegli', tipi = []) {
   const buone = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => T().riga(id)))];
+  const nominati = TIPI_TESTO.filter((t) => (Array.isArray(tipi) ? tipi : []).includes(t));
+  if (nominati.length && !buone.length) buone.push('testi');
   if (operazione === 'stato') {
     const s = await stato();
     const righe = s.righe.filter((r) => !buone.length || buone.includes(r.id)).map((r) => `${T().riga(r.id).nome}: ${T().inParole(r.chi) || 'non si sa'}`);
