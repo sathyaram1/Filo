@@ -49,7 +49,7 @@ test('una cartella che non si apre dice perché, e dove tornare', async () => {
   }
   symlinkSync(dati, join(doc, 'finta'), 'junction');
   assert.equal((await Elenco.elenca(join(doc, 'finta'))).motivo, 'filo');
-  rmSync(join(doc, 'finta'), { recursive: true });
+  togliCartella(join(doc, 'finta'));
 });
 
 test('diecimila file: i nomi subito, date e pesi dopo; i numeri si ordinano come numeri', async () => {
