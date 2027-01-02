@@ -16,7 +16,6 @@ async function serverFinto(app, { acceso }) {
       const u = String((input && input.url) || input);
       if (u.includes('firestore.googleapis.com')) {
         const scrive = init.method === 'PATCH' || u.includes(':commit');
-        if (u.includes('config/manutenzione')) s.chiesto += 1;
         if (u.includes('config/manutenzione')) return j(200, { fields: { attivo: { booleanValue: s.acceso } } });
         if (scrive) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
         return j(404, { error: { status: 'NOT_FOUND', message: 'Document not found.' } });
