@@ -14,8 +14,9 @@ const CONDIZIONI = /\b(accett[a-z]*|acconsent[a-z]*|autorizzo|presto il consenso
 const NON_ACCETTA = /\b(non accett[a-z]*|senza accettare|without accepting|rifiut[a-z]*|reject|decline)\b/;
 const MANDA = /\b(invia(re)?|manda(re)?|rispondi|commenta|pubblica(re)?|send|reply|post|publish|comment|senden|envoyer|enviar)\b/;
 const MESSAGGIO = /\b(messaggi[oa]?|message|email|mail|commento|comment)\b/;
-// Un link che conferma o manda fa partire qualcosa col solo aprirsi.
-const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate|autorizza(re)?|authori[sz]e|approva(re)?|approve|trasferisci|disabilita(re)?|disable|revoca(re)?|revoke)\b/;
+// Un link che conferma o manda fa partire qualcosa col solo aprirsi. Quelli che cominciano con una parola grave li trova la
+// regola del PC (R.LINK_GRAVE).
+const LINK_CHE_FA = /^(conferma(re)?|confirm|invia|send|submit|attiva|activate)\b/;
 
 // Ciò che di sicuro guarda o si sposta lo dicono la regola del PC (R.soloVista) e i nomi interi che il telefono usa anche nelle
 // app (lavoro/nomi_che_spostano.json, davanti a questo per mano di NellaPagina.kt). Un nome che non sta lì chiede. I nomi che
