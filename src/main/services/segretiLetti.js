@@ -523,6 +523,7 @@ const FONTI_BUSTA = Object.freeze({
   RICERCA_WEB: 'dai risultati di una ricerca',
   ELEMENTO_PAGINA: 'da una pagina',
   DATI_PAGINA: 'da una pagina',
+  VOCI_PAGINE: 'da una pagina',
   TESTO_IN_PAGINA: 'da una pagina',
   OUTLINE_PAGINA: 'da una pagina',
   ISTRUZIONI_SITO: 'da un sito',
