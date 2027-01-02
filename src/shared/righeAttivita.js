@@ -785,6 +785,7 @@
     CORREGGI_MEMORIA: 'Niente da correggere',
     CERCA_WEB: 'Ricerca non riuscita', IMMAGINI_WEB: 'Ricerca di immagini non riuscita', GENERA_IMMAGINE: 'Immagine non creata', CERCA_FOTO: 'Foto non trovata', CAROSELLO: 'Carosello non cambiato', LEGGI_FILE: 'File non letto', RINOMINA_FILE: 'Nessun file rinominato',
     ELIMINA_FILE: 'Niente cancellato', RIMETTI_FILE: 'Niente rimesso al suo posto',
+    APRI_CARTELLA: 'Cartella non aperta', CREA_CARTELLA: 'Cartella non creata', SPOSTA_FILE: 'Nessun file spostato',
     CERCA_CHAT: 'Conversazione non ritrovata', ESPANDI_FILO: 'Filo di quelle ore non riletto', LEGGI_ESITO: 'Seguito non più disponibile',
     LEGGI_DOCUMENTO: 'Documento non letto', LEGGI_TRASPARENZA: 'Documento non disponibile',
     LEGGI_PAGINA: 'Pagina non letta',
