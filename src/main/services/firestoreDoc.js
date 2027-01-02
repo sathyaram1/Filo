@@ -38,17 +38,6 @@ async function chiedi(url, headers) {
   }
 }
 
-async function chiedi(url, headers) {
-  const node = await conTetto((u, o) => fetch(u, o), url, headers);
-  if (node.res) return node;
-  // Solo un guasto di rete o di certificato: dopo un tempo scaduto un secondo tentativo raddoppiava l'attesa di ogni lettura.
-  if (node.motivo === 'tempo') return node;
-  const sistema = ripiego && ripiego();
-  if (!sistema) return node;
-  const via = await conTetto(sistema, url, headers);
-  return via.res ? { res: via.res, viaSistema: true, motivoNode: node.motivo } : via;
-}
-
 // Legge un documento DICENDO com'è andata, non solo cosa ha portato (#679).
 // «Non esiste» e «non ti riguarda» sono risposte definitive del server; «non
 // ho potuto chiedere» no, e chi tiene una copia in memoria deve distinguerle.
