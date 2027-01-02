@@ -27,7 +27,7 @@
       {
         id: 'domande', nome: 'Domande al giorno per persona', valore: alGiorno,
         spiega: 'Riquadri di conferma mostrati, divisi per i giorni in cui ogni persona ha usato Filo.',
-        dettagli: (x) => [`${scrivi(x.persone)} persone, ${scrivi(x.giorni)} giorni d’uso in tutto.`,
+        dettagli: (x, piuMesi) => [piuMesi ? `${scrivi(x.giorni)} giorni d’uso in tutto, da ${scrivi(x.persone)} copie di Filo. ${PIU_MESI}` : `${scrivi(x.persone)} persone, ${scrivi(x.giorni)} giorni d’uso in tutto.`,
           `A Normale, senza gli invii: ${alGiorno(x.normale)}. È il numero da tenere sotto 1.`],
       },
       {
