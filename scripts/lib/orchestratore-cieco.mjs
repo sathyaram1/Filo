@@ -66,6 +66,7 @@ export const AMBIENTE = Object.freeze({
   CLAUDE_CODE_FORK_SUBAGENT: '0',
   CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH: '3',
   CLAUDE_CODE_AUTO_COMPACT_WINDOW: String(SOGLIA_COMPATTAZIONE),
+  [TIMEOUT_DI_SERIE]: String(ATTESA_BLOCCANTE_MAX_S * 1000),
 });
 // Con FORCE acceso Claude Code ignora il modello del lancio e della definizione. Dalle impostazioni si toglie; dall'ambiente
 // del processo (le variabili dell'ambiente cloud) no, nemmeno con un "0" nei settings: lì lo dice modelloForzato (#2553).
