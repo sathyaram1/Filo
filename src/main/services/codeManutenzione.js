@@ -5,6 +5,18 @@
 
 const RIPROVA_MS = 20 * 1000;
 
+// Quali rifiuti si ritentano, una regola sola per le due code (#2825.1): il no è definitivo quando il server la richiesta
+// l'ha giudicata. Senza stato è la rete o la sessione, che tornano; fanno eccezione i guasti che riprovare non cura.
+function errorePasseggero(e, stato) {
+  const FB = globalThis.SN_FEEDBACK;
+  if (e && (e.code === 'identity_lost' || e.rifiutato || FB?.isEncryptionError?.(e))) return false;
+  return !stato || stato === 401 || stato === 429 || stato >= 500;
+}
+/** Lo stesso per una risposta arrivata senza un sì: se non dice perché, il server si è inceppato. */
+function rispostaPasseggera(r) {
+  return !r || r.reason === 'server_error' || !(r.reason || r.errore || r.error || r.detail);
+}
+
 /** Una coda sua per nome in STORAGE_KEYS: una voce per `id`, e `data` è quello che `manda` spedirà. */
 function crea(nome) {
   let voci = []; // { id, data, quando, errore? } — con `errore` il server l'ha rifiutata, e aspetta che la pagina riprenda il testo
