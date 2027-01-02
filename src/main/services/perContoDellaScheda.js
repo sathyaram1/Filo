@@ -331,7 +331,7 @@ async function perConto(contesto, url, {
       } catch (e) {
         if (!e || e.message !== 'blocked-private-address') throw e;
         if (i === 0 && lanSeGiaDiPartenza && u.protocol === 'https:') origineLan = u.origin;
-        else if (!(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
+        else if (!lanGiaServita.includes(u.origin) && !(lanSeLaPaginaCiSta && await paginaInCasa())) throw e;
       }
     }
     const referer = refererDelClic ? refererDelClic(u.href) : conReferer ? refererPerConto(pagina, u.href, dette) : '';
