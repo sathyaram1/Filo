@@ -1288,8 +1288,8 @@
     const starredOnly = !!(opts && opts.starredOnly);
     const confirmedOnly = !!(opts && opts.confirmedOnly);
     const perId = perIdDi(feedbacks);
-    let items = filtraFiducia((feedbacks || []).filter((f) =>
-      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts && opts.soloNonFidate);
+    let items = filtraVista((feedbacks || []).filter((f) =>
+      starredOnly ? isStarred(f) : schedaInElenco(f, opts, perId) === 'archived'), opts);
     if (confirmedOnly) {
       items = items.filter((f) => String(normalizeStatus(f).status).endsWith('_confirmed'));
     }
