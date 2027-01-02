@@ -117,7 +117,7 @@ function creaRegia(pc) {
     }
     // Il nome arriva dopo il collegamento: finché la lettura è di prima, vale la rete che si sapeva.
     const letto = pc.letto ? pc.letto() : Infinity;
-    if (con && t - con.da < ASSESTA_MS) return;
+    if (con && t - con.da < (prova ? ASSESTA_PROVA_MS : ASSESTA_MS)) return;
     if (con && letto < Math.max(con.da, con.letta || 0) && t - Math.max(con.da, con.letta || 0) < 15_000) return;
     const nome = r && r.online !== false && r.tipo === 'wifi' ? r.nome || null : null;
     if (nome) {
