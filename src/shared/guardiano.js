@@ -305,9 +305,10 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca"|"chiedi","motivo":"che cosa fa
     if (perche === 'altro_file') return `Lancia un altro file${nome ? `, ${nome}` : ''}, che non ho letto.`;
     return Object.prototype.hasOwnProperty.call(PERCHE_SCRIPT, perche) ? PERCHE_SCRIPT[perche] : PERCHE_SCRIPT.ignoto;
   }
-  // Il nome di un file lo sceglie chi lo ha fatto: su una riga, fra virgolette, e corto.
+  // Il nome di un file lo sceglie chi lo ha fatto: su una riga e corto, e fra virgolette se non è una parola sola.
   function nomeFile(percorso) {
     const nome = String(percorso || '').split(/[\\/]/).filter(Boolean).pop() || '';
+    if (/^[\w.@+-]{1,60}$/.test(nome)) return nome;
     const corto = nome.length > 80 ? `${nome.slice(0, 79)}…` : nome;
     return corto && global.SN_ESTERNO ? global.SN_ESTERNO.percorsoInFrase(corto, { aVista: true }) : '';
   }
