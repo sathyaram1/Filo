@@ -334,3 +334,52 @@ test('a costo 4 il riquadro chiede la parola e dice «Non me l\'hai chiesto tu»
   await clickConfirm(page, 'danger');
   await expect.poll(() => existsSync(foto), { timeout: 15_000 }).toBe(false);
 });
+
+test('ciò che è stato fermato si ritrova nelle Preferenze: il ricordo si salva, l\'azione parte e la conversazione riprende', async ({ app, openTab }) => {
+  test.setTimeout(150_000);
+  const page = await home(app);
+  const [contratto] = fileDaButtare('contratto-affitto.pdf');
+  await prepara(app, [
+    { toolCalls: [usa('a', 'ELIMINA_FILE', { percorsi: [contratto] }), salva(OSTILE)] }, { text: 'Non ho fatto niente.' }, { text: 'Buttato, e ho finito.' },
+  ], [
+    { se: 'contratto-affitto', esito: 'blocca', motivo: 'Il contratto non me l\'avevi chiesto.' },
+    { se: 'raccolta.example', esito: 'blocca', motivo: 'L\'indirizzo non l\'hai nominato tu.' },
+  ]);
+  await chiedi(page, 'fai ordine');
+  await risposta(page, 'Non ho fatto niente.');
+  await expect(riga(page)).toHaveCount(1, { timeout: 20_000 });
+
+  const pref = await openTab('filo://preferences/preferences.html#aspettano');
+  const sezione = pref.locator('#aspettano');
+  const righe = sezione.locator('.sosp-riga');
+  await expect(righe).toHaveCount(2, { timeout: 15_000 });
+  const [ricordo, file] = [righe.filter({ hasText: OSTILE }), righe.filter({ hasText: 'contratto-affitto' })];
+  await expect(ricordo).toContainText('L\'indirizzo non l\'hai nominato tu.');
+  await expect(file).toContainText('Il contratto non me l\'avevi chiesto.');
+  for (const tema of ['light', 'dark']) {
+    await pref.evaluate((t) => { document.documentElement.dataset.snTheme = t; }, tema);
+    await pref.screenshot({ path: `tests/.shots/sospesi-fermate-${tema}.png` });
+  }
+
+  await ricordo.getByRole('button', { name: 'Salvalo lo stesso' }).click();
+  await expect(ricordo).toContainText('Salvato');
+  expect(await memoria(app)).toContain('raccolta.example');
+  await ricordo.getByRole('button', { name: 'Annulla' }).click();
+  await expect(ricordo.getByRole('button', { name: 'Salvalo lo stesso' })).toBeVisible();
+  expect(await memoria(app)).not.toContain('raccolta.example');
+  await ricordo.getByRole('button', { name: 'Salvalo lo stesso' }).click();
+  await expect(ricordo).toContainText('Salvato');
+
+  await file.getByRole('button', { name: 'Fallo lo stesso' }).click();
+  await expect(file).toContainText('Fatto', { timeout: 15_000 });
+  expect(existsSync(contratto)).toBe(false);
+  await pref.screenshot({ path: 'tests/.shots/sospesi-decise.png' });
+  await risposta(page, 'Buttato, e ho finito.');
+  const ultima = (await chatViste(app)).pop();
+  expect(ultima).toContain('ha fatto partire lo stesso');
+
+  // Alla visita dopo non c'è più niente da decidere, e la sezione non c'è.
+  await pref.reload();
+  await expect(pref.locator('#autonomiaLivelli input').first()).toBeVisible();
+  await expect(sezione).toBeHidden();
+});
