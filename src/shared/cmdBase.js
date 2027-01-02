@@ -414,7 +414,7 @@
   }
 
   Object.assign(P, {
-    CHAIN_RE, CANCELLANO, SHELL, PRIMA_DI_UN_COMANDO, SOLO_POSIX, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, provaCalcola, calcoloVecchio, LEVEL1,
+    CHAIN_RE, CANCELLANO, SHELL, PRIMA_DI_UN_COMANDO, SOLO_POSIX, ALWAYS_3, ARBITRARY_CODE, VERSION_TOKENS, isVersionQuery, guardaContenitori, provaCalcola, calcoloVecchio, LEVEL1,
     LEVEL1_MUTATES, LEVEL1_ESEGUE, OPZIONI_DI_FIND,
     treeUscita, opzioneLunga, uniqUscita, LEVEL2, PS_READ, PS_PIPE_ONLY, eWhereExe, qualeWhere, SENZA_CONTESTO,
     segmentIsRead, sequenzaDiTubi, DANGEROUS_FLAG_RE, LUNGHE_PERICOLOSE, lungaPericolosa, ROBOCOPY_DESTRUCTIVE_RE,
