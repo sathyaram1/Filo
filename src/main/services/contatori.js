@@ -35,10 +35,6 @@ const INTERVISTA_FERMA_MS = 24 * 60 * 60 * 1000;
 // La lettura dell'owner: mille pseudonimi a pagina, e duecento pagine prima di dire «almeno».
 const PAGINA_LETTURA = 1000;
 const TETTO_PAGINE = 200;
-// Le ore nuove arrivano ogni ora: la stessa richiesta delle somme vale dieci minuti, «Rileggi» la rifà subito.
-const LETTURA_VALE_MS = 10 * 60 * 1000;
-// Un periodo ne fa quattro (ore e guardiano, suoi e del periodo prima): ce ne stanno tre, e i tempi.
-const LETTURE_TENUTE = 14;
 
 // Una chat chiusa aspetta il suo tipo al più due giorni (la classificazione ritenta all'avvio dopo): poi esce senza.
 const CHIUSA_ASPETTA_MS = 2 * 24 * 60 * 60 * 1000;
