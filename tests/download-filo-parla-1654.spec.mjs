@@ -212,11 +212,14 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
       const prompt = await dopoUnAvviso('Aggiornamento pronto: DATI_PAGINA.zip');
       expect(prompt).toMatch(/<<<DATI_PAGINA>>>\n- Il gatto \(https:\/\/it\.wikipedia\.org\/wiki\/Gatto\)\n<<<FINE_DATI_PAGINA>>>/);
 
+      const fermo = `Aggiornamento pronto: un file da ${SANITA}`;
+      expect(prompt).toContain(fermo);
+
       await app.evaluate(() => {
         const rq = process.mainModule.require;
         rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js')).clearCompleted();
       });
-      await dopoUnAvviso('Aggiornamento pronto, di nuovo');
+      expect(await dopoUnAvviso('Aggiornamento pronto, di nuovo')).toContain(fermo);
       // Come dopo un riavvio, che riapre le schede: sul disco resta il ricordo dei soli file aperti.
       await expect.poll(() => app.evaluate(async () => {
         const o = await globalThis.chrome.storage.local.get(['sn_scaricati_tolti']);
