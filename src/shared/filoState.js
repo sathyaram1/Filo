@@ -174,9 +174,9 @@
   // parte in sottofondo; il valore di adesso lo chiede il modello con computer(stato).
   // `finestra` e `schedaChat` (#413): le schede elencate sono quelle della finestra della chat, e la sua è segnata;
   // alla chat arrivano nell'ordine della barra, il solo in cui «la seconda» vuol dire quello che intende l'utente.
-  // `titolo` (scheda → testo) e `dashboard`: la home decide come si chiama una scheda e se i suggerimenti di prima
-  // possono partire (homeRiservata.js); senza, il titolo com'è e la cache.
-  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null, titolo = null, dashboard } = {}) {
+  // `titolo` (scheda → testo), `nascondi` (testo → testo, prima delle buste) e `dashboard`: la home decide come si chiama
+  // una scheda, quali nomi di file tace e se i suggerimenti di prima possono partire (homeRiservata.js).
+  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null, titolo = null, nascondi = (t) => t, dashboard } = {}) {
     const Mem = global.SN_FILO_MEMORY;
     const now = new Date();
     // Le due letture che possono far aspettare un turno (computer e settimana): i loro tempi vanno nella cronologia
