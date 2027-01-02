@@ -193,6 +193,18 @@ function spedisciIlRamo({ branch, cur, principale }) {
   return '';
 }
 
+/**
+ * In routine, prima delle prove in GitHub: il ramo parte come al rilascio, anche riscritto da un rebase, che la
+ * spedizione qui sopra rifiuta (chi riallinea restava a correre tutto qui). '' = su origin c'è `sha`, se no il perché.
+ */
+function spedisciPerLeProve(branch, sha) {
+  const arrivato = () => git(['ls-remote', 'origin', `refs/heads/${branch}`]).out.startsWith(sha);
+  if (arrivato()) return '';
+  const p = pushRamoCorrente(ROOT);
+  if (!p.ok || p.skipped) return p.reason;
+  return arrivato() ? '' : `su origin '${branch}' non è a ${sha.slice(0, 8)}`;
+}
+
 /** Il ramo di default di origin secondo il repo ('' se non lo sa). */
 function defaultBranch() {
   const r = git(['rev-parse', '--abbrev-ref', 'origin/HEAD']);
