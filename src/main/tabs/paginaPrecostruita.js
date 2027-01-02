@@ -9,6 +9,7 @@ const ChiusuraConCaselle = require('./chiusuraConCaselle');
 const { ospiteDelSito } = require('./zoomPerSito');
 const { fermaInvitoNelRiquadro } = require('./comuni');
 const { trattieniDialoghi } = require('./schedeInGiudizio');
+const Scaduto = require('./precaricoScaduto');
 if (!globalThis.SN_PRECARICO) require('../../shared/precarico');
 const { LIMITI } = globalThis.SN_PRECARICO;
 
