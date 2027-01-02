@@ -290,7 +290,5 @@ test('#495 — caricamento fallito: nessun numero e nessun "vuoto" inventato', a
     await expect(vuoto, `scheda ${t}`).toContainText('Errore');
     await expect(vuoto, `scheda ${t}`).not.toContainText('Nessun feedback');
   }
-  for (const t of await page.locator('.mg-tab[data-tab]').allInnerTexts()) {
-    expect(t, `scheda "${t}" dopo un caricamento fallito`).not.toMatch(/\(\d/);
-  }
+  for (const t of ['queue', 'resolved', 'archived', 'inbox', 'waiting']) await conto(page, t).toBe('');
 });
