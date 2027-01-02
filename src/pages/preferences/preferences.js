@@ -284,8 +284,10 @@
   // Una sezione si porta in cima; una voce sola («Cambia colore» di una scheda) in mezzo, pronta da cambiare.
   function vaiAllIndirizzo() {
     try {
-      const dove = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      let dove = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
       if (!dove) return;
+      // L'elenco vuoto (#4505) non c'è: si arriva al livello di autonomia, che gli sta sopra.
+      if (dove.id === 'aspettano' && dove.hidden) dove = $('autonomia');
       const voce = dove.matches('input, select');
       dove.scrollIntoView(voce ? { block: 'center' } : undefined);
       if (voce) dove.focus({ preventScroll: true });
