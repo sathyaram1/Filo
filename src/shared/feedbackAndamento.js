@@ -121,23 +121,33 @@
   }
 
   /**
-   * Fusioni su main per giorno: una per commit di fusione, nel giorno della prima chiusura che lo porta (le unite di un
-   * pacchetto e un «già risolto» citano la stessa fusione). Prima della prima fusione segnata i giorni non hanno dato.
-   * → { perGiorno: { giorno: n }, primo }. PURA.
+   * Le fusioni su main: una per commit di fusione, nel momento della prima chiusura che lo porta (le unite di un
+   * pacchetto e un «già risolto» citano la stessa fusione) → [{ t, ids: [feedback] }], dalla più vecchia. PURA.
    */
-  function fusioni(feedbacks, giorni) {
-    var prima = Object.create(null);
+  function elencoFusioni(feedbacks) {
+    var per = Object.create(null);
     (Array.isArray(feedbacks) ? feedbacks : []).forEach(function (f, i) {
       var t = msDi(f && f.fusoIl);
       if (t == null || t <= 0) return;
       var sha = String((f && f.fusioneSha) || '').trim();
-      var chiave = sha ? 'sha:' + sha : 'id:' + String((f && f._id) || '#' + i);
-      if (prima[chiave] == null || t < prima[chiave]) prima[chiave] = t;
+      var id = String((f && f._id) || '#' + i);
+      var chiave = sha ? 'sha:' + sha : 'id:' + id;
+      if (!per[chiave]) per[chiave] = { t: t, ids: [] };
+      if (t < per[chiave].t) per[chiave].t = t;
+      per[chiave].ids.push(id);
     });
+    return Object.keys(per).map(function (k) { return per[k]; }).sort(function (a, b) { return a.t - b.t; });
+  }
+
+  /**
+   * Fusioni su main per giorno. Prima della prima fusione segnata i giorni non hanno dato.
+   * → { perGiorno: { giorno: n }, primo }. PURA.
+   */
+  function fusioni(feedbacks, giorni) {
     var perGiorno = Object.create(null);
     var min = null;
-    Object.keys(prima).forEach(function (k) {
-      var g = giornoDi(prima[k]);
+    elencoFusioni(feedbacks).forEach(function (x) {
+      var g = giornoDi(x.t);
       if (min == null || g < min) min = g;
       perGiorno[g] = (perGiorno[g] || 0) + 1;
     });
