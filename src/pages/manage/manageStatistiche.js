@@ -629,14 +629,15 @@
       // Nome e numero della cosa sotto il dito, pronti da incollare altrove.
       const testo = fsTestoRiga(el, src);
       if (testo) voci.push({ label: 'Copia riga e numero', run: () => fsCopia(testo) });
-      const arrivo = el.closest('[data-and-arrivo]');
-      if (arrivo) {
-        // Sopra un'origine, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
-        const giorno = src && src.gruppo ? fsRisolvi({ tipo: 'arrivo', chiave: arrivo.dataset.andArrivo, gruppo: '' }) : null;
+      const colonna = el.closest('[data-and-apre]');
+      if (colonna) {
+        // Sopra una voce, il giorno intero resta a un passo; e anche un giorno vuoto si guarda da vicino.
+        const giorno = src && src.gruppo ? fsRisolvi({ ...fsDescrizione(el), gruppo: '' }) : null;
         if (giorno) {
-          voci.push({ label: `Mostra tutte le arrivate quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
+          const quali = giorno.tipo === 'priorita' && window.__mgAndamento.lettura() === 'aperti' ? 'aperte' : 'arrivate';
+          voci.push({ label: `Mostra tutte le ${quali} quel giorno (${DISEGNI.fsNum(giorno.ids.length)})`, run: () => fsApriDrill(giorno) });
         }
-        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(arrivo.dataset.andArrivo) });
+        voci.push({ label: 'Restringi la finestra a questo giorno', run: () => fsRestringi(colonna.dataset.andApre) });
       }
       return voci;
     }
