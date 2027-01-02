@@ -564,12 +564,12 @@ test('le statistiche contano per origine: dalla classe scritta dal server, o cal
     ],
     workerLog: [],
   });
-  const perClasse = Object.fromEntries(r.ricevuti.creatori.map((c) => [c.kind, c.n]));
-  assert.deepEqual(perClasse, { owner: 1, utente: 1, filo_per_utente: 1, sessione_locale: 1, routine: 3, server: 1, test: 1 });
+  assert.deepEqual(r.ricevuti.creatori.map((c) => [c.kind, c.n]), [['utenti', 2], ['tu', 2], ['routine', 5]], 'ordine fisso');
+  assert.equal(r.ricevuti.creatori.reduce((s, c) => s + c.n, 0), r.ricevuti.totale, 'la somma fa il totale');
   assert.equal(r.ricevuti.mittentiIgnoti, 0);
-  assert.deepEqual(r.ricevuti.ruoliRoutine.map((x) => [x.key, x.n]), [['fixer', 1], ['residuo', 1], ['ignoto', 1]]);
-  assert.deepEqual(S.CREATORI, ['owner', 'utente', 'filo_per_utente', 'sessione_locale', 'routine', 'server', 'test']);
-  for (const k of S.CREATORI) assert.ok(S.CLASSI_META[k] && S.CLASSI_META[k].label, `${k} ha un nome`);
+  const routine = r.ricevuti.creatori[2];
+  assert.deepEqual(routine.autori.map((a) => a.autore).sort(),
+    ['allarme del server', 'chi corregge', 'collaudo', 'residuo di una verifica', 'routine, ruolo non indicato']);
 });
 
 // ── Il conto della sezione della torta torna sempre (giro 18) ───────────────
