@@ -1136,4 +1136,5 @@
     });
   }
   if (mostrata()) aMostra();
+  window.__mgUtenti = { carica: loadOverview };
 })();
