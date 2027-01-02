@@ -317,10 +317,10 @@ function creaRegia(pc) {
     }
     // Prima di staccare: una chiamata appena cominciata, e cosa dice il profilo di quella rete.
     if (!mic.si && mic.ora < t) { mic = { ora: t, si: (await pc.microfono()) === true }; if (mic.si) { prossimo = t; return; } }
-    if (t - consumo.ora >= CONSUMO_MS) await leggiConsumo(t);
-    // Se il computer non dice quali reti si pagano a consumo, non si rischia.
-    if (!consumo.nomi) { con.fermo = { fermo: 'nessuna', motivo: d.motivo }; return; }
-    if (consumo.nomi.includes(d.cambia.nome)) return;
+    if (t - profili.ora >= PROFILI_MS) await leggiProfili(t);
+    // Se il computer non dice quali reti si pagano a consumo e quali sono protette, non si rischia.
+    if (!profili.reti) { con.fermo = { fermo: 'nessuna', motivo: d.motivo }; return; }
+    if (R().vietata(d.cambia, perScegliere(), deiProfili())) return;
     await cambia(d);
   }
 
