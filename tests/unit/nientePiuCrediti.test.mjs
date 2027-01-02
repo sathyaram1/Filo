@@ -31,7 +31,7 @@ const DEL_TETTO_TOLTO = [
 const ECCEZIONI = {
   'src/main/services/erroriChiamate.js': DELLE_ROUTINE,
   'src/shared/impostazioniGestione.js': [...DELLE_ROUTINE, ...DEL_TETTO_TOLTO],
-  'src/pages/manage/manage.html': DELLE_ROUTINE,
+  'src/shared/pannelliApp.js': DELLE_ROUTINE,
 };
 
 // Il vecchio conto detto con altre parole. Restano il conto in banca dell'utente e quello della sua chiave OpenRouter.
