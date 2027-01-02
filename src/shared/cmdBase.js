@@ -61,6 +61,11 @@
     return rest.every((t) => VERSION_TOKENS.has(t) || (t === '/?' && !!(c && c.win)) || (nude && (t === 'version' || t === 'help')));
   }
 
+  // Guardare contenitori, immagini e quanto spazio occupano (#4502). `inspect`, `logs` e `compose config` no: stampano le
+  // variabili, password comprese. Un'opzione prima del sotto-comando può indicare un altro computer.
+  const GUARDA_CONTENITORI = /^(?:(?:docker|podman) (?:ps|images|info|history|version|system (?:df|info)|(?:container|image|volume|network) (?:ls|list)|container ps|image history)|docker compose (?:ps|ls|images|version)|docker-compose (?:ps|images|version))(?: |$)/;
+  const guardaContenitori = (cmd) => GUARDA_CONTENITORI.test([programOf(cmd), ...tokens(cmd).slice(1)].join(' ').toLowerCase());
+
   // `test -v nome[indice]` valuta l'indice come un calcolo, che in bash può eseguire comandi (#3782): legge solo con un
   // nome semplice. Una variabile o un gruppo prima di un nome con l'indice può valere `-v`; un jolly fuori dalle
   // virgolette può diventare un file che si chiama `-v`, e da solo (`test *`) anche il nome che lo segue.
