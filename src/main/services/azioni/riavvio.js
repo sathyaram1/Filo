@@ -47,7 +47,8 @@ function perModello(o) {
     return `Non ho ancora riavviato. Nella home, in alto a sinistra, la carta «Windows» mostra cosa si chiude e cosa si perde, col pulsante per riavviare: digli in una riga di premerlo lì. Il sì a parole non basta, e non ripetere l'azione.${o.rischi ? ` Cose che si perdono o si interrompono: ${o.rischi}, sono in cima all'elenco.` : ''}${nomi}`;
   }
   if (o.operazione === 'quando') {
-    const altro = frasi(ferma.filter((k) => k !== 'batteria' && !(k === 'sveglia' && sveglia)));
+    const sveglia = ferma.includes('sveglia') ? frasi(['sveglia']) : '';
+    const altro = frasi(ferma.filter((k) => k !== 'batteria' && k !== 'sveglia'));
     return [
       `Segnato: riavvio ${quando(o.quando)} o dopo, solo se il computer è fermo, in corrente e senza programmi aperti.`,
       sveglia ? `Così com'è però non riavvierò: ${sveglia}, e la sveglia vince. Diglielo e proponi di farlo adesso o dopo la sveglia; se la toglie, la richiesta vale.` : '',
