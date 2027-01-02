@@ -273,7 +273,7 @@
       }),
     ].join('');
     if (fuoco) {
-      const n = grafici.querySelector(`[data-and-arrivo="${fuoco}"][tabindex]`);
+      const n = grafici.querySelector(fuoco);
       if (n) n.focus({ preventScroll: true });
     }
     misura.disegnoMs = Math.round((performance.now() - t0) * 10) / 10;
