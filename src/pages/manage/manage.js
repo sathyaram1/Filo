@@ -860,6 +860,12 @@
   }
   window.addEventListener('hashchange', apriDaIndirizzo);
   apriDaIndirizzo();
+  // Si riapre l'ultima app usata; la prima volta quella di ciò che aspetta l'owner (#4302). Un'app che non c'è più non
+  // si apre, e al suo posto c'è sempre Aspettano.
+  if (!SCHEDA.attiva()) {
+    if (!SCHEDA.ultima() || !selectTab(SCHEDA.ultima(), { apertura: true })) selectTab('waiting', { apertura: true });
+    apertaDaSola = true;
+  }
 
   // Un avvio rotto prima della lettura non deve lasciare le automazioni senza valori per sempre.
   const bootDone = init().catch((e) => { console.error('[manage] init:', e); }).finally(fineLetturaAutomazioni);
