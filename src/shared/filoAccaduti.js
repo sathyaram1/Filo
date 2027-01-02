@@ -279,10 +279,10 @@
       azione: (m, r) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' && !(oggetto(r) && r.cambiato === false) ? cartaMossa(m.mossa, r, m.genere) : null),
       riuscita: riuscito,
       // Quello che l'appunto legge dall'esito della stessa mossa chiesta a parole.
-      output: (r) => ({
+      output: (r, a) => ({
         altro: oggetto(r.layout) && global.SN_CARTE_HOME ? global.SN_CARTE_HOME.descrivi(r.layout).altro : [],
         ...(r.inVista === true ? { inVista: true } : {}),
-        ...(stringa(r.collegamento) ? { collegamento: r.collegamento } : {}),
+        ...(global.SN_CARTE_HOME && global.SN_CARTE_HOME.collegamento(a.carta) ? { collegamento: true } : {}),
       }),
     },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
