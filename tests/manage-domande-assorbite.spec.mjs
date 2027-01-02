@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
 
 const ora = Date.now();
 
