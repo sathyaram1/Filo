@@ -870,7 +870,7 @@
     if (cambia) disegna();
   }, true);
   root.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && (stato.conferma || stato.confermaAmbito)) { stato.conferma = ''; stato.confermaAmbito = ''; disegna(); }
+    if (e.key === 'Escape' && (stato.conferma || stato.confermaAmbito)) { e.preventDefault(); stato.conferma = ''; stato.confermaAmbito = ''; disegna(); }
   });
   root.addEventListener('contextmenu', (e) => {
     const menu = window.SN_MANAGE_MENU;
