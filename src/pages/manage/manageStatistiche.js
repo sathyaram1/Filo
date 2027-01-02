@@ -897,8 +897,11 @@
         const voci = fsVociMenu(e.target);
         if (!voci.length) return;
         e.preventDefault();
-        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-arrivo]') || e.target);
+        fsApriMenu(e.clientX, e.clientY, voci, e.target.closest('[data-fs-open], [data-fs-tile], [data-group], [data-fs-esito], [data-and-apre]') || e.target);
       });
+
+      // L'altra lettura delle priorità conta altro: un elenco aperto da lì si chiude.
+      document.addEventListener('mg-and-lettura', () => { if (fsDrill && fsDrill.tipo === 'priorita') { fsDrill = null; fsDrillDaDove = ''; renderFsDrill(); } });
 
       const suDate = () => {
         fsCustom = { da: mgFsFrom.value || '', a: mgFsTo.value || '' };
