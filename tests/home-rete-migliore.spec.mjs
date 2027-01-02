@@ -16,7 +16,8 @@ const SEGNALI = { 'TIM-1234': 60, 'Ripetitore-G': 85, 'iPhone di Aldo': 95 };
 async function computerFinto(app) {
   await app.evaluate(async (_e, a) => {
     await globalThis.SN_RETI_WIFI.segnaLetta();
-    const S = { attuale: 'TIM-1234', ora: Date.now(), come: { 'TIM-1234': 20, 'Ripetitore-G': 20, 'iPhone di Aldo': 20 }, vivo: true, collegate: [] };
+    // Lo storico va a ore: a cavallo di due, la misura di adesso finirebbe già nel «di solito».
+    const S = { attuale: 'TIM-1234', ora: new Date().setMinutes(5), come: { 'TIM-1234': 20, 'Ripetitore-G': 20, 'iPhone di Aldo': 20 }, vivo: true, collegate: [] };
     globalThis.__rete = S;
     const stato = () => ({
       batteria: { livello: 70, inCarica: false, collegata: false }, rete: { online: true, tipo: 'wifi', nome: S.attuale },
