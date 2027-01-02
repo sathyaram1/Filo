@@ -208,7 +208,7 @@ test.describe('nel sito', () => {
     await expect(menu.locator('.sn-menu-segno')).toContainText('Il controllo non è riuscito.', { timeout: 15_000 });
     await app.evaluate(() => { globalThis.__guasto = false; globalThis.__risposta = 'NIENTE'; });
     await menu.voce('Controlla').click();
-    await expect(menu.locator('.sn-menu-segno')).toContainText('Niente da correggere.', { timeout: 10_000 });
+    await expect(menu.locator('.sn-menu-segno')).toContainText('«famigla» va bene così.', { timeout: 10_000 });
     await menu.superficie.screenshot({ path: 'tests/.shots/1589-controlla-niente.png' }).catch(() => {});
     await referto.keyboard.press('Escape');
 
