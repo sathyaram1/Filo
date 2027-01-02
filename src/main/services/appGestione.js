@@ -44,7 +44,8 @@ function crea({
   const daPreparare = [];
   let classe = null;                // il giro di classificazione in corso: { ferma: AbortController }
   let inciampo = '';
-  const tentativi = new Map();
+  const tentativi = new Map();      // giudizio|feedback → { n, frase }: quante volte non si è riusciti, e perché
+  const provati = (giudizioId, feedbackId) => (tentativi.get(chiaveDi(giudizioId, feedbackId)) || { n: 0 }).n;
 
   function pronto() {
     if (stato) return Promise.resolve();
