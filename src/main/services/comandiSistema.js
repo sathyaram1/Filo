@@ -1339,7 +1339,7 @@ async function risolviNome(richiesta) {
   if (s.d) {
     const x = s.d;
     // Dimenticare non è mai «già fatto»: quello che si legge nell'elenco è ancora abbinato o conosciuto.
-    const gia = q.dimentica || q.rinomina != null ? false
+    const gia = q.dimentica || q.rinomina != null || q.evita != null || q.cancellaStorico ? false
       : q.cosa === 'wifi' ? x.attiva === true : typeof x.collegato === 'boolean' && x.collegato === q.collega;
     // Il nome della riga della home accanto al vero: due omonimi si distinguono anche nella conferma (#2395 r4).
     const mostrato = x.mostrato && x.mostrato !== x.nome ? { mostrato: x.mostrato } : {};
