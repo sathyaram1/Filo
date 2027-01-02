@@ -204,12 +204,7 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await page.mouse.move(500, 300);
   await expect.poll(inVista).toBe(false);
 
-  await modelloFinto(app, [
-    { toolCalls: [{ id: 't1', name: 'PANNELLO_APP', arguments: '{"app":"home","operazione":"apri","elemento":"rete"}' }] },
-    { text: 'Ecco il Wi-Fi.' },
-  ]);
-  await page.locator('#input').fill('apri il Wi-Fi');
-  await page.keyboard.press('Enter');
+  await chiedi(app, page, 'apri il Wi-Fi', 'PANNELLO_APP', { app: 'home', operazione: 'apri', elemento: 'rete' });
   await expect(page.locator('#wifiApp')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#altro')).toBeHidden();
   await expect.poll(inVista).toBe(true);
