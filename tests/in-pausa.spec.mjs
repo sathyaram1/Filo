@@ -249,7 +249,6 @@ test('#1592 — aperta da Gestione la rivede chi non è owner, senza riavvio; ri
 
   const mg = await openTab('filo://manage/manage.html');
   await apriScheda(mg, 'stats');
-  await expect(mg.locator('.mg-tab[data-tab="stats"]')).toHaveText('In pausa');
   const levetta = mg.locator('#mgIpSwitch-bacheca');
   await expect(levetta).not.toHaveClass(/mg-switch--disabled/);
   await expect(mg.locator('#mgIpToggle-bacheca')).not.toBeChecked();

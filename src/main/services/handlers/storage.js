@@ -269,6 +269,7 @@ module.exports = function register(on, ctx) {
     const attese = [];
     if (scritte.has(K.SITI_CON_CAMPI)) attese.push(globalThis.SN_DELICATE?.rileggi?.());
     if (scritte.has('sitePermissions')) attese.push(require('../permessiPagine').carica());
+    if (scritte.has(K.GESTIONE_APP)) attese.push(require('../appGestione').attuale()?.rileggi());
     if (scritte.has(K.FILO_PROXY_RULES)) {
       for (const win of require('electron').BrowserWindow.getAllWindows()) {
         if (win._filoTabs && typeof win._filoTabs.loadProxyRules === 'function') attese.push(win._filoTabs.loadProxyRules());
@@ -350,7 +351,8 @@ module.exports = function register(on, ctx) {
       }
       const rest = {};
       const Posta = require('../postaArchivio');
-      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY]);
+      const AppGestione = require('../appGestione');
+      const fuoriDalFile = new Set([SETTINGS_KEY, Posta.CHIAVE_BACKUP, ARCHIVE_KEY, HISTORY_KEY, MIE_KEY, DOWNLOADS_KEY, CLIPBOARD_KEY, AI_CACHE_KEY, AppGestione.CHIAVE_BACKUP]);
       for (const k of Object.keys(merged)) {
         if (fuoriDalFile.has(k)) continue;
         if (JSON.stringify(merged[k]) !== JSON.stringify(current[k])) rest[k] = merged[k];
@@ -374,6 +376,7 @@ module.exports = function register(on, ctx) {
         if (JSON.stringify(merged[DOWNLOADS_KEY]) !== JSON.stringify(current[DOWNLOADS_KEY])) require('../downloads').importa(merged[DOWNLOADS_KEY]);
         if (Mie) await Mie.importa(merged[MIE_KEY]);
         await Posta.importa(merged[Posta.CHIAVE_BACKUP]);
+        await AppGestione.attuale()?.rimettiGiudizi(merged[AppGestione.CHIAVE_BACKUP]);
         // Appunti e cache delle risposte hanno file loro (#1258): la fusione col backup è già fatta, entrano intere.
         if (scritte.has(CLIPBOARD_KEY)) await require('../cronologiaAppunti').importa(merged[CLIPBOARD_KEY]);
         if (cambiata(AI_CACHE_KEY)) await globalThis.SN_AI_CACHE.importa(merged[AI_CACHE_KEY]);

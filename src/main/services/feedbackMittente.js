@@ -3,6 +3,7 @@
 // Non spedisce per conto suo: decide mittente e prova. Le prove: tests/feedback-owner-firma-ovunque.spec.mjs.
 'use strict';
 
+const { randomUUID } = require('node:crypto');
 const auth = require('../auth/google-auth');
 
 // Anche l'owner appena buttato fuori da un rinnovo fallito: quello che manda aspetta che rientri.
@@ -36,12 +37,19 @@ async function spedisciDallOwner(payload) {
   if (idToken) {
     try { return await FB.submit(payload, { idToken, soloAdmin: true }); } catch (e) { if (!e || !e.accessoOwner) throw e; }
   }
+  return accoda(payload, true);
+}
+
+async function accoda(payload, sua) {
+  const FB = globalThis.SN_FEEDBACK;
   const Outbox = globalThis.SN_FEEDBACK_OUTBOX;
   if (!Outbox || typeof Outbox.enqueue !== 'function') throw new Error('SN_FEEDBACK_OUTBOX non caricato nel main process');
   // Come il riquadro (#602): una voce che non si potrà cifrare non entra in coda a promettere un invio che non ci sarà.
   const motivo = typeof FB.encryptionUnavailable === 'function' ? FB.encryptionUnavailable() : '';
   if (motivo) throw new Error(FB.encryptionBlockedMessage ? FB.encryptionBlockedMessage(motivo) : motivo);
-  const q = await Outbox.enqueue(payload, { dallOwner: true });
+  // L'id d'invio rende innocuo un ritentativo dopo una risposta persa.
+  const voce = payload.submissionId ? payload : { ...payload, submissionId: randomUUID() };
+  const q = await Outbox.enqueue(voce, { dallOwner: sua });
   return { id: q.id, queued: true };
 }
 
@@ -52,4 +60,15 @@ async function segno(esito) {
   try { return (await globalThis.SN_FEEDBACK_INGRESSO.mittente()) || ''; } catch (_) { return ''; }
 }
 
-module.exports = { dallOwner, tokenOwner, firma, spedisciDallOwner, segno };
+// La strada di chi spedisce senza passare dal riquadro (chat, segnalazione automatica): in manutenzione (#2825) la voce
+// va nella stessa coda del riquadro e parte da sola, invece di tornare a chi l'ha chiesta con un errore.
+async function spedisci(payload, { sua = dallOwner() } = {}) {
+  try {
+    return sua ? await spedisciDallOwner(payload) : await globalThis.SN_FEEDBACK.submit(payload);
+  } catch (e) {
+    if (!globalThis.SN_MANUTENZIONE?.eManutenzione(e)) throw e;
+    return accoda(payload, sua);
+  }
+}
+
+module.exports = { dallOwner, tokenOwner, firma, spedisciDallOwner, spedisci, segno };

@@ -54,6 +54,7 @@
     ultimaConfig = o.config || {};
     const users = (o.users || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     attiviLetti = new Set(users.filter((u) => u && u.attivo).map((u) => u.pseudonym));
+    window.SN_MANAGE_SCHEDA.scriviConto('utenti', { testo: String(users.length) });
     renderNumeri(o);
     renderCredito(o.credito);
     if (mia === letturaOverview) {
@@ -643,6 +644,7 @@
         );
         riga.addEventListener('keydown', function esc(ev) {
           if (ev.key !== 'Escape') return;
+          ev.preventDefault();
           riga.removeEventListener('keydown', esc);
           if (!no.disabled) renderAnonimi(null);
         });
@@ -1113,7 +1115,7 @@
     letta = true;
     load().catch((e) => { letta = false; console.error('[gestione/utenti] load fallito', e); });
   }
-  const mostrata = () => !!document.querySelector('.mg-tab[data-tab="utenti"].mg-tab--active');
+  const mostrata = () => window.SN_MANAGE_SCHEDA.attiva() === 'utenti';
 
   let paginaInVista = true;
   if (chrome.runtime && chrome.runtime.onMessage) {
@@ -1134,4 +1136,5 @@
     });
   }
   if (mostrata()) aMostra();
+  window.__mgUtenti = { carica: loadOverview };
 })();

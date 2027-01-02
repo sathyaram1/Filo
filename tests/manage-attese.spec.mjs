@@ -16,6 +16,7 @@
 // scrittura ha la sua prova in manage-attese-concorrenti.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -74,14 +75,14 @@ async function apri(page, lista = LISTA, { compitiAperti } = {}) {
   await page.evaluate(() => window.__mgTest.setTab('queue'));
 }
 
-const tabBtn = (page, tab) => page.locator(`.mg-tab[data-tab="${tab}"]`);
+const conto = (page, tab) => expect.poll(() => contoScheda(page, tab));
 // Quello che la pagina ha chiesto al main: i numeri da aggiungere, o gli id da togliere.
 const gesto = (u) => (u.waitsAggiungi !== undefined ? u.waitsAggiungi : u.waitsTogli);
 
 test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno, e si toglie', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
   await page.evaluate(() => window.__mgTest.openDetail('f903'));
 
   const toggle = page.locator('#mgAtteseToggle');
@@ -104,9 +105,9 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgAtteseInput')).toHaveValue('');
 
   // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
-  await tabBtn(page, 'queue').click();
+  await conto(page, 'waiting').toBe('0');
+  await conto(page, 'queue').toBe('2');
+  await apriScheda(page, 'queue');
   const riga = page.locator('.mg-item[data-id="f903"]');
   await expect(riga).toBeVisible();
   await expect(riga.locator('.mg-attesa-badge')).toHaveText('⏳ #12');
@@ -127,7 +128,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgAttese')).toBeHidden();
   await expect(toggle).toHaveText('⏳ Aspetta');
   expect((await page.evaluate(() => window.__updates))[2]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f13'] });
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });
 
 test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', async ({ openTab }) => {
@@ -145,7 +146,7 @@ test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', asy
   await page.locator('#mgAtteseAggiungi').click();
   await expect(page.locator('#mgManageMsg')).toContainText('«abc» non è un numero di feedback');
   expect((await page.evaluate(() => window.__updates)).length).toBe(1);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });
 
 test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casella, «Non aspettare più» toglie tutto', async ({ openTab }) => {
@@ -298,7 +299,7 @@ test('un aspettato cancellato non blocca le altre attese: resta', async ({ openT
 test('un’attesa su un compito si legge aperta, non «cancellata», e si scioglie quando il compito chiude', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page, [fb({ waitsFor: [{ id: 'C-12', num: 'C-12' }] }), ...LISTA.slice(1)], { compitiAperti: ['C-12'] });
-  await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
+  await conto(page, 'waiting').toBe('0');
   const badge = page.locator('.mg-item[data-id="f903"] .mg-attesa-badge');
   await expect(badge).toHaveText('⏳ il compito C-12');
   await expect(badge).toHaveAttribute('title', /il compito C-12 \(aperto\)/);
@@ -314,5 +315,5 @@ test('un’attesa su un compito si legge aperta, non «cancellata», e si sciogl
   });
   await expect.poll(() => page.evaluate(() => window.__elenchiCompiti)).toBe(2);
   await expect(badge).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });

@@ -72,6 +72,11 @@
       description: 'ne cambia una; la conferma la chiede Filo.',
       properties: { chiave: S(), valore: { anyOf: [S(), { type: 'number' }, B()] } }, required: ['chiave', 'valore'],
     },
+    APP_GESTIONE: {
+      via: ['impostazioni', 'gestione_app'], risultato: true,
+      description: 'per chi gestisce Filo: le app della griglia di Gestione, conti e grafici sui feedback. nuova (richiesta: la domanda a parole sue; anche_se_simile se ne vuole un\'altra), cambia (richiesta), rinomina (richiesta: il nome), togli, rimetti, sposta (dove o accanto), ingrandisci, riduci, apri, annulla, elenco. Un feedback si apre con scheda(apri) filo://manage/manage.html#feedback=<numero>.',
+      properties: { operazione: S(), app: S(), richiesta: S(), anche_se_simile: B(), dove: S({ enum: ['cima', 'fondo', 'prima', 'dopo'] }), accanto: S() }, required: ['operazione'],
+    },
     PARTENZA_PER_TUTTI: {
       via: ['impostazioni', 'per_tutti'],
       description: 'solo se l\'owner di Filo chiede di cambiarla per tutti gli utenti: la partenza di una chiave.',
@@ -434,8 +439,8 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'reti.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
+      description: 'reti; con rete ci si collega. evita: Filo non ci passa mai da solo. cancella_storico: di una rete o di tutte.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), evita: B(), cancella_storico: B(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
@@ -450,7 +455,7 @@
     // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
     LEGGI_COMPUTER: {
       via: ['computer', 'stato'], risultato: true,
-      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo; rete: anche Internet lento o a scatti, quale Wi-Fi conviene, perché Filo ha cambiato rete e com\'era quella di prima).',
       properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
     },
     SALUTE_COMPUTER: {

@@ -7,6 +7,10 @@ import { cloneDelBiglietto, rilancia } from '../worker-nel-clone.mjs';
 import { letturaMemoria } from '../memoria-contenitore.mjs';
 import { ROOT, defaultSleep, heartbeat, lavoroVivoDelWorker } from '../canale-chiamate.mjs';
 import { ENV_QUADRO_FERMO } from '../canale-chiusura.mjs';
+import { fettaAttesa } from '../attesa-in-primo-piano.mjs';
+
+// Le prove accorciano la fetta; nessuno la allunga.
+const fettaDa = (v) => (v !== undefined && Number(v) >= 0 ? Math.min(Number(v), fettaAttesa()) : fettaAttesa());
 
 export async function comandoVeglia({ args, data, canale }) {
   if (args.length !== 1 || !looksLikeTicket(args[0]) || Object.keys(data).length) {
@@ -15,10 +19,9 @@ export async function comandoVeglia({ args, data, canale }) {
   }
   const nelClone = cloneDelBiglietto(ROOT, args[0]);
   if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-  const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto, FETTA_MS } = await import('../veglia-worker.mjs');
+  const { veglia, segniDiVita, autopsiaDelWorker, misuraDelTetto } = await import('../veglia-worker.mjs');
   const { stopBeat } = await import('../routine-beat.mjs');
   const ticket = args[0];
-  const fetta = Number(process.env.FILO_VEGLIA_FETTA_MS);
   // Il rilascio è quello di sempre, dalla cartella che tiene il biglietto; della sua stampa passa solo l'esito.
   const rilascioForzato = (extra, mio, env = {}) => {
     const r = spawnSync(process.execPath, [canale, 'release', ticket, '--role', 'orchestrator', '--forza',
@@ -29,7 +32,7 @@ export async function comandoVeglia({ args, data, canale }) {
     return { ok, motivo, ripresa: ok && /rilasciato per la ripresa/.test(String(r.stdout || '')) };
   };
   const esito = await veglia({
-    fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
+    fetta: fettaDa(process.env.FILO_VEGLIA_FETTA_MS),
     leggi: () => segniDiVita({ root: ROOT, ticket }),
     autopsia: (s) => autopsiaDelWorker(ROOT, s),
     // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
@@ -56,12 +59,11 @@ export async function comandoAspetta({ args, data }) {
   }
   const nelClone = cloneDelBiglietto(ROOT, args[0]);
   if (nelClone) process.exit(rilancia(nelClone.strumenti, 'routine-channel.mjs', process.argv.slice(2)));
-  const { aspettaCartella, FETTA_MS } = await import('../aspetta-cartella.mjs');
-  const fetta = Number(process.env.FILO_ASPETTA_FETTA_MS);
+  const { aspettaCartella } = await import('../aspetta-cartella.mjs');
   const esito = await aspettaCartella({
     controlla: await lavoroVivoDelWorker(),
     sleep: defaultSleep,
-    fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
+    fetta: fettaDa(process.env.FILO_ASPETTA_FETTA_MS),
   });
   console.log(esito.testo);
   // Un finish:check interrotto non lascia processi: senza questa riga l'attesa direbbe solo «finito» (#2571).

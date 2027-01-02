@@ -4,6 +4,7 @@
 // uno stato che non si legge non si afferma niente.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
@@ -42,9 +43,9 @@ test('#509 — le sezioni si contano con la regola della macchina a stati', asyn
   await mg.evaluate((v) => window.__mgTest.setReleasedVersion(v), VERSIONE);
 
   for (const tab of Object.keys(ATTESI)) {
-    const el = mg.locator(`.mg-tab[data-tab="${tab}"]`);
-    const testo = (await el.innerText()).trim().replace(/\s+/g, ' ');
-    expect(testo, `sezione "${tab}"`).toBe(`${NOMI[tab]} (${ATTESI[tab]})`);
+    expect(await contoScheda(mg, tab), `sezione "${tab}"`).toBe(String(ATTESI[tab]));
+    await apriScheda(mg, tab);
+    await expect(mg.locator('#mgListHead')).toHaveText(`${NOMI[tab]} (${ATTESI[tab]})`);
   }
 });
 
@@ -72,14 +73,10 @@ test('#509 — stato illeggibile: niente sezioni', async ({ openTab }) => {
   await mg.evaluate(() => window.__mgTest.whenReady());
   await mg.evaluate((items) => window.__mgTest.setData(items), CODA_CIFRATA);
 
-  // 1. Le sezioni non si disegnano. Le schede che NON sono sezioni
-  //    (Statistiche, Modelli, Automazioni, Log) non dipendono dallo stato delle
-  //    segnalazioni e restano raggiungibili.
+  // 1. Nessuna lista afferma quante ne contiene.
   for (const tab of ['inbox', 'queue', 'waiting', 'resolved', 'archived']) {
-    await expect(mg.locator(`.mg-tab[data-tab="${tab}"]`)).toBeHidden();
+    expect(await contoScheda(mg, tab), tab).toBe('');
   }
-  await expect(mg.locator('.mg-tab[data-tab="fbstats"]')).toBeVisible();
-  await expect(mg.locator('.mg-sezione[data-sezione="routine"]')).toBeVisible();
 
   // 2. Una riga dice perché.
   await expect(mg.locator('#mgNoSections')).toBeVisible();
@@ -265,7 +262,7 @@ test('#509 — coda mista: della cifrata si dice solo ciò che si sa', async ({ 
   await mg.evaluate((v) => window.__mgTest.setReleasedVersion(v), VERSIONE);
 
   // Un solo documento storto non toglie le sezioni a tutti.
-  await expect(mg.locator('.mg-tab[data-tab="queue"]')).toBeVisible();
+  await expect.poll(() => contoScheda(mg, 'queue')).not.toBe('');
 
   await mg.evaluate(() => window.__mgTest.setTab('inbox'));
 

@@ -11,6 +11,17 @@ import { fileURLToPath } from 'node:url';
 export const ATTESA_BLOCCANTE_MAX_S = 270;
 export const STRUMENTI_SHELL = Object.freeze(['Bash', 'PowerShell']);
 
+// Il timeout di una chiamata Bash lanciata senza dirlo: le sessioni delle routine lo alzano al tetto (AMBIENTE in
+// orchestratore-cieco.mjs), così un'attesa di quattro minuti non finisce in sottofondo a due (#4474).
+export const TIMEOUT_DI_SERIE = 'BASH_DEFAULT_TIMEOUT_MS';
+const FETTA_MS = 240 * 1000;
+const FETTA_SENZA_TIMEOUT_MS = 90 * 1000;
+
+/** Quanto dura una chiamata di aspetta o di veglia: la fetta corta dove il timeout alzato non è arrivato. PURA. */
+export function fettaAttesa(env = process.env) {
+  return Number(env[TIMEOUT_DI_SERIE]) >= ATTESA_BLOCCANTE_MAX_S * 1000 ? FETTA_MS : FETTA_SENZA_TIMEOUT_MS;
+}
+
 const STRADA = 'Un comando lungo va in sottofondo (run_in_background: true, col timeout sulla sua durata vera): la fine '
   + 'te la annuncia l\'harness. Se resta solo da aspettare, in una routine l\'attesa è il comando aspetta del canale col '
   + 'tuo biglietto, che esce da sé entro il timeout predefinito; per aspettare una condizione c\'è Monitor.';

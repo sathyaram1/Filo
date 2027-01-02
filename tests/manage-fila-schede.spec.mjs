@@ -3,7 +3,7 @@
 // trascinamento, e la fila in Automazioni. Il main è finto in pagina, come in manage-fila-quanto.spec.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -125,7 +125,7 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(riga(page, 'domanda').locator('.mg-posto')).toHaveAttribute('title', /^Aspetta la tua risposta alla domanda\nFermo dal /);
   await expect(riga(page, 'l5').locator('.mg-posto')).toHaveText('da ieri');
   await expect(riga(page, 'chiarire').locator('.mg-posto')).toHaveText('da oggi');
-  await expect(page.locator('.mg-tab[data-tab="waiting"] .mg-tab-count')).toHaveText('(4)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('4');
   await page.screenshot({ path: join(SHOTS, 'manage-fila-aspettano.png') });
 
   // Il clic sulla riga apre la domanda.
@@ -134,7 +134,6 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
   // Un'approvazione si apre col pannello del suo livello: la fusione (L5) e il controllo di sicurezza (L4).
   for (const [id, livello] of [['l5', 'l5'], ['l4', 'l4']]) {
-    await page.locator('.mg-sezione[data-sezione="feedback"]').click();
     await apriScheda(page, 'waiting');
     await riga(page, id).locator('.mg-item-title').click();
     await expect(page.locator('#mgDetail')).toBeVisible();
@@ -241,7 +240,7 @@ test('un lavoro che aspetta la fusione da cui nasce sta nella Fila, non nei Rice
   await apriScheda(page, 'inbox');
   await expect(riga(page, 'nuovo')).toBeVisible();
   expect(await ids(page)).toEqual(['nuovo']);
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(1)');
+  await expect.poll(() => contoScheda(page, 'inbox')).toBe('1');
   await apriScheda(page, 'queue');
   await voce(page, 2).click();
   await expect(riga(page, 'derivato')).toBeVisible();
@@ -265,7 +264,6 @@ test('approvare dice la scheda in cui va la pratica, e a fila accesa il posto ch
   const tasto = page.locator('#mgActions button').filter({ hasText: /^→ / }).first();
   await expect(tasto).toHaveText('→ Fila');
   await expect(tasto).toHaveAttribute('title', /va nella Fila\. Senza priorità resta fuori dalla fila, da giudicare/);
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText(/^Fila/);
   await page.locator('#mgOwnerBar').screenshot({ path: join(SHOTS, 'manage-fila-approva.png') });
 });
 

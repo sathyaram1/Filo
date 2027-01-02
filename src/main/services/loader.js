@@ -121,6 +121,7 @@ require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'avvisiCentro.js')); // #4306 — gli avvisi al centro: soglie, pesi, coda (logica pura)
+require(path.join(SHARED, 'reteMigliore.js')); // #4309 — quando e verso quale rete Wi-Fi si passa, e lo storico (logica pura)
 require(path.join(SHARED, 'batteria.js')); // #2407 — quanto dura, la curva, chi consuma (logica pura)
 require(path.join(SHARED, 'filoState.js'));
 require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
@@ -159,6 +160,8 @@ require(path.join(SHARED, 'filoTrattoVivo.js'));  // #1562 — il CONTESTO dell'
 require(path.join(SHARED, 'filoCompattazione.js'));  // #1563 — la compattazione del filo a livelli (logica pura)
 require(path.join(SHARED, 'lunghezzaRisposte.js'));  // #1097.3 — il tetto delle risposte dei modelli per famiglia di funzioni
 require(path.join(SHARED, 'dashboardRefresh.js'));
+require(path.join(SHARED, 'manutenzioneRegole.js')); // #2825 — le regole dell'interruttore, le stesse del server
+require(path.join(SHARED, 'manutenzione.js')); // #2825 — la sola lettura del server: prima di feedback, che la chiede
 require(path.join(SHARED, 'feedback.js'));
 require(path.join(SHARED, 'feedbackAttachTypes.js'));
 require(path.join(SHARED, 'allegatiSegnalazione.js')); // #1668 — gli allegati di una segnalazione mandata dalla chat
@@ -176,6 +179,7 @@ require(path.join(SHARED, 'filaQuanto.js')); // #3034 — quanto manca in fila: 
 require(path.join(SHARED, 'memoGestione.js')); // #3413 — prima di manageReview, che lo usa
 require(path.join(SHARED, 'righeRidotte.js')); // #3413 — la riga leggera che la lista della Gestione riceve
 require(path.join(SHARED, 'manageReview.js'));
+require(path.join(SHARED, 'appGestione.js')); // #4302 — le app di Gestione scritte da un modello: dati che entrano, dati che escono
 require(path.join(SHARED, 'manageSearch.js')); // #1118 — la ricerca fra i feedback: il classificatore gira nel main
 require(path.join(SHARED, 'feedbackClientIdHash.js')); // prima di feedbackPublicView: l'impronta della scheda (#583)
 require(path.join(SHARED, 'feedbackPublicView.js')); // dopo manageReview: lo usa
@@ -200,6 +204,7 @@ require(path.join(SHARED, 'preferenzeLettoreAudio.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
 require(path.join(SHARED, 'preferenzePagine.js'));
 require(path.join(SHARED, 'preferenzePrivacy.js'));
+require(path.join(SHARED, 'preferenzeRete.js'));
 require(path.join(SHARED, 'preferenzeSchede.js'));
 require(path.join(SHARED, 'preferenzeSicurezza.js'));
 require(path.join(SHARED, 'preferenzeSiti.js'));

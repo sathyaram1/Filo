@@ -62,6 +62,7 @@ const COMPOSTI = [
   { file: 'src/main/services/fontiSegnaposto.js', testo: '`https://${lingua}.wikipedia.org`', servizio: 'fonti-segnaposti' },
   { file: 'src/main/services/geoBlockClassifier.js', testo: 'SB.ownerOf(url || `https://${host}/`', perche: 'chiave del conto dei giudizi per sito' },
   { file: 'src/main/services/ripresaScaricamenti.js', testo: '`https://${String(cookie.domain', perche: 'il sito del cookie appena cambiato, per confrontarlo con quello del file che aspetta l’accesso (#4307)' },
+  { file: 'src/main/services/homeRiservata.js', testo: 'url: `https://${x.sito}/`', perche: 'il sito da cui viene un file, per sapere se lì il livello di privacy chiede prima' },
   { file: 'src/main/services/permessiPagine.js', testo: '`http://${t}`).hostname', perche: 'ne estrae il nome del sito' },
   { file: 'src/main/services/safebrowse/normalize.js', testo: "new URL('http://' + s)", perche: 'normalizza l’indirizzo da controllare' },
   { file: 'src/main/services/safebrowse/index.js', testo: 's : `https://${s}`', perche: 'la voce dei siti fidati per un sito scritto senza schema' },
@@ -79,6 +80,7 @@ const COMPOSTI = [
   { file: 'src/shared/indirizziDelComando.js', testo: 'new URL(`http://${s}`)', perche: 'l’indirizzo che un comando contatta, per giudicarlo prima che parta (#2293)' },
   { file: 'src/main/services/proxyTab.js', testo: 'new URL(`http://${indirizzo}`)', perche: 'ne estrae host e porta del proxy da chiedere' },
   { file: 'src/main/services/proxyTab.js', testo: "require('net').connect({ host, port", servizio: 'proxy-altro-paese' },
+  { file: 'src/main/services/reteSonde.js', testo: 'net.connect({ host, port })', servizio: 'internet-risponde' },
   { file: 'src/shared/indirizziDelComando.js', testo: '`http://${u.slice(s[0].length)}`', perche: 'la forma web di un indirizzo con un altro schema, per giudicarlo prima che parta (#2293)' },
   { file: 'src/shared/nomiSito.js', testo: '`http://${s}`).hostname', perche: 'ne estrae il nome del sito' },
   { file: 'src/shared/scriviOvunque.js', testo: 's : `http://${s}`', perche: 'ne estrae il nome del sito' },
@@ -186,7 +188,8 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/adblock.js', costante: 'BASE_WHITELIST', perche: 'i siti che il blocco della pubblicità non blocca mai' },
   { file: 'src/shared/feedback.js', costante: 'BUCKET', perche: 'il nome del deposito degli allegati, che sta nel percorso dell’indirizzo' },
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
-  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
+  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },
+  { file: 'src/main/services/reteSonde.js', costante: 'NOMI', perche: 'nomi chiesti al server dei nomi della rete in uso, per sapere se trova i siti: la voce «internet-risponde» lo dice' },];
 // Un testo col punto è un dominio solo se finisce con un dominio di primo livello vero: una chiave d'impostazione
 // (adblock.enabled), un nome di file (cambi.jsonl) o codice per la pagina (document.title) no (#849.3). Restano
 // fuori anche le estensioni di file che sono pure domini di primo livello (.zip, .mov, .map).

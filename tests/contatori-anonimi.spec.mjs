@@ -7,7 +7,7 @@ import { mkdirSync, unlinkSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { riquadroDelSegno, segniDi } from './helpers/segniDelCorrettore.mjs';
-import { GESTIONE, ricaricaSu } from './helpers/gestione.mjs';
+import { GESTIONE, ricaricaSu, schedaAperta } from './helpers/gestione.mjs';
 import { barraPage, comandaBarra, menuAperto, premiNellaBarra } from './helpers/barra.mjs';
 import { EDITOR, aggiungiStrumento, strumento } from './helpers/strumentiEditor.mjs';
 import { batti } from './helpers/tastiera.mjs';
@@ -336,7 +336,7 @@ test('la pagina dell’owner mostra le installazioni attive di ieri e del mese, 
     await ricaricaSu(page, 'utenti');
     await page.locator('#ownerInstallazioni .sn-wallet-numero').nth(0).click();
     await expect(page.locator('#panel-contatori')).toHaveClass(/mg-panel--active/, { timeout: 5_000 });
-    await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveClass(/mg-tab--active/);
+    expect(await schedaAperta(page)).toBe('contatori');
   } finally {
     await app.evaluate(() => {
       globalThis.SN_CONTATORI_MAIN.installazioni = globalThis.__installazioniVere;

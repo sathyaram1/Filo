@@ -86,10 +86,12 @@ test('a secco mostra e non scrive; con --scrivi la data va dove manca, e il seco
   assert.match(vero.testo, /Scritte 4 date su 4/);
   for (const id of ['a', 'b', 'c']) {
     assert.deepEqual(db.campo(`feedback/${id}`), ts(NATO), 'la data di un feedback è quella esatta');
-    assert.ok(db.docs.get(`${RADICE}/feedback/${id}`).fields.updatedAt, 'la Gestione vede la scrittura');
+  }
+  for (const w of db.scritture) {
+    assert.deepEqual(w.updateMask, { fieldPaths: ['createdAt'] });
+    assert.equal(w.updateTransforms, undefined, 'la data di nascita non è una modifica: niente firma su updatedAt (#2825)');
   }
   assert.deepEqual(db.campo('paths/x.it/entries/1'), ts('2026-06-01T00:00:00Z'), 'quella di un percorso è solo il giorno');
-  assert.equal(db.docs.get(`${RADICE}/paths/x.it/entries/1`).fields.updatedAt, undefined);
   assert.deepEqual(db.campo('feedback/e'), { stringValue: '2026-06-01T10:11:12.000Z' }, 'una data che c\'è non si tocca');
   assert.equal(db.campo('feedback/a/note/1'), undefined);
 
@@ -97,6 +99,30 @@ test('a secco mostra e non scrive; con --scrivi la data va dove manca, e il seco
   assert.equal(dopo.code, 0);
   assert.match(dopo.testo, /Niente da scrivere/);
   assert.equal(db.scritture.length, 4);
+});
+
+test('dice i documenti di ogni raccolta: da toccare a secco, toccati quando scrive, zero alla seconda corsa', async () => {
+  const db = diProva();
+  assert.match((await lancia(db)).testo, /^feedback: 3 da toccare, su 6 documenti\npaths: 1 da toccare, su 2 documenti$/m);
+  db.primaDiScrivere = () => { db.docs.get(`${RADICE}/feedback/a`).updateTime = 'altro'; };
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 2 toccati, su 6 documenti\npaths: 1 toccati, su 2 documenti$/m, 'una scrittura rifiutata non conta');
+  db.primaDiScrivere = () => {};
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 1 toccati, su 6 documenti\npaths: 0 toccati, su 2 documenti$/m);
+  assert.match((await lancia(db, ['--scrivi'])).testo, /^feedback: 0 toccati, su 6 documenti\npaths: 0 toccati, su 2 documenti$/m);
+});
+
+test('scrive a blocchi, e nessun documento resta fuori', async () => {
+  const db = database([
+    ...Array.from({ length: 450 }, (_, i) => [`feedback/f${String(i).padStart(4, '0')}`, NATO, {}]),
+    ['feedback/z', NATO, { createdAt: ts(NATO) }],
+  ]);
+  let blocchi = 0;
+  db.primaDiScrivere = () => { blocchi += 1; };
+  const r = await lancia(db, ['--scrivi'], { quanti: 100 });
+  assert.equal(r.code, 0, r.testo);
+  assert.ok(blocchi > 1, 'Google rifiuta un blocco troppo grosso');
+  assert.match(r.testo, /^feedback: 450 toccati, su 451 documenti$/m);
+  assert.deepEqual([...db.docs.values()].filter((d) => !d.fields.createdAt), []);
 });
 
 test('dopo un import si rifiuta: la data di Google è quella dell\'import', async () => {
@@ -153,8 +179,11 @@ test('la conversazione prende la data dal campo, mai dai metadati di Google', ()
   assert.equal(TH.parse({ text: 'x', _createTime: '2027-01-10T03:00:00Z' })[0].ts, null);
 });
 
-// Lo strumento qui sopra è l'unico che la legge, e solo prima del trasloco. La gemella del server: functions/test/create-time.test.js.
-const AMMESSI = new Set(['scripts/scrivi-date-creazione.mjs']);
+// La gemella del server: functions/test/create-time.test.js.
+const AMMESSI = new Set([
+  'scripts/scrivi-date-creazione.mjs', // la legge dai documenti, e solo prima del trasloco
+  'scripts/db-controlla.mjs', // legge quando è nato il database, non un documento: sceglie il conteggio preso prima del trasloco
+]);
 const CREATE_TIME = /create_?time/i;
 
 function sorgenti(dir) {

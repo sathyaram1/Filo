@@ -460,6 +460,14 @@
     return e;
   }
 
+  // #4309 — senza Internet il modello non può dire perché: lo dice ciò che Filo ha misurato. Solo nel main; '' se non sa.
+  function diagnosiDiRete(e) {
+    try {
+      const M = global.SN_RETE_MIGLIORE_MAIN;
+      return M && isTransientNetwork(e) ? M.senzaInternet() : '';
+    } catch (_) { return ''; }
+  }
+
   // Errore → proposizione per l'utente. Mai un codice HTTP nudo, mai un nome di
   // endpoint.
   function friendly(e, opts) {
@@ -473,6 +481,8 @@
     // Guasto di rete: la prima cosa da controllare è la connessione. Va PRIMA
     // dell'analisi HTTP perché qui non c'è nessuna risposta da interpretare.
     if (isTransientNetwork(e)) {
+      const vista = diagnosiDiRete(e);
+      if (vista) return vista;
       if (pareOffline(o)) return 'il computer è offline, non è collegato a nessuna rete. Riprova quando torna la connessione.';
       return 'problema di rete: non sono riuscito a raggiungere il servizio. Controlla la connessione e riprova.';
     }
@@ -817,7 +827,7 @@
 
   global.SN_CHAT_ERRORS = {
     perIlRimedio, rimedioDellErrore, sintesiNonRiuscita,
-    friendly, sentence, fromResponse, dettagliDelTetto, isTransientNetwork, rimedio, riprovareServe, haFraseSua, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
+    friendly, sentence, fromResponse, diagnosiDiRete, dettagliDelTetto, isTransientNetwork, rimedio, riprovareServe, haFraseSua, rimedioPagina, rispostaInterrotta, troncata, motivoFine, eFraseInterrotta, fraseTagliata, erroreTagliata, erroreDelTaglio, campoDaJsonTagliato, testoDaInvolucro, involucroIntero, chiudiRecinto, recintoDaRiaprire, seguitoNelRecinto, FRASE_AZIONE_TAGLIATA, FERMATO_QUI, FERMATO_PRIMA, CHIEDI_SEGUITO, CHIEDI_SEGUITO_HOME, chiedeIlSeguito, CODICI_GIA_SCRITTI,
     fraseNessunHost, motivoHostEsclusi, motivoNessunHost, motivoProduttoreGiu, NESSUN_HOST_MOTIVO, NESSUN_HOST_ZDR, RIMEDI_NESSUN_HOST, rimedioNessunHost,
     MOTIVO_CHIAVE_DI_FILO, motivoChiaveDiFilo, rimedioChiaveDiFilo, DOVE_ALTRO_MODELLO, ingressoRifiutato, rifiutoDelContenuto,
     rifiutoDelFornitore, RIFIUTI_DEL_FORNITORE, spegnimentoRifiutato,

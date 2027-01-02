@@ -80,7 +80,7 @@ test('aspetta <biglietto> aspetta anche un sotto-agente in sottofondo: 5 finché
     const presto = await canale(dir, { FILO_ASPETTA_FETTA_MS: '1200', CLAUDE_CONFIG_DIR: vivo, CLAUDE_CODE_SESSION_ID: SID }, 'aspetta', T);
     assert.equal(presto.code, USCITA_LAVORO_VIVO, presto.so + presto.se);
     assert.match(presto.so, /sotto-agente Explore «cercatore» al lavoro/);
-    assert.match(presto.so, /Rilancia lo stesso comando, subito/);
+    assert.match(presto.so, /Rilancia lo stesso comando/);
     const fine = await canale(dir, { FILO_ASPETTA_FETTA_MS: '30000', CLAUDE_CONFIG_DIR: chiuso, CLAUDE_CODE_SESSION_ID: SID }, 'aspetta', T);
     assert.equal(fine.code, USCITA_LIBERA, fine.so + fine.se);
     // Dove i processi non si leggono (Mac, Windows) l'uscita 0 lo dice al posto del «nessun sotto-agente».

@@ -178,5 +178,5 @@
 
   window.__mgFilaAuto = { carica, spiegazione: (k) => SPIEGA[k] || '' };
   rifletti();
-  if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) carica();
+  if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') carica();
 })();

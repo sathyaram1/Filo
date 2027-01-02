@@ -28,8 +28,8 @@
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
-    // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
+    GESTIONE_APP: 'sn_gestione_app', // scritte da un modello: la forma sta in services/appGestione.js
     // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
@@ -52,6 +52,7 @@
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
+    RISPOSTE_PENDENTI: 'rispostePendenti', RIAPERTURE_PENDENTI: 'riaperturePendenti', // aspettano la fine della manutenzione (#2825)
     // Quando la bacheca è stata rimessa in pari l'ultima volta (data ISO). Da
     // lì riparte la domanda «cosa si è chiuso da allora?»: senza, ogni giro
     // rileggeva le ultime cinquecento chiusure per trovarci quasi sempre
@@ -321,6 +322,7 @@
     MANAGE_SEARCH: 'manage_search',
     // Il classificatore della stessa ricerca: legge i feedback in parallelo e dice quali corrispondono (#1118).
     MANAGE_SEARCH_CLASSIFY: 'manage_search_classify',
+    GESTIONE_APP: 'gestione_app', GESTIONE_GIUDIZIO: 'gestione_giudizio', // (#4302) chi scrive le app, chi classifica i feedback
     // Embedding dei riassunti delle schede archiviate, base della ricerca semantica nell'archivio.
     ARCHIVE_EMBED: 'archive_embed',
     // Modello del pulsante «Prova» delle chiavi: una richiesta brevissima per misurare latenza e velocità.
@@ -790,9 +792,9 @@
     // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
     // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
     bluetoothNomi: {},
-    // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
-    // modello. In REPLACE_KEYS come bluetoothNomi.
-    wifiNomi: {},
+    // #2400, #4309 — lo stesso per le reti Wi-Fi, per nome vero; e quelle a cui Filo non passa mai da solo.
+    wifiNomi: {}, wifiEscluse: {},
+    reteMigliore: { attivo: true, attesaS: 30, attesaChiamataS: 6, storico: true }, // regole in reteMigliore.js
     // #757 — le pagine che Filo legge da sé si aprono senza i login dell'utente ('senza') o coi suoi ('con').
     letturaPagineAccessi: 'senza',
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno
@@ -1051,7 +1053,7 @@
       },
       // #1589 — i livelli di privacy: quanto Filo manda ai modelli dalle pagine senza che tu lo chieda. 'anticipo' |
       // 'delicate' | 'sempre', uno a parte per l'incognito, le categorie che chiedono anche a «Tutto in anticipo» e i
-      // siti dove parte tutto. Regola e valori di serie: src/shared/livelliPrivacy.js (decisione D-72).
+      // siti dove parte tutto. I valori di serie stanno solo qui; la regola che li applica: src/shared/livelliPrivacy.js.
       privacy: {
         livello: 'anticipo',
         incognito: 'sempre',

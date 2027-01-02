@@ -3,6 +3,8 @@
 // solo quando è vero, o quando il ritiro lo finisce la coda. Prove: tests/unit/ritiroSegnalazione.test.mjs.
 'use strict';
 
+const { riaperture } = require('./codeManutenzione');
+
 const NON_TROVATA = 'Questa segnalazione non è più nel tuo elenco.';
 const GIA_RISOLTA = 'È già stata sistemata: la correzione arriva con la prossima versione di Filo.';
 const NON_PIU = {
@@ -45,10 +47,21 @@ async function ritiraSegnalazione(id, { mie, coda, ingresso, dallOwner = () => f
   const Mie = mie || globalThis.SN_SEGNALAZIONI_MIE;
   const Coda = coda || globalThis.SN_FEEDBACK_OUTBOX;
   const Ingresso = ingresso || globalThis.SN_FEEDBACK_INGRESSO;
-  const voce = ((await Mie.elenco()) || []).find((v) => v.id === String(id || ''));
+  const trova = async () => ((await Mie.elenco()) || []).find((v) => v.id === String(id || ''));
+  let voce = await trova();
   if (!voce) return { ok: false, error: NON_TROVATA };
   if (voce.stato === 'ritirata') return { ok: true };
   if (!siRitira(voce, await segnoDiQui(Ingresso))) return { ok: false, error: nonSiRitira(voce, { dallOwner }) };
+
+  // Un «Ancora rotto?» scritto in manutenzione (#2825) aspetta in una coda sua, che quella dei feedback non conosce.
+  const inAttesa = await riaperture.trova((d) => d.voce === voce.id);
+  if (inAttesa) {
+    if (await riaperture.ritira(inAttesa)) {
+      await Mie.ritirata(voce.id);
+      return { ok: true };
+    }
+    voce = (await trova()) || voce; // partita mentre la si ritirava: da qui la ritira il server, col suo id
+  }
 
   const doc = voce.feedbackId || voce.id;
   const inCoda = await Coda.annulla(voce.id);

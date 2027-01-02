@@ -124,6 +124,8 @@ const COLLEZIONI = {
   '/config/bacheca': CONFIGURAZIONE,
   '/config/mazzi': CONFIGURAZIONE,
   '/config/versioniRitirate': CONFIGURAZIONE,
+  '/config/manutenzione': CONFIGURAZIONE,
+  '/prove-servizio/{id}': { perche: 'il documento che l\'owner crea e cancella per provare che il server risponda dopo un trasloco: una data, niente di chi usa l\'app' },
   '/config/supportModels': CONFIGURAZIONE,
   '/config/credits': CONFIGURAZIONE,
   '/admins/{email}': { perche: 'gli indirizzi di chi amministra il server' },

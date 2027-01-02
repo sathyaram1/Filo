@@ -5,6 +5,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fettaAttesa } from './attesa-in-primo-piano.mjs';
 import { gitIn } from './branch-integrity.mjs';
 import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
@@ -23,8 +24,6 @@ export const SOGLIA_FERMO_MS = 20 * 60 * 1000;
 // per fare (spinta e rapporto), non venti minuti di posto occupato (#2324).
 export const SOGLIA_CHIUSO_MS = 2 * 60 * 1000;
 const CHIUSURE = new Set(['SubagentHandback']);
-// Sotto i due minuti del tempo di serie di una chiamata: un timeout dimenticato non la uccide a metà rilascio.
-export const FETTA_MS = 90 * 1000;
 export const PASSO_MS = 10 * 1000;
 export const USCITA_FINITO = 0;
 export const USCITA_FERMO = 3;
@@ -578,7 +577,7 @@ export const TESTO_GIA_OLTRE = 'La veglia è già uscita con 3 per questo worker
  */
 export async function veglia({
   leggi, rilascia, costo = null, rilasciaOltre = null, segnaFermata = null, giaUscita = null, autopsia = () => ({}), adesso = () => Date.now(), dorme = (ms) => new Promise((ok) => setTimeout(ok, ms)),
-  fetta = FETTA_MS, passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
+  fetta = fettaAttesa(), passo = PASSO_MS, soglia = SOGLIA_FERMO_MS,
 } = {}) {
   const prima = giaUscita ? giaUscita() : '';
   if (prima) return { uscita: USCITA_FERMO, testo: prima === 'chiudi' ? TESTO_GIA_CHIUSO : TESTO_GIA_OLTRE };

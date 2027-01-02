@@ -2,6 +2,7 @@
 // il clic apre la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di
 // risposta. Il blocco di sicurezza sta in Aspettano col suo pentagono; il worker che segna un attacco è L3, nei Ricevuti.
 import { test, expect } from './fixtures/electron.mjs';
+import { schedaAperta } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -68,11 +69,10 @@ test('il clic sul segno apre la domanda nella sezione Domande, non il dettaglio 
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Colore del tema').locator('.mg-domanda-badge').click();
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveClass(/mg-sezione--active/);
+  expect(await schedaAperta(page)).toBe('domande');
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-7"]')).toBeVisible();
   await expect(page.locator('#mgDomandaDettaglio')).toContainText('Caldo o freddo?');
   // Anche la seconda, che nella lista non è la prima: si apre quella chiesta, non la più urgente.
-  await page.locator('.mg-sezione[data-sezione="feedback"]').click();
   await page.evaluate(() => window.__mgTest.setTab('waiting'));
   await riga(page, 'Rilievo rimasto senza origine').locator('.mg-domanda-badge').click();
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-8"]')).toBeVisible();

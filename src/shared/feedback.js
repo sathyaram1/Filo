@@ -665,6 +665,14 @@
     throw new ErroreRifiutato(r);
   }
 
+  // Nelle pagine manutenzione.js non c'è, ma da lì non parte nessun feedback: spedisce il main, o uno script.
+  function manutenzione() {
+    if (!global.SN_MANUTENZIONE && typeof require === 'function') {
+      try { require('./manutenzione.js'); } catch (_) { /* una copia del modulo fuori dal repo */ }
+    }
+    return global.SN_MANUTENZIONE || null;
+  }
+
   async function submit({ text, url, title, userAgent, clientId, clientIdHash, images, files, name, parentId, capabilityGapId, submissionId, diagnosi }, opts = {}) {
     const idToken = (opts && typeof opts.idToken === 'string') ? opts.idToken : '';
     // #908: un lavoro locale nasce solo con la prova; da anonimo diventerebbe un feedback d'utente.
@@ -690,6 +698,10 @@
     // Il limite si misura sul raw: la cifratura aggiunge una novantina di byte fissi.
     const vaglio = vagliaAllegati(images, files);
     const failed = vaglio.failed.slice();
+    const M = manutenzione();
+    // Il deposito dei file non si ferma con la manutenzione (#2825): senza chiederlo prima, ogni tentativo della coda
+    // ricaricherebbe tutti gli allegati per poi trovare chiusa la scheda.
+    if (M && (vaglio.immagini.length || vaglio.documenti.length) && await M.attiva()) throw M.errore();
     const uploaded = [];
     for (const img of vaglio.immagini) {
       try {
@@ -838,6 +850,8 @@
         doc.fields.priorityManual = { booleanValue: true };
       }
       const res = await scrivi({ Authorization: `Bearer ${idToken}` });
+      // Prima dei ripieghi qui sotto (#2825): il 403 della manutenzione non è un token rifiutato.
+      if (M) await M.fermaSe(res.status);
       // #912: un nome riservato col token rifiutato non riparte da anonimo: sarebbe un utente che nessuno può dire suo.
       if ((soloAdmin || NOME_RISERVATO_RE.test(String(clientId || ''))) && (res.status === 401 || res.status === 403)) {
         throw Object.assign(new Error(`firestore create fallito (${res.status}): token admin rifiutato, e questo feedback non parte da anonimo`), { accessoOwner: true });
@@ -1121,6 +1135,14 @@
       cursor = ultimo;
     }
     return { rows, complete, readTime };
+  }
+
+  /** La lista della Gestione com'è sul computer, senza rete (#4302). Solo da una pagina; null se la copia non c'è. */
+  async function listaDallaCopia({ fields = null } = {}) {
+    const bridge = pageBridge();
+    if (!bridge) return null;
+    const r = await replyViaMain(bridge, { op: 'listAll', lista: true, copia: true, ...(fields ? { fields } : {}) });
+    return Array.isArray(r.rows) ? { rows: marcaProiezione(r.rows, fields), complete: true, readTime: String(r.readTime || '') } : null;
   }
 
   async function listAll(opts = {}) {
@@ -2211,6 +2233,7 @@
     listResolved,
     listAll,
     listAllPaged,
+    listaDallaCopia,
     listVersions,
     // Il giro al minuto della dashboard: i soli feedback scritti dopo un
     // istante. Un giro a vuoto costa una lettura, non una per feedback.

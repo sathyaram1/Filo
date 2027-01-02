@@ -2,6 +2,7 @@
 // finto: la parte del server la provano le sue prove.
 import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -45,7 +46,7 @@ async function apri(page, lista) {
     };
   });
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, RIF]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
 }
 async function dettaglio(page, id) {
   await page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`).click();

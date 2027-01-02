@@ -45,6 +45,7 @@ const PUBBLICI_DICHIARATI = {
   bacheca: 'il solo interruttore «Bacheca aperta a tutti» (#1592)',
   mazzi: 'il solo interruttore «Deck builder aperto a tutti» (#1592)',
   versioniRitirate: 'solo numeri di versione: ogni Filo installato li legge prima di aggiornarsi (#2120)',
+  manutenzione: 'se il server è in sola lettura e da quando: chi invia un feedback non ha credenziali (#2825)',
 };
 
 // Estrae i blocchi `match /config/<doc> { … }` con le condizioni di lettura.

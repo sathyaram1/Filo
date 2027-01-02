@@ -53,6 +53,8 @@ const MONTATE = Object.freeze({
   'manageMittente.js': 'SN_MANAGE_MITTENTE',
   'manageConversazione.js': 'SN_MANAGE_CONVERSAZIONE',
   'manageDettaglio.js': 'SN_MANAGE_DETTAGLIO',
+  'manageAppScritte.js': 'SN_MANAGE_APP_SCRITTE',
+  'manageApp.js': 'SN_MANAGE_APP',
 });
 for (const [f, globale] of Object.entries(MONTATE)) PARTI[f] = [globale, 'manage.js'];
 

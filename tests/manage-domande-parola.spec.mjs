@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PAROLA = 'cavallo-blu-7Qx2-ottobre-lampione';
@@ -14,7 +15,7 @@ const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const svuota = (app) => app.evaluate(({ clipboard }) => clipboard.writeText('vuoti'));
 
 async function sezione(page, nome, pannello) {
-  await page.locator(`.mg-sezione[data-sezione="${nome}"]`).click();
+  await apriScheda(page, nome);
   await expect(page.locator(pannello)).toHaveClass(/mg-panel--active/);
 }
 
@@ -39,7 +40,7 @@ test('salvata in Automazioni, «Discutiamone» e il tasto destro copiano la paro
   await riga(page, 'D-8').click();
   await expect(tasto).toHaveAttribute('title', 'Copia «Discutiamo la domanda D-8» da incollare in una sessione locale');
 
-  await sezione(page, 'routine', '#panel-automation');
+  await sezione(page, 'automation', '#panel-automation');
   const blocco = page.locator('#mgParolaBlock');
   const campo = page.locator('#mgParola');
   await expect(blocco).toBeVisible();
@@ -115,7 +116,7 @@ test('salvata in Automazioni, «Discutiamone» e il tasto destro copiano la paro
   await expect.poll(() => appunti(app)).toBe(DUE_RIGHE);
 
   // Tolta, con la conferma sullo stesso tasto: torna la riga sola, anche nell'hover e nel tasto destro.
-  await sezione(page, 'routine', '#panel-automation');
+  await sezione(page, 'automation', '#panel-automation');
   const togli = page.locator('#mgParolaTogli');
   const prima = await togli.boundingBox();
   await togli.click();

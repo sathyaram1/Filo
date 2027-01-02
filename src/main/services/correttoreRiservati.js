@@ -3,7 +3,8 @@
 // e riservatiNelTesto.js (quelle scritte a mano, le stesse del pavimento). Prove: tests/unit/correttoreRiservati.test.mjs.
 'use strict';
 
-const SEGNAPOSTO = '[dato riservato]';
+if (!globalThis.SN_GUARDIANO_STATICO) require('../../shared/guardianoStatico.js');
+const { SEGNAPOSTO } = globalThis.SN_GUARDIANO_STATICO;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const GRUPPI_DI_CARTA = /(?<![\p{L}\p{N}])\d{4}(?: \d{4})+(?![\p{L}\p{N}])/gu;

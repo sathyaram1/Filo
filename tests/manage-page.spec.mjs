@@ -1,8 +1,8 @@
 // Spec Playwright per la pagina di gestione (filo://manage/).
 //
 // Assert di COMPORTAMENTO:
-//   - dashboard unificata (DB1): "Ricevuti" attiva di default; le tab
-//     lista (Ricevuti/In coda/Risolti/Archiviati) condividono panel-list;
+//   - dashboard unificata (DB1): con i feedback letti si vedono i "Ricevuti"; le
+//     liste (Ricevuti/Fila/Risolti/Archiviati) condividono panel-list;
 //     "Automazioni" raccoglie le impostazioni, Modelli di supporto compresi (#1110);
 //   - lo switch "Modalità automatica" vive nella tab "Automazioni",
 //     si attiva/disattiva e lo stato sopravvive al ricaricamento;
@@ -12,7 +12,7 @@
 //   - un feedback in `clarify` mostra il box risposta dell'owner sotto Ricevuti.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
@@ -40,46 +40,19 @@ const FAKE_FB = {
   },
 };
 
-test('le tab esistono col testo corretto e "Ricevuti" e\' attiva di default (DB1)', async ({ openTab }) => {
+test('senza feedback ogni lista dice zero, e si vedono i "Ricevuti" (DB1)', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
-
-  // «Statistiche feedback» (#496) in più, «Modelli di supporto» dentro Automazioni (#1110), i lavori server nella
-  // scheda del loro stato (#1575); più le cinque della sezione Domande (#1150, #1791), «Aspettano» (#903), «Crediti»
-  // (#1356) e «Compiti» (#1196) fra le Routine, le pagine dell'owner entrate in Gestione, «Inviti e utenti» e
-  // «Modelli predefiniti» (#1414), «Contatori» accanto a «Inviti e utenti» (#1462) e «Compiti ricorrenti» (#1153),
-  // «Altre impostazioni» accanto ai modelli (#3072).
-  await expect(page.locator('.mg-tab')).toHaveCount(21);
-  // Con i feedback caricati (qui: nessuno) le sei schede-lista dicono
-  // quante ne contengono, le altre no (#495).
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(() => window.__mgTest.setData([]));
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveText('Ricevuti (0)');
-  await expect(page.locator('.mg-tab[data-tab="queue"]')).toHaveText('Fila (0)');
-  await expect(page.locator('.mg-tab[data-tab="local"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
-  await expect(page.locator('.mg-tab[data-tab="resolved"]')).toHaveText('Risolti (0)');
-  await expect(page.locator('.mg-tab[data-tab="archived"]')).toHaveText('Archiviati (0)');
-  await expect(page.locator('.mg-tab[data-tab="fbstats"]')).toHaveText('Statistiche feedback');
-  await expect(page.locator('.mg-tab[data-tab="stats"]')).toHaveText('In pausa');
-  // I Modelli di supporto stanno dentro Automazioni (#1110).
-  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveCount(0);
-  await expect(page.locator('.mg-tab[data-tab="automation"]')).toHaveText('Automazioni');
-  await expect(page.locator('.mg-tab[data-tab="crediti"]')).toHaveText('Crediti');
-  await expect(page.locator('.mg-tab[data-tab="compiti"]')).toHaveText('Compiti');
-  await expect(page.locator('.mg-tab[data-tab="ricorrenti"]')).toHaveText('Compiti ricorrenti');
-  await expect(page.locator('.mg-tab[data-tab="log"]')).toHaveText('Log');
-  await expect(page.locator('.mg-tab[data-tab="utenti"]')).toHaveText('Inviti e utenti');
-  await expect(page.locator('.mg-tab[data-tab="contatori"]')).toHaveText('Contatori');
-  await expect(page.locator('.mg-tab[data-tab="predefiniti"]')).toHaveText('Modelli predefiniti');
-  await expect(page.locator('.mg-tab[data-tab="partenze"]')).toHaveText('Altre impostazioni');
+  for (const t of ['inbox', 'queue', 'waiting', 'resolved', 'archived']) {
+    await expect.poll(() => contoScheda(page, t), t).toBe('0');
+  }
+  // I Modelli di supporto stanno dentro Automazioni (#1110), i lavori locali e la «Revisione» nelle liste.
+  expect(await page.evaluate(() => ['local', 'models', 'review'].map((t) => window.SN_MANAGE_REVIEW.sezioneDiScheda(t)))).toEqual([null, null, null]);
 
-  // La vecchia tab "Revisione" non esiste più (assorbita in "In coda").
-  await expect(page.locator('.mg-tab[data-tab="review"]')).toHaveCount(0);
-
-  // "Ricevuti" attiva di default → mostra il pannello lista condiviso.
-  await expect(page.locator('.mg-tab[data-tab="inbox"]')).toHaveClass(/mg-tab--active/);
+  expect(await schedaAperta(page)).toBe('inbox');
   await expect(page.locator('#panel-list')).toHaveClass(/mg-panel--active/);
   await expect(page.locator('#mgListHead')).toHaveText('Ricevuti (0)');
 });
@@ -1885,9 +1858,8 @@ test('#497 — azioni di stato, ⭐ e frase: tutti i tasti sulla stessa riga', a
 });
 
 // ── #1034: anche l'ultimo tasto dell'owner sta sulla riga dei tasti ────────
-// Aveva una riga sua sotto gli altri tasti, su ogni pratica aperta. Si guarda
-// alla misura della finestra di serie: i Ricevuti (il caso con più tasti fra
-// quelli di ogni giorno) e una pratica in coda che si segna fidata (#1148).
+// Si guarda con la griglia delle app accanto e il dettaglio largo: i Ricevuti (il caso con più tasti fra quelli di
+// ogni giorno) e una pratica in coda che si segna fidata (#1148).
 async function tastiDellOwner(page) {
   return page.evaluate(() => {
     const vis = (el) => el && !el.hidden && el.getClientRects().length > 0;
@@ -1899,8 +1871,15 @@ async function tastiDellOwner(page) {
   });
 }
 
-test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tasti', async ({ openTab }) => {
+// La griglia delle app toglie 276 px alle colonne: la fila intera entra con la finestra più larga di altrettanto.
+async function allarga(app, page) {
+  await app.evaluate(({ BrowserWindow }) => { const win = BrowserWindow.getAllWindows().find((x) => x._filoTabs); win.setSize(1556, win.getSize()[1]); });
+  await page.waitForFunction(() => Math.abs(window.outerWidth - 1556) < 40);
+}
+
+test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tasti', async ({ openTab, app }) => {
   const page = await openTab(URL);
+  await allarga(app, page);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
   await stubFeedbackUpdate(page);
@@ -1921,8 +1900,9 @@ test('#1034 — Ricevuti: anche «Segna fidato» sta sulla riga degli altri tast
   for (const t of tasti) expect(Math.abs(t.centro - tasti[0].centro), t.id).toBeLessThan(6);
 });
 
-test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa riga, e i vicini non si spostano', async ({ openTab }) => {
+test('#1034 — In coda: «Segna fidato» al clic resta premuto sulla stessa riga, e i vicini non si spostano', async ({ openTab, app }) => {
   const page = await openTab(URL);
+  await allarga(app, page);
   await page.waitForLoadState('domcontentloaded');
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK && window.filo);
   await page.evaluate(() => {
@@ -2260,9 +2240,9 @@ test('DD1: i Modelli di supporto (in Automazioni) renderizzano tutti gli slot co
   // Attendi che l'editor sia visibile (caricamento IPC completato).
   await expect(page.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
 
-  // 10 slot presenti nel DOM (sanitizer + 3 giudici fissi + dinamico + design, #3431, + red-team + riassunto, #3226,
-  // la ricerca fra i feedback spostata qui dalle Opzioni, #465, e il suo classificatore, #1118).
-  await expect(page.locator('.mg-sm-slot')).toHaveCount(10);
+  // 12 slot presenti nel DOM: sanitizer, 3 giudici fissi, dinamico, design, red-team, riassunto, la ricerca fra i
+  // feedback col suo classificatore, chi scrive le app di Gestione e chi dà una categoria ai feedback.
+  await expect(page.locator('.mg-sm-slot')).toHaveCount(12);
   await expect(page.locator('[data-slot="summary"] label')).toHaveText('Riassunto');
   await expect(page.locator('[data-slot="manageSearch"] label')).toHaveText('Ricerca fra i feedback');
   await expect(page.locator('[data-slot="manageSearchClassifier"] label')).toHaveText('Classificatore della ricerca');

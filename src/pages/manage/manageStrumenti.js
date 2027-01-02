@@ -468,12 +468,12 @@
     window.filo.onBroadcast((m) => {
       if (m && m.type === MSG.GESTIONE_CAMBIATA && m.scheda === 'automation' && owner) { caricaOrdine(); caricaChiusura(); }
       if (!m ||m.type !== (MSG.AUTH_CHANGED || 'auth_changed')) return;
-      if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) apriAutomazioni();
+      if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') apriAutomazioni();
       else soloOwner();
     });
   }
 
   window.__mgStrumenti = { apriAutomazioni, apriLog, caricaGiri };
-  if (document.querySelector('.mg-tab[data-tab="automation"].mg-tab--active')) apriAutomazioni();
-  else if (document.querySelector('.mg-tab[data-tab="log"].mg-tab--active')) apriLog();
+  if (window.SN_MANAGE_SCHEDA.attiva() === 'automation') apriAutomazioni();
+  else if (window.SN_MANAGE_SCHEDA.attiva() === 'log') apriLog();
 })();

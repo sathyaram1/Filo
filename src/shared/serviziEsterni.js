@@ -10,6 +10,7 @@
     pagina: 'a ogni pagina',
     sito: 'a ogni sito nuovo',
     funzione: 'quando usi una certa funzione',
+    periodico: 'ogni pochi secondi, mentre usi il computer',
   };
 
   const FIRESTORE = 'https://firestore.googleapis.com';
@@ -85,7 +86,7 @@
       occasione: 'quando mandi o ritiri un feedback, o lasci partire la segnalazione che Filo ti propone',
       riceve: 'il feedback: testo, indirizzo della pagina e allegati cifrati verso l’owner; in chiaro titolo della pagina, browser e sistema, titolo breve; con l’identità anonima dell’installazione e un’impronta del computer; del tuo indirizzo IP il server conserva solo un’impronta',
       frase: 'Quando mandi un feedback',
-      dove: ['src/shared/feedback.js', 'src/main/services/feedbackIngresso.js', 'src/shared/feedbackContatore.js'],
+      dove: ['src/shared/feedback.js', 'src/main/services/feedbackIngresso.js', 'src/shared/feedbackContatore.js', 'src/shared/manutenzione.js'],
       prova: ['async function submit(', "chiama('feedbackSubmit'", 'async function maxSeq('],
     },
     {
@@ -433,10 +434,19 @@
       id: 'pagina-accesso-wifi', nome: 'Mozilla, per la pagina d’accesso di un Wi-Fi',
       base: ['http://detectportal.firefox.com/'],
       quando: 'funzione',
-      occasione: 'quando ti colleghi da Filo a una rete Wi-Fi aperta, una volta',
+      occasione: 'quando ti colleghi da Filo a una rete Wi-Fi aperta, una volta, e quando Filo passa da solo a un’altra rete, per capire se Internet arriva',
       riceve: 'niente di tuo: la richiesta di una pagina fissa, come quella che fa Firefox, dalla rete appena collegata',
       frase: 'Mozilla, per la pagina d\'accesso di un Wi-Fi',
-      dove: ['src/main/services/wifiSistema.js'],
+      dove: ['src/main/services/wifiSistema.js', 'src/main/services/reteMiglioreComputer.js'],
+    },
+    {
+      id: 'internet-risponde', nome: 'Cloudflare, Google e Quad9, per sapere se Internet risponde',
+      base: [], indirizzo: '1.1.1.1, 8.8.8.8 e 9.9.9.9, a turno',
+      quando: 'periodico',
+      occasione: 'col Wi-Fi collegato e il computer in uso, per sapere quanto ci mette la rete a rispondere. Si spegne togliendo in Preferenze sia «Passa da solo alla rete migliore» sia «Tieni lo storico delle reti»',
+      riceve: 'niente di tuo: una connessione aperta e chiusa subito, senza dentro niente. Il server dei nomi della tua rete riceve la richiesta dell’indirizzo di uno dei tre, per sapere se trova i siti',
+      frase: 'Cloudflare, Google e Quad9',
+      dove: ['src/main/services/reteSonde.js'],
     },
     {
       id: 'driver-nvidia', nome: 'NVIDIA, per il driver della scheda video',

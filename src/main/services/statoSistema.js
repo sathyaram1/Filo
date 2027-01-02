@@ -1394,6 +1394,7 @@ const api = {
   offline,
   ferma,
   sullaBatteria,
+  utenteCe,
   _perProve,
 };
 globalThis.SN_SISTEMA_MAIN = api;

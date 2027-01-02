@@ -4,7 +4,7 @@
 // Il main è finto (in pagina o nel processo main); la porta vera la prova tests/unit/strumentiOwner.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, fb, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -344,8 +344,7 @@ test('una risposta registrata da una sessione si annulla da Gestione: torna aper
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-72"]').click();
   const dett = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-72"]');
   await expect(dett.locator('button[data-fai="annulla"]')).toBeVisible();
@@ -355,7 +354,7 @@ test('una risposta registrata da una sessione si annulla da Gestione: torna aper
   // Verifica #1926 giro 1, r4: il compito nato dalla risposta non si disfa, e la pagina lo dice.
   await expect(dett.locator('.mg-dq-msg')).toContainText('Il compito C-9, nato da quella risposta, non si annulla da qui');
   expect(await app.evaluate(() => globalThis.__annullate)).toEqual(['D-72']);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText(/\(1\)/);
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
 });
 
 test('«Annulla» dice quali feedback non sono tornati, e su una risposta senza com’erano resta solo Riapri', async ({ app, openTab }) => {
@@ -384,8 +383,7 @@ test('«Annulla» dice quali feedback non sono tornati, e su una risposta senza 
   });
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await page.locator('.mg-tab[data-tab="domande-archivio"]').click();
+  await apriScheda(page, 'domande-archivio');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-74"]').click();
   const vecchia = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-74"]');
   await expect(vecchia.locator('button[data-fai="riapri"]')).toBeVisible();

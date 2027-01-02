@@ -204,6 +204,28 @@
       </div>
     </section>
 
+    <section id="sec-rete" data-rete-da-sola hidden>
+      <h2>Rete Wi-Fi</h2>
+      <div class="sn-toggle-row">
+        <label title="Quando la rete in uso va male da un po', Filo passa a una che conosci e che va meglio. Mai a un hotspot, a una rete a consumo, aperta o nuova. Se ne scegli una tu, la lascia finché risponde. In chiamata cambia solo se non risponde più niente.">
+          <input type="checkbox" id="reteDaSola" />
+          <span>Passa da solo alla rete migliore</span>
+        </label>
+      </div>
+      <!-- Su Windows, finché Filo non può vedere le reti vicine: acceso senza questa riga prometterebbe il falso. -->
+      <div id="retePermesso" hidden>
+        <div class="sn-row" style="align-items:center;gap:10px;margin-top:8px;">
+          <button type="button" class="sn-btn sn-btn-secondary" id="retePermetti" title="Filo legge le reti vicine, e Windows può chiederti il permesso.">Permetti</button>
+          <span id="retePermessoFrase" class="sn-muted" aria-live="polite">Non può ancora farlo: Windows dà le reti vicine solo a chi può usare la posizione.</span>
+        </div>
+      </div>
+      <div id="retiEscluse" hidden>
+        <p class="sn-muted" style="margin-top:12px;">Reti a cui Filo non passa da solo</p>
+        <div id="wifiEscluse" class="mem-box" data-impostazione="wifiEscluse" role="group" aria-label="Reti a cui Filo non passa da solo"></div>
+        <span id="wifiEscluseHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
+      </div>
+    </section>
+
     <section>
       <h2>Anteprima delle schede</h2>
       <p class="sn-muted">Passando il mouse su una scheda vedi cosa contiene, senza aprirla.</p>
@@ -1004,6 +1026,27 @@
         <input type="range" id="centroSvanisceMs" style="width:100%;max-width:360px;display:block;" />
       </section>
 
+      <!-- #4309 — i tempi e le reti escluse solo dove il computer dà le reti in vista (preferences-rete.js). -->
+      <section id="sec-rete-avanzate">
+        <h2>Reti Wi-Fi</h2>
+        <div data-rete-da-sola hidden>
+          <label for="reteAttesa" class="sn-muted" style="display:block;margin-bottom:4px;" title="Più è corto, più in fretta Filo cambia, ma cambia anche per un rallentamento che stava già passando.">Cambia rete quando quella in uso va male da (secondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+          <input type="number" id="reteAttesa" step="5" style="width:120px;" />
+          <label for="reteAttesaChiamata" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;" title="In chiamata una rete lenta non si tocca: Filo cambia solo se non risponde più niente, né il router né Internet.">In chiamata, quando non risponde più niente da (secondi, da <span data-limite="min">-</span> a <span data-limite="max">-</span>)</label>
+          <input type="number" id="reteAttesaChiamata" step="1" style="width:120px;margin-bottom:12px;" />
+        </div>
+        <div class="sn-toggle-row">
+          <label title="Velocità, tempi di risposta e cadute di ogni rete, per ora del giorno. Resta sul computer: un modello lo legge solo se fai una domanda sulla rete. Spento, Filo guarda solo il segnale e come va la rete adesso, e di ogni rete ricorda solo qual è il suo router, per non passare a un telefono.">
+            <input type="checkbox" id="reteStorico" />
+            <span>Tieni lo storico delle reti</span>
+          </label>
+        </div>
+        <div class="sn-row" style="align-items:center;gap:10px;margin-top:12px;">
+          <button type="button" class="sn-btn sn-btn-secondary" id="reteCancella" title="Quello di una rete sola si cancella dall'app Wi-Fi: tasto destro sulla rete, «Come va».">Cancella tutto lo storico</button>
+          <span id="reteCancellaEsito" class="sn-muted" aria-live="polite"></span>
+        </div>
+      </section>
+
       <!-- #1446 — i due segni del correttore, la parte del modello degli errori, le ripetizioni, i tempi e i modelli. -->
       <section id="sec-correttore">
         <h2>Correttore</h2>
@@ -1781,6 +1824,8 @@
   <script src="preferences-dispositivi.js"></script>
   <script src="filo://shared/avvisiCentro.js"></script>
   <script src="preferences-avvisiCentro.js"></script>
+  <script src="filo://shared/reteMigliore.js"></script>
+  <script src="preferences-rete.js"></script>
   <script src="preferences-riflessione.js"></script>
   <script src="preferences-salute.js"></script>
   <script src="preferences-altreApp.js"></script>

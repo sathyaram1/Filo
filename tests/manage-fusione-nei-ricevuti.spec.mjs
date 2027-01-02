@@ -3,7 +3,7 @@
 // schiaccia il titolo della scheda, e un vecchio segno «fondi senza chiedermelo» nel dato non si mostra più (#1148).
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 const RICHIESTA = 'abcdefabcdefabcdefabcdef';
@@ -47,15 +47,15 @@ async function apri(openTab, docs, pending) {
 }
 
 const scheda = (page, id) => page.locator(`.mg-item[data-id="${id}"]`);
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
+const conto = (page, t) => expect.poll(() => contoScheda(page, t));
 
 test('una richiesta di fusione in attesa porta la pratica in Aspettano, anche se lo stato è ancora di lavoro', async ({ openTab }) => {
   const page = await apri(openTab, [fb('fb515')], [richiesta('fb515')]);
   await apriScheda(page, 'waiting');
   await expect(scheda(page, 'fb515')).toBeVisible();
-  await expect(tab(page, 'waiting')).toContainText('(1)');
-  await expect(tab(page, 'inbox')).toContainText('(0)');
-  await expect(tab(page, 'queue')).toContainText('(0)');
+  await conto(page, 'waiting').toBe('1');
+  await conto(page, 'inbox').toBe('0');
+  await conto(page, 'queue').toBe('0');
 });
 
 test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo segnala', async ({ openTab }) => {
@@ -66,8 +66,8 @@ test('la richiesta che arriva a pagina aperta sposta la pratica e la sezione lo 
   await page.evaluate((r) => { window.__pending = [r]; }, richiesta('fb515'));
   await page.evaluate(() => window.__mgTest.loadMergeApprovals());
   await expect(scheda(page, 'fb515')).toHaveCount(0);
-  await expect(tab(page, 'waiting')).toContainText('(1)');
-  await expect(tab(page, 'waiting')).toHaveClass(/mg-tab--arrivi/);
+  await conto(page, 'waiting').toBe('1');
+  await expect.poll(() => page.evaluate(() => !!(window.__mgTest.conto('waiting') || {}).arrivi)).toBe(true);
 
   // Approvata e fusa: la richiesta sparisce e la pratica torna dove la mette lo stato.
   await page.evaluate(() => { window.__pending = []; });

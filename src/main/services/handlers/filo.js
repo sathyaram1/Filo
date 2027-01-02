@@ -342,6 +342,10 @@ module.exports = function register(on, ctx) {
   on(MSG.SISTEMA_ABBINA_RISPOSTA, require('./origine').soloFilo(async (msg) => require('../bluetoothNuovi').risposta(msg)));
   // #2398 — «Collega» o «Annulla» sul toast di un dispositivo Bluetooth che si è acceso.
   on(MSG.BLUETOOTH_ACCESO, require('./origine').soloFilo(async (msg) => require('../bluetoothAccesi').azione(msg)));
+  on(MSG.RETE_DA_SOLA, soloDaFilo(async () => {
+    const M = globalThis.SN_RETE_MIGLIORE_MAIN || require('../reteMiglioreComputer');
+    return { ok: true, possibile: await M.possibile(), daPermettere: await M.daPermettere() };
+  }));
   // #4306 — gli avvisi al centro dello schermo.
   const Centro = require('../avvisiCentro');
   on(MSG.AVVISI_CENTRO_VOCI, soloDaFilo(async () => ({ ok: true, voci: Centro.disponibili() })));

@@ -2,6 +2,10 @@
 // manda la scelta che riprende il lavoro collegato. Il main è finto: la parte del server la provano le sue prove.
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page) => expect.poll(() => contoScheda(page, 'domande'));
+const titolo = (page) => expect.poll(() => page.evaluate(() => (window.__mgTest.conto('domande') || {}).titolo));
 
 const MANAGE = 'filo://manage/manage.html';
 const ora = Date.now();
@@ -43,7 +47,7 @@ async function apriDomande(page, lista) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, RIF]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await expect(page.locator('#panel-domande')).toHaveClass(/mg-panel--active/);
 }
 
@@ -72,15 +76,14 @@ test('un «da fare» sta nella stessa lista col suo segno, e il contatore lo con
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-id="D-21"] .mg-domanda-tipo')).toHaveText('da fare');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-id="D-22"] .mg-domanda-tipo')).toHaveText('da fare');
   await expect(page.locator('#mgDomandeLista .mg-domanda[data-id="D-20"] .mg-domanda-tipo')).toHaveText('da decidere');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1 · 2 da fare)');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"]')).toHaveAttribute('title', /1 da decidere, 2 da fare/);
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (1 · 2 da fare)');
+  await conto(page).toBe('1 · 2 da fare');
+  await titolo(page).toBe('1 da decidere, 2 da fare');
 
   // Solo cose da fare: il numero dice che sono da fare; senza, il contatore resta quello di sempre.
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE], RIF]);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1 da fare)');
+  await conto(page).toBe('1 da fare');
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_DECIDERE], RIF]);
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  await conto(page).toBe('1');
 });
 
 test('aperto, un «da fare» dice cosa fare e perché; «Fatto» manda la scelta che riprende il lavoro collegato', async ({ openTab }) => {
@@ -104,7 +107,7 @@ test('aperto, un «da fare» dice cosa fare e perché; «Fatto» manda la scelta
     expect.objectContaining({ id: 'D-21', scelta: 0 }),
   ]);
   await expect(dq.locator('.mg-dq-opzione[data-indice="0"] .mg-dq-badge--scelta')).toHaveText('Scelta');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(1)');
+  await conto(page).toBe('1');
 
   // La domanda vera accanto resta com'era: consiglio, opzioni e segno «da decidere».
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-20"]').click();
@@ -167,22 +170,20 @@ test('il tasto destro su un «da fare» offre «Fatto» e «Non lo faccio», e m
   expect(t).not.toContain('Fatto');
 });
 
-test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da fare» che restano; la sezione conta tutto', async ({ openTab }) => {
+test('col filtro delle sole non fidate, «Da rispondere» conta a parte i «da fare» che restano', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   const nonFidata = (d, numero, titolo) => ({ ...d, id: `D-${numero}`, numero, titolo, fiducia: 'non_fidato' });
   await apriDomande(page, [DA_DECIDERE, DA_FARE, DA_FARE_SOLO, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi'), nonFidata(DA_FARE_SOLO, 31, 'Rinnova la chiave')]);
-  const tab = page.locator('.mg-tab[data-tab="domande"]');
-  await expect(tab).toHaveText('Da rispondere (2 · 3 da fare)');
+  await conto(page).toBe('2 · 3 da fare');
   await page.locator('#mgDomandeFiduciaFiltro').click();
   await expect(page.locator('#mgDomandeFiduciaFiltro')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#mgDomandeLista .mg-domanda')).toHaveCount(2);
-  await expect(tab).toHaveText('Da rispondere (1 · 1 da fare)');
-  await expect(tab).toHaveAttribute('title', '1 da decidere, 1 da fare');
-  await expect(page.locator('.mg-sezione[data-sezione="domande"] .mg-sezione-count')).toHaveText('(2 · 3 da fare)');
+  await conto(page).toBe('1 · 1 da fare');
+  await titolo(page).toBe('1 da decidere, 1 da fare');
   // Restano solo cose da decidere: il numero torna quello di sempre.
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [[DA_FARE, nonFidata(DA_DECIDERE, 30, 'Forma dei bordi')], RIF]);
-  await expect(tab).toHaveText('Da rispondere (1)');
-  await expect(tab).toHaveAttribute('title', '1 da rispondere');
+  await conto(page).toBe('1');
+  await titolo(page).toBe('1 da rispondere');
 });
 
 test('trascinata in una chat, la riga di un «da fare» porta il segno e le sue sezioni: perché, cosa fare, quando hai finito', async ({ openTab }) => {

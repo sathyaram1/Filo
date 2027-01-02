@@ -220,6 +220,7 @@ async function tiraUna(v, e, nome) {
   }
   if (!v.copie) v.copie = new Map();
   v.copie.set(nome, percorso);
+  R.salva();
   return { ok: true, percorso };
 }
 

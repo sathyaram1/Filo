@@ -2,9 +2,9 @@
 // qui, in riga, nel dettaglio e nella conversazione; vale come tua e si riapre, con quello che la riapertura non disfa.
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
 const dq = (page, id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
 const IERI = Date.now() - 20 * 3600 * 1000;
@@ -49,9 +49,8 @@ test('la risposta registrata da una sessione locale si distingue da quella data 
   await riapriComeIlServer(app);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
-  await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (2)');
+  await apriScheda(page, 'domande-archivio');
+  await expect.poll(() => contoScheda(page, 'domande-archivio')).toBe('2');
 
   await expect(riga(page, 'D-70').locator('.mg-domanda-sotto')).toHaveText('risposta da una sessione');
   await expect(riga(page, 'D-71').locator('.mg-domanda-sotto')).toHaveCount(0);
@@ -79,7 +78,7 @@ test('la risposta registrata da una sessione locale si distingue da quella data 
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-70' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
   await expect(k.locator('.mg-dq-esito--chiave')).toHaveCount(0);
 });
 
@@ -99,8 +98,7 @@ test('una risposta a parole registrata da una sessione è tua nella conversazion
   await riapriComeIlServer(app, '#813 era già ripartito: resta in coda.');
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await expect(riga(page, 'D-72').locator('.mg-domanda-sotto')).toHaveText('risposta da una sessione');
 
   await riga(page, 'D-72').click();
@@ -127,5 +125,5 @@ test('una risposta a parole registrata da una sessione è tua nella conversazion
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere. #813 era già ripartito: resta in coda.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-72' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
 });

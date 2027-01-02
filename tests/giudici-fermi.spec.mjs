@@ -84,7 +84,7 @@ test('giudici senza credito: barra una volta, tasto verso Ri-valuta, carta in ho
     if (!gestione) await new Promise((r) => setTimeout(r, 100));
   }
   expect(gestione, 'Gestione si apre').not.toBeNull();
-  await expect(gestione.locator('.mg-tab--active[data-tab="inbox"]')).toHaveCount(1, { timeout: 15_000 });
+  await gestione.waitForFunction(() => window.__mgTest && window.__mgTest.scheda() === 'inbox', null, { timeout: 15_000 });
 
   // Il credito torna: il server azzera lo stato e la carta se ne va.
   await app.evaluate(() => { globalThis.__giudici = null; });
@@ -111,5 +111,5 @@ test('un episodio nuovo si ridice, e la barra ancora aperta se ne va quando il c
   await auth.getByRole('button', { name: 'Apri Automazioni' }).click();
   await expect.poll(() => app.windows().some((x) => { try { return x.url().startsWith('filo://manage/'); } catch (_) { return false; } }), { timeout: 15_000 }).toBe(true);
   const gestione = app.windows().find((x) => x.url().startsWith('filo://manage/'));
-  await expect(gestione.locator('.mg-tab--active[data-tab="automation"]')).toHaveCount(1, { timeout: 15_000 });
+  await gestione.waitForFunction(() => window.__mgTest && window.__mgTest.scheda() === 'automation', null, { timeout: 15_000 });
 });

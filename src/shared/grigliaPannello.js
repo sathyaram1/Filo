@@ -27,8 +27,12 @@
   //         manca?() (perché qui non può andare: fuori dall'elenco), voci?() → righe del menu, vociDaSpento?() → voci,
   //         apre? (il clic apre la pagina anche dal widget), disegna?(host, misura | 'pagina', aiuti) → come si aggiorna }:
   //         con `disegna` l'app ha una pagina sua.
+  // Un'app che si apre nella pagina e non nella barra (Gestione, #4302) ha `fuori`: la disegna `disegna` a ogni misura e il
+  //         clic chiama `usa`. `titolo?()`: il nome di un'app che il catalogo non conosce; `conto?()`: il suo numero nell'elenco.
+  // In più opts.elenco, per l'elenco di tutte le app: { testa?, coda?: nodi di chi la usa, altre?() → voci fuori dal catalogo }.
   function crea(opts) {
     const { pannello, menu } = opts;
+    const extra = opts.elenco || {};
     const cat = P().catalogo(opts.app);
     let posti = [];
     let elenco = false;
@@ -65,7 +69,7 @@
     elencoEl.addEventListener('mousedown', (e) => { if (!scrive(e.target)) e.preventDefault(); });
 
     const def = (id) => opts.definizione(id);
-    const nomeDi = (id) => P().nome(opts.app, id);
+    const nomeDi = (id) => { const d = def(id); return (d && d.titolo && d.titolo()) || P().nome(opts.app, id); };
     const perche = (d) => (d.manca && d.manca()) || (d.spento && d.spento()) || '';
     const inGriglia = (id) => posti.some((p) => p.id === id);
 
@@ -92,7 +96,7 @@
     function usa(id, daFuori = false) {
       const d = def(id);
       if (!d || perche(d)) return;
-      if (d.disegna) { apriPagina(id); if (daFuori) opts.tieni(); return; }
+      if (d.disegna && !d.fuori) { apriPagina(id); if (daFuori) opts.tieni(); return; }
       if (d.usa) d.usa();
       aggiorna();
     }
@@ -157,11 +161,19 @@
       n.dataset.id = p.id;
       n.dataset.tip = '';
       let agg = null;
-      if (largo) {
+      if (largo || d.fuori) {
         n.dataset.misura = `${p.w}x${p.h}`;
         agg = d.disegna(n, `${p.w}x${p.h}`, aiuti(p.id));
       } else n.innerHTML = menu.icona(d.icona, 26);
-      if (n.tagName === 'DIV') { n.setAttribute('role', 'group'); n.tabIndex = 0; } else {
+      if (n.tagName === 'DIV') {
+        n.setAttribute('role', 'group');
+        n.tabIndex = 0;
+        // Dentro ci sono cose che si premono da sé (una barra, un campo): il resto del riquadro apre l'app.
+        if (d.fuori) {
+          n.classList.add('gp-apre');
+          n.addEventListener('click', (e) => { if (!saltaClic && !e.target.closest('button, input, .gp-angolo')) usa(p.id); });
+        }
+      } else {
         n.type = 'button';
         n.addEventListener('click', () => { if (!saltaClic && !d.premi) usa(p.id); });
       }
@@ -382,11 +394,15 @@
       opts.cambiata();
     }
     function disegnaElenco() {
-      const voci = cat.elementi.filter((e) => def(e.id) && !(def(e.id).manca && def(e.id).manca()));
-      const firma = voci.map((e) => e.id).join();
+      const voci = [...(extra.altre ? extra.altre() : []), ...cat.elementi].filter((e) => def(e.id) && !(def(e.id).manca && def(e.id).manca()));
+      const firma = JSON.stringify(voci.map((e) => [e.id, e.nome]));
       if (elencoEl.dataset.chi !== firma || !elencoEl.firstChild) {
         elencoEl.dataset.chi = firma;
-        elencoEl.replaceChildren(...Object.entries(cat.gruppi).map(([g, titolo]) => {
+        // Testa e coda restano nel documento: chi sta scrivendo nel campo non perde il cursore.
+        for (const n of [...elencoEl.children]) if (n !== extra.testa && n !== extra.coda) n.remove();
+        if (extra.testa && !extra.testa.isConnected) elencoEl.prepend(extra.testa);
+        if (extra.coda && !extra.coda.isConnected) elencoEl.append(extra.coda);
+        const gruppi = Object.entries(cat.gruppi).map(([g, titolo]) => {
           const sue = voci.filter((e) => e.gruppo === g);
           if (!sue.length) return '';
           const s = nodo('div', 'gp-gruppo');
@@ -396,7 +412,7 @@
             const b = nodo('button', 'gp-voce');
             b.type = 'button';
             b.dataset.id = e.id;
-            b.innerHTML = `<span class="gp-voce-icona">${menu.icona(def(e.id).icona, 22)}</span><span class="gp-voce-nome"></span><span class="gp-voce-segno">${menu.icona('spunta', 14)}</span>`;
+            b.innerHTML = `<span class="gp-voce-icona">${menu.icona(def(e.id).icona, 22)}</span><span class="gp-voce-nome"></span><span class="gp-voce-conto"></span><span class="gp-voce-segno">${menu.icona('spunta', 14)}</span>`;
             b.querySelector('.gp-voce-nome').textContent = e.nome;
             b.addEventListener('click', () => { if (saltaClic || perche(def(e.id))) return; mostraElenco(false); usa(e.id, true); });
             destro(b, () => [inGriglia(e.id) ? [{ nome: 'Togli dalla barra', icona: 'viaDallaColonna', fa: () => togli(e.id) }] : vociPosto(e.id)]);
@@ -405,10 +421,13 @@
           }
           s.appendChild(righe);
           return s;
-        }).filter(Boolean));
+        }).filter(Boolean);
+        if (extra.coda) extra.coda.before(...gruppi); else elencoEl.append(...gruppi);
       }
-      for (const b of elencoEl.querySelectorAll('.gp-voce')) {
+      for (const b of elencoEl.querySelectorAll('.gp-voce[data-id]')) {
         const dentro = inGriglia(b.dataset.id);
+        const d = def(b.dataset.id);
+        b.querySelector('.gp-voce-conto').textContent = (d && d.conto && d.conto()) || '';
         const motivo = perche(def(b.dataset.id));
         b.classList.toggle('gp-dentro', dentro);
         b.classList.toggle('gp-spenta', !!motivo);
@@ -454,7 +473,11 @@
       const qui = e.target.closest && e.target.closest('.gp-app, .gp-voce, .gp-torna, .gp-tasto');
       if (!qui || qui !== e.target) return;
       // Invio col ritaglio aperto lo confermerebbe invece di usare l'app scelta con la tastiera.
-      if (e.key === 'Enter' || e.key === ' ') { e.stopPropagation(); return; }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();
+        if (qui.matches('div.gp-apre')) { e.preventDefault(); usa(qui.dataset.id); }
+        return;
+      }
       const verso = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key];
       if (!verso) return;
       e.preventDefault();

@@ -41,8 +41,7 @@ beforeEach(() => {
 });
 
 // Quanti download racconta un giro: un nome per evento, o il conto scritto nel riassunto.
-const raccontati = (eventi) => eventi.filter((e) => e.tipo === 'download')
-  .reduce((n, e) => n + (Number((/\((\d+) in tutto\)$/.exec(e.testo) || [])[1]) || 1), 0);
+const raccontati = (eventi) => eventi.filter((e) => e.tipo === 'download').reduce((n, e) => n + (e.n || 1), 0);
 
 async function scorri(ms) {
   mock.timers.tick(ms);
@@ -62,7 +61,9 @@ test('un download al secondo per un\'ora: il modello della home parte al più se
   await scorri(10 * 60_000);
   assert.equal(giri.reduce((n, e) => n + raccontati(e), 0), N, 'nessun download perso: quelli fermati arrivano nel giro dopo');
   const riassunto = giri[1].find((e) => e.tipo === 'download');
-  assert.match(riassunto.testo, /^pezzo-1\.txt, pezzo-2\.txt, pezzo-3\.txt, pezzo-4\.txt e altri \d+ file \(\d+ in tutto\)$/);
+  const { testoDelDownload } = require('../../src/main/services/homeRiservata.js');
+  assert.match(testoDelDownload(riassunto, { regola: { livello: 'anticipo' }, voce: () => null }),
+    /^pezzo-1\.txt, pezzo-2\.txt, pezzo-3\.txt, pezzo-4\.txt e altri \d+ file \(\d+ in tutto\)$/);
   assert.ok(giri.every((e) => e.length <= 5), 'un giro non porta mai più di cinque eventi di download');
 });
 

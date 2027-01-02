@@ -2,6 +2,7 @@
 // chip dei feedback; un clic timbra la radice (al main va la radice) e il messaggio dice quante cose hanno cambiato
 // fiducia. Una domanda fidata non chiede niente.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 
 const UTENTE = { radice: 'feedback:1916', tipo: 'feedback', valore: '1916', timbrata: false, testoUtente: true, daLeggere: true, timbrabile: true };
@@ -26,7 +27,7 @@ async function apri(app, openTab, domande) {
   await radiciComeIlServer(app);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   return page;
 }
 
@@ -65,7 +66,7 @@ test('una domanda fidata per un timbro mostra la radice timbrata, e un clic togl
   await radiciComeIlServer(app, [Object.assign({}, LEGACY, { timbrata: true })], 'fidato');
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator('#mgDomandeLista .mg-domanda[data-id="D-92"]').click();
   const k = page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-92"]');
   const chip = k.getByRole('button', { name: '✓ nato prima' });

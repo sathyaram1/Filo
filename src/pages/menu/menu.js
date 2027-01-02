@@ -142,6 +142,8 @@
   function applicaCorrezione(n, d) {
     const update = m && m.correzioni.get(n);
     if (!update) { if (m) m.attese.set(`c${n}`, d); return; }
+    // La scheda ha risposto: «Controlla» dopo un controllo non riuscito riprova subito.
+    m.inVolo.clear();
     update(voce(D.ricostruisci(d.props || {}, { funzione: chiamata })));
   }
 
@@ -293,11 +295,21 @@
       Menu.open({ x: d.x, y: d.y, items: costruisci(d.menu.items, cronologia), keepOnScroll: !!d.menu.keepOnScroll, tastiera: d.menu.tastiera === true, accanto });
       // Senza questa risposta il main dichiara lo strato guasto e lo ricrea (#1056).
       if (Menu.isOpen()) api.disegnato(seq);
+      m.disegnato = true;
+      if (m.attese.has('riga')) applicaRiga(m.attese.get('riga'));
       if (typeof d.menu.premi === 'string') premiLIcona(d.menu.premi);
     };
     // Lo strato era nascosto grande zero: finché la pagina non ha la misura della scheda, il menu si poserebbe nell'angolo.
     quandoMisura(d.w, d.h, disegna);
   });
+
+  // Arrivata prima del disegno (lo strato aspetta ancora la sua misura) aspetta, o la griglia resterebbe quella di partenza.
+  function applicaRiga(d) {
+    if (!m.disegnato) { m.attese.set('riga', d); return; }
+    Menu.refreshIconRow(incollaNellaGriglia(costruisci(d.items, m.cronologia), m.cronologia), {
+      vuota: d.vuota === true, altro: incollaNellaGriglia(costruisci(d.altro, m.cronologia), m.cronologia),
+    });
+  }
 
   // Aperto da una combinazione di tasti (#2556) sull'icona che apre una scelta: la scelta è già aperta.
   function premiLIcona(verbo) {
@@ -327,11 +339,7 @@
     if (!m || !d || d.id !== m.id) return;
     if (d.cosa === 'inline' && Number.isInteger(d.n)) applicaInline(d.n, d);
     else if (d.cosa === 'correzione' && Number.isInteger(d.n)) applicaCorrezione(d.n, d);
-    else if (d.cosa === 'riga') {
-      Menu.refreshIconRow(incollaNellaGriglia(costruisci(d.items, m.cronologia), m.cronologia), {
-        vuota: d.vuota === true, altro: incollaNellaGriglia(costruisci(d.altro, m.cronologia), m.cronologia),
-      });
-    }
+    else if (d.cosa === 'riga') applicaRiga(d);
     else if (d.cosa === 'fuori') {
       // L'anteprima finisce in innerHTML: passa solo un SVG ripulito, il resto come testo.
       const ic = pulisciIcona(String(d.svg || ''));

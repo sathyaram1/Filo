@@ -130,14 +130,23 @@ export function dateNonBuone(p) {
 
 /** La scrittura di una voce: solo sul documento com'era quando è stato letto. PURA. */
 export function scritturaDi(v) {
-  const w = {
+  // Nessuna firma su `updatedAt`, nemmeno sui feedback: scrivere quando è nato non è una modifica (#2825).
+  return {
     update: { name: v.name, fields: { createdAt: { timestampValue: v.data } } },
     updateMask: { fieldPaths: ['createdAt'] },
     currentDocument: { updateTime: v.updateTime },
   };
-  // Ogni scrittura di un feedback ne firma l'ora, o la Gestione non la vede (#676).
-  if (v.raccolta === 'feedback') w.updateTransforms = [{ fieldPath: 'updatedAt', setToServerValue: 'REQUEST_TIME' }];
-  return w;
+}
+
+/** Una riga per raccolta, anche a zero: `quante` dice i documenti toccati, o da toccare. PURA. */
+export function righePerRaccolta(p, quante, cosa) {
+  return Object.keys(p.letti).map((id) => `${id}: ${quante[id] || 0} ${cosa}, su ${p.letti[id]} documenti`);
+}
+
+function perRaccolta(voci) {
+  const n = {};
+  for (const v of voci) n[v.raccolta] = (n[v.raccolta] || 0) + 1;
+  return n;
 }
 
 /** Il comando. Le dipendenze si passano per provarlo senza rete né gcloud. @returns {Promise<number>} il codice d'uscita */
@@ -153,31 +162,37 @@ export async function main(argv = process.argv.slice(2), {
     ...(attendi ? { attendi } : {}), ...(base ? { base } : {}),
   });
   out(`Database ${o.database} di ${o.progetto}, con l'account attivo di gcloud. ${o.scrivi ? 'Scrivo le date che mancano.' : 'A secco: non scrivo niente.'}`);
-  let scritte = 0;
+  const scritte = [];
   try {
     const p = await piano(cliente, { quanti });
     out(`Letti ${p.letti.feedback} feedback e ${p.letti.paths} percorsi: ${p.daScrivere.length} senza data di creazione, ${p.illeggibili.length} con una data illeggibile.`);
     for (const v of p.illeggibili) out(`  ! ${v.chi}: ${v.prima} non è una data. Non la tocco; per Google è nato il ${v.data}`);
     for (const v of p.daScrivere) out(`  ${v.chi} → ${v.data}`);
     if (!p.daScrivere.length) {
+      for (const r of righePerRaccolta(p, {}, o.scrivi ? 'toccati' : 'da toccare')) out(r);
       out('Niente da scrivere.');
       return p.illeggibili.length ? 1 : 0;
     }
     const male = dateNonBuone(p);
     if (male) { out(`RIFIUTATO, non ho scritto niente: ${male}.`); return 1; }
-    if (!o.scrivi) { out('A secco: niente scritto. Rilancia con --scrivi per scrivere.'); return 0; }
+    if (!o.scrivi) {
+      for (const r of righePerRaccolta(p, perRaccolta(p.daScrivere), 'da toccare')) out(r);
+      out('A secco: niente scritto. Rilancia con --scrivi per scrivere.');
+      return 0;
+    }
     const rimaste = [];
     for (let i = 0; i < p.daScrivere.length; i += BLOCCO) {
       const blocco = p.daScrivere.slice(i, i + BLOCCO);
       const esiti = await cliente.scrivi(blocco.map(scritturaDi));
-      esiti.forEach((e, j) => { if (e.code) rimaste.push({ ...blocco[j], ...e }); else scritte += 1; });
+      esiti.forEach((e, j) => { if (e.code) rimaste.push({ ...blocco[j], ...e }); else scritte.push(blocco[j]); });
     }
-    out(`Scritte ${scritte} date su ${p.daScrivere.length}.`);
+    out(`Scritte ${scritte.length} date su ${p.daScrivere.length}.`);
+    for (const r of righePerRaccolta(p, perRaccolta(scritte), 'toccati')) out(r);
     for (const v of rimaste) out(`  ✗ ${v.chi}: non scritta (${v.message || `codice ${v.code}`})`);
     if (rimaste.length) out('Quelle non scritte sono cambiate mentre lavoravo, o Firestore le ha rifiutate: rilancia.');
     return rimaste.length || p.illeggibili.length ? 1 : 0;
   } catch (e) {
-    out(`Interrotto dopo ${scritte} date scritte: ${String((e && e.message) || e)}\nRilanciarlo riprende da quelle che mancano.`);
+    out(`Interrotto dopo ${scritte.length} date scritte: ${String((e && e.message) || e)}\nRilanciarlo riprende da quelle che mancano.`);
     return 1;
   } finally {
     out(cliente.letture.riga());

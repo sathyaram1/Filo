@@ -210,11 +210,6 @@ test('#3247: rifiuta l\'aspetta ripetuto in una chiamata in primo piano, anche s
   assert.equal(lanciaGancio(chiamata('Bash', { command: ASP })).stdout, '');
 });
 
-test('#3247: un aspetta da solo sta sotto il tetto, quindi il rilancio in una chiamata nuova è la strada giusta', async () => {
-  const { FETTA_MS } = await import('../../scripts/lib/aspetta-cartella.mjs');
-  assert.ok(FETTA_MS <= TETTO_MS, `la fetta (${FETTA_MS}) sta sotto il tetto (${TETTO_MS})`);
-});
-
 // #3262: i 400 s dei verificatori di #1857 e #1716 erano più chiamate aspetta nello stesso messaggio, ognuna da sola
 // nella sua chiamata: Claude Code le esegue una dopo l'altra e il turno resta fermo per la somma.
 const ASP_MSG = 'node "/tmp/filo-strumenti-1/scripts/routine-channel.mjs" aspetta abc';

@@ -683,7 +683,7 @@
     if (owner) await carica();
   }
 
-  const mostrata = () => !!document.querySelector('.mg-tab[data-tab="contatori"].mg-tab--active');
+  const mostrata = () => window.SN_MANAGE_SCHEDA.attiva() === 'contatori';
   document.addEventListener('mg-scheda', (e) => { if (e.detail && e.detail.tab === 'contatori') aMostra().catch(() => {}); });
   if (window.filo && window.filo.onBroadcast) {
     window.filo.onBroadcast((m) => { if (m && m.type === (MSG.AUTH_CHANGED || 'auth_changed') && mostrata()) aMostra().catch(() => {}); });

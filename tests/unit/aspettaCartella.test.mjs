@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea, togliCartella } from '../helpers/percorsi.mjs';
 import { figlioDiProva } from '../helpers/figliDiProva.mjs';
 import { sorgenteCanale } from '../helpers/sorgenteCanale.mjs';
-import { aspettaCartella, testoAttesa, FETTA_MS, USCITA_LIBERA } from '../../scripts/lib/aspetta-cartella.mjs';
+import { aspettaCartella, testoAttesa, USCITA_LIBERA } from '../../scripts/lib/aspetta-cartella.mjs';
+import { fettaAttesa } from '../../scripts/lib/attesa-in-primo-piano.mjs';
+import { AMBIENTE } from '../../scripts/lib/orchestratore-cieco.mjs';
 import { USCITA_LAVORO_VIVO } from '../../scripts/lib/branch-integrity.mjs';
-import { FETTA_MS as FETTA_VEGLIA_MS } from '../../scripts/lib/veglia-worker.mjs';
 import { ambientePerITest } from '../../scripts/run-unit-tests.mjs';
 import { cartellaCloneServer } from '../../scripts/lib/git-server.mjs';
 
@@ -29,12 +30,13 @@ function orologio() {
   return { adesso: () => t, sleep: async (ms) => { t += ms; } };
 }
 
-// Le due attese in primo piano, del worker e di chi guida il giro, stanno sotto lo stesso tetto; il ruolo non scrive la
-// durata a mano, così cambiarla non lascia indietro il testo che il worker legge.
-test('le fette delle due attese restano sotto il timeout predefinito di una chiamata Bash, e il ruolo non le ricopia', () => {
-  const TIMEOUT_BASH_MS = 120 * 1000;
-  assert.ok(FETTA_MS < TIMEOUT_BASH_MS, 'aspetta');
-  assert.ok(FETTA_VEGLIA_MS < TIMEOUT_BASH_MS, 'veglia');
+// #4474: una fetta più lunga del timeout che la chiamata ha davvero finisce in sottofondo, e l'attesa non aspetta più.
+// Il ruolo non scrive la durata a mano, così cambiarla non lascia indietro il testo che il worker legge.
+test('la fetta dura quattro minuti col timeout delle routine e sta sotto i due dove non è arrivato; il ruolo non la ricopia', () => {
+  const MARGINE_MS = 30 * 1000;
+  assert.equal(fettaAttesa(AMBIENTE), 240 * 1000);
+  assert.ok(fettaAttesa(AMBIENTE) + MARGINE_MS <= Number(AMBIENTE.BASH_DEFAULT_TIMEOUT_MS));
+  for (const v of [undefined, '', '120000', 'boh']) assert.ok(fettaAttesa({ BASH_DEFAULT_TIMEOUT_MS: v }) + MARGINE_MS <= 120 * 1000, String(v));
   const contratto = readFileSync(join(RADICE, 'routines', 'roles', '_contratto-worker.md'), 'utf8').replace(/\s+/g, ' ');
   const da = contratto.indexOf('aspetta <biglietto>');
   assert.ok(da >= 0);
@@ -66,14 +68,15 @@ test('esce 0 appena il processo finisce, senza aspettare il resto della fetta', 
   assert.match(r.testo, /Finito: nessun tuo processo lavora più nella cartella e nessun tuo sotto-agente è al lavoro/);
 });
 
-test('a fetta finita esce 5, dice chi lavora e di rilanciare', async () => {
+test('a fetta finita esce 5 con una riga corta: chi lavora e di rilanciare', async () => {
   const o = orologio();
-  const r = await aspettaCartella({ controlla: () => vivo(42), ...o, fetta: 12000, passo: 5000 });
+  const suite = { ...vivo(42), commit: { ramo: 'worker/x', sha: 'abc1234', quando: '2 minutes ago', titolo: 'auto' } };
+  for (let i = 0; i < 9; i += 1) suite.segni.push({ tipo: 'processo', pid: 50 + i, ppid: 42, cmd: `node --test f${i}.mjs`, cwd: '/w' });
+  const r = await aspettaCartella({ controlla: () => suite, ...o, fetta: 12000, passo: 5000 });
   assert.equal(r.uscita, USCITA_LAVORO_VIVO);
   assert.equal(o.adesso(), 12000, 'l’ultimo passo si accorcia sulla fetta');
-  assert.match(r.testo, /processo 42 «npm run finish:check»/);
-  assert.match(r.testo, /Rilancia lo stesso comando, subito: ogni chiamata aspetta al massimo 12 secondi/);
-  assert.match(r.testo, /Da solo nel messaggio/, '#3262: due aspetta nello stesso messaggio girano in fila');
+  // #3262: due aspetta nello stesso messaggio girano in fila. #4474: ogni riga in più si rilegge a ogni turno.
+  assert.equal(r.testo, 'Lavora ancora: processo 42 «npm run finish:check» in /w; e altri 9 processi. Rilancia lo stesso comando, da solo nel messaggio.');
 });
 
 test('dove i processi non si leggono non finge di aver visto la fine', () => {

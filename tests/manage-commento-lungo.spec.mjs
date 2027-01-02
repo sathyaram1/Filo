@@ -3,6 +3,7 @@
 // SN_FEEDBACK.updateStatus con la cifratura); finti solo la sessione e la risposta di Firestore.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
@@ -83,13 +84,13 @@ test('«Rimanda in correzione» con 3.500 caratteri: sotto i tasti quanti sono e
   await expect(esito).toHaveClass(/mg-err/);
   await expect(esito).not.toContainText(/scritto dal server|amministratore/);
   expect(await app.evaluate(() => globalThis.__patch.length), 'niente doveva partire verso Firestore').toBe(0);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (1)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('1');
   await expect(casella).toHaveValue(lungo);
   await page.screenshot({ path: 'tests/.shots/3093-1-commento-lungo.png' });
 
   await casella.fill(lungo.slice(0, 2900));
   await tasto.click();
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveText('Aspettano (0)');
+  await expect.poll(() => contoScheda(page, 'waiting')).toBe('0');
   const scritte = await app.evaluate(() => globalThis.__patch);
   expect(scritte).toHaveLength(1);
   expect(scritte[0].fields.reviewComment.stringValue).toMatch(/^FENC1:/);

@@ -41,6 +41,9 @@
     AVVISI_CENTRO_ESEMPIO: 'avvisi_centro_esempio',
     // La riga della home: { windows: true } rimette l'avviso di Windows al posto di quello di Filo, false il contrario → { ok }.
     AVVISI_CENTRO_WINDOWS: 'avvisi_centro_windows',
+    // Il cambio da solo della rete Wi-Fi (#4309): → { ok, possibile, sta }. `possibile`: il computer dice quali reti ci
+    // sono intorno; `sta`: Filo sta per passare a un'altra, perché questa non dà Internet.
+    RETE_DA_SOLA: 'rete_da_sola',
     // Apre la pagina delle impostazioni del sistema dove si concede un permesso mancante. { chiave } (una di
     // IMPOSTAZIONI in src/main/services/comandiSistema.js: l'indirizzo non arriva mai da chi chiede) → { ok }
     SISTEMA_APRI_IMPOSTAZIONI: 'sistema_apri_impostazioni',

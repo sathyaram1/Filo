@@ -5,6 +5,10 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { riduciAIcona, rialza } from './helpers/riduzione.mjs';
+import { schedaAperta, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page, t) => expect.poll(() => contoScheda(page, t), { timeout: 10_000 });
+const arrivi = (page, t) => expect.poll(() => page.evaluate((x) => !!(window.__mgTest.conto(x) || {}).arrivi, t));
 
 const URL = 'filo://manage/manage.html';
 
@@ -71,8 +75,8 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   // L'ordine salvato dall'owner: per numero, recenti prima.
   await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('waiting'); });
   await expect.poll(() => ids(page)).toEqual(['f503']);
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(1)');
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
+  await conto(page, 'queue').toBe('1');
+  await conto(page, 'inbox').toBe('5');
 
   await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
 
@@ -81,15 +85,15 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   const arrivata = page.locator('.mg-item[data-id="f515"]');
   await expect(arrivata).toHaveClass(/mg-item--fusione/);
   await expect(arrivata).toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveClass(/mg-tab--arrivi/);
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(0)');
-  await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
+  await arrivi(page, 'waiting').toBe(true);
+  await conto(page, 'queue').toBe('0');
+  await conto(page, 'inbox').toBe('5');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
 
   // Aperta, l'arrivo è visto: il segno se ne va.
   await arrivata.click();
   await expect(arrivata).not.toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).not.toHaveClass(/mg-tab--arrivi/);
+  await arrivi(page, 'waiting').toBe(false);
 });
 
 test('arrivata In coda: il punto sta nella riga del titolo, che resta all\'altezza delle altre schede', async ({ openTab }) => {
@@ -195,9 +199,9 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   await ilServerScrive(page, 'f700', { status: 'todo', statusReason: null });
   await ilServerScrive(page, 'f699', { status: 'todo', statusReason: null });
   await ilServerScrive(page, 'f680', { name: 'Titolo riscritto' });
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(2)', { timeout: 10_000 });
+  await conto(page, 'queue').toBe('2');
 
-  await expect(page.locator('.mg-tab--active')).toHaveAttribute('data-tab', 'inbox');
+  expect(await schedaAperta(page)).toBe('inbox');
   expect(await primaVisibile()).toBe('f680');
   await expect(page.locator('.mg-item--selected')).toHaveAttribute('data-id', 'f680');
   await expect(page.locator('.mg-item[data-id="f680"] .mg-item-title')).toHaveText('Titolo riscritto');
@@ -207,7 +211,7 @@ test('un giro non porta via sezione, scorrimento, scheda aperta, bozza e menu ap
   await page.locator('#mgSortBtn').click();
   await expect(page.locator('.mg-ctxmenu')).toBeVisible();
   await ilServerScrive(page, 'f698', { status: 'todo', statusReason: null });
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(3)', { timeout: 10_000 });
+  await conto(page, 'queue').toBe('3');
   await expect(page.locator('.mg-ctxmenu')).toBeVisible();
   expect(await primaVisibile()).toBe('f680');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);

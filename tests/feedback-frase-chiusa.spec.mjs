@@ -2,6 +2,7 @@
 // salva. Senza la correzione Esc non la richiudeva.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
@@ -46,7 +47,7 @@ test('Gestione: Esc nella frase la richiude, rende il fuoco al tasto e salva', a
   await expect(tastoMg).toHaveClass(/mg-usernote-piena/);
 
   // Un Esc chiude una cosa sola: con la ricerca aperta, chiude la frase e la ricerca resta.
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect.poll(() => page.evaluate(() => window.__mgTest.isSearchMode())).toBe(true);
   await page.evaluate((id) => window.__mgTest.openDetail(id), CODA[0]._id);
   await tastoMg.click();

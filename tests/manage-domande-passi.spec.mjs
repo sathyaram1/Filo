@@ -1,6 +1,7 @@
 // #1972: i passi che toccano all'owner in una domanda. Un elenco numerato sotto le opzioni, che dice a quale scelta
 // serve, coi link che si aprono nel browser del computer e mai in Filo; in un «da fare» sta sopra i suoi pulsanti.
 import { test, expect } from './fixtures/electron.mjs';
+import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
@@ -40,7 +41,7 @@ async function apri(page, lista, id) {
   await page.waitForFunction(() => window.__mgTest && window.__mgTest.whenReady);
   await page.evaluate(() => window.__mgTest.whenReady());
   await page.evaluate(([l, r]) => window.__mgTest.setDomande(l, { riferimenti: r }), [lista, RIF]);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   await page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`).click();
   const dq = page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
   await expect(dq).toBeVisible();

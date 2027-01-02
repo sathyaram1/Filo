@@ -140,13 +140,9 @@ test('larghezze salvate più grandi della finestra non fanno sparire il dettagli
   expect(geom.list).toBeLessThan(geom.grid);
 });
 
-// #498: «espandi le aree, fai partire le sezioni un poco più in alto». La barra
-// delle schede partiva a 40px dal bordo e le tre aree finivano con un'altezza
-// scritta a mano (`calc(100vh - 180px)`): senza il banner di sola lettura
-// restavano quasi cento pixel vuoti in fondo, col banner la pagina scrollava
-// di altrettanto. La misura ora la fa il layout, quindi vale in tutti e due i
-// casi — ed è questo che il test guarda.
-test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', async ({ openTab }) => {
+// #498: un'altezza scritta a mano lascerebbe un vuoto in fondo senza il banner di sola lettura, e farebbe scorrere la
+// pagina col banner. La misura la fa il layout, quindi deve valere in tutti e due i casi.
+test('le aree partono in alto e arrivano in fondo alla finestra', async ({ openTab }) => {
   const page = await openTab(URL);
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#mgReviewGrid')).toBeVisible();
@@ -159,7 +155,7 @@ test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', asy
     const geom = await page.evaluate(() => {
       const doc = document.documentElement;
       return {
-        tabsTop: document.getElementById('mgSezioni').getBoundingClientRect().top,
+        gridTop: document.getElementById('mgReviewGrid').getBoundingClientRect().top,
         gridBottom: document.getElementById('mgReviewGrid').getBoundingClientRect().bottom,
         viewport: doc.clientHeight,
         scrollH: doc.scrollHeight,
@@ -172,9 +168,9 @@ test('le sezioni partono in alto e le aree arrivano in fondo alla finestra', asy
     // E la pagina non scrolla per colpa di un'altezza scritta a mano.
     expect(geom.scrollH).toBeLessThanOrEqual(geom.viewport + 1);
 
-    // Senza banner (la vista dell'owner) le schede sono la prima cosa e stanno
+    // Senza banner (la vista dell'owner) le aree sono la prima cosa e stanno
     // vicine al bordo.
-    if (!conBanner) expect(geom.tabsTop).toBeLessThanOrEqual(20);
+    if (!conBanner) expect(geom.gridTop).toBeLessThanOrEqual(28);
   }
 });
 
@@ -244,7 +240,7 @@ test('con lo zoom alzato o la finestra bassa le aree restano dentro la finestra'
   await page.waitForTimeout(300);
 
   // b) finestre più basse del solito, con la ricerca aperta (che ruba altra aria).
-  await page.locator('#mgSearchToggle').click();
+  await apriScheda(page, 'cerca');
   await expect(page.locator('#mgSearchBar')).toBeVisible();
   for (const [w, h] of [[1366, 768], [1100, 700], [1000, 620]]) {
     await app.evaluate(async ({ BrowserWindow }, [w, h]) => {
@@ -277,8 +273,6 @@ test('le schede senza aree scorrono ancora fino in fondo', async ({ app, openTab
 
   let almenoUnaLunga = false;
   for (const tab of ['stats', 'automation', 'log']) {
-    const btn = page.locator(`.mg-tab[data-tab="${tab}"]`);
-    if (!(await btn.count())) continue;
     await apriScheda(page, tab);
     await page.waitForTimeout(300);
     const r = await page.evaluate(() => {
@@ -298,28 +292,4 @@ test('le schede senza aree scorrono ancora fino in fondo', async ({ app, openTab
     await page.evaluate(() => { document.documentElement.scrollTop = 0; });
   }
   expect(almenoUnaLunga, 'nessuna scheda più alta della finestra: il caso non è stato provato').toBe(true);
-});
-
-// #498, secondo giro. La barra di ricerca si tira su di un margine negativo per
-// stare attaccata alla barra delle sezioni: quando la barra delle sezioni è
-// salita, quel numero è rimasto quello di prima e il campo è finito a due pixel
-// dalla riga, due righe orizzontali quasi sovrapposte. Ora la misura è una sola
-// e lo stacco non dipende più da chi la ricopia.
-test('la barra di ricerca resta staccata dalla barra delle sezioni', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.evaluate(() => { document.getElementById('mgBanner').hidden = true; });
-  await page.locator('#mgSearchToggle').click();
-  await expect(page.locator('#mgSearchBar')).toBeVisible();
-
-  const s = await page.evaluate(() => {
-    const t = document.getElementById('mgTabs').getBoundingClientRect();
-    const b = document.getElementById('mgSearchBar').getBoundingClientRect();
-    const g = document.getElementById('mgReviewGrid').getBoundingClientRect();
-    return { sopra: Math.round(b.top - t.bottom), sotto: Math.round(g.top - b.bottom) };
-  });
-  // Vicina alla barra delle sezioni, perché le appartiene, ma staccata: non
-  // incollata alla riga.
-  expect(s.sopra).toBeGreaterThanOrEqual(6);
-  expect(s.sopra).toBeLessThan(s.sotto);
 });

@@ -59,6 +59,8 @@
     [ACTIONS.EDITOR_SUMMARY]: 'Editor — riassunto del documento',
     [ACTIONS.MANAGE_SEARCH]: 'Gestione — ricerca fra i feedback',
     [ACTIONS.MANAGE_SEARCH_CLASSIFY]: 'Gestione — classificatore della ricerca',
+    [ACTIONS.GESTIONE_APP]: 'Gestione — scrive le app',
+    [ACTIONS.GESTIONE_GIUDIZIO]: 'Gestione — classifica i feedback',
     [ACTIONS.ARCHIVE_EMBED]: 'Archivio schede — indicizzazione',
     [ACTIONS.PROVIDER_TEST]: 'Prova di un fornitore',
     [ACTIONS.FILE_NAME]: 'Nome sensato a un file',
@@ -133,6 +135,8 @@
     [ACTIONS.EDITOR_SUMMARY]: '',
     [ACTIONS.MANAGE_SEARCH]: '',
     [ACTIONS.MANAGE_SEARCH_CLASSIFY]: '',
+    [ACTIONS.GESTIONE_APP]: '',
+    [ACTIONS.GESTIONE_GIUDIZIO]: '',
     [ACTIONS.ARCHIVE_EMBED]: '',
     [ACTIONS.PROVIDER_TEST]: '',
     [ACTIONS.FILE_NAME]: '',
@@ -863,7 +867,7 @@
 
   // Le funzioni che, senza un modello proprio che possa partire, usano quello della chat (#1381.1): chiamata, stima e
   // descrizione dei modelli in uso chiedono qui di quale funzione prendere il modello. Sentinella: tests/unit/chatPura.test.mjs.
-  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE, ACTIONS.SALUTE_COMPUTER];
+  const CON_RIPIEGO_CHAT = [ACTIONS.FILO_COMPATTAZIONE, ACTIONS.CHAT_PURA, ACTIONS.SCACCHISSIMI, ACTIONS.COMMENTI_RIASSUNTO, ACTIONS.RIFLESSIONE, ACTIONS.COMPITO_RICORRENTE, ACTIONS.SALUTE_COMPUTER, ACTIONS.GESTIONE_APP];
   // Le foto hanno bisogno di un modello che vede: quello della chat può non farlo, quello che trascrive le immagini sì.
   const CON_RIPIEGO_IMMAGINI = [ACTIONS.PHOTO_DATA, ACTIONS.PHOTO_EDIT];
   function funzioneDelModello(cfg, action) {
@@ -895,6 +899,9 @@
     return bloccaLInterruttore ? 'pesi-aperti' : 'modelli';
   }
 
+  // Con cosa partono i giudizi delle app di Gestione, finché l'owner non sceglie in Modelli di supporto.
+  const GIUDIZIO_GESTIONE_PARTENZA = 'anthropic/claude-haiku-5.5';
+
   // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
   // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
   // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
@@ -903,7 +910,7 @@
 
   // Le chiavi che constants.js mette su SN_CONST: un nome qui finisce lì, quelli di servizio restano dentro.
   return {
-    EMBED_DIM, ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
+    EMBED_DIM, GIUDIZIO_GESTIONE_PARTENZA, ACTION_LABELS, actionLabel, DEFAULT_MODEL_REGISTRY, DEFAULT_MODELS, EXCLUDED_PROVIDER_KINDS,
     DEFAULT_EXCLUDED_PROVIDER_REASONS, hostPolicyViolation, MODEL_AUTHOR_PROVIDERS, modelProducer, unexcludedProducer,
     zdrCatalogFrom, isZdrHost, ritenzioneZeroRichiesta, hostSenzaRitenzione, giudizioCambioModello, missingExcludedProviders, providerIgnoreList, excludedProviderReasons, providerCoversCatalog,
     closestCatalogProvider, isOpenWeightsRef, OPEN_WEIGHTS_SUBSTITUTES, OPEN_WEIGHTS_EXTRA_EXCLUDED,

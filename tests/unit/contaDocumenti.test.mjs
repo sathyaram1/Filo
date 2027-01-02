@@ -62,7 +62,7 @@ function risposta(status, corpo) {
   return { ok: status >= 200 && status < 300, status, json: async () => JSON.parse(testo), text: async () => testo };
 }
 
-function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [] } = {}) {
+function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [], contatore = 2899 } = {}) {
   const docs = relativi.map((n) => `${RADICE}/${n}`).sort(perNomeFirestore);
   const richieste = [];
   const fetchImpl = async (url, init = {}) => {
@@ -92,6 +92,11 @@ function serverFinto(relativi = DOCUMENTI, { elencoPerPagina = 2, guasti = [] } 
       }
       ris = ris.slice(0, sq.limit);
       return risposta(200, ris.length ? ris.map((name) => ({ document: { name, createTime: 't', updateTime: 't' }, readTime: 't' })) : [{ readTime: 't' }]);
+    }
+    if (percorso === `/v1/${RADICE}:batchGet`) {
+      assert.deepEqual(corpo.documents, [`${RADICE}/counters/feedbackSeq`]);
+      const name = corpo.documents[0];
+      return risposta(200, [contatore === null ? { missing: name } : { found: { name, fields: { value: { integerValue: String(contatore) } } } }]);
     }
     return risposta(404, { error: { status: 'NOT_FOUND', message: `non c'è: ${percorso}` } });
   };
@@ -226,6 +231,19 @@ test('l\'elenco: per gruppo di serie, raccolta per raccolta con --dettaglio, tot
   assert.equal(det.length, Object.keys(ATTESO).length + 1);
   assert.ok(det.includes(' 1  feedback/c/note'));
   assert.deepEqual(righeElenco({ totale: 0, raccolte: {} }), ['0  totale']);
+  assert.deepEqual(righeElenco({ totale: 0, raccolte: {}, prossimoFeedback: 2900 }), ['0  totale', '#2900  numero del prossimo feedback']);
+  assert.deepEqual(righeElenco({ totale: 0, raccolte: {}, prossimoFeedback: null }).pop(), '–  numero del prossimo feedback', 'un contatore che manca non è uno zero');
+});
+
+test('il numero del prossimo feedback entra nel confronto, da solo o con le raccolte', () => {
+  const con = (n, raccolte = { a: 1 }) => ({ raccolte, prossimoFeedback: n });
+  assert.deepEqual(righeConfronto(confronta(con(2900), con(2900))), ['UGUALE: 1 raccolta, 1 documenti, nessuna differenza; il prossimo feedback è #2900.']);
+  const solo = confronta(con(2900), con(1));
+  assert.equal(solo.uguale, false);
+  assert.deepEqual(righeConfronto(solo), ['DIVERSO: il prossimo feedback era #2900, ora è #1.']);
+  assert.deepEqual(righeConfronto(confronta(con(2900), con(null, { a: 2 }))).slice(0, 2), [
+    'DIVERSO: il prossimo feedback era #2900, ora è –.', 'DIVERSO: 1 raccolta su 1 non torna: mancano 0 documenti, 1 in più (1 prima, 2 dopo).']);
+  assert.equal(confronta({ raccolte: { a: 1 } }, con(5)).uguale, true, 'un conteggio di prima, senza il numero, si confronta sulle raccolte');
 });
 
 test('il confronto dice cosa manca, cosa è cambiato e cosa è in più', () => {
@@ -297,7 +315,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
   const deps = (s, u, quando) => ({ out: u.out, err: u.err, casa, fetchImpl: s.fetchImpl, token: async () => 't', attendi: senzaAttese, ora: () => new Date(quando) });
 
   assert.equal(await main(['--progetto', PROGETTO], deps(s1, prima, '2026-11-01T09:00:00Z')), 0);
-  assert.equal(prima.righe[prima.righe.length - 1], '15  totale');
+  assert.deepEqual(prima.righe.slice(-2), ['15  totale', '#2900  numero del prossimo feedback']);
   assert.ok(prima.avvisi.some((a) => /Solo lettura/.test(a)));
   assert.ok(prima.avvisi.some((a) => /Documenti letti dal server in questo giro: \d+/.test(a)), 'il costo a schermo');
   const salvati = readdirSync(cartella);
@@ -308,7 +326,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
 
   const dopo = uscita();
   assert.equal(await main(['--progetto', PROGETTO, '--confronta'], deps(serverFinto(), dopo, '2026-11-01T11:00:00Z')), 0);
-  assert.equal(dopo.righe[dopo.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza.');
+  assert.equal(dopo.righe[dopo.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza; il prossimo feedback è #2900.');
   assert.ok(dopo.righe.some((r) => r.startsWith('Confronto: prima filo-prova, database (default)')));
 
   const manca = uscita();
@@ -322,7 +340,7 @@ test('prima dell\'export e dopo l\'import: UGUALE se non manca niente, DIVERSO e
   const file = uscita();
   const nessunaRete = async () => { throw new Error('due file si confrontano senza leggere il database'); };
   assert.equal(await main(['--confronta', a, b], { out: file.out, err: file.err, casa, fetchImpl: nessunaRete, token: nessunaRete }), 0);
-  assert.equal(file.righe[file.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza.');
+  assert.equal(file.righe[file.righe.length - 1], 'UGUALE: 10 raccolte, 15 documenti, nessuna differenza; il prossimo feedback è #2900.');
 });
 
 test('un conteggio interrotto non si salva, e senza un conteggio da confrontare non si legge niente', async () => {
@@ -330,7 +348,7 @@ test('un conteggio interrotto non si salva, e senza un conteggio da confrontare 
   const u = uscita();
   const no = serverFinto(DOCUMENTI, { guasti: [{ status: 200, corpo: { collectionIds: ['feedback'] } }, { status: 403 }] });
   assert.equal(await main(['--progetto', PROGETTO], { out: u.out, err: u.err, casa, fetchImpl: no.fetchImpl, token: async () => 't', attendi: senzaAttese }), 1);
-  assert.ok(u.avvisi.some((a) => /Conteggio interrotto: Firestore ha detto no \(403\)/.test(a) && /Niente salvato/.test(a)), u.avvisi.join(''));
+  assert.ok(u.avvisi.some((a) => /Conteggio interrotto: Google ha detto no \(403\)/.test(a) && /Niente salvato/.test(a)), u.avvisi.join(''));
   assert.equal(existsSync(cartellaConteggi(casa)), false);
 
   const v = uscita();

@@ -48,6 +48,7 @@
     LEGGI_IMPOSTAZIONI: ['Lette le impostazioni', (k) => `Lette le impostazioni ${n(k)} volte`, 'impostazioni'],
     LEGGI_GESTIONE: ['Lette le impostazioni di Gestione', (k) => `Lette le impostazioni di Gestione ${n(k)} volte`, 'Gestione'],
     IMPOSTA_GESTIONE: ['Cambiata un\'impostazione di Gestione', (k) => `Cambiate ${n(k)} impostazioni di Gestione`, 'Gestione'],
+    APP_GESTIONE: ['Un\'app di Gestione', (k) => `App di Gestione, ${n(k)} volte`, 'Gestione'],
     CAPACITA_DETTAGLIO: ['Verificato cosa so fare', (k) => `Verificato cosa so fare ${n(k)} volte`, 'capacità'],
     NAVIGA: ['Aperta una pagina', (k) => `Aperte ${n(k)} pagine`, 'pagina'],
     APRI_FILE: ['Mostrato un file', (k) => `Mostrati ${n(k)} file`, 'file'],
