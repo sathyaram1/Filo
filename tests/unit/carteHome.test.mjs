@@ -982,7 +982,7 @@ test('#2711 «come all\'inizio» tiene i collegamenti; Filo li vede col loro nom
   assert.ok(r.griglia.includes('sito:yt') && r.griglia.includes('sito:wiki'), 'i collegamenti dell\'utente non spariscono');
   assert.ok(r.griglia.includes('cerca'));
   const dove = C.descrivi(l, { visibili: {}, nomi: { 'sito:yt': 'YouTube', 'sito:wiki': 'Wikipedia' } });
-  assert.deepEqual(dove.griglia.slice(13, 15), ['YouTube', 'Wikipedia']);
+  assert.deepEqual(dove.griglia.slice(14, 16),['YouTube', 'Wikipedia']);
   assert.equal(C.risolvi('sito:yt'), 'sito:yt');
   assert.equal(C.risolvi('YouTube'), null, 'per nome un collegamento lo trova il main, dalla sua voce');
 });
