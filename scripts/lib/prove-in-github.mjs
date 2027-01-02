@@ -17,7 +17,7 @@ export const VAR_QUI = 'FILO_PROVE_QUI';
 export const MINUTI_PER_PARTE = 2.5;
 // Uno spec che la mappa non ha mai misurato può durare anche tre minuti: ne riempie una da solo, finché ce ne sono.
 const MINUTI_MAI_MISURATO = MINUTI_PER_PARTE;
-// GitHub ne ha date 28 insieme senza coda, e main di solito ne usa da 11 a 17.
+// Con gli unit fanno al più una ventina: GitHub ne ha date 28 insieme senza coda, e di solito ne sono occupate 11.
 export const PARTI_SPEC_MAX = 10;
 // Gli unit sono circa 28 minuti di prove, che una macchina corre a tre per volta.
 export const PARTI_UNIT = 8;
