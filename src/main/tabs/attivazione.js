@@ -120,7 +120,7 @@ class AttivazioneSchede {
     if (da && typeof da === 'object' && tab._daInviare) {
       const testo = (x, n) => (typeof x === 'string' ? x.slice(0, n) : '');
       tab._daInviare.set(frame ? chiaveFrame(frame) : '', {
-        url: String((frame && frame.url) || ''), daPerdere: da.daPerdere !== false, testo: testo(da.testo, 2500), intorno: testo(da.intorno, 1500),
+        url: String((frame && frame.url) || ''), daPerdere: da.daPerdere !== false, nonTorna: da.nonTorna !== false, testo: testo(da.testo, 2500), intorno: testo(da.intorno, 1500),
         gesti: (Array.isArray(da.gesti) ? da.gesti : []).slice(-1000).filter((g) => g && Number.isFinite(g.t)).map((g) => ({
           t: g.t, come: testo(g.come, 20), nome: testo(g.nome, 80), volte: Number(g.volte) || 1, mandato: g.mandato === true, nellIndirizzo: g.nellIndirizzo === true,
         })),
