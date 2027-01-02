@@ -127,13 +127,12 @@
     for (const r of t.righe.slice(0, quante)) {
       const tr = nodo('tr');
       r.celle.forEach((c, i) => {
-        const td = nodo('td', typeof c === 'number' ? 'ga-tabella-numero' : '');
-        const testo = typeof c === 'number' ? cifra(c) : c;
+        const td = nodo('td', NUMERO.test(c) ? 'ga-tabella-numero' : '');
         if (!i && alClic && (r.ids || []).length) {
-          const b = nodo('button', 'ga-legame', testo);
-          b.addEventListener('click', () => alClic({ nome: String(r.celle[0]), ids: r.ids }));
+          const b = nodo('button', 'ga-legame', c);
+          b.addEventListener('click', () => alClic({ nome: r.celle[0], ids: r.ids }));
           td.append(b);
-        } else td.textContent = testo === null ? '—' : testo;
+        } else td.textContent = c;
         tr.append(td);
       });
       corpo.append(tr);
