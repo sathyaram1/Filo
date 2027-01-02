@@ -183,7 +183,7 @@
     // CAMBIATE va alle pagine di Filo quando la disposizione cambia. `rinnovata`: la griglia di partenza nuova, una volta.
     CARTE_HOME_GET: 'carte_home_get',             // {} → { ok, layout, primoIncontro, rinnovata? }
     CARTE_HOME_MODIFICA: 'carte_home_modifica',   // { mossa } → { ok, layout } | { ok:false, error, layout }
-    CARTE_HOME_CAMBIATE: 'carte_home_cambiate',   // broadcast { layout, tornate? } ; tornate: { tipo, prima } di una mossa chiesta a parole su tutta la disposizione
+    CARTE_HOME_CAMBIATE: 'carte_home_cambiate',   // broadcast { layout, aParole?, tornate? } ; aParole: una mossa chiesta a parole, che Ctrl+Z annulla ; tornate: { tipo, prima } se ha cambiato tutta la disposizione
     // La barra dei siti della nuova scheda (#1803), solo pagine filo://. La mossa è quella di SN_BARRA_SITI.applica;
     // AVVIA prende l'id di una voce-programma, mai un percorso.
     BARRA_SITI_GET: 'barra_siti_get',             // {} → { ok, voci }
