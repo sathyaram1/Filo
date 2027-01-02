@@ -425,6 +425,8 @@
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
     if (v.fermata && typeof v.fermata === 'object') out.fermata = { azione: String(v.fermata.azione || '').slice(0, MAX_AZIONE), motivo: String(v.fermata.motivo || '').slice(0, MAX_RIGA) };
+    const rifai = rifaiDi(v.rifai);
+    if (rifai) out.rifai = rifai;
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
     if (idConferma(v.alla)) out.alla = v.alla;
     if (v.turno) out.turno = v.turno;
