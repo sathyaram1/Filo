@@ -77,7 +77,7 @@ export function esitoDellaParte(job) {
  * cui parti sono tutte verdi. `unit`: 'verdi', 'rossi' o 'senza'. PURA.
  */
 export function leggiEsiti({ corsa, jobs, parti, sha }) {
-  if (!corsa || corsa.head_sha !== sha) return { altroCommit: true, verdi: [], rosse: [], unit: 'senza' };
+  if (!corsa || corsa.head_sha !== sha) return { esiti: [], verdi: [], rosse: [], unit: 'senza' };
   const di = new Map((jobs || []).map((j) => [j.name, j]));
   const esiti = parti.map((p) => ({ ...p, job: di.get(p.nome), esito: esitoDellaParte(di.get(p.nome)) }));
   const conSpec = esiti.filter((p) => p.specs);
