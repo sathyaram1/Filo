@@ -1628,28 +1628,28 @@
     && new RegExp(`[=:]\\s*${escRe(v)}(?:\\s+[A-Za-z_$][\\w$.]*)?\\s*\\(`).test(s);
   // Un messaggio composto da Filo sono più testi: il blocco che Filo scrive davanti, le sue voci una per una e il
   // messaggio dell'utente, che non risponde a un titolo che chiede la password (#4496). Il blocco si riconosce dai suoi
-  // segni, che un testo di altri non può scrivere (contenutoEsterno.js); i valori trovati si tolgono poi da tutto il testo.
+  // segni, che un testo di altri non può scrivere (contenutoEsterno.js). `voce`: ciò che si trova lì (il titolo di una
+  // pagina) si toglie solo da lì; il resto, memorie comprese, da tutto il testo.
   function testiDi(s) {
-    if (!s.includes('<<<') && !s.includes('═══')) return [s];
+    if (!s.includes('<<<') && !s.includes('═══')) return [{ t: s, da: 0 }];
     if (!global.SN_CONST && typeof require === 'function') require('./constants.js');
     if (!global.SN_ESTERNO && typeof require === 'function') require('./contenutoEsterno.js');
     const { INIZIO_DA_FILO, INIZIO_MESSAGGIO_UTENTE } = global.SN_CONST;
-    const tagli = new Set([0, s.length, ...global.SN_ESTERNO.iniziDelleVoci(s)]);
+    const voci = global.SN_ESTERNO.vociDi(s);
+    const soloLi = new Set(voci.filter((v) => !v[2]).map((v) => v[0]));
+    const tagli = new Set([0, s.length, ...voci.flatMap(([da, a]) => [da, a])]);
     const blocco = s.indexOf(INIZIO_DA_FILO);
     const utente = blocco < 0 ? -1 : s.indexOf(INIZIO_MESSAGGIO_UTENTE, blocco);
     if (utente >= 0) tagli.add(utente).add(utente + INIZIO_MESSAGGIO_UTENTE.length);
     const posti = [...tagli].sort((a, b) => a - b);
-    return posti.slice(1).map((fine, i) => s.slice(posti[i], fine));
+    return posti.slice(1).map((fine, i) => ({ t: s.slice(posti[i], fine), da: posti[i], voce: soloLi.has(posti[i]) }));
   }
+  // Il segno che chiude la busta di una pagina non è la risposta alla domanda in fondo alla pagina.
+  const trovaInTesto = (t, opzioni) => trovaInUno(t, opzioni)
+    .filter((x) => !(global.SN_ESTERNO && global.SN_ESTERNO.nomeDiMarcatura(x.valore)));
   function trova(valore, opzioni) {
-    const out = [];
-    let prima = 0;
-    for (const t of testiDi(testo(valore))) {
-      for (const x of trovaInUno(t, opzioni)) out.push(Number.isInteger(x.inizio) ? { ...x, inizio: x.inizio + prima } : x);
-      prima += t.length;
-    }
-    // Il segno che chiude la busta di una pagina non è la risposta alla domanda in fondo alla pagina.
-    return out.filter((x) => !(global.SN_ESTERNO && global.SN_ESTERNO.nomeDiMarcatura(x.valore)));
+    return testiDi(testo(valore)).flatMap(({ t, da }) => trovaInTesto(t, opzioni)
+      .map((x) => (Number.isInteger(x.inizio) ? { ...x, inizio: x.inizio + da } : x)));
   }
   function trovaInUno(vero, { giro = 0 } = {}) {
     if (!global.SN_RISERVATI_TESTO && typeof require === 'function') require('./riservatiNelTesto.js');
