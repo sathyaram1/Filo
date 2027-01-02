@@ -17,13 +17,17 @@ async function azioneRiavvio(action) {
   if (require('../../shim/storage').inIncognito()) return no('in incognito non si riavvia il computer: si fa da una finestra normale');
   const minuti = Math.round(Number(action.minuti)) || 0;
   if (op === 'quando' && !(minuti > 0 && minuti <= MAX_MINUTI)) return no(`minuti: fra quanti minuti, da 1 a ${MAX_MINUTI}`);
-  const tra = minuti > 0 ? Math.min(minuti, MAX_MINUTI) * MINUTO : 0;
+  if (op === 'annulla' && minuti > MAX_FERMO) return no(`minuti: al massimo ${MAX_FERMO} (60 giorni). Per sempre si spegne riavvioPc.acceso nelle Preferenze`);
+  const tra = minuti > 0 ? Math.min(minuti, op === 'annulla' ? MAX_FERMO : MAX_MINUTI) * MINUTO : 0;
+  // La risposta che sta chiedendo non è un lavoro che il riavvio interromperebbe.
+  const turno = require('../lavoriInCorso').mio();
   let r;
-  if (op === 'riavvia') r = await Riavvio.chiedi({ da: 'chat', conferma: true });
-  else if (op === 'quando') r = await Riavvio.programma(tra);
+  if (op === 'riavvia') r = await Riavvio.chiedi({ da: 'chat', conferma: true, turno });
+  else if (op === 'quando') r = await Riavvio.programma(tra, { turno });
   else if (op === 'ricorda') r = await Riavvio.ricorda(tra);
-  else if (op === 'annulla') r = await Riavvio.disdici();
-  else r = await Riavvio.comeVa();
+  else if (op === 'annulla') r = await Riavvio.disdici(tra);
+  else if (op === 'riprendi') r = await Riavvio.riprendi();
+  else r = await Riavvio.comeVa({ turno });
   if (!r.ok) return no(r.error);
   const { ok, aperti, ...resto } = r;
   return si({ ...resto, nomi: aperti || [] });
