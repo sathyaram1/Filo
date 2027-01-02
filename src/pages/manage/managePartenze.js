@@ -231,7 +231,7 @@
     if (el.registro.open) await leggiRegistro();
   }
 
-  const mostrata = () => !!document.querySelector('.mg-tab[data-tab="partenze"].mg-tab--active');
+  const mostrata = () => window.SN_MANAGE_SCHEDA.attiva() === 'partenze';
   el.cerca.addEventListener('input', filtra);
   el.registro.addEventListener('toggle', () => { if (el.registro.open) leggiRegistro(); });
   el.altri.addEventListener('click', () => leggiRegistro(true));
