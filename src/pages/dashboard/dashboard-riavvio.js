@@ -76,7 +76,8 @@
     const perche = s.fallito ? { etichetta: 'Perché?', verbo: 'show', forte: !s.mancano.length, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
     const riprova = s.mancano.length ? { etichetta: 'Riprova', forte: true, titolo: 'Riapro ciò che manca', fai: fai('riprova') } : null;
     return {
-      ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
+      ...base, icona: 'reload', titolo: 'Windows', stato: s.frase,
+      hover: [s.mancano.length ? `Manca: ${s.mancano.join(', ')}` : '', elenco.length ? `È tornato: ${elenco.join(', ')}` : ''].filter(Boolean).join('\n'),
       principale: riprova || perche, secondaria: riprova && perche, etichettaTogli: 'Togli',
       voci: aperta ? (s.tornati || []).map((t) => ({ testo: t.testo, coda: t.coda, codaLunga: true, titolo: t.titolo || t.testo })) : [],
       dettaglio: elenco.map((t) => `- ${t}`),
