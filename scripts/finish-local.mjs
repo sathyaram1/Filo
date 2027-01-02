@@ -575,6 +575,8 @@ async function main() {
     '  (nessun argomento)   chiude il lavoro: controlli, verifica, richiesta di fusione',
     '  --check              esegue i controlli e si ferma prima di chiedere la fusione',
     '                       (con npm: `npm run finish -- --check`, oppure `npm run finish:check`)',
+    '  --solo [spec…]       con --check: gli unit e gli spec scritti qui, niente altro. Per chi corregge o riallinea:',
+    '                       `npm run finish:check -- --solo tests/a.spec.mjs tests/b.spec.mjs`',
     '  --feedback <N>       la pratica di questo lavoro (numero o id): senza, quella scritta da',
     '                       verify-local start --feedback. Senza nessuna delle due non si chiude.',
     '                       Un lavoro locale provato, o approvato da te, non aspetta il sì.',
