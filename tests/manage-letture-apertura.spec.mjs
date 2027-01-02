@@ -9,6 +9,7 @@ const URL = 'filo://manage/manage.html';
 
 let server;
 const chiamate = { fusioni: 0 };
+let versioni = null;   // null: un server di prima, senza la porta delle versioni
 test.beforeAll(async () => {
   server = createServer((req, res) => {
     let corpo = '';
