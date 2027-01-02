@@ -82,7 +82,7 @@ const CASI = [
   { codice: 'registrazione', frase: 'c\'è una registrazione in corso', passa: true, riga: () => 'C’è una registrazione in corso: si interrompe', blocca: (f) => f.registra() },
   { codice: 'trascrizione', frase: 'sto ascoltando dal microfono', passa: true, riga: () => 'Filo sta ascoltando dal microfono: si interrompe', blocca: (f) => f.microfono() },
   // A chi legge conta la chiamata aperta adesso: la pausa fra due chiamate direbbe «sta lavorando» a lavoro finito.
-  { codice: 'modelli', ...LAVORO, blocca: (f, o) => (o.elenco || o.turno ?f.modelliAdesso(o.turno) : f.modelli()) },
+  { codice: 'modelli', ...LAVORO, blocca: (f, o) => (o.elenco || o.turno ? f.modelliAdesso(o.turno) : f.modelli()) },
   { codice: 'scaricamento', frase: 'c\'è uno scaricamento non finito', passa: true, riga: () => 'C’è uno scaricamento non finito: si interrompe', blocca: (f) => f.scaricamenti() },
   { codice: 'caricamento', frase: 'una pagina sta mandando un file', passa: true, riga: () => 'Una pagina sta mandando un file: si interrompe', blocca: (f) => f.caricamenti() },
   { codice: 'suono', frase: 'una scheda sta suonando o mostrando un video', schede: (t) => t.schedeCheSuonano() },
