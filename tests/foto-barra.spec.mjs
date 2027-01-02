@@ -35,7 +35,7 @@ async function conLaFoto(userData, foto, passo, { primaDiAprire = null, bloccata
     let p = null;
     await expect.poll(() => !!(p = app.windows().find((w) => w.url().includes('foto.html?f='))), { timeout: 20_000 }).toBe(true);
     await expect.poll(() => p.evaluate(() => !!window.SN_FOTO_RITOCCO?.attiva()?.pronta()), { timeout: 15_000 }).toBe(true);
-    if (!bloccata) await p.locator('.pd-striscia').click();
+    if (!bloccata) await apriDallaLinguetta(p);
     await expect(nella(p, 'copri')).toBeInViewport({ ratio: 1 });
     await passo(p, app);
   } finally {
