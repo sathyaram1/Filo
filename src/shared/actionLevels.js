@@ -130,7 +130,13 @@
 
   // La spiegazione per il popup di conferma a pezzi: stringhe (parole di Filo) e
   // riquadri ({ citazione } o { elenco }) col testo che non è suo.
+  // `_effetto`: che cosa succede secondo il guardiano. È una frase nata anche da scritte di altri, quindi sta in un riquadro.
   function describeParts(action) {
+    const parti = partiDi(action);
+    const effetto = parti.length && action._effetto ? String(action._effetto.motivo || '').trim() : '';
+    return effetto ? [...parti, '\n\nChe cosa succede:\n', cit(effetto)] : parti;
+  }
+  function partiDi(action) {
     if (!action || typeof action !== 'object') return [];
     const entry = REGISTRY[String(action.type || '').toUpperCase()];
     if (!entry) return [];
