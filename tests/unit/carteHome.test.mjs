@@ -69,6 +69,13 @@ test('#4310 ingrandire e rimpicciolire: chi è coperto va nel primo posto che lo
   assert.deepEqual(C.posti(JSON.parse(JSON.stringify(larga))), C.posti(larga));
   assert.ok(C.applica(l, { tipo: 'misura', carta: 'cerca', passo: 1 }).errore);
   assert.ok(C.applica(l, { tipo: 'misura', carta: 'ora', misura: [3, 3] }).errore);
+  // In fondo un'app grande sale quanto basta, anche chiesta a parole con un posto: dall'elenco e già in griglia.
+  const quasiVuota = C.normalizza({ versione: 3, unica: true, griglia: ['ora'], riposti: ['editor'] });
+  const inFondo = C.applica(quasiVuota, { tipo: 'sposta', carta: 'editor', cella: 15 });
+  assert.equal(inFondo.errore, undefined);
+  assert.deepEqual(dove(inFondo.layout, 'editor'), { id: 'editor', c: 12, w: 3, h: 2 });
+  const inAlto = C.applica(inFondo.layout, { tipo: 'sposta', carta: 'editor', cella: 3 }).layout;
+  assert.equal(dove(C.applica(inAlto, { tipo: 'sposta', carta: 'editor', cella: 18 }).layout, 'editor').c, 12);
 });
 
 test('#4310 chi non aveva toccato niente riceve la partenza nuova e può tornare indietro; chi l\'aveva toccata la ritrova identica', () => {
