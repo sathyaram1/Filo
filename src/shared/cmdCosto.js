@@ -71,7 +71,8 @@
     ['appdata', 'roaming', 'microsoft', 'protect'],
   ];
   const NOME_DELICATO = /^(?:\.env(?:\..+)?|id_(?:rsa|dsa|ecdsa|ed25519)|.+\.(?:pem|key|p12|pfx|kdbx|keychain-db)|credentials(?:\.json)?|\.htpasswd|\.netrc|_netrc|\.pgpass|\.git-credentials|\.npmrc|\.pypirc|key[34]\.db|logins\.json)$/;
-  const inizia = (segs, pre) => pre.length <= segs.length && pre.every((s, i) => segs[i] === s);
+  // Un ciclo e non `every`: si chiede un centinaio di volte per ogni percorso nominato.
+  const inizia = (segs, pre) => { for (let i = 0; i < pre.length; i++) if (segs[i] !== pre[i]) return false; return true; };
 
   // I profili di PowerShell stanno nella cartella Documenti vera, che il sistema può tenere altrove (OneDrive, un nome
   // tradotto): la dice il main. Il file si riconosce anche dal nome, ovunque stia.
