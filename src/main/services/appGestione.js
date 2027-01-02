@@ -167,7 +167,7 @@ function crea({
   }
 
   async function classificaTutto() {
-    if (classe || !feed) return;
+    if (classe || !feed || !vive().some(giudizioUsato)) return;
     const io = { ferma: new AbortController() };
     classe = io;
     inciampo = '';
