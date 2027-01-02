@@ -870,7 +870,7 @@ test('#2887.1 a parole, l\'app finita nel «+» per far posto la nomina la riga 
 });
 
 test('#3927 a griglia piena una voce che il computer comincia a dire sta nel «+», e una carta tolta che non ha posto la mossa la dice', () => {
-  const ids = Array.from({ length: C.CELLE - 11 }, (_, i) => `sito:v${i}`);
+  const ids = Array.from({ length: C.CELLE - 12 }, (_, i) => `sito:v${i}`);
   const fisso = C.applica(diPrima(), FISSO).layout;
   const piena = C.applica(fisso, { tipo: 'collegamenti', ids }).layout;
   assert.ok(!C.vista(piena).includes(null));
