@@ -1,0 +1,231 @@
+// Cosa aggiornare fra le librerie di altri, e il package.json e il lock che ne escono (#4394). npm rifà solo il lock: in
+// questa parte non gira nessun codice delle librerie. Regole: src/shared/librerie.js; prove: tests/unit/librerie.test.mjs.
+
+import { execFile } from './lanci-nascosti.cjs';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { chiedi } from './commitGithub.mjs';
+
+const require = createRequire(import.meta.url);
+require('../../src/shared/librerie.js');
+export const L = globalThis.SN_LIBRERIE;
+
+const CAMPI = ['dependencies', 'devDependencies'];
+const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
+const copia = (o) => structuredClone(o);
+
+/** Il semver di npm stesso: qui node_modules non c'è, perché niente di altri si installa accanto ai segreti. */
+export function semverDiNpm() {
+  const npm = process.env.npm_execpath || join(dirname(realpathSync(process.execPath)), '..', 'lib', 'node_modules', 'npm', 'package.json');
+  try { return createRequire(npm)('semver'); } catch { return require('semver'); }
+}
+
+/** JSON dai registri pubblici: con `corpo` è una POST. Il token va solo a GitHub. */
+export async function leggi(url, corpo) {
+  const gh = url.startsWith('https://api.github.com/') && process.env.GH_TOKEN;
+  const r = await chiedi(url, {
+    method: corpo ? 'POST' : 'GET', body: corpo ? JSON.stringify(corpo) : undefined,
+    headers: { ...(corpo ? { 'content-type': 'application/json' } : {}), ...(gh ? { authorization: `Bearer ${gh}` } : {}) },
+  });
+  if (!r.ok) throw new Error(`${new URL(url).host} ha risposto ${r.status}`);
+  return r.json();
+}
+
+/** L'impronta, nella forma del lock, dei byte che stanno all'indirizzo del nostro 7-Zip. */
+export async function improntaSetteZip({ resolved }) {
+  const r = await chiedi(resolved);
+  return r.ok ? `sha512-${createHash('sha512').update(Buffer.from(await r.arrayBuffer())).digest('base64')}` : '';
+}
+
+/** npm rifà il lock di { pkg, lock } in una cartella a parte, senza scaricare né lanciare niente, e senza i nostri token. */
+async function conNpm({ pkg, lock }, argomenti, adesso) {
+  const dir = mkdtempSync(join(tmpdir(), 'filo-librerie-'));
+  try {
+    writeFileSync(join(dir, 'package.json'), json(pkg));
+    writeFileSync(join(dir, 'package-lock.json'), json(lock));
+    const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/TOKEN|PASSPHRASE|SECRET|^npm_|^GITHUB_|^ACTIONS_/i.test(k)));
+    const prima = new Date(adesso - L.GIORNI_ATTESA * 86400000).toISOString();
+    await new Promise((ok, ko) => {
+      execFile('npm', [...argomenti, '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', `--before=${prima}`],
+        { cwd: dir, env, timeout: 600_000, maxBuffer: 32 * 1024 * 1024, shell: process.platform === 'win32' },
+        (e, _out, err) => (e ? ko(new Error((/npm error code (\w+)/.exec(String(err)) || [])[1] || 'npm non ha rifatto il lock')) : ok()));
+    });
+    return { pkg, lock: JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8')) };
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+
+const diretta = (pkg, nome) => CAMPI.find((c) => pkg[c]?.[nome]);
+const coppie = (lock) => [...new Set(L.copie(lock).filter((c) => c.nome !== L.SETTE_ZIP).map((c) => `${c.nome}@${c.versione}`))]
+  .map((k) => [k.slice(0, k.lastIndexOf('@')), k.slice(k.lastIndexOf('@') + 1)]);
+
+/** La più piccola stabile sopra `versione` che nessun avviso tocca: la «versione corretta» dell'avviso. null: non c'è. PURA. */
+export function versioneCorretta(versione, scheda, avvisi, semver) {
+  return Object.keys(scheda.versions || {})
+    .filter((v) => semver.valid(v) && !semver.prerelease(v) && semver.gt(v, versione))
+    .sort(semver.compare)
+    .find((v) => !avvisi.some((a) => semver.satisfies(v, a.vulnerable_versions))) || null;
+}
+
+/** La stabile più alta uscita da almeno sette giorni, non oltre `latest` né ritirata, sotto `sotto`. PURA. */
+export function ultimaMatura(scheda, adesso, semver, sotto = '') {
+  const latest = scheda['dist-tags']?.latest;
+  return Object.keys(scheda.versions || {})
+    .filter((v) => semver.valid(v) && !semver.prerelease(v) && !scheda.versions[v].deprecated && L.matura(scheda.time?.[v], adesso)
+      && (!latest || semver.lte(v, latest)) && (!sotto || semver.lt(v, sotto)))
+    .sort(semver.rcompare)[0] || null;
+}
+
+const scheda = (nome) => leggi(L.REGISTRO + nome.replace('/', '%2f'));
+const installata = (lock, nome) => lock.packages[`node_modules/${nome}`]?.version || '';
+
+/**
+ * I candidati di oggi, gli avvisi per primi: [{ nome, tipo: 'avviso'|'ordinario'|'indirette' }]. `setteZip`: la versione
+ * di 7-Zip da costruire, '' se siamo in pari.
+ */
+export async function elenco({ pkg, lock, ferme, adesso, semver }) {
+  const male = await L.avvisi(coppie(lock), leggi, Object.keys(ferme.avvisiAccettati));
+  const rotte = [...new Set([...male.keys()].map((k) => k.slice(0, k.lastIndexOf('@'))))].sort();
+  const voci = rotte.map((nome) => ({ nome, tipo: 'avviso' }));
+  for (const nome of CAMPI.flatMap((c) => Object.keys(pkg[c] || {}))) {
+    if (rotte.includes(nome) || nome === L.SETTE_ZIP) continue;
+    const v = ultimaMatura(await scheda(nome), adesso, semver, ferme.ferme[nome]?.sotto);
+    if (v && semver.gt(v, installata(lock, nome))) voci.push({ nome, tipo: 'ordinario' });
+  }
+  voci.push({ nome: 'indirette', tipo: 'indirette' });
+  const sz = await setteZipNuovo(installata(lock, L.SETTE_ZIP), adesso, ferme);
+  if (sz) voci.push({ nome: L.SETTE_ZIP, tipo: sz.tipo });
+  return { voci, setteZip: sz?.versione || '' };
+}
+
+/** La versione ufficiale di 7-Zip da prendere. null: in pari. Con una falla nota e nessuna correzione, `versione` è ''. */
+async function setteZipNuovo(ora, adesso, ferme) {
+  const uscite = (await leggi('https://api.github.com/repos/ip7z/7zip/releases?per_page=50'))
+    .filter((r) => !r.draft && !r.prerelease && /^\d\d\.\d\d$/.test(r.tag_name) && !(r.tag_name >= (ferme.ferme[L.SETTE_ZIP]?.sotto || '99.99')))
+    .map((r) => ({ v: r.tag_name, quando: r.published_at })).sort((a, b) => a.v.localeCompare(b.v));
+  const nostra = ora.split('.').slice(0, 2).map((n) => n.padStart(2, '0')).join('.');
+  const dopo = uscite.filter((u) => u.v > nostra);
+  if ((await L.fattiSetteZip(ora, leggi)).vulnerabile) {
+    for (const u of dopo) if (!(await L.fattiSetteZip(u.v, leggi)).vulnerabile) return { tipo: 'avviso', versione: u.v };
+    return { tipo: 'avviso', versione: '' };
+  }
+  const v = dopo.filter((u) => L.matura(u.quando, adesso)).pop()?.v;
+  return v ? { tipo: 'ordinario', versione: v } : null;
+}
+
+/** La deroga di package.json che vale per chi chiede `nome` all'intervallo `chiesto`, o null. */
+function deroga(pkg, nome, chiesto, semver) {
+  return Object.keys(pkg.overrides || {}).find((k) => k.startsWith(`${nome}@`) && semver.validRange(chiesto)
+    && semver.intersects(chiesto, k.slice(nome.length + 1))) || null;
+}
+
+/** package.json e lock con ogni copia vulnerabile di `nome` alla sua versione corretta. null: una correzione non c'è. PURA. */
+export function correggi({ pkg, lock }, nome, { rotte, schedaDi, avvisi, semver }) {
+  const p = copia(pkg);
+  const l = copia(lock);
+  for (const c of L.copie(lock).filter((x) => x.nome === nome && rotte.includes(x.versione))) {
+    const F = versioneCorretta(c.versione, schedaDi, avvisi, semver);
+    if (!F) return null;
+    const m = schedaDi.versions[F];
+    const { dev, optional, devOptional, peer } = lock.packages[c.percorso];
+    l.packages[c.percorso] = JSON.parse(JSON.stringify({
+      version: F, resolved: m.dist.tarball, integrity: m.dist.integrity, dev, optional, devOptional, peer, license: m.license,
+      dependencies: m.dependencies, optionalDependencies: m.optionalDependencies, peerDependencies: m.peerDependencies,
+      peerDependenciesMeta: m.peerDependenciesMeta, bin: m.bin, engines: m.engines, os: m.os, cpu: m.cpu,
+      hasInstallScript: m.hasInstallScript || undefined,
+    }));
+    const campo = diretta(p, nome);
+    if (campo && c.percorso === `node_modules/${nome}`) p[campo][nome] = (p[campo][nome].startsWith('^') ? '^' : '') + F;
+    // Chi la chiede a un intervallo che la corretta non soddisfa la riceve con una deroga, come le altre di package.json.
+    for (const v of Object.values(lock.packages)) {
+      const chiesto = v === lock.packages[''] ? '' : (v.dependencies?.[nome] || v.optionalDependencies?.[nome]);
+      if (!chiesto) continue;
+      const k = deroga(p, nome, chiesto, semver);
+      const vale = k ? p.overrides[k] : chiesto;
+      if (semver.satisfies(c.versione, vale) && !semver.satisfies(F, vale)) p.overrides = { ...p.overrides, [k || `${nome}@${chiesto}`]: `^${F}` };
+    }
+  }
+  for (const campo of CAMPI) if (p[campo]) l.packages[''][campo] = p[campo];
+  return { pkg: p, lock: l };
+}
+
+/**
+ * L'aggiornamento di un candidato, giudicato. → { esito, nome, prima, versione, avvisi, dettaglio, pkg?, lock? }, con esito
+ * pronta | niente | libreria_nuova | senza_correzione | non_riuscita. `fuori`: per le indirette, chi è rimasto indietro
+ * con un motivo che qualcuno deve guardare.
+ */
+export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSetteZip = '' }) {
+  const { nome, tipo } = voce;
+  const accettati = Object.keys(ferme.avvisiAccettati);
+  const giudizio = async (dopo) => {
+    const { cambiate, problemi, nuove } = L.confronta(lock, dopo.lock);
+    // Ciò che si ferma comunque non si va a chiedere ai registri.
+    const fatti = problemi.length || nuove.length ? () => null : await L.raccogli(cambiate, leggi, { improntaSetteZip, accettati });
+    return L.giudica({ primaPkg: pkg, dopoPkg: dopo.pkg, primaLock: lock, dopoLock: dopo.lock, fatti, adesso });
+  };
+  if (tipo === 'indirette') return indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati });
+
+  const base = { nome, prima: [...new Set(L.copie(lock).filter((c) => c.nome === nome).map((c) => c.versione))], versione: '', avvisi: [], dettaglio: '' };
+  let chiesto = null;
+  if (nome === L.SETTE_ZIP) {
+    if (!urlSetteZip) return { ...base, esito: voce.costruita === false ? 'non_riuscita' : 'senza_correzione', dettaglio: voce.costruita === false ? 'la ricetta non costruisce la versione nuova' : '' };
+    chiesto = { pkg: copia(pkg), lock };
+    chiesto.pkg.dependencies[nome] = urlSetteZip;
+  } else if (tipo === 'avviso') {
+    const s = await scheda(nome);
+    const tutti = Object.keys(s.versions).filter((v) => semver.valid(v));
+    const note = ((await leggi(`${L.REGISTRO}-/npm/v1/security/advisories/bulk`, { [nome]: tutti }))[nome] || []).filter((a) => !accettati.includes(L.idAvviso(a)));
+    const rotte = base.prima.filter((v) => note.some((a) => semver.satisfies(v, a.vulnerable_versions)));
+    if (!rotte.length) return { ...base, esito: 'niente' };
+    base.avvisi = note.filter((a) => rotte.some((v) => semver.satisfies(v, a.vulnerable_versions))).map(L.idAvviso);
+    chiesto = correggi({ pkg, lock }, nome, { rotte, schedaDi: s, avvisi: note, semver });
+    if (!chiesto) return { ...base, esito: 'senza_correzione' };
+  } else {
+    const v = ultimaMatura(await scheda(nome), adesso, semver, ferme.ferme[nome]?.sotto);
+    if (!v || !semver.gt(v, installata(lock, nome))) return { ...base, esito: 'niente' };
+    chiesto = { pkg: copia(pkg), lock };
+    const campo = diretta(pkg, nome);
+    chiesto.pkg[campo][nome] = (pkg[campo][nome].startsWith('^') ? '^' : '') + v;
+  }
+  let dopo;
+  try { dopo = await conNpm(chiesto, ['install'], adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
+  base.versione = [...new Set(L.copie(dopo.lock).filter((c) => c.nome === nome).map((c) => c.versione))].join(', ');
+  const g = await giudizio(dopo);
+  if (!g.ok) return { ...base, esito: g.motivo === 'libreria_nuova' ? 'libreria_nuova' : g.motivo === 'niente' ? 'niente' : 'non_riuscita', dettaglio: g.dettaglio };
+  if (tipo === 'avviso' && nome !== L.SETTE_ZIP && (await L.avvisi(coppie(dopo.lock).filter(([n]) => n === nome), leggi, accettati)).size) {
+    return { ...base, esito: 'non_riuscita', dettaglio: 'una copia resta alla versione col difetto' };
+  }
+  return { ...base, ...dopo, esito: 'pronta', cambiate: g.cambiate.length };
+}
+
+/** Chi non è una dipendenza diretta, tutto insieme: dentro gli intervalli già chiesti, e senza chi fermerebbe gli altri. */
+async function indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati }) {
+  const rotte = new Set([...(await L.avvisi(coppie(lock), leggi, accettati)).keys()].map((k) => k.slice(0, k.lastIndexOf('@'))));
+  const esclusi = new Set([...rotte, ...Object.keys(ferme.ferme), ...CAMPI.flatMap((c) => Object.keys(pkg[c] || {}))]);
+  const fuori = [];
+  const base = { nome: 'indirette', prima: [], versione: '', avvisi: [], dettaglio: '', fuori };
+  for (let giro = 0; giro < 30; giro += 1) {
+    const nomi = [...new Set(L.copie(lock).map((c) => c.nome))].filter((n) => !esclusi.has(n));
+    let dopo;
+    try { dopo = await conNpm({ pkg, lock }, ['update', ...nomi], adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
+    const { cambiate, nuove } = L.confronta(lock, dopo.lock);
+    // Una versione presa per un avviso prima dei sette giorni: npm la riporterebbe indietro.
+    const indietro = cambiate.filter((c) => c.prima.length && c.prima.every((v) => semver.lt(c.versione, v))).map((c) => c.nome);
+    const portano = nuove.flatMap((n) => cambiate.filter((c) => L.copie(dopo.lock).some((x) => x.nome === c.nome && x.versione === c.versione
+      && [dopo.lock.packages[x.percorso].dependencies, dopo.lock.packages[x.percorso].optionalDependencies, dopo.lock.packages[x.percorso].peerDependencies].some((d) => d?.[n])) && !nuove.includes(c.nome))
+      .map((c) => ({ nome: c.nome, versione: c.versione, prima: c.prima, esito: 'libreria_nuova', dettaglio: n, avvisi: [] })));
+    if (indietro.length || portano.length) {
+      for (const n of indietro) esclusi.add(n);
+      for (const x of portano) { if (!esclusi.has(x.nome)) fuori.push(x); esclusi.add(x.nome); }
+      continue;
+    }
+    const g = await giudizio(dopo);
+    if (g.ok) return { ...base, ...dopo, esito: 'pronta', cambiate: g.cambiate.length, versione: g.cambiate.map((c) => `${c.nome} ${c.versione}`).join(', ') };
+    if (g.motivo === 'niente') return { ...base, esito: 'niente' };
+    if (!g.nome || esclusi.has(g.nome)) return { ...base, esito: g.motivo === 'libreria_nuova' ? g.motivo : 'non_riuscita', dettaglio: g.dettaglio };
+    esclusi.add(g.nome);
+  }
+  return { ...base, esito: 'non_riuscita', dettaglio: 'troppe librerie da lasciare indietro' };
+}
