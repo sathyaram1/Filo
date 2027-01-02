@@ -667,7 +667,8 @@
     const v = col.di(r);
     if (col.tipo === 'testo') return String(v == null ? '' : v);
     if (v === undefined) return '';
-    if (col.tipo === 'n') return sotto(v) ? SOTTO : String(v.n);
+    if (v === null) return '—';
+    if (col.tipo === 'n') return sotto(v) ? SOTTO : (col.scrivi ? col.scrivi(v) : String(v.n));
     if (col.tipo === 'quota') return sotto(v) ? SOTTO : (v.quota == null ? '—' : `${Math.round(v.quota * 100)}%`);
     if (col.tipo === 'fasce') return (v || []).map((c, i) => `${col.nomi[i]}: ${sotto(c) ? SOTTO : c.n}`).join(', ');
     if (col.tipo === 'chips') return (v || []).map((x) => `${x.etichetta} ${sotto(x.cella) ? SOTTO : x.cella.n}`).join(', ');
