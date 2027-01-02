@@ -40,11 +40,9 @@ test('nessuna combinazione di zoom, finestra, ricerca e sola lettura fa uscire l
     await finestra(app, f);
     for (const banner of [false, true]) {
       for (const ricerca of [false, true]) {
-        await page.evaluate(({ banner, ricerca }) => {
-          document.getElementById('mgBanner').hidden = !banner;
-          const bar = document.getElementById('mgSearchBar');
-          if (bar && bar.hidden === ricerca) document.getElementById('mgSearchToggle').click();
-        }, { banner, ricerca });
+        await page.evaluate((b) => { document.getElementById('mgBanner').hidden = !b; }, banner);
+        await apriScheda(page, ricerca ? 'cerca' : 'inbox');
+        await expect(page.locator('#mgSearchBar')).toBeVisible({ visible: ricerca });
         for (const l of ZOOM) {
           await zoom(app, l);
           await page.waitForTimeout(250);
