@@ -158,7 +158,7 @@ test('se il server non lo segna fidato, il lavoro server resta e il messaggio lo
   await page.locator('#mgAcceptLocalBtn').click();
   await conto(page, 'queue').toBe('1');
   await expect(page.locator('#mgToast')).toContainText('Non segnato fidato: feedback inesistente');
-  await tabBtn(page, 'queue').click();
+  await apriScheda(page, 'queue');
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgFiduciaBtn')).toBeVisible();
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'false');
@@ -171,7 +171,7 @@ test('se il server lo lascia non fidato, la pratica non si dice fidata e il mess
   await page.locator('#mgAcceptLocalBtn').click();
   await conto(page, 'queue').toBe('1');
   await expect(page.locator('#mgToast')).toContainText('Resta non fidato');
-  await tabBtn(page, 'queue').click();
+  await apriScheda(page, 'queue');
   await page.locator('.mg-item').click();
   await expect(page.locator('#mgFiduciaBtn')).toHaveAttribute('aria-pressed', 'false');
 });
