@@ -278,6 +278,7 @@
       ...gestiDi(r).map((g) => voce(g.menu || g.tasto, g.icona, g.fai)),
       ...(!o.stato && o.tolta !== 'tardi' ? [voce('Apri nel Quaderno', 'openTab', () => nelQuaderno(r))] : []),
       ...(chiusa ? [] : [voce('Copia il testo', 'copy', () => copia(o.imparato.text))]),
+      ...(o.stato ? [vediTutte()] : []),
     ];
   }
 
