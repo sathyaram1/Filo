@@ -148,7 +148,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori, v
     ...(d.perche ? [`\n\n${d.perche}`] : []),
   ];
   const avviso = d.digita ? Levels.avvisoDelComando(action) : '';
-  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, ...(avviso ? { avviso } : {}) };
+  return { risposta: d.risposta, digita: d.digita, parti, contati, perimetro, ...delCodice, ...(avviso ? { avviso } : {}), ...(daDire ? { guardiano: daDire } : {}) };
 }
 
 // L'esito di una ricerca fra i documenti chiesta in una cartella di un altro computer (#1499): niente disco, si dice.
