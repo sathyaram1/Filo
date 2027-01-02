@@ -12,7 +12,7 @@ export function pdf(pagine) {
   const o = [null, '<< /Type /Catalog /Pages 2 0 R >>', '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
   const id = (i) => 4 + i * 2;
   o[2] = `<< /Type /Pages /Kids [${pagine.map((_, i) => `${id(i)} 0 R`).join(' ')}] /Count ${pagine.length} >>`;
-  pagine.forEach(({ w = 595, h = 842, testi = [], nota = null }, i) => {
+  pagine.forEach(({ w = 595, h = 842, testi = [], nota = null, link = [] }, i) => {
     const corpo = testi.map(([x, y, s, t]) => `BT 0 g /F1 ${s} Tf ${x} ${y} Td ${scritta(t)} Tj ET`).join(' ');
     const note = nota ? [`<< /Type /Annot /Subtype /Text /Rect [${nota.posto.join(' ')}] /Contents ${scritta(nota.testo)} /T (Giulia) /C [1 1 0] /F 4 /P ${id(i)} 0 R >>`] : [];
     o[id(i)] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Contents ${id(i) + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> /Annots [${note.join(' ')}] >>`;
