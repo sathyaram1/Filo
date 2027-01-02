@@ -70,7 +70,7 @@ function finita(k) {
   if (!x) return;
   clearTimeout(x.timer);
   inViaggio.delete(k);
-  scade(x.sito, x.url);
+  scade(x.sito);
 }
 
 Cookies.osservaRichieste((d) => {
