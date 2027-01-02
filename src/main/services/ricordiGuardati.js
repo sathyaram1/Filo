@@ -90,6 +90,22 @@ async function tieni(p) {
 }
 const scarta = (p) => (Disco.inIncognito() ? null : Attesa().esci(p.id));
 
+// ── Per i contatori (#4508): il tipo, il livello e il costo, mai il ricordo ──
+async function infoDi(p) {
+  try {
+    const impostazioni = await globalThis.SN_STORAGE.getSettings();
+    const ing = globalThis.SN_ACTION_LEVELS.ingressi(azioneDi([p]), { impostazioni });
+    const { livello, costo } = require('./autonomiaFonti').decisioneAutonomia(ing, { impostazioni, guardato: true });
+    return { livello, costo };
+  } catch (_) { return {}; }
+}
+// Un ricordo del riassunto non l'ha chiesto nessuno in chat: fra le azioni di Filo non entra.
+function decisa(p, tipo, info, esito) {
+  if (p.daChat) contaSe('confermaDecisa', tipo, { ...info, origine: 'chat', risposta: esito === 'automatica' ? 'si' : 'no' }, esito);
+}
+// «Annulla» sulla riga subito dopo è un'azione annullata; Ctrl+Z disfa altro.
+const annullabile = (...ps) => contaSe('azioneDiFilo', tipoDi(ps[0].mossa), ps.map((p) => p.id), { soloDaLi: true });
+
 // Un ricordo misto (#4500): una riscrittura sola, dalle sole parole dell'utente, che ripassa dal giudizio.
 async function parteBuona(p, voci, motivo) {
   const testo = await Guardiano.riscrivi({ azione: azioneDi([p]), voci, motivo });
