@@ -270,7 +270,8 @@
         sfondoHomeParole: 'la richiesta di uno sfondo a parole: parte con Invio e fa la stessa cosa della chat, con le azioni sulle immagini',
       },
       messaggi: {
-        RETE_DA_SOLA: 'legge se questo computer dà a Filo le reti in vista, per nascondere il cambio automatico dove non può funzionare: non salva niente',
+        RETE_DA_SOLA: 'legge se questo computer dà a Filo le reti in vista, per nascondere il cambio automatico dove non può funzionare e per dire se su Windows manca il permesso: non salva niente',
+        SISTEMA_APRI_IMPOSTAZIONI: 'apre le impostazioni di Windows sul permesso della posizione, che serve a leggere le reti vicine: dalla chat lo spiega la risposta sulla rete',
         AVVISI_CENTRO_VOCI: 'legge quali avvisi al centro dello schermo questo computer può dare, per nascondere gli altri: non salva niente',
         AVVISI_CENTRO_ESEMPIO: 'mostra un avviso d’esempio col valore del cursore: dalla chat l’esempio compare da sé dopo il cambio',
         SFONDO_HOME_IMPOSTA: 'IMPOSTA_ESTETICA',
