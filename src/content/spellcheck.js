@@ -3215,7 +3215,8 @@
     if (!state || !segno || !segno.dubbio || segno.segno !== 'errore' || !modelloErrori()) return false;
     if (anticipata && chiedeQui) return { stato: 'aspetta', esito: Promise.resolve('aspetta') };
     const k = R().chiaveVerdetto(segno);
-    const inVolo = state.inViaggio.find((v) => v.risposta && v.start < segno.end && v.end > segno.start);
+    // Chi clicca vuole il giudizio sulla parola, che dà solo il controllo rapido.
+    const inVolo = state.inViaggio.find((v) => v.risposta && (anticipata || v.id[0] === 'r') && v.start < segno.end && v.end > segno.start);
     if (inVolo) return { stato: 'in_volo', esito: inVolo.risposta.then(esitoDi, () => 'fallito') };
     state.richiesti.add(k);
     // Fuori dalla base, così il pezzo torna nuovo anche se era già stato mandato; ciò che era da giudicare resta.
