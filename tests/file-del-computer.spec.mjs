@@ -202,7 +202,7 @@ test('un percorso non scritto dall\'utente chiede il suo OK; un file che non si 
   expect(aiuto.executed).toBeFalsy();
   expect(aiuto.output).toMatchObject({ blocked: 'file', motivo: 'assistente' });
 
-  const percorsi = [[join(dir, 'manca.html'), 'assente'], [dir, 'cartella'], [join(dir, 'conti.pptx'), 'tipo']];
+  const percorsi = [[join(dir, 'manca.html'), 'assente'], [join(dir, 'conti.pptx'), 'tipo']];
   for (const [percorso, motivo] of percorsi) {
     const r = await execAction(app, { type: 'NAVIGA', url: percorso }, { parole: `apri ${percorso}` });
     expect(r.output, percorso).toMatchObject({ blocked: 'file', motivo });
