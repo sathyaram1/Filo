@@ -39,8 +39,9 @@
   }
 
   /** La voce da scrivere, qualunque cosa arrivi. PURA. */
-  // `daFilo`: l'ha scritta Filo in chat per l'utente. `versione`: quella in cui la risolta è uscita.
-  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione, mittente } = {}) {
+  // `daFilo`: l'ha scritta Filo in chat per l'utente. `versione`: quella in cui la risolta è uscita. `motivo`: perché una
+  // «non partita» non è partita, già in parole per l'utente.
+  function voce({ id, testo, allegati, creataIl, stato, num, titolo, feedbackId, daFilo, versione, mittente, motivo } = {}) {
     const quando = new Date(creataIl || Date.now());
     return {
       id: String(id || ''),
@@ -56,6 +57,7 @@
       risposta: '',
       ...(daFilo === true ? { daFilo: true } : {}),
       ...(versione ? { versione: String(versione) } : {}),
+      ...(motivo ? { motivo: String(motivo) } : {}),
     };
   }
 
@@ -74,6 +76,7 @@
     } else if (evento === 'non_partita') {
       if (attuale.stato !== 'in_partenza') return null;
       patch.stato = 'non_partita';
+      if (dati.motivo) patch.motivo = String(dati.motivo);
     } else if (evento === 'ritirata') {
       if (FINITA.includes(attuale.stato)) return null;
       patch.stato = 'ritirata';
@@ -192,7 +195,7 @@
   };
 
   const inviata = (id, dati) => aggiorna(perId(id), 'inviata', dati);
-  const nonPartita = (id) => aggiorna(perId(id), 'non_partita');
+  const nonPartita = (id, motivo) => aggiorna(perId(id), 'non_partita', { motivo });
   const ritirata = (id) => aggiorna(perId(id), 'ritirata');
   /**
    * L'annuncio all'avvio: `stato` è 'risolta' o 'chiusa' (archiviata o doppia, senza modifiche).

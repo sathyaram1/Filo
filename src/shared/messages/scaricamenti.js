@@ -90,6 +90,8 @@
     DOWNLOAD_RESUME: 'download_resume',
     // #1287 — rifà uno scaricamento fallito nella stessa voce. { id } → { ok, items } | { ok:false, error, items }
     DOWNLOAD_RIPROVA: 'download_riprova',
+    // #4307 — il pulsante di uno fermo per una causa: la cartella per fare spazio, o la pagina del sito. { id } → { ok }
+    DOWNLOAD_RIMEDIA: 'download_rimedia',
     // «Ri-scarica»: una copia nuova dallo stesso indirizzo, nella sessione del file. { id } → { ok, items } | { ok:false, error, items }
     DOWNLOAD_RISCARICA: 'download_riscarica',
     // #588.8 — fa partire il trascinamento di sistema del file scaricato dalla superficie che lo chiede. { id } → { ok }

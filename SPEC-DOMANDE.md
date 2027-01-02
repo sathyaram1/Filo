@@ -128,7 +128,7 @@ I testi dei ricorrenti li consegna il server, gli altri sono pubblici in `routin
 
 ## 10. Mittenti
 
-Il mittente (`src/shared/mittenti.js`) serve alle statistiche e non dà permessi. In Gestione si vede solo la sua origine, Utenti, Tu o Routine, che quel modulo calcola dalla classe e dal ruolo.
+Il mittente (`src/shared/mittenti.js`) serve alle statistiche e non dà permessi. In Gestione si vede solo la sua origine, Utenti, Tu o Routine, che quel modulo calcola dalla classe e dal ruolo. Accanto sta il lavoro su cui stava chi l'ha aperto (`apertoDurante`, dal biglietto): racconta, non decide niente.
 
 ## 12. Sessioni e posti
 

@@ -216,7 +216,7 @@
     if (v.length === 1) {
       const x = v[0];
       const t = TITOLI[String(x.tipo || '').toUpperCase()];
-      if (x.esito !== 'ok' || !t) {
+      if (x.esito !== 'ok' || !t || x.conParoleSue) {
         const r = parti(x);
         return titolo(r.length ? r : [t ? t[0] : 'Azione']);
       }

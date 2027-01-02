@@ -478,7 +478,7 @@ test('la coda dei feedback: troppe voci, lo stato in numeri, le attese d’acces
     OB._reset();
     OB._setAuto(false);
     OB.init({ backoffMin: 999999, tokenOwner: async () => '' });
-    for (let i = 0; i < 52; i++) await OB.enqueue({ text: `${CHIAVE} ${i}`, submissionId: `s${i}` }, { dallOwner: i === 51 });
+    for (let i = 0; i < 52; i++) await OB.enqueue({ text: `${CHIAVE} ${i}`, submissionId: `s${i}` }, { dallOwner: i === 49 }).catch(() => {});
     const st = OB.stato();
     assert.equal(st.voci, 50);
     assert.ok(st.piuVecchiaMs >= 0 && st.piuVecchiaMs < 60000);

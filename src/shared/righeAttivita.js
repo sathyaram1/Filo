@@ -654,6 +654,7 @@
         close: 'Finestra chiusa', quit: 'Uscita da Filo',
         download_pause: 'Scaricamento in pausa', download_resume: 'Scaricamento ripreso',
         download_cancel: 'Scaricamento annullato', download_link: 'Collegamento dello scaricamento copiato',
+        download_status: 'Scaricamenti guardati',
       };
       const cmd = String(a.comando || a.command || a.cmd || '').toLowerCase();
       // La home chiesta dalla home non ricarica niente (butterebbe via lavoro e

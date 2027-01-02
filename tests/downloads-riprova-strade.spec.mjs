@@ -1,11 +1,13 @@
-// #1886.1 — «Riprova» rifà il file con lo scaricamento normale, che si mette in pausa e riprende da solo; presenta la
-// pagina da cui partiva il clic solo se il sito rifiuta il nuovo tentativo, e se rifiuta anche quello la riga lo dice
-// e ripropone «Riprova». Un «Salva immagine come…» si rifà con le regole del primo tentativo.
+// #1886.1 — «Riprova» rifà il file presentando la pagina da cui partiva il clic, e mentre scende si mette in pausa; se
+// il sito rifiuta ancora la riga lo dice e ripropone «Riprova». Un «Salva immagine come…» si rifà con le regole del primo tentativo.
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
+
+test.beforeEach(({ app }) => ripresaSpenta(app));
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const PEZZO = Buffer.alloc(64 * 1024, 7);
@@ -164,7 +166,7 @@ test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice 
     if (u.pathname === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina('/protetto/bolletta.pdf')); return; }
     const ref = String(req.headers.referer || '');
     visti.push(ref);
-    // Senza la pagina: rifiutato (il nuovo tentativo di Chromium). Con la pagina: occupato finché non si apre.
+    // Senza la pagina: rifiutato. Con la pagina: occupato finché non si apre.
     if (ref !== paginaUrl) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('solo dalla pagina'); return; }
     if (!aperto) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': 'attachment; filename="bolletta.pdf"' });
@@ -178,8 +180,8 @@ test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice 
     const riga = dl.locator('.dl-item', { has: dl.locator('.dl-name', { hasText: 'bolletta.pdf' }) });
     const quanti = visti.length;
     await riga.locator('.dl-btn', { hasText: 'Riprova' }).click();
-    // Due richieste: quella di Chromium, rifiutata, e quella con la pagina, che trova il sito ancora occupato.
-    await expect.poll(() => visti.slice(quanti), { timeout: 20000 }).toEqual(['', paginaUrl]);
+    // Una richiesta sola, già con la pagina, che trova il sito ancora occupato.
+    await expect.poll(() => visti.slice(quanti), { timeout: 20000 }).toEqual([paginaUrl]);
     await expect.poll(async () => (await voce(shell, (x) => x.id === primo.id))?.state, { timeout: 20000 }).toBe('interrupted');
     await expect(riga.locator('.dl-btn', { hasText: 'Riprova' })).toBeVisible({ timeout: 10000 });
     const vista = await avvisi();

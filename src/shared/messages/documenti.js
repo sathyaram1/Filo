@@ -172,6 +172,11 @@
     // I documenti dell'Editor dal più recente, per la sua carta nella home. Solo pagine filo://.
     EDITOR_RECENTI: 'editor_recenti',            // {} → { ok, totale, file: [{ id, titolo, modificato }] }
     EDITOR_DOCUMENTI_CAMBIATI: 'editor_documenti_cambiati', // broadcast {}: la collezione è cambiata, si rilegge
+    // Il cestino dell'Editor (src/main/services/cestinoEditor.js). Solo pagine filo://.
+    EDITOR_CESTINO_ELENCO: 'editor_cestino_elenco', // {} → { ok, voci: [{ id, fileId, titolo, anteprima, foto, deletedAt, … }] }
+    EDITOR_CESTINO_METTI: 'editor_cestino_metti', // { voci: [{ …voce, file }] } → { ok, ids } a scrittura finita; code 'disco' se non ci sta
+    EDITOR_CESTINO_LEGGI: 'editor_cestino_leggi', // { id } → { ok, file }
+    EDITOR_CESTINO_TOGLI: 'editor_cestino_togli', // { ids } → { ok }
     // L'Editor che nasce dal campo della home (#2389): la bozza passa dal main, che prepara l'editor sotto la home e lo
     // porta davanti quando ha disegnato. Regia: src/main/services/editorDalCampo.js.
     EDITOR_DAL_CAMPO: 'editor_dal_campo',         // home → { testo, sfondo, velo: ms } → { ok, id }

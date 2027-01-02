@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -102,9 +103,16 @@ class RicercaTest {
     private val barra get() = schermo.onNodeWithContentDescription(SCRIVI_A_FILO)
     private fun riga(testo: String) = schermo.onNodeWithText(testo)
 
+    /** Le righe si rifanno su un altro filo di lavoro: lo schermo le segue un attimo dopo. */
+    private fun siVede(testo: String) = aspetta("si vede «$testo»") { riga(testo).isDisplayed() }
+
     private fun scrivi(testo: String) {
         barra.performTextInput(testo)
-        aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
+        aspettaLeRighe()
+    }
+
+    private fun aspettaLeRighe() {
+        aspetta("le righe di ciò che è scritto") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
         schermo.waitForIdle()
     }
 
@@ -193,6 +201,7 @@ class RicercaTest {
             riga(Permesso.PERSONE.motivo).performTouchInput { swipeRight() }
             aspetta("il rifiuto $volta") { scelte().count { it.scelta == Gesto.RIFIUTATA } == volta }
             barra.performTextClearance()
+            aspettaLeRighe()
         }
         aspetta("lo dice nel filo") { filo.eventi.isNotEmpty() }
         scrivi("giulia")
@@ -211,7 +220,8 @@ class RicercaTest {
         rientra()
         assertEquals("la barra torna vuota", "", servizi.bozza.contenuto.value.testo)
         barra.performClick()
-        riga("Tutte le app").assertIsDisplayed()
+        siVede("Tutte le app")
+        siVede("quanto costa rifare il b")
         riga("quanto costa rifare il b").performClick()
         schermo.waitForIdle()
         scrivi("agno?")
@@ -235,21 +245,21 @@ class RicercaTest {
             scrivi(frase)
             esci()
             rientra()
-            riga(frase).assertIsDisplayed()
+            siVede(frase)
         }
         for (lettere in listOf("wh", "map")) {
             scrivi(lettere)
             schermo.runOnUiThread { schermo.activity.onBackPressedDispatcher.onBackPressed() }
             barra.performClick()
-            riga(lettere).assertIsDisplayed()
-            for (frase in frasi) riga(frase).assertIsDisplayed()
+            siVede(lettere)
+            for (frase in frasi) siVede(frase)
         }
         riga("wh").assertDoesNotExist()
         riga(frasi[0]).performClick()
         assertEquals(frasi[0], servizi.bozza.contenuto.value.testo)
         barra.performTextClearance()
+        siVede(frasi[1])
         riga(frasi[0]).assertDoesNotExist()
-        riga(frasi[1]).assertIsDisplayed()
     }
 
     @Test
@@ -260,7 +270,7 @@ class RicercaTest {
         esci()
         rientra()
         barra.performClick()
-        riga("la mia chiave è [chiave tolta]").assertIsDisplayed()
+        siVede("la mia chiave è [chiave tolta]")
         scrivi("una difficile")
         domande.menu.value = Menu("Chiedi a Filo", voci = listOf(VoceDiMenu("Con l'altro modello") { runBlocking { domande.manda(servizi.bozza.prendi()) } }))
         schermo.waitForIdle()
@@ -278,8 +288,7 @@ class RicercaTest {
         accendi()
         fun cambia(testo: String) {
             barra.performTextReplacement(testo)
-            aspetta("i risultati di «$testo»") { cercatore.righe.value.contenuto == servizi.bozza.contenuto.value }
-            schermo.waitForIdle()
+            aspettaLeRighe()
         }
         for (n in (1..8) + (7 downTo 0)) cambia("fratello".take(n))
         for (n in (1..7) + (6 downTo 1)) cambia("bolletta".take(n))

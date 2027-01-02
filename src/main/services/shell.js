@@ -4,8 +4,7 @@
 // processo shell di lunga durata, pilotato via stdin. Così variabili d'ambiente,
 // `$env:`, alias e directory persistono tra un comando e l'altro — un vero
 // terminale. La sessione:
-//   - muore quando si chiude la scheda (il modo più intuitivo per uccidere un
-//     processo collegato) → vedi ipc.js, hook su 'destroyed';
+//   - chiusa la scheda, muore quando ha finito il suo ultimo comando (#4313): comandiAMano.js;
 //   - NON è persistita su disco: alla riapertura di Filo si parte da una shell
 //     pulita (comportamento atteso da chi usa un terminale; persistere sarebbe
 //     complessità inutile e un rischio di sicurezza in più).
@@ -330,6 +329,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
   try {
     const programma = programmaIntero(cfg.file);
     if (!programma) throw new Error(`${cfg.file} non è nel PATH`);
+    // In un gruppo suo: fermarla ferma anche il programma che sta eseguendo.
     proc = spawn(programma, cfg.args, { ...cfg.options, windowsHide: true, ...Rimasti.PROPRIO_GRUPPO });
     Rimasti.segui(proc, { sessione: true });
   } catch (err) {
@@ -533,7 +533,7 @@ function createSession({ shell, cwd, env, autoRun } = {}) {
     session.dead = true;
     if (inAttesa) { clearTimeout(inAttesa.timer); inAttesa = null; }
     // Anche i figli (npm, build…), che kill() su Windows lascerebbe orfani.
-    fermaAlbero(proc);
+    fermaAlbero(proc, { gruppo: true, segnale: 'SIGKILL' });
   }
 
   function fatal(message) {

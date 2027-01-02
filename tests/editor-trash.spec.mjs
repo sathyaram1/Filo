@@ -31,6 +31,17 @@ async function newDocWithText(page, text) {
   await expect(page.locator('#doc')).toHaveText(text);
 }
 
+// Documenti e cestino vivono in due posti, la pagina e l'archivio di Filo: azzerarne uno solo li farebbe tornare.
+async function daCapo(page) {
+  await page.evaluate(async () => {
+    localStorage.removeItem('filo.editor.trash');
+    localStorage.removeItem('filo.editor.collection');
+    await chrome.storage.local.remove(['filo.editor.collection', 'filo.editor.cestino']);
+  });
+  await page.reload();
+  await page.waitForSelector('#doc');
+}
+
 // Testo di tutti i documenti della collezione (dal menu, senza aprirli uno a uno).
 async function docTexts(page) {
   return page.evaluate(() => {
@@ -43,7 +54,7 @@ async function docTexts(page) {
 test('due eliminazioni di fila: l\'"Annulla" del PRIMO documento è ancora lì e lo riporta indietro', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#doc');
-  await page.evaluate(() => { localStorage.removeItem('filo.editor.trash'); });
+  await daCapo(page);
 
   // Tre documenti con testi diversi.
   await page.click('#doc');
@@ -85,16 +96,7 @@ test('due eliminazioni di fila: l\'"Annulla" del PRIMO documento è ancora lì e
 test('un documento eliminato resta nel cestino e si recupera anche dopo aver riaperto la pagina', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#doc');
-  // Pulizia: la collezione vive in DUE posti (locale + archivio dell'app, da cui
-  // Filo la legge per scriverci gli appunti). Azzerarne uno solo lascerebbe
-  // l'altro a rifornire i documenti alla riapertura.
-  await page.evaluate(async () => {
-    localStorage.removeItem('filo.editor.trash');
-    localStorage.removeItem('filo.editor.collection');
-    try { await chrome.storage.local.remove('filo.editor.collection'); } catch (_) {}
-  });
-  await page.reload();
-  await page.waitForSelector('#doc');
+  await daCapo(page);
 
   await page.click('#doc');
   await setDocText(page, 'testo da recuperare');
@@ -131,19 +133,133 @@ test('un documento eliminato resta nel cestino e si recupera anche dopo aver ria
   await expect(page.locator('#docTrash')).toHaveCount(0);
 });
 
+// #4313: dodici documenti o 1,5 MB, e una foto cacciava per sempre gli altri.
+test('quindici documenti eliminati, alcuni con foto, sono tutti nel cestino dopo la riapertura, e le foto tornano', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  await daCapo(page);
+  // Due già nel cestino di prima, sulla pagina: passano nel posto nuovo. Gli altri tredici si eliminano qui.
+  const pesoFoto = await page.evaluate(() => {
+    const c = document.createElement('canvas');
+    c.width = 800; c.height = 600;
+    const g = c.getContext('2d');
+    const px = g.createImageData(c.width, c.height);
+    for (let i = 0; i < px.data.length; i++) px.data[i] = i % 4 === 3 ? 255 : (i / 2000 + Math.random() * 120) % 256;
+    g.putImageData(px, 0, 0);
+    const foto = c.toDataURL('image/jpeg', 0.95);
+    const file = (n, conFoto) => ({
+      id: `file-prova-${n}`, meta: { title: 'Documento senza titolo', created: new Date().toISOString(), modified: new Date().toISOString(), version: 1 },
+      content: { type: 'doc', content: [
+        { type: 'paragraph', content: [{ type: 'text', text: `documento numero ${n}.` }] },
+        ...(conFoto ? [{ type: 'paragraph', content: [{ type: 'image', attrs: { src: foto } }] }] : []),
+      ] },
+      comments: [], modules: [],
+    });
+    const dopo = Date.now() - 86400000;
+    localStorage.setItem('filo.editor.trash', JSON.stringify([1, 2].map((n) => ({ id: `trash-vecchio-${n}`, file: file(n, n === 1), index: 0, wasActive: false, createdBlankId: null, deletedAt: dopo - n }))));
+    const files = Array.from({ length: 14 }, (_, i) => file(i + 3, [3, 8, 15].includes(i + 3)));
+    localStorage.setItem('filo.editor.collection', JSON.stringify({ version: 1, activeId: 'file-prova-16', files }));
+    return foto.length;
+  });
+  expect(pesoFoto).toBeGreaterThan(300_000);
+  await page.reload();
+  await page.waitForSelector('#doc');
+  await page.click('#docSwitch');
+  await expect(page.locator('.ed-doc-item')).toHaveCount(14);
+  for (let n = 3; n <= 15; n++) {
+    await page.locator(`.ed-doc-item[data-id="file-prova-${n}"] .ed-doc-del`).click();
+    await expect(page.locator(`.ed-doc-item[data-id="file-prova-${n}"]`)).toHaveCount(0);
+  }
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('filo.editor.trash'))).toBe(null);
+
+  await page.reload();
+  await page.waitForSelector('#doc');
+  await page.click('#docSwitch');
+  await expect(page.locator('#docTrash')).toContainText('Cestino (15)');
+  await page.click('#docTrash');
+  await expect(page.locator('.ed-tr-item')).toHaveCount(15);
+  for (let n = 1; n <= 15; n++) await expect(page.locator('.ed-tr-item', { hasText: `documento numero ${n}.` })).toHaveCount(1);
+  await expect(page.locator('.ed-tr-foto')).toHaveCount(4);
+  mkdirSync(shotsDir, { recursive: true });
+  await page.screenshot({ path: join(shotsDir, 'editor-trash-foto.png') });
+
+  // Un clic mostra il documento con la sua foto; da lì torna fra i documenti, foto compresa.
+  await page.locator('.ed-tr-item', { hasText: 'documento numero 3.' }).locator('.ed-vh-prev').click();
+  const foto = page.locator('.ed-tr-doc img');
+  await expect(foto).toHaveCount(1);
+  expect(await foto.evaluate((i) => i.decode().then(() => i.naturalWidth))).toBe(800);
+  await page.screenshot({ path: join(shotsDir, 'editor-trash-anteprima.png') });
+  await page.click('#trRestore');
+  await expect.poll(async () => (await docTexts(page)).find((t) => t.includes('documento numero 3.') && t.includes('data:image/jpeg'))?.length || 0).toBeGreaterThan(300_000);
+  await page.click('#docSwitch');
+  await expect(page.locator('#docTrash')).toContainText('Cestino (14)');
+});
+
+test('se l\'archivio non si lascia scrivere il documento resta dov\'era, e lo si dice', async ({ app, openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  await daCapo(page);
+  await page.click('#doc');
+  await setDocText(page, 'lettera coi danni');
+  await newDocWithText(page, 'documento che resta');
+  await app.evaluate(() => {
+    const D = globalThis.__filoStorage;
+    globalThis.__vero = D.statoDisco;
+    D.statoDisco = () => ({ ...globalThis.__vero(), ultimoErrore: { code: 'ENOSPC' } });
+  });
+  try {
+    await page.click('#docSwitch');
+    await page.locator('.ed-doc-item', { hasText: 'lettera' }).or(page.locator('.ed-doc-item').nth(0)).first().locator('.ed-doc-del').click();
+    await expect(page.locator('.ed-toast', { hasText: 'Non ho eliminato' })).toBeVisible();
+    expect((await docTexts(page)).join('|')).toContain('lettera coi danni');
+    await expect(page.locator('#docTrash')).toHaveCount(0);
+  } finally {
+    await app.evaluate(() => { globalThis.__filoStorage.statoDisco = globalThis.__vero; });
+  }
+});
+
+// #4313: il secondo clic toglieva dal cestino un documento che nell'elenco non era entrato.
+test('a spazio pieno «Ripristina» lo dice e il documento resta nel cestino, anche premendo due volte; fatto posto, torna', async ({ openTab }) => {
+  const page = await openTab('filo://editor/editor.html');
+  await page.waitForSelector('#doc');
+  await daCapo(page);
+  await page.click('#doc');
+  const lungo = `Lettera coi danni del tetto ${'parola '.repeat(3000)}fine`;
+  await setDocText(page, lungo);
+  await newDocWithText(page, 'documento che resta');
+  await page.click('#docSwitch');
+  await page.locator('.ed-doc-item').nth(0).locator('.ed-doc-del').click();
+  await expect(page.locator('.ed-doc-item')).toHaveCount(1);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('filo.editor.trash'))).toBe(null);
+  await page.evaluate(() => {
+    for (let passo = 400_000, n = 0; passo > 1000;) {
+      try { localStorage.setItem(`prova.pieno.${n}`, 'x'.repeat(passo)); n += 1; } catch (_) { passo = Math.floor(passo / 2); }
+    }
+  });
+
+  await page.click('#docTrash');
+  for (let volta = 0; volta < 2; volta++) {
+    await page.locator('.ed-tr-restore').click();
+    await expect(page.locator('.ed-toast', { hasText: 'Non c\'è spazio per ripristinare' }).first()).toBeVisible();
+    await expect(page.locator('.ed-tr-item')).toHaveCount(1);
+  }
+  await page.reload();
+  await page.waitForSelector('#doc');
+  await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('prova.pieno.')).forEach((k) => localStorage.removeItem(k)));
+  await page.click('#docSwitch');
+  await expect(page.locator('#docTrash')).toContainText('Cestino (1)');
+  await page.click('#docTrash');
+  await page.locator('.ed-tr-restore').click();
+  await expect.poll(async () => (await docTexts(page)).join('|')).toContain('Lettera coi danni del tetto');
+  await page.click('#docSwitch');
+  await expect(page.locator('.ed-doc-item')).toHaveCount(2);
+  await expect(page.locator('#docTrash')).toHaveCount(0);
+});
+
 test('dal cestino si può anche buttare via per sempre, ma solo confermando', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#doc');
-  // Pulizia: la collezione vive in DUE posti (locale + archivio dell'app, da cui
-  // Filo la legge per scriverci gli appunti). Azzerarne uno solo lascerebbe
-  // l'altro a rifornire i documenti alla riapertura.
-  await page.evaluate(async () => {
-    localStorage.removeItem('filo.editor.trash');
-    localStorage.removeItem('filo.editor.collection');
-    try { await chrome.storage.local.remove('filo.editor.collection'); } catch (_) {}
-  });
-  await page.reload();
-  await page.waitForSelector('#doc');
+  await daCapo(page);
 
   await page.click('#doc');
   await setDocText(page, 'contenuto usa e getta');
@@ -170,13 +286,7 @@ test('dal cestino si può anche buttare via per sempre, ma solo confermando', as
 // e «Ripristina» scivolava sotto il punto del primo clic, così il secondo ripristinava invece di eliminare.
 async function cestinoConUnDocumento(page, testo) {
   await page.waitForSelector('#doc');
-  await page.evaluate(async () => {
-    localStorage.removeItem('filo.editor.trash');
-    localStorage.removeItem('filo.editor.collection');
-    try { await chrome.storage.local.remove('filo.editor.collection'); } catch (_) {}
-  });
-  await page.reload();
-  await page.waitForSelector('#doc');
+  await daCapo(page);
   await page.click('#doc');
   await setDocText(page, testo);
   await newDocWithText(page, 'documento che resta');
@@ -239,13 +349,7 @@ test('«Svuota cestino» armato tiene la sua scatola e il secondo clic svuota', 
 test('doppio clic su "Elimina definitivamente": il documento NON viene buttato via', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#doc');
-  await page.evaluate(async () => {
-    localStorage.removeItem('filo.editor.trash');
-    localStorage.removeItem('filo.editor.collection');
-    try { await chrome.storage.local.remove('filo.editor.collection'); } catch (_) {}
-  });
-  await page.reload();
-  await page.waitForSelector('#doc');
+  await daCapo(page);
 
   await page.click('#doc');
   await setDocText(page, 'roba preziosa');

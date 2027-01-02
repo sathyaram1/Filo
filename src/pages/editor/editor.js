@@ -67,7 +67,6 @@
   let collection = null; // { version, activeId, files:[...] } — vedi editorStore.js
   let versions = {};     // { [fileId]: { versions:[...] } } — storico, su archivio app
   let versionsReady = Promise.resolve(); // risolta quando lo storico è caricato
-  let trash = [];        // documenti eliminati recuperabili (più recenti in cima)
   let doc = null;        // documento ATTIVO in memoria (vedi activateFile/blankDoc)
   let dirty = false;
   let commenting = false;
@@ -743,60 +742,41 @@
     return t.length > max ? t.slice(0, Math.max(0, max - 1)).trimEnd() + '…' : t;
   }
 
-  // Cestino dei documenti eliminati: l'avviso «Annulla» copre pochi secondi e non può essere
-  // l'unica rete. Ogni eliminazione resta recuperabile finché non esce dagli ultimi TRASH_MAX.
-  const TRASH_KEY = 'filo.editor.trash';
-  const TRASH_MAX = 12;
-  // Tetto di dimensione: il cestino vive nella persistenza calda insieme alla collezione, che
-  // non va saturata.
-  const TRASH_MAX_BYTES = 1_500_000;
-
-  function readTrashRaw() {
-    try {
-      const v = JSON.parse(localStorage.getItem(TRASH_KEY));
-      return Array.isArray(v) ? v : [];
-    } catch (_) { return []; }
-  }
-  function loadTrash() {
-    trash = readTrashRaw().filter((e) => e && e.file && e.file.id);
-  }
-  function writeTrash() {
-    try { localStorage.setItem(TRASH_KEY, JSON.stringify(trash)); }
-    catch (_) {
-      // Spazio esaurito: tieni solo i più recenti e riprova una volta sola.
-      trash = trash.slice(0, Math.max(1, Math.floor(trash.length / 2)));
-      try { localStorage.setItem(TRASH_KEY, JSON.stringify(trash)); } catch (__) {}
-    }
-  }
-  // Via anche il suo storico versioni, che finché il documento resta nel cestino va invece
-  // conservato: un ripristino deve riportare indietro anche quello.
-  function purgeTrashEntry(entryId) {
-    const i = trash.findIndex((e) => e.id === entryId);
-    if (i < 0) return null;
-    const [entry] = trash.splice(i, 1);
-    if (entry && entry.file && entry.file.id) dimenticaNelFilo({ prefisso: `${entry.file.id}:` });
-    // Lo storico arriva dall'archivio in modo asincrono: aspetta che sia
-    // caricato, altrimenti una pulizia fatta troppo presto verrebbe riscritta
-    // dal caricamento e lascerebbe lo storico di un file che non esiste più.
-    if (VERS && entry && entry.file) {
-      const fid = entry.file.id;
-      Promise.resolve(versionsReady).then(() => {
+  // Il cestino (editor-cestino.js): l'avviso «Annulla» copre pochi secondi e non può essere l'unica rete.
+  // `butta`: via anche storico e conversazione, che finché il documento sta nel cestino restano, per il ripristino.
+  const cestino = window.SN_EDITOR_CESTINO.crea({
+    MSG,
+    manda: (m) => sendMessage(m),
+    testoDi: (file) => (VERS ? VERS.plainText(file) : ''),
+    html: (contenuto) => pmToHtml(contenuto),
+    titoloBase: STORE.DEFAULT_TITLE,
+    storia: (fid) => (VERS ? VERS.listFor(versions, fid).length : 0),
+    butta: (fid) => {
+      // Una copia ancora aperta (il documento ripristinato da un'altra scheda) tiene le sue cose.
+      if (STORE.findFile(collection, fid)) return;
+      dimenticaNelFilo({ prefisso: `${fid}:` });
+      // Lo storico arriva in modo asincrono: una pulizia fatta prima la riscriverebbe il caricamento.
+      if (VERS) Promise.resolve(versionsReady).then(() => {
         if (!versions[fid]) return;
         versions = VERS.dropFile(versions, fid);
         persistVersions();
       }).catch(() => {});
-    }
-    return entry;
-  }
-  function enforceTrashLimits() {
-    while (trash.length > TRASH_MAX) purgeTrashEntry(trash[trash.length - 1].id);
-    let guard = 0;
-    while (trash.length > 1 && guard++ < TRASH_MAX) {
-      let size = 0;
-      try { size = JSON.stringify(trash).length; } catch (_) { break; }
-      if (size <= TRASH_MAX_BYTES) break;
-      purgeTrashEntry(trash[trash.length - 1].id);
-    }
+    },
+    rimetti: (voce, file) => rimettiDocumento(voce, file, 'Documento ripristinato.'),
+    nonEliminato: (voce, file) => rimettiDocumento(voce, file, `Non ho eliminato "${ellipsize((file.meta && file.meta.title) || STORE.DEFAULT_TITLE, 40)}": il disco è pieno o non si lascia scrivere. Il documento è rimasto dov'era.`),
+    cambiato: () => { if (collection) renderDocSwitcher(); },
+    apri: (html) => openOverlay(html),
+    chiudi: () => closeOverlay(),
+    box: overlayBox,
+    arma: () => staleClick.arm(),
+    conferma: CONFERMA,
+    menu: (x, y, elemento, voci) => apriMenuDiVoci(x, y, elemento, voci),
+    avviso: (t) => showEditorToast(t),
+  });
+  function openTrashPanel() {
+    closeDocPop();
+    closeTitleMenu();
+    cestino.apri();
   }
   // Serve a non buttare il foglio bianco creato al posto dell'ultimo documento eliminato se nel
   // frattempo ci è stato scritto.
@@ -848,9 +828,9 @@
     } else {
       renderDocSwitcher(); // era un altro file: la lista basta aggiornarla
     }
-    writeCollection();
+    // Anche se lo spazio è pieno il documento va nel cestino: è già fuori dall'elenco.
+    scriviSePuoi();
 
-    // Nel cestino i più recenti per primi; lo storico resta (vedi sotto, purgeTrashEntry).
     const entry = {
       id: newId('trash'),
       file: snapFile,
@@ -859,29 +839,21 @@
       createdBlankId,
       deletedAt: Date.now(),
     };
-    trash.unshift(entry);
-    enforceTrashLimits();
-    writeTrash();
-    renderDocSwitcher();
+    cestino.elimina(entry);
 
     showEditorToast(`"${ellipsize(title, 40)}" eliminato.`, {
       label: 'Annulla',
-      onClick: () => restoreDeletedFile(entry),
+      onClick: () => cestino.rimetti(entry.id, snapFile),
     });
   }
 
-  // Ripristina un file eliminato: posizione, storico e, se era aperto, riapertura. Idempotente:
+  // Un documento torna nell'elenco: posizione e, se era aperto, riapertura. Idempotente:
   // premere due volte non duplica nulla.
-  function restoreDeletedFile(entry) {
-    if (!entry || !entry.file || !entry.file.id) return false;
-    const file = entry.file;
-    if (STORE.findFile(collection, file.id)) { // già rientrato: solo pulizia
-      const i = trash.findIndex((e) => e.id === entry.id);
-      if (i >= 0) { trash.splice(i, 1); writeTrash(); renderDocSwitcher(); }
-      return false;
-    }
+  function rimettiDocumento(entry, file, avviso) {
+    if (STORE.findFile(collection, file.id)) return scriviSePuoi(); // già rientrato
     // Non perdere ciò che l'utente sta scrivendo su un ALTRO file nel frattempo.
     syncActiveIntoCollection();
+    const comEra = { files: collection.files.slice(), activeId: collection.activeId };
     // Si toglie solo se è rimasto vuoto: se ci è stato scritto è un documento vero, e buttarlo
     // sarebbe la perdita che vogliamo evitare.
     if (entry.createdBlankId) {
@@ -891,114 +863,21 @@
     }
     const at = Math.max(0, Math.min(Number.isFinite(entry.index) ? entry.index : collection.files.length, collection.files.length));
     collection.files.splice(at, 0, cloneJson(file));
-    if (entry.wasActive || !STORE.activeFile(collection)) {
-      collection.activeId = file.id;
-      activateFile(STORE.findFile(collection, file.id));
+    const davanti = entry.wasActive || !STORE.activeFile(collection);
+    if (davanti) collection.activeId = file.id;
+    // Un documento che non si salva non è tornato: resta nel cestino, o sparirebbe da tutti e due i posti.
+    if (!scriviSePuoi()) {
+      Object.assign(collection, comEra);
+      showEditorToast(`Non c'è spazio per ripristinare "${ellipsize((file.meta && file.meta.title) || STORE.DEFAULT_TITLE, 40)}": è ancora nel cestino. Elimina un documento che non ti serve e riprova.`);
+      return false;
     }
-    writeCollection();
-    const i = trash.findIndex((e) => e.id === entry.id);
-    if (i >= 0) { trash.splice(i, 1); writeTrash(); }
+    if (davanti) activateFile(STORE.findFile(collection, file.id));
     renderDocSwitcher();
-    showEditorToast('Documento ripristinato.');
+    showEditorToast(avviso);
     return true;
   }
-
-  // Invariante UX: se l'app conserva N documenti eliminati, li si deve poter vedere tutti — e
-  // anche buttare davvero.
-  function trashEntryTitle(entry) {
-    const f = entry && entry.file;
-    return (f && f.meta && f.meta.title) || STORE.DEFAULT_TITLE;
-  }
-  function trashEntryPreview(entry) {
-    const text = (VERS && entry && entry.file) ? VERS.plainText(entry.file) : '';
-    if (!text) return '';
-    const line = text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 3).join(' · ');
-    return line.length > 180 ? line.slice(0, 179).trimEnd() + '…' : line;
-  }
-  function openTrashPanel() {
-    closeDocPop();
-    closeTitleMenu();
-    renderTrashPanel();
-  }
-  function renderTrashPanel() {
-    if (!trash.length) {
-      openOverlay(`<h3>Cestino</h3>
-        <p class="ed-vh-empty">Nessun documento eliminato. Quando ne elimini uno resta qui, con il suo testo e il suo storico, finché non lo butti davvero.</p>
-        <div class="ed-overlay-actions"><button class="ed-btn primary" id="ovClose">Chiudi</button></div>`);
-      $('ovClose').addEventListener('click', closeOverlay);
-      staleClick.arm();
-      return;
-    }
-    const rows = trash.map((e) => {
-      const prev = trashEntryPreview(e);
-      const prevHtml = prev ? escapeHtml(prev) : '<span class="ed-vh-noprev">(documento vuoto)</span>';
-      const nVers = (VERS && versions[e.file.id] && Array.isArray(versions[e.file.id].versions))
-        ? versions[e.file.id].versions.length : 0;
-      const versNote = nVers ? ` · ${nVers} version${nVers === 1 ? 'e' : 'i'} nello storico` : '';
-      return `<div class="ed-vh-item ed-tr-item" data-id="${escapeHtml(e.id)}">
-        <div class="ed-vh-head">
-          <span class="ed-tr-name">${escapeHtml(ellipsize(trashEntryTitle(e), 60))}</span>
-          <span class="ed-vh-when">${escapeHtml(fmtVersionWhen(e.deletedAt))}${versNote}</span>
-        </div>
-        <div class="ed-vh-prev">${prevHtml}</div>
-        <div class="ed-vh-actions">
-          <button class="ed-btn ed-tr-restore" data-id="${escapeHtml(e.id)}">Ripristina</button>
-          <button class="ed-btn ed-tr-purge" data-id="${escapeHtml(e.id)}">Elimina definitivamente</button>
-        </div>
-      </div>`;
-    }).join('');
-    openOverlay(`<h3>Cestino</h3>
-      <p class="ed-vh-scope">I documenti eliminati restano qui (gli ultimi ${TRASH_MAX}) con testo, commenti e storico versioni. Ripristinandone uno torna al suo posto nell'elenco.</p>
-      <div class="ed-vh-list">${rows}</div>
-      <div class="ed-overlay-actions">
-        <button class="ed-btn ed-tr-empty" id="trEmpty">Svuota cestino</button>
-        <button class="ed-btn primary" id="ovClose">Chiudi</button>
-      </div>`);
-    $('ovClose').addEventListener('click', closeOverlay);
-    overlayBox.querySelectorAll('.ed-tr-restore').forEach((b) => b.addEventListener('click', () => {
-      const entry = trash.find((e) => e.id === b.dataset.id);
-      if (entry && restoreDeletedFile(entry)) closeOverlay();
-    }));
-    // Eliminare per sempre è l'UNICA azione irreversibile qui, e la conferma sul posto è a sua
-    // volta un elemento che compare SOTTO il cursore: senza guardia bastava un doppio clic.
-    overlayBox.querySelectorAll('.ed-tr-purge').forEach((b) => b.addEventListener('click', () => {
-      if (b.dataset.confirm !== '1') {
-        b.dataset.confirm = '1';
-        CONFERMA.arma(b, 'Confermi?');
-        b.classList.add('danger');
-        staleClick.arm();
-        setTimeout(() => {
-          if (!b.isConnected || b.dataset.confirm !== '1') return;
-          b.dataset.confirm = '';
-          CONFERMA.disarma(b, 'Elimina definitivamente');
-          b.classList.remove('danger');
-        }, 4000);
-        return;
-      }
-      purgeTrashEntry(b.dataset.id);
-      writeTrash();
-      renderTrashPanel();
-      renderDocSwitcher();
-    }));
-    const emptyBtn = $('trEmpty');
-    if (emptyBtn) emptyBtn.addEventListener('click', () => {
-      if (emptyBtn.dataset.confirm !== '1') {
-        emptyBtn.dataset.confirm = '1';
-        // La scatola resta quella di «Svuota cestino»: il conto va nel suggerimento, non nella scritta.
-        CONFERMA.arma(emptyBtn, 'Confermi?');
-        emptyBtn.title = `Elimini ${trash.length} document${trash.length === 1 ? 'o' : 'i'} per sempre`;
-        emptyBtn.classList.add('danger');
-        staleClick.arm();
-        return;
-      }
-      for (const e of trash.slice()) purgeTrashEntry(e.id);
-      writeTrash();
-      renderTrashPanel();
-      renderDocSwitcher();
-    });
-    // Il cestino si ridisegna dopo ogni eliminazione definitiva: stessa guardia sul secondo colpo
-    // di un doppio clic.
-    staleClick.arm();
+  function scriviSePuoi() {
+    try { writeCollection(); return true; } catch (_) { return false; }
   }
 
   // `manual` (default true) segna che il titolo l'ha scelto l'utente: il titolo automatico non
@@ -1378,14 +1257,16 @@
     add('Storico versioni', () => openVersionHistory());
     // Parità di cammini col menu documenti: il cestino si raggiunge anche col tasto destro sul
     // titolo.
-    if (trash.length) add(`Cestino (${trash.length})`, () => openTrashPanel());
+    if (cestino.quanti()) add(`Cestino (${cestino.quanti()})`, () => openTrashPanel());
     add('Rinomina', () => startDocTitleRename());
     add('Duplica file', () => duplicateActiveFile());
     add('Elimina file', () => { if (doc) deleteFile(doc.id); });
     }
-    // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+    apriMenuDiVoci(x, y, file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn, voci);
+  }
+  // A icone come il tasto destro di Filo (#2555); il riquadro qui sotto dove il menu di Filo non c'è.
+  function apriMenuDiVoci(x, y, elemento, voci) {
     const I = window.SN_MENU_ICONS;
-    const elemento = file ? docPopEl && docPopEl.querySelector(`.ed-doc-item[data-id="${CSS.escape(file.id)}"]`) : docSwitchBtn;
     if (I && I.apriVoci && I.apriVoci({ x, y, elemento, voci })) return;
     const menu = document.createElement('div');
     titleMenuScorso = window.SN_MENU?.fotoDelloScorrimento?.(x, y, menu) || (() => true);
@@ -1516,13 +1397,13 @@
     docPopEl.appendChild(hist);
     // Il cestino compare solo quando c'è qualcosa da recuperare: una voce sempre vuota sarebbe
     // rumore.
-    if (trash.length) {
+    if (cestino.quanti()) {
       const bin = document.createElement('button');
       bin.type = 'button';
       bin.className = 'ed-doc-new ed-doc-trash';
       bin.id = 'docTrash';
       bin.title = 'Recupera un documento eliminato';
-      bin.innerHTML = `${ICONS.reload ? ICONS.reload(14) : '⟲'}<span>Cestino (${trash.length})</span>`;
+      bin.innerHTML = `${ICONS.reload ? ICONS.reload(14) : '⟲'}<span>Cestino (${cestino.quanti()})</span>`;
       bin.addEventListener('click', openTrashPanel);
       docPopEl.appendChild(bin);
     }
@@ -4285,7 +4166,7 @@
     segnaCambio: () => markDirty(),
     avviso: (t, o) => showEditorToast(t, o && o.azione ? { label: o.azione.etichetta, onClick: o.azione.fa } : null),
     nome: () => (doc && doc.meta && doc.meta.title) || '',
-    archivi: [COLLECTION_KEY, VERSIONS_KEY],
+    archivi: async () => { const nel = await cestino.chiavi(); return nel && [COLLECTION_KEY, VERSIONS_KEY, ...nel]; },
   }) : null;
 
   // L'Aiuto in questa pagina è la chat del documento (#1433): lo legge intero, e ne cambia la formattazione con le
@@ -4324,7 +4205,6 @@
 
   applySavedTheme();
   loadVersions();                           // storico dall'archivio app (async)
-  loadTrash();
   loadCollection();                         // da localStorage (sincrono)
   ricordaModuli();
   // ?file=<id>: un documento scelto da fuori (la carta dell'Editor nella home, #870). Può stare solo

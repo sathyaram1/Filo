@@ -5,7 +5,7 @@
   'use strict';
 
   const { summarizeActivity, fmtActivityDuration } = global.SN_DASH_ATT_VERBI;
-  const { segnaSistema, makeActivityRow, renderCommandResult } = global.SN_DASH_ATT_RIGHE;
+  const { segnaSistema, makeActivityRow, renderCommandResult, aChePunto, comandoInDiretta } =global.SN_DASH_ATT_RIGHE;
   const { FAILED_LABELS } = global.SN_RIGHE_ATTIVITA;
 
   // ===== Blocco di attività della domanda (#521, #578) =====
@@ -59,6 +59,14 @@
     let fineLavoro = 0;
     let anonime = 0;
     const trascritti = new Map();
+    const comandiVivi = new Map();
+    const fineDelVivo = (a) => {
+      const c = a && a._callId ? comandiVivi.get(a._callId) : null;
+      if (!c) return;
+      c.el.remove();
+      comandiVivi.delete(a._callId);
+    };
+    const segDellaChiamata = (id) => segs.find((s) => s.attese.has(id) || s.voci.some((v) => v.a && v.a._callId === id));
 
     const followThread = () => {
       const near = container.scrollHeight - container.scrollTop - container.clientHeight < 48;
@@ -132,7 +140,9 @@
       testa.addEventListener('click', () => apri(seg));
       // Un titolo tagliato coi puntini si legge intero all'hover; un clic apre il nodo, dove sta per esteso (#2935).
       testa.addEventListener('mouseenter', () => {
-        if (global.SN_FILO_ATTESA.tagliata(eti)) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
+        const vivo = [...comandiVivi.values()].find((c) => c.seg === seg);
+        if (vivo) testa.title = vivo.comando;
+        else if (global.SN_FILO_ATTESA.tagliata(eti)) testa.title = eti.textContent.replace(/\s+/g, ' ').trim(); else testa.removeAttribute('title');
       });
       trama.addEventListener('click', () => apri(seg));
       trama.addEventListener('keydown', (e) => {
@@ -309,6 +319,7 @@
     }
     // Un esito registrato nel nodo. `a` è l'azione, quando c'è: la stessa azione confermata dopo aggiorna la sua voce.
     function registra(voce, a = null) {
+      fineDelVivo(a);
       if (inDiretta && !fermato) torna();
       const L = global.SN_ACTION_LEVELS;
       // Quella scritta dal main vale per prima: sa leggere i comandi, la pagina no.
@@ -408,11 +419,25 @@
           el = document.createElement('div');
           el.className = 'dash-activity-trascritto';
           trascritti.set(id, el);
-          const suo = segs.find((s) => s.attese.has(id) || s.voci.some((v) => v.a && v.a._callId === id));
-          (suo || bersaglio()).corpo.appendChild(el);
+          (segDellaChiamata(id) || bersaglio()).corpo.appendChild(el);
         }
         el.append(testo);
         if (aperta && aperta.corpo.contains(el)) { filo.sveglia(); followThread(); }
+      },
+      // A che punto è un comando che gira (#4313): il titolo del suo nodo cambia sul posto, l'uscita scorre dentro.
+      comandoVivo(callId, vivo) {
+        const id = String(callId || '');
+        const seg = segDellaChiamata(id);
+        if (!seg || !id) return;
+        let c = comandiVivi.get(id);
+        if (!c) {
+          c = { ...comandoInDiretta(vivo.comando), seg, comando: vivo.comando || '' };
+          c.el.classList.add('dash-activity-cmd');
+          comandiVivi.set(id, c);
+          aggiungiEsito(seg, c.el);
+        }
+        c.aggiorna(vivo);
+        if (!fermato) scrivi(seg, aChePunto(vivo));
       },
       // Una chiamata che il main non ha fatto partire perché ripeteva una proposta che aspetta già l'OK (#2796.1): il nodo
       // non l'aspetta più, e se resta vuoto se ne va invece di dire «Non partita».
@@ -449,9 +474,13 @@
         const gia = contaAzione('ESEGUI_COMANDO', a, false);
         // Spiegazione e comando li ha scritti il modello: nel titolo del nodo stanno nel loro riquadro (#2648).
         const cosa = String(spiegazione || (out && out.command) || '').replace(/\s+/g, ' ').trim();
+        // «Fermato» solo a comando morto davvero (#4313).
+        let com = 'Eseguito · ';
+        if (out && out.ancoraVivo) com = 'Non sono riuscito a fermarlo · ';
+        else if (out && out.fermato) com = `Fermato dopo ${fmtActivityDuration(out.durationMs)} · `;
         const seg = registra({
-          tipo: 'ESEGUI_COMANDO', testo: `Eseguito · ${cosa || 'comando'}`, esito: 'ok',
-          ...(cosa ? { parti: ['Eseguito · ', { citazione: cosa, nuda: true }] } : {}),
+          tipo: 'ESEGUI_COMANDO', testo: `${com}${cosa || 'comando'}`, esito: 'ok', conParoleSue: com !== 'Eseguito · ',
+          ...(cosa ? { parti: [com, { citazione: cosa, nuda: true }] } : {}),
         }, a);
         const el = renderCommandResult(out, spiegazione);
         el.classList.add('dash-activity-cmd');
@@ -523,6 +552,7 @@
           scrivi(viva, global.SN_CHAT_ERRORS.FERMATO_QUI);
           apri(viva, true);
         }
+        for (const c of comandiVivi.values()) scrivi(c.seg, 'Sto fermando il comando…');
         filo.taglia();
         wrap.dataset.fermato = '1';
         wrap.classList.remove('dash-activity-vuoto');

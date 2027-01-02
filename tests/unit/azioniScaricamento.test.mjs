@@ -71,12 +71,24 @@ test('in attesa e in corso: le risposte e i comandi; Rimuovi resta nel tasto des
   assert.deepEqual(domanda.map((v) => [v.label, v.verbo || '']), [['Apri comunque', ''], ['Apri cartella', ''], ['Annulla', 'close']]);
 });
 
+test('in attesa si può dire di no o far riprovare adesso; fermo per una causa ha il pulsante che rimedia, e «Svuota» non lo perde (#4307)', () => {
+  const attesa = { state: 'waiting', url: URL, savePath: '/d/f.pdf', canPause: false };
+  assert.deepEqual(nomi(A.pulsanti(attesa)), ['Pausa', 'Annulla']);
+  assert.equal(nomi(A.tasto(attesa))[0], 'Riprova adesso');
+  const fermo = (causa, piu = {}) => ({ state: 'interrupted', url: URL, causa, ...piu });
+  assert.deepEqual(['spazio', 'accesso', 'sparito', 'modulo', 'rifiuti'].map((c) => nomi(A.pulsanti(fermo(c)))[0]),
+    ['Apri cartella', 'Accedi', 'Apri la pagina', 'Apri la pagina', 'Riprova']);
+  assert.equal(A.pulsanti(fermo('accesso', { rimedio: 'https://esempio.it/' }))[0].indirizzo, 'https://esempio.it/');
+  assert.deepEqual(['spazio', 'accesso', 'sparito', ''].map((c) => A.svuotabile(fermo(c))), [false, false, true, true]);
+  assert.equal(A.svuotabile(attesa), false);
+});
+
 test('quali stati non sono finiti lo sa un elenco solo: carte della home, registro e comandi a parole lo chiedono qui (#2097)', () => {
-  assert.deepEqual(['progressing', 'paused', 'pending', 'completed', 'interrupted', 'cancelled', undefined]
-    .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'pending']);
+  assert.deepEqual(['progressing', 'paused', 'waiting', 'pending', 'completed', 'interrupted', 'cancelled', undefined]
+    .filter((state) => A.nonFinito({ state })), ['progressing', 'paused', 'waiting', 'pending']);
   for (const f of [['shared', 'carteHome.js'], ['main', 'services', 'downloads.js'], ['main', 'services', 'scaricamentiAParole.js']]) {
     const testo = readFileSync(join(ROOT, 'src', ...f), 'utf8');
-    assert.match(testo, /nonFinito/, f.at(-1));
+    assert.match(testo, /nonFinito|svuotabile/, f.at(-1));
     assert.doesNotMatch(testo, /\[[^\]\n]*'progressing'[^\]\n]*'pending'[^\]\n]*\]/, `${f.at(-1)}: l'elenco è riscritto`);
   }
 });

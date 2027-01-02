@@ -243,16 +243,39 @@
       esterno: 'download',
       altreVoci: [{ etichetta: 'Mostra nei Download', fai: () => apri(URL_SCARICAMENTI) }],
     };
+    const AZ = global.SN_AZIONI_SCARICAMENTO;
+    const SA = global.SN_SCARICAMENTI_AVANZAMENTO;
+    // #4307 — cosa aspetta, perché ricomincia o perché si è fermato: le parole di ogni altra superficie.
+    const detto = SA.frase(r);
+    const riparti = () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
+      if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
+      caricaDownloads();
+    });
+    const diNuovo = AZ.tasto(r).filter((v) => v.id === 'riprovaAdesso' || v.id === 'riprova').map((v) => ({ etichetta: v.label, fai: riparti }));
+    if (r.state === 'waiting') {
+      return {
+        ...base,
+        stato: detto || 'in attesa',
+        hover: SA.dettaglio(r),
+        avanza: pct || 0,
+        quieta: true,
+        principale: { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) },
+        secondaria: { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) },
+        altreVoci: [...diNuovo, ...base.altreVoci],
+        filo: `«${nome}» è in attesa. ${detto}.`,
+      };
+    }
     if (r.state === 'progressing' || r.state === 'paused') {
       const fermo = r.state === 'paused';
       let quanto = pct != null ? `${pct}% · ${fmtBytes(r.receivedBytes)} di ${fmtBytes(r.totalBytes)}` : `${fmtBytes(r.receivedBytes)}`;
       // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file.
-      if (r.nota) quanto = pct != null || r.receivedBytes ? `${r.nota.toLowerCase()} · ${quanto}` : r.nota.toLowerCase();
+      const nota = (r.nota || detto).toLowerCase();
+      if (nota) quanto = pct != null || r.receivedBytes ? `${nota} · ${quanto}` : nota;
       // #1287 — quanto va veloce e quanto manca, come nel pannello e nella pagina Download.
       let corsa = '';
       try { corsa = global.SN_SCARICAMENTI_AVANZAMENTO.velocitaEResto(r); } catch (_) {}
       if (corsa) quanto = `${quanto} · ${corsa}`;
-      const pausa = r.canPause === false ? null : (fermo
+      const pausa = r.canPause === false && !fermo ? null : (fermo
         ? { etichetta: 'Riprendi', fai: cmdDownload(MSG.DOWNLOAD_RESUME, r) }
         : { etichetta: 'Pausa', fai: cmdDownload(MSG.DOWNLOAD_PAUSE, r) });
       const annulla = { etichetta: 'Annulla', verbo: 'cancel', fai: cmdDownload(MSG.DOWNLOAD_CANCEL, r) };
@@ -290,14 +313,25 @@
         caricaDownloads();
       }),
     };
+    const rimedio = AZ.rimedio(r);
+    if (rimedio) {
+      return {
+        ...base,
+        stato: detto,
+        lungo: true,
+        principale: {
+          etichetta: rimedio.label, forte: true, titolo: rimedio.indirizzo,
+          fai: rimedio.id === 'riprova' ? riparti : () => d.send({ type: MSG.DOWNLOAD_RIMEDIA, id: r.id }).then((res) => {
+            if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+          }),
+        },
+        altreVoci: [...(rimedio.id === 'riprova' ? [] : diNuovo), ...base.altreVoci],
+        filo: `Lo scaricamento di «${nome}» si è fermato. ${detto}`,
+      };
+    }
     if (r.state === 'interrupted') {
       // #1287 — «Riprova» rifà lo stesso indirizzo nella stessa carta.
-      const riprova = window.SN_AZIONI_SCARICAMENTO.rifacibile(r)
-        ? { etichetta: 'Riprova', forte: true, fai: () => d.send({ type: MSG.DOWNLOAD_RIPROVA, id: r.id }).then((res) => {
-          if (res && res.ok === false) avvisoErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
-          caricaDownloads();
-        }) }
-        : null;
+      const riprova = AZ.rifacibile(r) ? { etichetta: 'Riprova', forte: true, fai: riparti } : null;
       // Il perché di un video non salvato (#1488) sta sulla carta e nel filo, non solo nell'avviso.
       const perche = r.nota ? ` ${r.nota}.` : '';
       return { ...base, stato: r.nota ? `interrotto · ${r.nota}` : 'interrotto', principale: riprova || cartella, secondaria: riprova ? cartella : null, filo: `Lo scaricamento di «${nome}» si è interrotto.${perche}` };
@@ -457,6 +491,7 @@
     carta.principale = { etichetta: 'Vai', forte: true, fai: () => apriCartaNelFilo(carta) };
     // La salute del computer (#4268) si ferma anche da qui.
     if (l.tipo === 'salute') carta.altreVoci = [{ etichetta: 'Ferma', fai: () => d.send({ type: MSG.SALUTE_COMPUTER, cosa: 'ferma' }) }];
+    else if (l.siFerma) carta.altreVoci = [{ etichetta: 'Ferma', fai: () => d.send({ type: MSG.LAVORO_FERMA, id: l.id }) }];
     return carta;
   }
 
@@ -952,6 +987,7 @@
     if (i) {
       const ind = c.avanza < 0;
       i.parentNode.classList.toggle('indeterminato', ind);
+      i.parentNode.classList.toggle('quieta', !!c.quieta);
       i.style.width = ind ? '' : `${c.avanza}%`;
     }
   }

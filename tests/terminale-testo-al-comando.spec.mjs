@@ -94,7 +94,8 @@ test('lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello
   const bolle = page.locator('.dash-term');
   const prima = await bolle.count();
 
-  await input.fill('/sleep 3; echo primo finito');
+  // Un comando entra fra i lavori in corso dopo tre secondi.
+  await input.fill('/sleep 9; echo primo finito');
   await input.press('Enter');
   await clickConfirm(page, 'ok', { timeout: 10_000 });
   const primo = bolle.nth(prima);
@@ -108,11 +109,11 @@ test('lo Stop sotto un comando in coda lo toglie dalla coda senza fermare quello
     const r = await page.evaluate(() => chrome.runtime.sendMessage({ type: window.SN_MSG.MSG.LAVORI_IN_CORSO }));
     return (r?.lavori || []).filter((l) => l.tipo === 'comando').map((l) => l.testo).sort();
   };
-  await expect.poll(comandiInCorso, { timeout: 10_000 }).toEqual(['echo secondo partito', 'sleep 3; echo primo finito']);
+  await expect.poll(comandiInCorso, { timeout: 10_000 }).toEqual(['echo secondo partito', 'sleep 9; echo primo finito']);
   await secondo.locator('.dash-term-stop').click({ timeout: 10_000 });
   await expect(secondo.locator('.dash-term-exit')).toHaveText('(interrotto)');
   await expect.poll(comandiInCorso, { message: 'fra i lavori in corso resta solo quello che gira', timeout: 5_000 })
-    .toEqual(['sleep 3; echo primo finito']);
+    .toEqual(['sleep 9; echo primo finito']);
 
   await expect(primo.locator('.dash-term-controls'), 'il primo finisce da sé').toHaveCount(0, { timeout: 12_000 });
   await expect(primo.locator('.dash-term-out'), 'il primo arriva in fondo').toHaveText('primo finito\n');

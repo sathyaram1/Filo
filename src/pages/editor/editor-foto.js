@@ -48,13 +48,15 @@
   // Via gli originali che nessun documento, versione o cestino nomina più. Quelli di oggi restano: un'altra scheda
   // dell'Editor può averne uno non ancora salvato.
   const UN_GIORNO = 24 * 60 * 60 * 1000;
-  function pulisciOriginali(chiavi) {
+  function pulisciOriginali(archivi) {
     return inElenco(async () => {
       const a = archivio();
-      const r = await a.get([CHIAVE, ...chiavi]);
-      const mio = (r && r[CHIAVE]) || {};
+      const mio = (await a.get(CHIAVE))[CHIAVE] || {};
       const vecchi = Object.keys(mio).filter((oid) => Date.now() - mio[oid] > UN_GIORNO);
       if (!vecchi.length) return;
+      const chiavi = await archivi();
+      if (!chiavi) return;
+      const r = await a.get(chiavi);
       const testo = [...chiavi.map((k) => JSON.stringify(r[k]) || ''), ...Object.keys(localStorage).map((k) => localStorage.getItem(k))].join('\n');
       const via = vecchi.filter((oid) => !testo.includes(`o:${oid}`));
       if (!via.length) return;
@@ -331,7 +333,7 @@
       if (scelta && !scelta.isConnected) lascia();
       for (const img of docEl.querySelectorAll('img[data-foto]')) rimettiInPari(img, opts.segnaCambio);
     }).observe(docEl, { childList: true, subtree: true });
-    pulisciOriginali(opts.archivi || []);
+    if (opts.archivi) pulisciOriginali(opts.archivi);
 
     // Chiesta all'Aiuto: la foto scelta, o l'unica del documento.
     if (proposte) {

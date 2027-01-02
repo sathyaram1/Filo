@@ -8,7 +8,7 @@
     const {
       mgList, FB, MR, ATT, togliTutte, FILA, TITOLO_FIDATO_IN_CODA, openDetail, applyAction, apriDomandaDelFeedback,
       opzSezioni, apriCasellaAttese, testoStatiAttese, trovaAtteso, accodaAttese, sezioniAttendibili, titoloLavoroLocale,
-      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, voceSicurezza, setManageMsg,
+      fidatoEInCodaGesto, titoloFiducia, impostaFiducia, titoloTogliFiducia, voceSicurezza, setManageMsg, vociLavoro,
     } = pagina;
 
     let sortMenu = null;
@@ -111,7 +111,7 @@
     function apriMenuRiga(e, fb, elemento, altre = () => []) {
       e.preventDefault();
       const num = FB.formatNum(fb.seq, fb.subSeq);
-      const voci = [{ testo: 'Apri', azione: () => openDetail(fb._id) }];
+      const voci = [{ testo: 'Apri', azione: () => openDetail(fb._id) }, ...vociLavoro(fb)];
       const domandaId = MR.aspettaDomanda(fb);
       if (domandaId) {
         voci.push({ testo: `Rispondi alla domanda ${domandaId}`, titolo: 'Si risponde in un posto solo: la domanda, con le sue opzioni.', azione: () => apriDomandaDelFeedback(domandaId, fb._id) });

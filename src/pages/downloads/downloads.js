@@ -21,10 +21,9 @@
     render();
   }
 
-  const ACTIVE = new Set(['progressing', 'paused']);
-  const isActive = (r) => r && ACTIVE.has(r.state);
+  const isActive = (r) => !!r && r.state !== 'pending' && window.SN_AZIONI_SCARICAMENTO.nonFinito(r);
 
-  const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel } = window.SN_SCARICAMENTI_AVANZAMENTO;
+  const { peso: fmtBytes, percentuale: pct, statoAParole: stateLabel, frase, dettaglio } = window.SN_SCARICAMENTI_AVANZAMENTO;
   function formatDate(iso) {
     if (!iso) return '';
     try {
@@ -147,6 +146,12 @@
     applica(res);
     if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito a far ripartire lo scaricamento', 'download_failed');
   }
+  // #4307 — il pulsante di uno fermo per una causa: la cartella per fare spazio, o la pagina del sito.
+  async function rimedia(r) {
+    const res = await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_RIMEDIA, id: r.id });
+    applica(res);
+    if (res && res.ok === false) flashErrore(res.error || 'Non sono riuscito ad aprirla', 'download_failed');
+  }
   async function removeItem(r) {
     applica(await chrome.runtime.sendMessage({ type: MSG.DOWNLOAD_REMOVE, id: r.id }));
   }
@@ -215,6 +220,8 @@
       copiaPercorso: () => copyPath(r),
       copiaLink: () => copiaLink(r),
       riprova: () => riprova(r),
+      riprovaAdesso: () => riprova(r),
+      rimedia: () => rimedia(r),
       riscarica: () => redownload(r),
       rimuovi: () => removeItem(r),
     };
@@ -294,9 +301,15 @@
     const meta = document.createElement('div');
     meta.className = 'dl-meta';
     const p = pct(r);
-    if (isActive(r)) {
+    const detto = frase(r);
+    if (detto && r.state !== 'progressing') {
+      // #4307 — cosa aspetta, o cosa deve fare l'utente: la stessa frase della carta e dell'avviso.
+      meta.textContent = detto;
+      meta.title = dettaglio(r);
+      if (r.causa) meta.classList.add('dl-perche');
+    } else if (isActive(r)) {
       // #1488 — un video in streaming dice cosa sta facendo quando non sono byte del file («Unisco video e audio»).
-      const stato = r.nota || stateLabel(r);
+      const stato = r.nota || detto || stateLabel(r);
       const base = p != null
         ? `${stato} · ${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
         : (r.receivedBytes ? `${stato} · ${fmtBytes(r.receivedBytes)} scaricati` : stato);
@@ -329,11 +342,11 @@
       bar.className = 'dl-bar';
       const fill = document.createElement('div');
       fill.className = 'dl-fill';
-      if (p == null) bar.classList.add('indeterminate');
-      else fill.style.width = `${p}%`;
+      if (p == null && r.state !== 'waiting') bar.classList.add('indeterminate');
+      else fill.style.width = `${p || 0}%`;
       bar.appendChild(fill);
       row.appendChild(bar);
-    } else if (r.savePath) {
+    } else if (r.savePath && !r.causa) {
       const path = document.createElement('div');
       path.className = 'dl-path';
       path.textContent = r.savePath;
@@ -344,15 +357,16 @@
     // Bottoni inline per scoprire le azioni senza tasto destro; il menu resta l'elenco completo.
     const actions = document.createElement('div');
     actions.className = 'dl-actions';
-    const addBtn = (label, fn) => {
+    const addBtn = (label, fn, indirizzo) => {
       const b = document.createElement('button');
       b.type = 'button';
+      if (indirizzo) b.title = indirizzo;
       b.className = 'dl-btn';
       b.textContent = label;
       b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
       actions.appendChild(b);
     };
-    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn);
+    for (const v of legaRiga(r, window.SN_AZIONI_SCARICAMENTO.pulsanti(r))) addBtn(v.label, v.fn, v.indirizzo);
     row.appendChild(actions);
 
     // #588.8 — il file si trascina dalla sua riga dove serve: un campo per caricare file, la chat, il desktop.
@@ -404,7 +418,7 @@
       });
     }
 
-    const active = items.filter(isActive).length;
+    const active = items.filter((r) => isActive(r) && r.state !== 'waiting').length;
     $('count').textContent = items.length
       ? (active ? `${items.length} in elenco · ${active} in corso` : `${items.length} in elenco`)
       : '';
@@ -462,11 +476,9 @@
     load();
     $('search').addEventListener('input', render);
     $('clear').addEventListener('click', async () => {
-      // Una voce in attesa di conferma NON è conclusa: "Svuota" non deve
-      // promettere di toglierla (il main la tiene, e giustamente) (#588).
-      const hasTerminal = items.some((r) => !isActive(r) && r.state !== 'pending');
-      if (!hasTerminal) { flash('Nessun download concluso da rimuovere'); return; }
-      const text = 'Rimuovere dall’elenco tutti i download conclusi? Quelli in corso restano.';
+      // Le stesse voci che il main toglie davvero: una in attesa di conferma, di rete o di spazio non è conclusa (#588, #4307).
+      if (!items.some(window.SN_AZIONI_SCARICAMENTO.svuotabile)) { flash('Nessun download concluso da rimuovere'); return; }
+      const text = 'Rimuovere dall’elenco tutti i download conclusi? Quelli che devono ancora arrivare restano.';
       const ok = window.SN_CONFIRM_UI
         ? await window.SN_CONFIRM_UI.confirm({ title: 'Svuota elenco', text, okLabel: 'Svuota' })
         : window.confirm(text);

@@ -75,6 +75,22 @@ test('#1684.1 — a meno di 30 s da un numero tondo di ore si legge l’ora tond
   for (let s = 60; s < 48 * 3600; s += 7) assert.doesNotMatch(A.testoResto(s), /\b60 min/, `${s} s`);
 });
 
+test('#4307 — chi aspetta dice cosa aspetta, chi è fermo dice cosa serve; una misura che non si sa è un trattino', () => {
+  const ora = Date.now();
+  const GB = 1024 * MB;
+  const attesa = (motivo, piu = {}) => A.frase({ state: 'waiting', attesa: { motivo, da: new Date(ora).toISOString(), alle: ora + 5 * 60_000 - 1000 }, receivedBytes: 11 * GB, totalBytes: 18 * GB, ...piu }, ora);
+  assert.equal(attesa('rete'), 'Aspetta la rete · 11 di 18 GB');
+  assert.equal(attesa('rete', { totalBytes: 0 }), 'Aspetta la rete · 11 GB di –');
+  assert.equal(attesa('sito'), 'Il sito non risponde, riprovo fra 5 minuti');
+  assert.match(attesa('paese', { paese: { country: 'FR' } }), /Francia/);
+  const fermo = (causa, piu = {}) => A.frase({ state: 'interrupted', causa, ...piu });
+  assert.equal(fermo('spazio', { manca: 3.2 * GB }), 'Non c’è spazio: mancano 3,2 GB. Liberane un po’ e riprendo da solo.');
+  assert.match(fermo('accesso'), /rientri nel tuo account/);
+  // Con la ripresa da sola spenta non si promette ciò che non succede.
+  assert.doesNotMatch(fermo('spazio', { aMano: true }), /riprendo da solo/);
+  assert.equal(A.frase({ state: 'progressing' }), '');
+});
+
 test('#1103 — percentuale e stato: senza totale non si inventa, oltre il totale si ferma a 100', () => {
   assert.equal(A.percentuale({ receivedBytes: MB, totalBytes: 3 * MB }), 33);
   assert.equal(A.percentuale({ receivedBytes: 5 * MB, totalBytes: 3 * MB }), 100);

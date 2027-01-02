@@ -32,6 +32,12 @@ function winOf(sender) {
   return sender ? require('../mittente').finestraPerMittente(sender) : filoWin();
 }
 
+// Il lavoro di una home chiusa lo prende quella che l'utente guarda, non una dietro o la riserva della scheda nuova (#4313).
+function davanti(sender) {
+  const tabs = winOf(sender)?._filoTabs;
+  return !!sender && !sender.riserva && (!tabs || !sender.tab?.id || tabs.inVista(sender.tab.id));
+}
+
 // Le schede web in cui LEGGI_PAGINA cerca la pagina prima di scaricarla: prima la finestra di chi chiede, poi le
 // altre dello stesso tipo. Una finestra in incognito non presta le sue schede a una normale, e viceversa.
 function schedeLeggibili(sender) {
@@ -127,6 +133,7 @@ module.exports = {
   contaSe,
   filoWin,
   winOf,
+  davanti,
   schedeLeggibili,
   schedaDelWc,
   targetWebTab,

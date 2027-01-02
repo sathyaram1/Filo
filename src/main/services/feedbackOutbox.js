@@ -30,6 +30,7 @@
 //     onAttesaOwner(item, perche) -> boolean: la voce dell'owner aspetta il suo accesso (#912: mai da anonima);
 //     perche 'assente' | 'rifiutato'; `false` = non detto. Un tokenOwner che lancia è la rete: si riprova zitti.
 //     onScaduta(item): la voce esce dopo MAX_AGE_MS di soli fallimenti (#986).
+//   A coda piena enqueue lancia un errore con `codaPiena` e la frase per chi ha scritto.
 //   enqueue(payload, { dallOwner, attendiMs }) -> { id, queued:true, tentativo? }  — accoda + prova subito (payload.name =
 //     titolo già scelto); con attendiMs, `tentativo` è la Promise dell'esito del primo tentativo (vedi attendiTentativo).
 //     Con `trattieni` la voce è salvata ma non parte finché non la si rilascia (la rilettura L0, #1403); il segno
@@ -54,8 +55,13 @@
       && global.SN_CONST.STORAGE_KEYS.FEEDBACK_OUTBOX) || 'feedbackOutbox';
   }
 
-  const MAX_ITEMS = 50;                  // tetto difensivo alla coda
-  const MAX_AGE_MS = 24 * 60 * 60 * 1000; // dopo 24h di soli fallimenti: rinuncia
+  // Ogni voce si porta gli allegati interi, e la coda si riscrive tutta a ogni giro: piena, rifiuta la nuova mentre chi
+  // l'ha scritta l'ha ancora davanti, invece di buttarne una vecchia (#4313.3).
+  const MAX_ITEMS = 50;
+  const MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+  // L'età conta solo dopo questi tentativi falliti da quando Filo è aperto (circa quattro minuti): al primo la rete del
+  // computer appena acceso può non esserci ancora.
+  const TENTATIVI_PRIMA_DI_SCADERE = 10;
 
   let queue = [];        // mirror in memoria del persistito
   let loaded = false;
@@ -182,11 +188,11 @@
     const nuova = !queue.some((it) => it.id === id);
     const trattieni = nuova && !!(opts && opts.trattieni);
     if (nuova) {
-      queue.push({ id, payload, name: titolo, prepared: !!titolo, queuedAt: Date.now(), attempts: 0, dallOwner, trattenuta: trattieni });
-      if (queue.length > MAX_ITEMS) {
-        conta('rinuncia', 'troppe', queue.length - MAX_ITEMS);
-        queue = queue.slice(-MAX_ITEMS);
+      if (piena()) {
+        conta('rinuncia', 'troppe', 1);
+        throw Object.assign(new Error(`La segnalazione non è partita: ${MAX_ITEMS} stanno già aspettando la rete, e Filo non ne tiene di più. Rimandala quando torna la connessione.`), { codaPiena: true });
       }
+      queue.push({ id, payload, name: titolo, prepared: !!titolo, queuedAt: Date.now(), attempts: 0, dallOwner, trattenuta: trattieni });
       await persist();
     }
     if (trattieni) return { id, queued: true, nuova, trattenuta: true };
@@ -265,7 +271,8 @@
     }
   }
 
-  function remove(id) { queue = queue.filter((it) => it.id !== id); }
+  const piena = () => queue.filter((it) => !it.ritiro).length >= MAX_ITEMS;
+  function remove(id) { queue =queue.filter((it) => it.id !== id); }
 
   // #602 — DIRLO È PARTE DEL BUTTARE VIA.
   //
@@ -335,14 +342,6 @@
           else anyFail = true;
           continue;
         }
-        // Una voce dell'owner che aspetta il suo accesso non scade: buttarla perderebbe il feedback, che parte appena torna.
-        if (!it.attesaAccesso && Date.now() - it.queuedAt > MAX_AGE_MS) {
-          logFn('voce scaduta dopo troppi tentativi, rinuncio:', it.id);
-          conta('rinuncia', 'scaduta');
-          remove(it.id);
-          try { onScadutaFn && onScadutaFn(it); } catch (_) {}
-          continue;
-        }
         if (it.tokenRifiutato) { rispondi(it.id, { esito: 'in_coda' }); continue; }
         const fb = feedback();
         if (!fb || typeof fb.submit !== 'function') { anyFail = true; break; }
@@ -409,8 +408,16 @@
           }
           it.attesaAccesso = false;
           it.attempts = (it.attempts || 0) + 1;
-          anyFail = true;
+          it.fallitiOra = (it.fallitiOra || 0) + 1;
           rispondi(it.id, { esito: 'in_coda' });
+          if (it.fallitiOra >= TENTATIVI_PRIMA_DI_SCADERE && Date.now() - it.queuedAt > MAX_AGE_MS) {
+            logFn('voce scaduta dopo troppi tentativi, rinuncio:', it.id);
+            conta('rinuncia', 'scaduta');
+            remove(it.id);
+            try { onScadutaFn && onScadutaFn(it); } catch (_) {}
+            continue;
+          }
+          anyFail = true;
           logFn('invio fallito (riprovo):', it.id, e?.message || e);
         } finally {
           it.inVolo = null;

@@ -259,6 +259,11 @@ async function perLaChat({ url, pezzi, formato, modifiche = null, intero = false
     if (r.annullato || !vive().length) return no('Hai annullato le clip prima che il video arrivasse.', { annullato: true });
     if (r.dettaglio) console.warn('[Filo video] clip: video non scaricato:', r.motivo, String(r.dettaglio).slice(0, 400));
     const frase = r.frase || SV.frase(r.motivo);
+    // La rete è caduta: le righe aspettano e rifanno le clip da sole (#4307).
+    if (r.motivo === 'rete' && !locale && voci[0].attende) {
+      tutte((v) => v.attende({ nota: frase }));
+      return no(`Il video non è arrivato perché manca la connessione. ${downloads.riprendeDaSolo?.() ? 'Le clip restano nei Download in attesa, e si fanno da sole appena la rete torna: non richiederle.' : 'Dai Download, «Riprova» le rifà.'}`);
+    }
     tutte((v) => v.fail(frase, { riprovabile: false }));
     const causa = Y.causaBreve(r.dettaglio);
     return no(`${locale ? 'Non ho potuto preparare le clip.' : 'Non ho potuto scaricare il video.'} ${frase}.`, causa ? { causa } : {});

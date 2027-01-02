@@ -313,6 +313,12 @@ async function salva({ url, titolo = '', audio = false, scope = '', webContents 
   voce.trasferito();
   if (!r.uscito) {
     if (r.annullato || voce.cancelled()) return { ok: false, cancelled: true };
+    // La rete è caduta: riparte da solo appena torna, nel posto già scelto (#4307). La domanda aperta si lascia finire.
+    if (r.motivo === 'rete') {
+      const d = destinazione ? await destinazione : null;
+      if (voce.cancelled()) return { ok: false, cancelled: true };
+      if (voce.attende?.({ posto: (d && d.filePath) || '', nota: frase('rete') })) return { ok: false, motivo: 'rete', annunciato: true };
+    }
     return fallisci(r.motivo, r.dettaglio);
   }
 

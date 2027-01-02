@@ -126,6 +126,7 @@ contextBridge.exposeInMainWorld('filoShell', {
     rimetti: (id) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti', id }),
     rimettiNome: (id, luogo) => ipcRenderer.invoke('filo:message', { type: 'download_rimetti_nome', id, luogo }),
     riprova: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riprova', id }),
+    rimedia: (id) => ipcRenderer.invoke('filo:message', { type: 'download_rimedia', id }),
     riscarica: (id) => ipcRenderer.invoke('filo:message', { type: 'download_riscarica', id }),
     trascina: (id) => ipcRenderer.invoke('filo:message', { type: 'download_trascina', id }),
     // La risposta alla domanda della finestra in incognito che si chiude: 'finire' | 'annulla'.

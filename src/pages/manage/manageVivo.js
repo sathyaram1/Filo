@@ -109,9 +109,10 @@
         if (tag === 'textarea' || tag === 'input' || tag === 'select' || el.isContentEditable) return true;
       }
       // Una bozza lasciata in una casella vale quanto il cursore dentro: ridisegnare la butterebbe
-      // via.
+      // via. Una bozza ripresa com'era (`ripresa`) la rimette il ridisegno: fermarlo lascerebbe il dettaglio a metà.
       for (const box of mgDetail.querySelectorAll('textarea')) {
-        if (!box.hidden && box.offsetParent !== null && String(box.value || '').trim()) return true;
+        const testo = String(box.value || '');
+        if (!box.hidden && box.offsetParent !== null && testo.trim() && testo !== box.dataset.ripresa) return true;
       }
       // La riga della frase parte già piena col valore salvato: è una bozza solo se differisce.
       // Vale anche a sezione CHIUSA, o un ridisegno cancellerebbe quello che l'owner ha scritto.

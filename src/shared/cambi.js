@@ -133,6 +133,7 @@
     'schermo.fotoAllAssistente': { nome: 'foto delle pagine di Filo all\'assistente', valore: ATTIVA, livello: 1 },
     'fogli.inFilo': { nome: 'fogli di calcolo aperti in Filo', valore: ATTIVO, livello: 1 },
     'nomiSensati.scaricamenti': { nome: 'nome sensato ai file scaricati', valore: ATTIVO, livello: 2 },
+    'scaricamenti.riprendiDaSoli': { nome: 'ripresa da soli dei download interrotti', valore: ATTIVA, livello: 1 },
     'archivi.inFilo': { nome: 'archivi aperti in Filo', valore: ATTIVO, livello: 1 },
     'archivi.leggiDentro': { nome: 'lettura dei documenti dentro gli archivi', valore: ATTIVA, livello: 1 },
     'schedeAperte.leggere': { nome: 'lettura delle schede aperte', valore: ATTIVA, livello: 2 },
@@ -173,6 +174,8 @@
     'dictation.silenceSec': { nome: 'pausa che chiude il microfono delle chat', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.cancelSec': { nome: 'tempo per annullare l\'invio vocale', valore: (v) => `${numero(v)} s`, livello: 1 },
     'dictation.ripulisci': { nome: 'dettatura ripulita', valore: ATTIVA, livello: 1 },
+    'dictation.lungoSec': { nome: 'silenzio che chiude «Detta»', valore: (v) => `${numero(v)} s`, livello: 1 },
+    'dictation.suonoFine': { nome: 'suono quando Filo smette di ascoltare da solo', valore: ATTIVA, livello: 1 },
     'contestoFilo.giorni': {
       nome: 'giorni di conversazioni che la chat ricorda',
       valore: (v) => (v == null || v === '' ? 'come i predefiniti' : `${numero(v)} ${Number(v) === 1 ? 'giorno' : 'giorni'}`),

@@ -209,6 +209,8 @@
       'dictation.silenceSec': numero('Secondi di silenzio dopo cui il microfono si chiude.', limiti(C.DICTATION_LIMITS.silenceSec), 0.5),
       'dictation.cancelSec': numero('Secondi per fermare un messaggio dettato prima che parta.', limiti(C.DICTATION_LIMITS.cancelSec), 0.5),
       'dictation.ripulisci': siNo('Filo toglie ripetizioni ed esitazioni da quello che si detta.'),
+      'dictation.lungoSec': numero('Secondi di silenzio dopo cui «Detta» si chiude.', limiti(C.DICTATION_LIMITS.lungoSec), 10),
+      'dictation.suonoFine': siNo('Un suono quando Filo smette di ascoltare da solo.'),
       ...fuori(PERSONALE, { 'tts.voice': 'La voce del computer usata quando quella naturale manca.' }),
     } },
     { nome: 'Lettore audio', voci: {
@@ -271,6 +273,7 @@
       'osserva.attesaMs': numero('Millisecondi che Filo aspetta dopo l\'ultimo messaggio di una scheda osservata.', limiti(C.OSSERVA_LIMITI.attesaMs), 100),
       'osserva.turniOra': numero('Quante volte in un\'ora Filo risponde a una scheda osservata.', limiti(C.OSSERVA_LIMITI.turniOra)),
       'ricercaFilo.pausaMs': numero('Millisecondi di pausa prima che la ricerca nella chat porti al risultato.', limiti(C.RICERCA_FILO_LIMITI.pausaMs), 100),
+      'scaricamenti.riprendiDaSoli': siNo('Un download interrotto riparte da solo, dal punto in cui era se il sito lo permette.'),
       'fogli.inFilo': siNo('I fogli di calcolo e i CSV si aprono in Filo come tabella.'),
       'documenti.apriQui': siNo('I documenti Word e LibreOffice si aprono in Filo, non nel loro programma.'),
       'documenti.apriScaricati': siNo('Un documento Word o LibreOffice appena scaricato si apre da solo in Filo.'),

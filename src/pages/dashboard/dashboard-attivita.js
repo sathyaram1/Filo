@@ -20,7 +20,7 @@
   if (typeof require === 'function') for (const [nome, file] of Object.entries(PEZZI)) if (!global[nome]) require(file);
 
   const { summarizeActivity } = global.SN_DASH_ATT_VERBI;
-  const { segnaSistema, segnoRiga, makeActivityRow, rigaColTrascritto, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
+  const { segnaSistema, segnoRiga, makeActivityRow, rigaColTesto, conRiquadri, activityRowFor, tellActionInActivity, notaPrimaVolta, stepTrace } = global.SN_DASH_ATT_RIGHE;
   const { createActivity } = global.SN_DASH_ATT_BLOCCO;
   const { Conferme } = global.SN_DASH_ATT_ESITI;
   const Ricordi = global.SN_DASH_ATT_RICORDI;
@@ -247,8 +247,7 @@
         Conferme()?.mostrato(a, btn, { chat, gruppo, riga: sopra });
         continue;
       }
-      if (riga && v.trascritto) wrap.appendChild(rigaColTrascritto(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto), v.trascritto));
-      else if (riga && (tutte || riga.fallita)) wrap.appendChild(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto));
+      if (riga && (tutte || riga.fallita || v.trascritto)) wrap.appendChild(rigaColTesto(makeActivityRow(riga.icona, riga.parti || riga.testo, null, fumetto), v));
       else if (riga) riuscite.push(riga.testo);
     }
     let nota = null;
@@ -270,6 +269,7 @@
     esitiArchiviati,
     conRiquadri,
     segnoRiga,
+    rigaColTesto,
     renderActions,
     aperturaFermata,
     tellActionInActivity,

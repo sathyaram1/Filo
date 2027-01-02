@@ -230,7 +230,8 @@
         else if (!c.perche) c.perche = 'cambiata';
       }
       c.sessione = null;
-      const parte = esito.frasi > 0 && !esito.errore && ['utente', 'finito', 'tempo'].includes(esito.motivo)
+      // Un ascolto interrotto da Filo ('tempo', 'altro') può aver colto mezzo discorso: il testo resta nella casella.
+      const parte = esito.frasi > 0 && !esito.errore && ['utente', 'finito'].includes(esito.motivo)
         && c.daSolo && !c.toccato && campo.isConnected && campo.value.trim();
       if (parte) { c.inAttesa = esito; segnaLasciata(esito, 'annullata'); attendi(); return; }
       imposta('pronto');

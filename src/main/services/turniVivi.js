@@ -1,8 +1,9 @@
 // I turni di chat visti dalla scheda (#1700.1): la diretta già mandata e la risposta in arrivo, per la pagina che, ricaricata
-// a metà, riprende il turno dov'è. Solo in memoria. Il lavoro del turno sta in turnoChat.js; qui nessun modello.
+// a metà o aperta dopo che quella di prima è stata chiusa, riprende il turno dov'è. Solo in memoria; il lavoro sta in turnoChat.js.
 // Regola: patterns/il-filo-dell-attesa.md.
 
-// reqId → { wcId, chatId, richiesta, eventi, senzaPagina, archiviata, fermato, finito, esito }
+// reqId → { wc, wcId, chatId, richiesta, eventi, senzaPagina, archiviata, fermato, finito, esito, lasciato }. `wcId` null: la
+// sua scheda non è più una home (chiusa, o andata altrove), e il turno lo prende la prima che mostra quella conversazione.
 const vivi = new Map();
 const schedeSeguite = new WeakSet();
 
@@ -12,10 +13,18 @@ const idScheda = (wc) => { try { return wc && !(wc.isDestroyed && wc.isDestroyed
 function segui(wc, wcId) {
   if (schedeSeguite.has(wc)) return;
   schedeSeguite.add(wc);
-  const sue = (fai) => { for (const [k, v] of [...vivi]) if (v.wcId === wcId) fai(v, k); };
+  const via = (diNessuno) => {
+    for (const v of vivi.values()) {
+      if (v.wcId !== wcId) continue;
+      v.senzaPagina = true;
+      if (!diNessuno) continue;
+      v.wcId = null;
+      try { v.lasciato(v.chatId); } catch (_) {}
+    }
+  };
   try {
-    wc.on('did-navigate', () => sue((v) => { v.senzaPagina = true; }));
-    wc.once('destroyed', () => sue((_v, k) => vivi.delete(k)));
+    wc.on('did-navigate', (_e, url) => via(!!url && !String(url).startsWith('filo://newtab')));
+    wc.once('destroyed', () => via(true));
   } catch (_) {}
 }
 
@@ -26,6 +35,11 @@ function ricorda(voce, canale, dati) {
     if (canale === 'filo:reasoning' && dati.text) { ultimo.dati = { text: `${ultimo.dati.text}${dati.text}` }; return; }
     if (canale === 'filo:answer' && typeof dati.delta === 'string' && typeof ultimo.dati.delta === 'string') {
       ultimo.dati = { ...ultimo.dati, ...dati, delta: ultimo.dati.delta + dati.delta };
+      return;
+    }
+    // Un comando che gira dice ogni secondo dov'è: conta l'ultima volta, o un'installazione ne lascerebbe migliaia.
+    if (dati.vivo && ultimo.dati.vivo && ultimo.dati.callId === dati.callId) {
+      ultimo.dati = { ...dati, vivo: { ...(ultimo.dati.vivo.coda ? { coda: ultimo.dati.vivo.coda } : {}), ...dati.vivo } };
       return;
     }
   }
@@ -47,8 +61,10 @@ function manda(reqId, wc, canale, dati) {
     ricorda(voce, canale, dati);
     if (voce.senzaPagina) return true;
   }
-  return spedisci(reqId, wc, canale, dati);
+  return spedisci(reqId, voce ? voce.wc : wc, canale, dati);
 }
+// La scheda che ha il turno adesso, che può non essere quella che l'ha avviato.
+const schedaDi = (reqId) => vivi.get(String(reqId || ''))?.wc || null;
 
 function segnaArchiviata(reqId) {
   const voce = vivi.get(String(reqId || ''));
@@ -63,15 +79,17 @@ function segnaFermato(reqId) {
 }
 
 // Il turno dall'arrivo del messaggio alla risposta. `esegui` non lancia mai: un guasto è una risposta { ok: false }.
-async function conduci(richiesta, wc, esegui) {
+// `lasciato(chatId)`: la sua scheda non c'è più e il lavoro va avanti.
+async function conduci(richiesta, wc, esegui, { lasciato = () => {} } = {}) {
   const reqId = richiesta && richiesta.reasoningReqId ? String(richiesta.reasoningReqId) : '';
   const wcId = idScheda(wc);
   if (!reqId || wcId == null) return esegui();
   // Un messaggio nuovo: quello che la pagina di prima non ha ritirato non serve più.
-  for (const [k, v] of [...vivi]) if (v.wcId === wcId && v.finito) vivi.delete(k);
+  const chat = richiesta.chatId ? String(richiesta.chatId) : '';
+  for (const [k, v] of [...vivi]) if (v.finito && (v.wcId === wcId || (v.wcId == null && v.chatId === chat))) vivi.delete(k);
   const { userMessage, image, images, internal, dopoOk, daModello, daFuori, incollati, rispostaA, schede } = richiesta;
   const voce = {
-    wcId, chatId: richiesta.chatId ? String(richiesta.chatId) : '',
+    wc, wcId, chatId: chat, lasciato,
     richiesta: { userMessage, images: Array.isArray(images) && images.length ? images : (image ? [image] : []), internal: !!internal, dopoOk, daModello: !!daModello, daFuori: daFuori === true, incollati, rispostaA, schede },
     eventi: [], senzaPagina: false, archiviata: false, fermato: false, finito: false, esito: null,
   };
@@ -83,17 +101,27 @@ async function conduci(richiesta, wc, esegui) {
     const diretta = manda(reqId, wc, 'filo:action', { kind: 'fine' });
     voce.finito = true;
     if (!voce.senzaPagina) vivi.delete(reqId);
+    // Di nessuno e già nella conversazione: resta il solo segno che è arrivata, non le parole e le foto.
+    else if (voce.wcId == null && voce.archiviata && r && r.ok) Object.assign(voce, { eventi: [], richiesta: null });
     return diretta ? { ...r, diretta: true } : r;
   });
   return voce.esito;
 }
 
-// Il turno che la pagina di prima di questa scheda ha lasciato in quella conversazione. Con più d'uno (uno fermato che
-// finisce la sua azione, e quello dopo) è l'ultimo. Già nell'archivio lo disegna il filo; un guasto invece si dice.
-async function trova(wc, chatId) {
+// Il turno che la pagina di prima di questa scheda ha lasciato in quella conversazione o, con `diNessuno`, quello di una
+// scheda che non c'è più: lo prende chi lo trova per primo. Con più d'uno (uno fermato che finisce la sua azione, e quello
+// dopo) è l'ultimo. Già nell'archivio lo disegna il filo; un guasto invece si dice.
+async function trova(wc, chatId, { diNessuno = false } = {}) {
   const wcId = idScheda(wc);
-  const suoi = [...vivi].filter(([, v]) => wcId != null && v.wcId === wcId && v.senzaPagina && v.chatId === String(chatId || ''));
-  if (!suoi.length) return { turno: null, arrivata: false };
+  const chat = String(chatId || '');
+  const suoi = [...vivi].filter(([, v]) => wcId != null && v.senzaPagina && v.chatId === chat && (v.wcId === wcId || (diNessuno && chat && v.wcId == null)));
+  if (!suoi.length) {
+    // Una home dietro non lo prende: lo sa, e lo richiede quando arriva davanti.
+    const lasciato = !!chat && [...vivi.values()].some((v) => v.wcId == null && v.chatId === chat);
+    return { turno: null, arrivata: false, ...(lasciato ? { lasciato } : {}) };
+  }
+  for (const [, v] of suoi) Object.assign(v, { wc, wcId });
+  segui(wc, wcId);
   const [reqId, voce] = suoi[suoi.length - 1];
   for (const [k, v] of suoi) if (v !== voce && v.finito) vivi.delete(k);
   if (voce.archiviata) {
@@ -117,4 +145,4 @@ async function riprendi(reqId, wc) {
   return gia ? { ...r, actions: [] } : r;
 }
 
-module.exports = { conduci, manda, segnaArchiviata, segnaFermato, trova, riprendi };
+module.exports = { conduci, manda, schedaDi, segnaArchiviata, segnaFermato, trova, riprendi };

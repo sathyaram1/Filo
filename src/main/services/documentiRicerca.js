@@ -4,6 +4,10 @@
 
 'use strict';
 
+// L'inizio di un documento, che dice cos'è: la parte che l'indice tiene in memoria e su cui dà il punteggio. Il resto
+// di un documento più lungo si cerca sul disco (nelBrano).
+const TESTA = 20000;
+
 // Parole che in una richiesta non dicono COSA si cerca («mi serve la … dov'è?»).
 const VUOTE = new Set(`
   a ad al alla alle allo ai agli all che chi ci con col coi da dal dalla dalle dai dagli dall de del della delle dello dei
@@ -97,12 +101,16 @@ function concetti(richiesta) {
 // Quante volte una forma compare nel testo piano, a inizio di parola (con la radice, anche al plurale). Il conto si
 // ferma a un tetto: dieci volte «bolletta» non fanno di un documento la bolletta dieci volte di più.
 const CONTA_MAX = 12;
-function conta(testoPiano, forma) {
+// Per trovare il brano giusto si guardano molte più volte: in un contratto «penale» può comparire cento volte prima
+// della clausola cercata. Il tetto ferma solo una parola ripetuta a ogni riga di un libro.
+const POSTI_MAX = 5000;
+function conta(testoPiano, forma) { return posti(testoPiano, forma, CONTA_MAX).length; }
+function posti(testoPiano, forma, max) {
   const intera = ABBREVIAZIONI.has(forma) || forma.length <= 3;
   const cerco = intera ? forma : radice(forma);
-  let n = 0;
+  const out = [];
   let da = 0;
-  while (n < CONTA_MAX) {
+  while (out.length < max) {
     const i = testoPiano.indexOf(cerco, da);
     if (i < 0) break;
     da = i + cerco.length;
@@ -111,9 +119,34 @@ function conta(testoPiano, forma) {
       const dopo = testoPiano.charCodeAt(i + cerco.length);
       if (!Number.isNaN(dopo) && dopo !== 32) continue;
     }
-    n += 1;
+    out.push(i);
   }
-  return n;
+  return out;
+}
+
+// Quanto stanno vicine le parole di una frase, per dire che è quella.
+const VICINE = 300;
+/**
+ * Le idee della richiesta che stanno insieme nel brano di un documento lungo che ne contiene di più. PURA. Solo un
+ * brano: un libro intero contiene ogni parola, e senza questo limite starebbe davanti alla bolletta cercata.
+ */
+function nelBrano(testoPiano, richiesta) {
+  const idee = concetti(richiesta);
+  const punti = [];
+  idee.forEach((idea, k) => {
+    for (const f of idea.forme) { const fp = piano(f); if (fp) for (const i of posti(testoPiano, fp, POSTI_MAX)) punti.push({ i, k }); }
+  });
+  punti.sort((a, b) => a.i - b.i);
+  const dentro = idee.map(() => 0);
+  let quante = 0;
+  let meglio = [];
+  let da = 0;
+  for (const p of punti) {
+    if (dentro[p.k]++ === 0) quante += 1;
+    while (p.i - punti[da].i > VICINE) { if (--dentro[punti[da].k] === 0) quante -= 1; da += 1; }
+    if (quante > meglio.length) meglio = idee.filter((_, k) => dentro[k] > 0).map((x) => x.nome);
+  }
+  return meglio;
 }
 
 // Emissione («Fattura n. 33 del …»), scadenza, lettura, «prossima»: non dicono di che mese parla un documento, né come
@@ -324,7 +357,8 @@ function recenza({ d, periodi: per }, idee) {
 
 /**
  * Il punteggio di ogni documento per la richiesta, e i primi `limite`. PURA.
- * `documenti`: [{ id, nome, testo, data?, testoPiano?, nomePiano?, periodi? }]. → [{ id, punteggio, trovati: [nomi], primo: forma }]
+ * `documenti`: [{ id, nome, testo, data?, testoPiano?, nomePiano?, periodi?, brano? }]; `brano`: di un documento lungo,
+ * di cui `testo` è solo l'inizio, le idee trovate insieme più avanti (nelBrano). → [{ id, punteggio, trovati: [nomi], primo: forma }]
  */
 function ordina(documenti, richiesta, { limite = 8 } = {}) {
   const idee = concetti(richiesta);
@@ -364,6 +398,7 @@ function ordina(documenti, richiesta, { limite = 8 } = {}) {
       const coperti = per.filter((p) => p.fino != null && mesiChiesti.some((m) => copre(p, m, [Number(idea.nome)]))).length;
       nelTesto = coperti ? coperti + 1 : 0;
     }
+    if (!nelTesto && d.brano && d.brano.includes(idea.nome)) nelTesto = 1;
     if (nelTesto || nelNome) presenze[k] += 1;
     return { nelTesto: Math.min(nelTesto, CONTA_MAX), nelNome, forma };
   }));
@@ -427,21 +462,28 @@ function squarcio(testo, forma, lunghezza = 260) {
  * Lo squarcio che contiene più idee diverse della richiesta: per una bolletta, la riga col periodo e quella col tipo
  * di fornitura insieme, che è quello che serve a chi deve scegliere fra due bollette quasi uguali. PURA.
  */
-function squarcioMigliore(testo, richiesta, lunghezza = 280) {
-  const t = String(testo || '').replace(/\s+/g, ' ').trim();
-  if (!t) return '';
+const squarcioMigliore = (testo, richiesta, lunghezza) => squarcioConPagina(testo, richiesta, lunghezza).testo;
+const segniPagina = (s) => s.split('\f').length - 1;
+
+/** Come sopra, con la pagina dove comincia se il testo porta i segni di pagina («\f»), se no 0. → { testo, pagina } */
+function squarcioConPagina(testo, richiesta, lunghezza = 280) {
+  const intero = String(testo || '');
+  const aPagine = intero.includes('\f');
+  const t = intero.replace(/\s+/g, (m) => '\f'.repeat(segniPagina(m)) || ' ').trim();
+  if (!t) return { testo: '', pagina: 0 };
   const basso = t.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
   // Con lettere scomposte che non si ricompongono gli indici non tornerebbero: meglio l'inizio del testo.
-  if (basso.length !== t.length) return squarcio(t, '', lunghezza);
+  if (basso.length !== t.length) return { testo: squarcio(t, '', lunghezza), pagina: 0 };
   const punti = [];
   const idee = concetti(richiesta);
-  const perT = idee.some((x) => x.mese >= 0) ? periodi(t) : [];
+  // Il periodo lo dichiara l'inizio; cercarlo in un libro intero costerebbe senza trovarne uno suo.
+  const perT = idee.some((x) => x.mese >= 0) ? periodi(t.slice(0, TESTA)) : [];
   idee.forEach((idea, k) => {
     for (const f of idea.forme) {
       const cerco = radice(piano(f));
       if (!cerco) continue;
       let da = 0;
-      for (let n = 0; n < CONTA_MAX; n++) {
+      for (let n = 0; n < POSTI_MAX; n++) {
         const i = basso.indexOf(cerco, da);
         if (i < 0) break;
         da = i + cerco.length;
@@ -458,7 +500,7 @@ function squarcioMigliore(testo, richiesta, lunghezza = 280) {
       while (n++ < CONTA_MAX && (m = re.exec(t))) if (!amministrativa(t, m.index)) punti.push({ i: m.index, k });
     }
   });
-  if (!punti.length) return conPeriodo(squarcio(t, '', lunghezza), t, perT, idee, 0, Math.min(t.length, lunghezza));
+  if (!punti.length) return { testo: conPeriodo(squarcio(t, '', lunghezza), t, perT, idee, 0, Math.min(t.length, lunghezza)), pagina: 0 };
   punti.sort((a, b) => a.i - b.i);
   let migliore = { inizio: punti[0].i, idee: 0 };
   for (let a = 0; a < punti.length; a++) {
@@ -468,16 +510,21 @@ function squarcioMigliore(testo, richiesta, lunghezza = 280) {
   }
   let inizio = Math.max(0, migliore.inizio - 30);
   // Lo squarcio comincia a inizio di parola: «…GIA SERVIZIO» non si legge.
-  const spazio = t.lastIndexOf(' ', inizio);
+  const spazio = Math.max(t.lastIndexOf(' ', inizio), t.lastIndexOf('\f', inizio));
   if (inizio > 0 && inizio - spazio < 25) inizio = spazio + 1;
   const fine = Math.min(t.length, inizio + lunghezza);
-  return conPeriodo(`${inizio > 0 ? '…' : ''}${t.slice(inizio, fine)}${fine < t.length ? '…' : ''}`, t, perT, idee, inizio, fine);
+  const davanti = segniPagina(/^\s*/.exec(intero)[0]);
+  return {
+    testo: conPeriodo(`${inizio > 0 ? '…' : ''}${t.slice(inizio, fine)}${fine < t.length ? '…' : ''}`, t, perT, idee, inizio, fine),
+    pagina: aPagine ? davanti + segniPagina(t.slice(0, migliore.inizio)) + 1 : 0,
+  };
 }
 
 // Chi sceglie fra due bollette vicine deve vedere il periodo che ognuna dichiara, anche se sta lontano dalle parole
 // della richiesta: se la finestra non lo contiene, lo si accoda con le parole che lo introducono («Periodo di …»).
 function conPeriodo(base, t, perT, idee, inizio, fine) {
-  if (!perT.length || perT.some((p) => p.i >= inizio && p.fine <= fine)) return base;
+  const unaRiga = (s) => s.replace(/\f+/g, ' ');
+  if (!perT.length || perT.some((p) => p.i >= inizio && p.fine <= fine)) return unaRiga(base);
   const mesi = idee.filter((x) => x.mese >= 0).map((x) => x.mese);
   const p = perT.find((x) => x.mesi.some((m) => mesi.includes(m))) || perT[0];
   let da = Math.max(0, p.i - 30);
@@ -485,7 +532,7 @@ function conPeriodo(base, t, perT, idee, inizio, fine) {
   if (da > 0 && da - spazio < 25) da = spazio + 1;
   // Davanti solo parole: «8,00 Periodo di …» diventa «Periodo di …».
   const prima = t.slice(da, p.i).replace(/^(?:[^\p{L}\s]*\s+|\S*\d\S*\s+)+/u, '');
-  return `${base.replace(/…$/, '')}… ${prima}${t.slice(p.i, p.fine)}${p.fine < t.length ? '…' : ''}`;
+  return unaRiga(`${base.replace(/…$/, '')}… ${prima}${t.slice(p.i, p.fine)}${p.fine < t.length ? '…' : ''}`);
 }
 
-module.exports = { piano, concetti, ordina, squarcio, squarcioMigliore, conta, contaDateDelMese, periodi, SINONIMI, MESI };
+module.exports = { TESTA, piano, concetti, ordina, nelBrano, squarcio, squarcioMigliore, squarcioConPagina, conta, contaDateDelMese, periodi, SINONIMI, MESI };

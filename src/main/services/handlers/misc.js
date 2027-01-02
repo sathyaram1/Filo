@@ -55,7 +55,12 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
     const filename = filenameFromHeaders({ 'content-disposition': res.headers.get('content-disposition') || '' }, res.url || url);
     let partPath;
     try {
-      partPath = onHeaders({ filename, totalBytes: total, contentType: res.headers.get('content-type') || '', servito: res.url || url });
+      // Di un corpo compresso in viaggio i byte su disco sono altri: quella versione non si può continuare.
+      const intero = !res.headers.get('content-encoding');
+      partPath = onHeaders({
+        filename, totalBytes: total, contentType: res.headers.get('content-type') || '', servito: res.url || url,
+        etag: (intero && res.headers.get('etag')) || '', lastModified: (intero && res.headers.get('last-modified')) || '',
+      });
     } catch (e) {
       try { await res.body?.cancel?.(); } catch (_) {}
       throw e instanceof Error ? e : new Error('destinazione non disponibile');
@@ -84,6 +89,17 @@ async function fetchToFile({ sender, contesto = null, url, file = '', politiche,
   } finally {
     sorveglianza.chiudi();
   }
+}
+
+// #4307 — un errore che passa da sé (la rete, il sito sovraccarico) o con un po' di spazio: il file si aspetta, non si
+// dà per perso. null per un rifiuto: quali passano da sé lo dice la stessa regola degli altri download. «Vietato» lì si
+// richiede per un giorno, qui no: l'utente non ha ancora una riga né un posto, e non gli si chiede dove mettere un file negato.
+function passeggero(e) {
+  const detto = String((e && e.message) || '');
+  if (e && e.cause && e.cause.code === 'ENOSPC') return { causa: 'spazio' };
+  const stato = Number((/^HTTP (\d+)$/.exec(detto) || [])[1]) || 0;
+  if (stato) return ['rete', 'sito', 'occupato'].includes(require('../ripresaRegole').verdettoStato(stato).motivo) ? { stato } : null;
+  return /^(download interrotto|timeout|richiesta fallita)$|net::|^dns-/.test(detto) ? {} : null;
 }
 
 const { moveInto, filenameFromHeaders, filenameFromUrl } = require('../riprovaConPagina');
@@ -298,6 +314,29 @@ module.exports = function register(on, ctx) {
     // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
     const daRifare = { ...contesto };
     delete daRifare.ses;
+    const apriVoce = ({ filename = '', totalBytes = 0, servito = url } = {}) => {
+      // Il nome dal server è dato ostile: la regola è quella dei download da link, e dialogo, file
+      // parziale e voce nella barra mostrano lo stesso nome (#1510).
+      const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
+      // La voce nella barra in alto: percentuale, peso e "Annulla", gli
+      // stessi di un download partito da un link.
+      entry = downloads.beginManual({
+        url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
+        ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
+      });
+      // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
+      const via = entry.permesso(name);
+      // Il nome da proporre lo sa solo il server (Content-Disposition):
+      // per questo la destinazione si chiede da qui in poi, mai prima.
+      // Un no l'ha già chiuso la voce; un trasferimento caduto durante la domanda resta un errore, non un annullamento.
+      askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
+        // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
+        if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
+        else entry.cartellaScelta(d);
+        return d;
+      }) : null));
+      return name;
+    };
     try {
       result = await fetchToFile({
         sender,
@@ -308,32 +347,14 @@ module.exports = function register(on, ctx) {
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
         // salvataggio non è più cieco.
-        onHeaders: ({ filename, totalBytes, servito }) => {
-          // Il nome dal server è dato ostile: la regola è quella dei download da link, e dialogo, file
-          // parziale e voce nella barra mostrano lo stesso nome (#1510).
-          const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
-          // La voce nella barra in alto: percentuale, peso e "Annulla", gli
-          // stessi di un download partito da un link.
-          entry = downloads.beginManual({
-            url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
-            ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
-          });
-          // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
-          const via = entry.permesso(name);
-          // Il nome da proporre lo sa solo il server (Content-Disposition):
-          // per questo la destinazione si chiede da qui in poi, mai prima.
-          // Un no l'ha già chiuso la voce; un trasferimento caduto durante la domanda resta un errore, non un annullamento.
-          askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
-            // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
-            if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
-            else entry.cartellaScelta(d);
-            return d;
-          }) : null));
+        onHeaders: ({ filename, totalBytes, servito, etag, lastModified }) => {
+          const name = apriVoce({ filename, totalBytes, servito });
           askTimer = setTimeout(ensureDest, ASK_AFTER_MS);
           // Il file parziale cresce nella cartella dove atterrerebbe un download
           // nativo: se la destinazione è lì (quasi sempre) la consegna finale è
           // una rinomina istantanea invece della copia di un filmato intero.
-          partPath = downloads.uniquePath(entry.cartella(), `${name}.filo-part`);
+          partPath = entry.nuovoPezzo(name);
+          if (!file) entry.pezzo(partPath, { etag, lastModified, totale: totalBytes });
           return partPath;
         },
         onProgress: (received, total) => { if (entry) entry.progress(received, total); },
@@ -344,8 +365,18 @@ module.exports = function register(on, ctx) {
     }
     if (askTimer) { clearTimeout(askTimer); askTimer = null; }
 
+    const attesa = downloadError && !file && !(entry && entry.cancelled()) ? passeggero(downloadError) : null;
     // Mai arrivati agli header: nessuna voce aperta, nessun file da ripulire.
-    if (!entry) return { ok: false, error: downloadError?.message || 'download fallito' };
+    if (!entry && !attesa) return { ok: false, error: downloadError?.message || 'download fallito' };
+    // #4307 — la riga aspetta la rete e finisce da sola, nel posto che l'utente sceglie adesso o ha già scelto.
+    if (attesa) {
+      if (!entry) apriVoce();
+      const scelta = await ensureDest();
+      if (entry.cancelled() || !scelta || !scelta.filePath) { if (!entry.cancelled()) entry.fail(); await dropPart(); return { ok: false, cancelled: true }; }
+      if (await entry.permesso(path.basename(scelta.filePath))) entry.attende({ posto: scelta.filePath, ...attesa });
+      else await dropPart();
+      return { ok: false, annunciato: true };
+    }
     entry.trasferito();
     const esito = (r) => ({ ...r, annunciato: entry.annunciato() });
 
@@ -403,12 +434,12 @@ module.exports = function register(on, ctx) {
       sposta: moveInto,
     });
   });
-  require('../downloads').quandoRiprovaStreaming(({ id, url, filename, scope, sessione, paese }) => {
+  require('../downloads').quandoRiprovaStreaming(({ id, url, filename, scope, sessione, paese, posto }) => {
     if (!require('../funzioniBuild').salvaVideoInStreaming) return;
     const audio = /\.(m4a|opus|mp3|ogg|weba)$/i.test(String(filename || ''));
     Streaming.salva({
       url, titolo: String(filename || '').replace(/\.[a-z0-9]{2,5}$/i, ''), audio, scope, riusa: id, sessione, paese,
-      scegli: (nome) => scegliDestinazione(null, null, winOf, nome), sposta: moveInto,
+      scegli: (nome) => (posto ? Promise.resolve({ filePath: posto }) : scegliDestinazione(null, null, winOf, nome)), sposta: moveInto,
     }).catch((e) => console.warn('[Filo video] «Riprova» non riuscito:', e?.message || e));
   });
   // #3076 — «Riprova» o «Ri-scarica» su una clip la ritagliano dal video, coi suoi tempi e il suo formato.
@@ -573,7 +604,8 @@ module.exports = function register(on, ctx) {
   on(MSG.DOWNLOAD_PAUSE, internalOnly(contata('pausa', async (msg, s) => DL().pause(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RESUME, internalOnly(contata('riprendi', async (msg, s) => DL().resume(msg.id, ambito(s)))));
   on(MSG.DOWNLOAD_RIPROVA, internalOnly(async (msg, s) => DL().riprova(msg.id, ambito(s))));
-  on(MSG.DOWNLOAD_RISCARICA, internalOnly(async (msg, s) => DL().riscarica(msg.id, ambito(s))));
+  on(MSG.DOWNLOAD_RIMEDIA, internalOnly(async (msg, s) => DL().rimedia(msg.id, ambito(s), winOf(s))));
+  on(MSG.DOWNLOAD_RISCARICA,internalOnly(async (msg, s) => DL().riscarica(msg.id, ambito(s))));
   on(MSG.DOWNLOAD_TRASCINA, internalOnly(async (msg, s) => {
     if (!s || !s.wc || s.wc.isDestroyed?.()) return { ok: false, error: 'no sender' };
     return DL().trascina(s.wc, msg.id, ambito(s));
@@ -654,15 +686,15 @@ module.exports = function register(on, ctx) {
       // cornice della finestra, dove resta finché non la si chiude.
       // Il riquadro aveva già svuotato il campo: il testo torna lì, e l'avviso dice dove ritrovarlo (#602.1).
       onGiveUp: (item, motivo) => {
-        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id)?.catch?.(() => {}); } catch (_) {}
+        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id, motivo)?.catch?.(() => {}); } catch (_) {}
         const payload = item?.payload || {};
         Rimessa.rimetti(payload).catch((e) => console.warn('[Filo feedback] testo non rimesso nel riquadro:', e?.message || e));
         const dove = Rimessa.fraseRimessa(payload);
         return avvisoNellaFinestra(`${String(motivo || 'La tua segnalazione non è partita.')}${dove ? ` ${dove}` : ''}`, { errore: 'segnalazione_non_partita' });
       },
-      // Dopo un giorno di soli tentativi la coda rinuncia: nell'elenco locale non resta «in partenza».
+      // Dopo un mese di soli tentativi la coda rinuncia: nell'elenco locale non resta «in partenza».
       onScaduta: (item) => {
-        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id)?.catch?.(() => {}); } catch (_) {}
+        try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(item?.id, Rimessa.fraseScaduta())?.catch?.(() => {}); } catch (_) {}
         Rimessa.rimetti(item?.payload).catch((e) => console.warn('[Filo feedback] testo non rimesso nel riquadro:', e?.message || e));
         return avvisoNellaFinestra(Rimessa.fraseScaduta(item?.payload), { errore: 'segnalazione_non_partita' });
       },
@@ -748,6 +780,18 @@ module.exports = function register(on, ctx) {
   let inUscita = false;
   try { require('electron').app.on('before-quit', () => { inUscita = true; }); } catch (_) {}
 
+  // La coda ha detto no mentre qualcuno aspettava: il riquadro, se c'è ancora, lo dice e resta aperto (niente voce «non
+  // partita» nell'elenco); se la sua pagina non c'è più, lo dice la cornice.
+  function nonParte(payload, riquadroVivo, motivo) {
+    const id = String(payload.submissionId);
+    try {
+      const Mie = globalThis.SN_SEGNALAZIONI_MIE;
+      (riquadroVivo ? Mie?.togli?.(id) : Mie?.nonPartita?.(id, motivo))?.catch?.(() => {});
+    } catch (_) {}
+    if (!riquadroVivo) avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
+    return { ok: false, detto: true, frase: true, error: motivo };
+  }
+
   async function mandaFeedback(msg, sender, origin) {
     try {
       if (!globalThis.SN_FEEDBACK?.submit) {
@@ -813,7 +857,13 @@ module.exports = function register(on, ctx) {
       const vivo = () => {
         try { return !!(chi && !msg.senzaRiquadro && !chi.isDestroyed() && chi.getURL() === allApertura); } catch (_) { return false; }
       };
-      const r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      let r;
+      try {
+        r = await Outbox.enqueue(payload, { dallOwner, attendiMs: ATTESA_CONSEGNA_MS, trattieni: true });
+      } catch (e) {
+        if (!e?.codaPiena) throw e;
+        return nonParte(payload, vivo(), e.message);
+      }
       await Rimessa.togliBozza(payload).catch(() => {});
       ctx.broadcastToTabs({ type: MSG.FEEDBACK_BOZZA_PARTITA, testo: String(payload.text || '').trim() },
         { incognito: require('../../shim/storage').inIncognito(), soloFrame: Rimessa.stessaBozza(payload.url) });
@@ -828,8 +878,9 @@ module.exports = function register(on, ctx) {
           if (vivo()) {
             try { globalThis.SN_SEGNALAZIONI_MIE?.togli?.(id)?.catch?.(() => {}); } catch (_) {}
           } else {
-            try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(id)?.catch?.(() => {}); } catch (_) {}
-            avvisoNellaFinestra('Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare. '
+            const perche = 'Il tuo feedback non è partito: prima di mandarlo ci ho visto qualcosa da ricontrollare.';
+            try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(id, perche)?.catch?.(() => {}); } catch (_) {}
+            avvisoNellaFinestra(`${perche} `
               + 'Lo ritrovi in «Le tue segnalazioni», da dove puoi rimandarlo.', { errore: 'segnalazione_non_partita' });
           }
           return { ok: false, detto: true, rilettura: letto.esito };
@@ -839,18 +890,7 @@ module.exports = function register(on, ctx) {
         tentativo = Outbox.rilascia(r.id, { attendiMs: ATTESA_CONSEGNA_MS }).tentativo;
       }
       const esito = tentativo ? await tentativo : { esito: 'in_coda' };
-      if (esito.esito === 'rinuncia') {
-        const motivo = String(esito.motivo || 'Il tuo feedback non è partito.');
-        // La rinuncia l'ha passata la coda a chi aspettava: il riquadro, se c'è ancora, la dice e resta aperto (niente
-        // voce «non partita» nell'elenco); se la sua pagina non c'è più, la dice la cornice.
-        if (vivo()) {
-          try { globalThis.SN_SEGNALAZIONI_MIE?.togli?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
-        } else {
-          try { globalThis.SN_SEGNALAZIONI_MIE?.nonPartita?.(String(payload.submissionId))?.catch?.(() => {}); } catch (_) {}
-          avvisoNellaFinestra(motivo, { errore: 'segnalazione_non_partita' });
-        }
-        return { ok: false, detto: true, frase: true, error: motivo };
-      }
+      if (esito.esito === 'rinuncia') return nonParte(payload, vivo(), String(esito.motivo || 'Il tuo feedback non è partito.'));
       const consegnato = esito.esito === 'consegnato';
       return { ok: true, queued: !consegnato, consegnato, id: r?.id, ...(esito.saltati ? { saltati: esito.saltati } : {}) };
     } catch (e) {

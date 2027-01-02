@@ -172,7 +172,7 @@
   // `ricordi`: la voce senza le righe di memoria cancellate, che la domanda del popup può ripetere dentro una frase (#3267).
   function fallite(actions, { ricordi = null } = {}) {
     const voci = (Array.isArray(actions) ? actions : []).map(voceFallita).filter(Boolean)
-      .map((v) => (typeof ricordi === 'function' ? ricordi(v) : v));
+      .map((v) => esito().senzaUscita(typeof ricordi === 'function' ? ricordi(v) : v));
     return voci.length
       ? `[L'utente ha dato l'OK dopo la tua risposta, ma non è successo quello che chiedevi:\n${esito().perModello(voci)}\n`
         + 'La conferma non è più in attesa: non dire che aspetti ancora l\'OK, e non darlo per fatto.]'

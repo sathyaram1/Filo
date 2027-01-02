@@ -40,12 +40,23 @@ module.exports = function register(on, ctx) {
 
   // Il segno di fine della diretta (#1321) e il turno ripreso dalla pagina ricaricata (#1700.1) stanno in turniVivi.js.
   const TurniVivi = require('../turniVivi');
-  on(MSG.FILO_CHAT, soloFilo((msg, sender) => TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender))));
+  const { passaTurno } = require('../turniInCorso');
+  const { davanti } = require('../handlersComuni');
+  on(MSG.FILO_CHAT, soloFilo((msg, sender) => {
+    const ambito = ctx.ambitoDellaFinestra(sender && sender.win);
+    // La home che aspettava la risposta è stata chiusa (#4313): la prende una di quelle che mostrano la conversazione.
+    const lasciato = (chat) => ctx.broadcastToFiloPages((a) => (a === ambito ? { type: MSG.FILO_TURNO_LASCIATO, chat } : null));
+    return TurniVivi.conduci(msg, sender && sender.wc, () => turnoDellaChat(msg, sender), { lasciato });
+  }));
   on(MSG.FILO_BOZZA, soloFilo(async (msg, sender) => (
     { ok: true, pronta: await require('../bozzaChat').prepara(sender && sender.wc, msg && msg.testo) })));
   on(MSG.FILO_CHAT_RIAGGANCIA, soloFilo(async (msg, sender) => {
     const wc = sender && sender.wc;
-    if (!(msg && msg.reqId)) return { ok: true, ...(await TurniVivi.trova(wc, msg && msg.chatId)) };
+    if (!(msg && msg.reqId)) {
+      const r = await TurniVivi.trova(wc, msg && msg.chatId, { diNessuno: davanti(sender) });
+      if (r.turno) passaTurno(r.turno.reqId, wc);
+      return { ok: true, ...r };
+    }
     return (await TurniVivi.riprendi(msg.reqId, wc)) || { ok: false, code: 'UNKNOWN', error: 'Qualcosa è andato storto. Riprova.' };
   }));
   async function turnoDellaChat(msg, sender) {
@@ -92,7 +103,19 @@ module.exports = function register(on, ctx) {
   }
 
   // Il quadrato al posto dell'invio (#578): ferma il turno di questa scheda, non quello di un'altra.
-  on(MSG.FILO_CHAT_STOP, soloFilo(async (msg, sender) => ({ ok: true, fermato: await fermaFiloChat(msg && msg.reqId, sender && sender.wc) })));
+  // Un comando partito da un «sì» non ha un turno: si ferma con lo stesso messaggio, col `reqId` della sua conferma.
+  const Conferme = require('../confermeDate');
+  const NotaChat = require('../notaDellaChat');
+  on(MSG.FILO_CHAT_STOP, soloFilo(async (msg, sender) => {
+    const reqId = String((msg && msg.reqId) || '');
+    const wc = sender && sender.wc;
+    return { ok: true, fermato: Conferme.ferma(reqId, wc) ?? await fermaFiloChat(msg && msg.reqId, wc) };
+  }));
+  on(MSG.FILO_CONFERMA_RIPRENDI, soloFilo(async (msg, sender) => {
+    if (!(msg && msg.alla)) return { ok: true, inCorso: Conferme.elenco(sender) };
+    const esito = davanti(sender) ? Conferme.riprendi(sender, { alla: msg.alla, pagina: msg.pagina, reqId: typeof msg.reqId === 'string' ? msg.reqId : '' }) : null;
+    return esito ? { ok: true, presa: true, esito: await esito } : { ok: true, presa: false };
+  }));
   // Il seguito scritto mentre Filo lavora (#1296): entra nel turno di questa scheda, o lo manda lei a turno finito.
   on(MSG.FILO_CHAT_SEGUITO, soloFilo(async (msg, sender) => ({ ok: true, ...seguitoFiloChat(msg || {}, sender && sender.wc) })));
 
@@ -102,10 +125,12 @@ module.exports = function register(on, ctx) {
     const a = msg && msg.action;
     const id = isFilo(origin) && a && a._confirm ? a._confirm.id : '';
     // Fermata dalla rilettura (#1403.1), o con la domanda da rifare (#3783), aspetta un altro sì: non è ancora partita.
-    return require('../confermeDate').unaVolta(sender, { id, pagina: msg && msg.pagina },
-      () => eseguiConfermata(msg, sender, origin), (r) => !(r && !r.executed && (r.needsConfirm || (r.output && r.output.rilettura))));
+    const reqId = isFilo(origin) && typeof (msg && msg.reqId) === 'string' ? msg.reqId : '';
+    return Conferme.unaVolta(sender, { id, pagina: msg && msg.pagina, reqId },
+      (diretta) => eseguiConfermata(msg, sender, origin, diretta), (r) => !(r && !r.executed && (r.needsConfirm || (r.output && r.output.rilettura))),
+      (r, ambito) => NotaChat.esitoSenzaPagina(a, r, { chat: msg.chatId, ambito }));
   });
-  async function eseguiConfermata(msg, sender, origin) {
+  async function eseguiConfermata(msg, sender, origin, diretta) {
     // La chat dice solo dove l'azione resta nel filo: da una pagina di Filo, mai da un sito.
     const chatId = isFilo(origin) && typeof msg.chatId === 'string' ? msg.chatId : '';
     // La segnalazione che Filo aveva proposto in chat (#360), confermata: la contano i contatori del servizio (#1472).
@@ -133,7 +158,7 @@ module.exports = function register(on, ctx) {
       if (isFilo(origin) && msg.allegatiPreparati && typeof msg.allegatiPreparati === 'object') azione._allegatiPreparati = msg.allegatiPreparati;
     }
     if (azione !== msg.action && Array.isArray(msg.allegatiFermi)) azione._allegatiFermi = msg.allegatiFermi;
-    const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura });
+    const r = await executeFiloAction(azione, { confirmed: true, sender, assistente: msg.assistente === true, parole: paroleDa(msg), domanda: domandaDa(msg), chatNelFilo: chatId, nelFilo: 'conferma', senzaRilettura, ...diretta });
     // Dopo l'OK il pulsante dice la cosa fatta, non quella proposta («Filo vuole…»): il testo lo dà il registro,
     // col risultato vero davanti (quante pagine cancellate, quante schede archiviate), come la riga del diario.
     const Levels = globalThis.SN_ACTION_LEVELS;
@@ -611,47 +636,9 @@ module.exports = function register(on, ctx) {
     return chat ? { ok: true, nascosta: !!chat.nascosta } : { ok: false, error: 'chat inesistente' };
   });
 
-  // #525 — una riga che Filo ha scritto in chat senza passare da un modello
-  // (la risposta a un comando con lo slash). Fino a ieri restava solo sullo
-  // schermo: riaprendo la chat dall'archivio quella riga non c'era più, e la
-  // conversazione si rileggeva con un buco in mezzo.
   on(MSG.FILO_CHAT_NOTE, async (msg, sender, origin) => {
     if (!isFilo(origin) && !sender?.isShell) return { ok: false, error: 'forbidden' };
-    const id = msg.id;
-    const text = String(msg.text || '');
-    // Un'azione confermata dopo il turno (bottone, pannello): la riga senza testo che la racconta.
-    const actions = (Array.isArray(msg.actions) ? msg.actions : [])
-      .filter((t) => typeof t === 'string' && /^[A-Z_]{2,40}$/.test(t)).slice(0, 20).map((type) => ({ type }));
-    // Com'è andata, anche quando non è riuscita (#1294): la forma la rifà toStoredMessage.
-    const esiti = (Array.isArray(msg.esiti) ? msg.esiti : []).slice(0, 20)
-      .map((v) => (v && typeof v === 'object' ? globalThis.SN_ESITO.voceArchivio(v) : null)).filter(Boolean);
-    if (!id || (!text.trim() && !actions.length && !esiti.length)) return { ok: false, error: 'niente da archiviare' };
-    // Un OK dato dopo resta nella conversazione del bottone, ma non la fa rinascere se intanto è stata cancellata.
-    if (esiti.length && !(await FiloChats.get(id))) return { ok: false, error: 'chat inesistente' };
-    // La scheda che scrive questa riga sta vivendo la chat: quando sparisce,
-    // la chat è finita — come per un turno normale.
-    if (sender && sender.wc) ctx.affidaChat(id, sender.wc);
-    const role = msg.role === 'user' ? 'user' : 'filo';
-    // L'esito di un comando lanciato a mano l'ha scritto il comando: riaperta, la chat lo tratta da letto (#810).
-    // Così la frase di una carta della home che ripete un nome scelto da altri (#870).
-    const ESTERNI = { comando: globalThis.SN_FILO_CONTESTO.ESTERNO_COMANDO, ...globalThis.SN_CARTE_HOME.FRASI_DI_ALTRI };
-    const esterno = role === 'filo' && Object.hasOwn(ESTERNI, msg.esterno) ? ESTERNI[msg.esterno] : '';
-    // I cambi di stato di un'azione confermata dopo il turno (#867): riaperta, la bolla ritrova il segno.
-    const cambi = (Array.isArray(msg.cambi) ? msg.cambi : []).filter((c) => typeof c === 'string');
-    // Una finestra guardata dopo l'OK (#778): ne resta il nome, che toStoredMessage accorcia.
-    const guardate = role === 'filo' && actions.some((a) => a.type === 'VEDI_SCHERMO')
-      ? (Array.isArray(msg.guardate) ? msg.guardate : []).filter((n) => typeof n === 'string') : [];
-    // Una riga di Filo scritta dalla pagina non è passata dal giudizio dei collegamenti (#1505): riaperta, non ne ha.
-    await FiloChats.append(id, {
-      role, text, ...(actions.length ? { actions } : {}), ...(role === 'filo' && esiti.length ? { esiti, confermaDopo: true } : {}),
-      ...(esterno ? { esterno } : {}), ...(cambi.length ? { cambi } : {}),
-      ...(guardate.length ? { guardate } : {}), ...(role === 'filo' && msg.tardiva === true ? { tardiva: true } : {}),
-      ...(role === 'filo' ? { senzaVerdetto: true } : {}),
-    });
-    // Le altre home che mostrano lo stesso bottone (#1685.2): scritta la risposta, così chi rilegge la trova.
-    const risposte = role === 'filo' && isFilo(origin) ? esiti.filter((v) => v.alla) : [];
-    if (risposte.length) require('../confermeDate').annuncia(sender, { chat: id, pagina: msg.pagina, voci: risposte });
-    return { ok: true };
+    return NotaChat.scrivi(msg, sender, { daFilo: isFilo(origin), affidaChat: ctx.affidaChat });
   });
 
   // #525 — titolo e tipo scelti a mano dall'utente (menu del tasto destro in
@@ -1010,8 +997,17 @@ module.exports = function register(on, ctx) {
   on(MSG.LAVORI_IN_CORSO, soloFilo(async (msg, sender) => ({
     ok: true, lavori: require('../lavoriInCorso').elenco(ctx.ambitoDellaFinestra(sender && sender.win)),
   })));
+  on(MSG.LAVORO_FERMA, soloFilo(async (msg, sender) => ({
+    ok: require('../lavoriInCorso').ferma(msg && msg.id, ctx.ambitoDellaFinestra(sender && sender.win)),
+  })));
   on(MSG.EDITOR_RECENTI, soloFilo(async () => require('../editorFiles').recenti()));
   require('../editorFiles').seguiCambi((incognito) => ctx.annunciaAlLato(incognito, { type: MSG.EDITOR_DOCUMENTI_CAMBIATI }));
+
+  const Cestino = require('../cestinoEditor');
+  on(MSG.EDITOR_CESTINO_ELENCO, soloFilo(async () => Cestino.elenco()));
+  on(MSG.EDITOR_CESTINO_METTI, soloFilo(async (msg) => Cestino.metti(msg && msg.voci)));
+  on(MSG.EDITOR_CESTINO_LEGGI, soloFilo(async (msg) => Cestino.leggi(msg && msg.id)));
+  on(MSG.EDITOR_CESTINO_TOGLI, soloFilo(async (msg) => Cestino.togli(msg && msg.ids)));
 
   // L'Editor che nasce dal campo (#2389): la bozza la manda solo una home, la prende solo l'editor preparato per lei.
   const DalCampo = require('../editorDalCampo');

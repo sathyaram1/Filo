@@ -176,6 +176,8 @@ class AttivitaSopraTest {
         assertEquals(listOf("scrivi a Marta che"), frasi)
         assertTrue("chiudendosi non rimette nella barra ciò che si è messo da parte", servizi.bozza.contenuto.value.vuoto)
         chiama { sua ->
+            // Le righe si rifanno su un altro filo di lavoro: lo schermo le segue un attimo dopo.
+            siLegge("scrivi a Marta che")
             schermo.onNodeWithText("scrivi a Marta che").performClick()
             schermo.waitForIdle()
             campo.performTextInput(" arrivo")

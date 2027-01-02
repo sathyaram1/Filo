@@ -9,7 +9,8 @@
 
   // Al modello basta la voce a 16 kHz, e gli spezzoni restano piccoli (~32 KB al secondo).
   const RATE = 16000;
-  const MAX_MS = 5 * 60 * 1000;
+  // Nessuna durata massima: si chiude dopo tanto silenzio (`silenzioLungoMs`), mai mentre si parla.
+  const SILENZIO_LUNGO_MS = 60 * 1000;
   // Errori di configurazione dei modelli: arrivano già scritti per l'utente e dicono cosa fare.
   const SPIEGATI = ['NO_MODEL_FOR_ACTION', 'NO_OPEN_WEIGHTS_MODEL', 'NO_ALLOWED_HOST'];
 
@@ -44,13 +45,22 @@
     return t('voce_err_mic_negato', dove);
   }
 
-  function fraseTrascrizione(res) {
-    if (res && res.error && SPIEGATI.includes(res.code)) return res.error;
+  function suonaChiusura() {
+    try {
+      const r = chrome.runtime.sendMessage({ type: global.SN_MSG.MSG.DETTATURA_CHIUSA });
+      if (r && typeof r.catch === 'function') r.catch(() => {});
+    } catch (_) {}
+  }
+
+  // `interrotta`: a metà dettatura, chi parla deve sapere che Filo non ascolta più e cosa è rimasto.
+  function fraseTrascrizione(res, interrotta = false) {
+    const spiegato = res && res.error && SPIEGATI.includes(res.code) ? res.error : '';
+    if (spiegato && !interrotta) return spiegato;
     const E = global.SN_CHAT_ERRORS;
     // Ricomposta come ogni altra risposta d'errore: col solo codice si perdevano il rifiuto della chiave e la frase
     // che il main scrive sui crediti finiti.
-    const motivo = E ? E.friendly(E.fromResponse(res, '')) : '';
-    return t('voce_err_trascrizione', motivo || t('voce_riprova'));
+    const motivo = spiegato || (E ? E.friendly(E.fromResponse(res, '')) : '') || t('voce_riprova');
+    return t(interrotta ? 'voce_err_interrotta' : 'voce_err_trascrizione', motivo);
   }
 
   function chiama(fn, ...a) {
@@ -107,9 +117,11 @@
   }
 
   // op: provvisorie (frasi a metà, costano), fineDaSola ({ silenceMs, waitMs }: chi ha finito di parlare),
-  //     lang, suLivello(0..1), suProvvisoria(testo), suFrase(testo), suStato('trascrive'), suFine({ frasi, errore, motivo }).
+  //     silenzioLungoMs (senza parole per tanto: si chiude e lo si dice), lang, suLivello(0..1),
+  //     suProvvisoria(testo), suFrase(testo), suStato('trascrive'), suFine({ frasi, errore, motivo }).
   // → la sessione ({ ferma(motivo) }) o null se non è partita (e l'utente sa già perché).
-  // motivo: 'utente' | 'finito' | 'muto' | 'tempo' | 'errore' | 'altro' (ne parte un'altra) | 'annulla' (butta il resto).
+  // motivo: 'utente' | 'finito' | 'muto' | 'tempo' (silenzio lungo) | 'errore' | 'altro' (ne parte un'altra, o il microfono
+  // se n'è andato) | 'annulla' (butta il resto).
   async function avvia(op = {}) {
     if (attiva) attiva.ferma('altro');
     if (!supportato()) { avvisa(t('menu_dictate_not_supported')); return null; }
@@ -126,7 +138,7 @@
     const Seg = global.SN_DICTATION_SEGMENTER;
 
     const lang = op.lang || navigator.language || 'it-IT';
-    const s = { fermata: false, frasi: 0, errore: false, annullata: false, inVolo: false, coda: Promise.resolve(), fine: null };
+    const s = { fermata: false, frasi: 0, errore: false, annullata: false, inVolo: false, conParoleA: 0, coda: Promise.resolve(), fine: null };
     // Per i contatori (#1467): finché ascolta, il main sa cosa contare se la scheda si chiude. `invioSeLasciata`:
     // l'invio di una dettatura rimasta a metà con delle frasi (di serie nessuno: Detta scrive in un campo).
     const id = `d${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -151,9 +163,11 @@
     const guasto = (res) => {
       if (s.errore || s.annullata) return;
       s.errore = true;
-      avvisa(fraseTrascrizione(res), res);
+      avvisa(fraseTrascrizione(res, s.frasi > 0 && !s.fermata), res);
+      if (!s.fermata) suonaChiusura();
       sessione.ferma('errore');
     };
+    const lungo = op.silenzioLungoMs || SILENZIO_LUNGO_MS;
 
     const segmenter = Seg.createSegmenter({
       sampleRate: RATE,
@@ -185,7 +199,10 @@
             avvisa(t('voce_ripulitura_saltata', String(a.error || t('voce_riprova'))), SPIEGATI.includes(a.code) ? a : null);
           }
           const testo = String(res.text || '').trim();
-          if (!testo) return;
+          // Un rumore continuo passa per voce e il silenzio non arriva mai: contano le parole, non i suoni.
+          const ora = segmenter.state().elapsedMs;
+          if (!testo) { if (ora - s.conParoleA >= lungo) sessione.ferma('tempo'); return; }
+          s.conParoleA = ora;
           s.frasi++;
           chiama(op.suProvvisoria, '');
           chiama(op.suFrase, testo);
@@ -202,20 +219,21 @@
         chiama(op.suLivello, st.level);
         const fine = op.fineDaSola ? Seg.endOfSpeech(st, op.fineDaSola) : '';
         if (fine) sessione.ferma(fine === 'done' ? 'finito' : 'muto');
+        else if (st.quietMs >= lungo) sessione.ferma('tempo');
       } catch (_) {}
     }, () => {
       // La cornice ha smesso di ascoltare (finestra chiusa, microfono staccato): si dice, non si tace.
       if (s.fermata) return;
       avvisa(t('voce_err_mic_occupato'));
-      sessione.ferma('utente');
+      suonaChiusura();
+      sessione.ferma('altro');
     });
-    const tetto = setTimeout(() => sessione.ferma('tempo'), MAX_MS);
 
     sessione.ferma = (motivo = 'utente') => {
       if (s.fine) return s.fine;
       s.fermata = true;
       if (motivo === 'annulla') s.annullata = true;
-      clearTimeout(tetto);
+      if (motivo === 'tempo') { avvisa(t('voce_silenzio')); suonaChiusura(); }
       try { mic.chiudi(); } catch (_) {}
       // L'ultima frase è definitiva anche senza pausa.
       if (!s.annullata && motivo !== 'errore') { try { segmenter.flush(); } catch (_) {} }
@@ -223,7 +241,7 @@
       chiama(op.suStato, 'trascrive');
       s.fine = s.coda.then(() => {
         if (attiva === sessione) attiva = null;
-        if (!s.frasi && !s.errore && !s.annullata && motivo !== 'altro') {
+        if (!s.frasi && !s.errore && !s.annullata && !['altro', 'tempo'].includes(motivo)) {
           avvisa(t(motivo === 'muto' ? 'voce_err_muto' : 'voce_vuoto'));
         }
         const esito = { frasi: s.frasi, errore: s.errore, motivo, provvisorie: !!op.provvisorie, id };

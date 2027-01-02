@@ -18,7 +18,7 @@
       MR, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
       mgNoSections, closeSearch, openSearch, fotoRicerca, rimettiRicerca, salvaFraseAutomatico, collassaFrase,
       closeSidebar, renderList, openDetail, updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza,
-      impostaSoloNonFidate, sezioniAttendibili,
+      impostaSoloNonFidate, sezioniAttendibili, aggiornaDomandeNominate,
     } = pagina;
 
     const pila = [];
@@ -125,7 +125,7 @@
       if (DOMANDE && DOMANDE_TABS.includes(e.detail.tab) && !e.detail.apertura) DOMANDE.carica();
     });
     if (DOMANDE) {
-      DOMANDE.alCambio(() => updateSezioniCounts());
+      DOMANDE.alCambio(() => { updateSezioniCounts(); aggiornaDomandeNominate(); });
       // Un feedback nominato da una domanda si apre nella sua scheda, come dall'avviso di una fusione.
       DOMANDE.collega({
         apriFeedback: (id, num) => apriFeedbackDi(id, num),

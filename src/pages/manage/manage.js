@@ -176,7 +176,7 @@
   const offerte = {};
   for (const nome of [
     'autoreTesto', 'origineTesto', 'parolaOrigineHtml', 'senderKeyOf', 'chiaveServerMittente',
-    'mittenteDaChiave', 'reindexByClient',
+    'mittenteDaChiave', 'reindexByClient', 'origineHover', 'vociLavoro', 'lavoroHtml', 'agganciaLavoro', 'aggiornaDomandeNominate',
     'roleLabel', 'renderWorkerLog', 'loadWorkerLog', 'renderChannelLog',
     'toast',
     'resolveBubbleImages', 'resolveBubbleFiles', 'apriBozza', 'openLightbox', 'closeLightbox',
@@ -188,7 +188,7 @@
     'completaDettaglio', 'rimettiIntero', 'riprovaDettaglio', 'dettaglioDaRileggere', 'feedbackCompleto',
     'priorityDotsHtml', 'domandaBadgeHtml', 'segnoFermataHtml', 'statePublicHtml', 'localBadgeHtml',
     'ritiratoBadgeHtml', 'fiduciaSegnoHtml',
-    'chiudiRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
+    'chiudiRiapertura', 'riprendiRiapertura', 'scartaRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
     'selectTab', 'mostraElenco', 'indietro', 'apriOTorna', 'aggiornaAvvisoSezioni', 'mostraUnaLista',

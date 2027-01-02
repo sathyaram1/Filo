@@ -19,7 +19,7 @@ const { testoDiAltriNelleAzioni, linkCheChiedonoOk } = require('./porteUscita');
 const { executeFiloAction } = require('./autonomiaFonti');
 const LavoroFuori = require('./altreApp/lavoroFuori');
 const {
-  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta, observationsForPrompt,
+  RISPOSTA_PROXY_NON_DISPONIBILE, unisciTesti, soloLetture, fraseSenzaRisposta,
 } = require('./osservazioniPerModello');
 const { maybeProposeFeedbackAction, maybeAutoFeedback } = require('./segnalazioniDellaChat');
 const NovitaInArrivo = require('./novitaInArrivo');
@@ -114,7 +114,7 @@ async function chiudiTurno(T) {
   // Qui i giri sono finiti e niente cambia più lo stato del turno: si estrae anche ciò che durante i giri si legge da T.
   const {
     userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, sender, sitoOsservato, turnoDellUtente, onbActive, volo, conto,
-    push, cleanHistory, tettiChat, filo, conFileNelTetto, threadMessages, azioniViste,
+    push, cleanHistory, tettiChat, filo, conFileNelTetto, esitiNelTetto, threadMessages, azioniViste,
     indiceDomanda, incognitoTurno, renderedActions, pagineLasciate, fileOltreIlTetto, paroleUtente, richiesta,
     ultimaStima, r, risposta, fermato, costEur, keyFallback, exhausted, passi, rawActions,
     notes, noteAllaRisposta, noteAlRifiuto, interrotta, azioneTagliata, tettoPassi, giroChiusura, giroReplicabile,
@@ -322,7 +322,7 @@ async function chiudiTurno(T) {
     if (risposta && risposta.role === 'filo' && typeof risposta.ts === 'string') { rispostaTs = risposta.ts; volo.rispostaTs = rispostaTs; }
     // I turni passati non si riscrivono (SPEC-CONTESTO § La richiesta): il giro torna com'era, e con lui il ragionamento.
     if (risposta && risposta.role === 'filo' && !internal && giroReplicabile && filo && filo.haDomanda) {
-      const dopoIlGiro = observationsForPrompt(renderedActions.slice(azioniNelGiro));
+      const dopoIlGiro = esitiNelTetto(renderedActions.slice(azioniNelGiro));
       ContestoFilo.ricordaGiro(chatId, risposta.ts, {
         messaggi: senzaRicordi([...threadMessages.slice(indiceDomanda + 1), ...(giroChiusura || [])], inEsame).map(conFileNelTetto),
         testo: dopoIlGiro ? `${textReply}\n\n${dopoIlGiro}` : textReply,

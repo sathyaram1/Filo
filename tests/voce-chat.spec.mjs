@@ -494,6 +494,30 @@ test('Esc mentre trascrive: quello che hai detto resta nella casella e non parte
   await expect(page.locator('#input')).toHaveValue('prima frase');
 });
 
+// Un silenzio lungo fra i rumori, o il microfono staccato (#4313): può esserci mezzo discorso, e Filo non lo manda.
+test('ascolto chiuso da Filo: il testo resta nella casella e non parte', async ({ app, shell }) => {
+  test.setTimeout(60_000);
+  await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
+  await prepara(app);
+  const page = await home(app);
+  const mic = page.locator('.dash-input-wrap .sn-voce-btn');
+  for (const motivo of ['tempo', 'altro']) {
+    await page.evaluate((m) => {
+      window.SN_ASCOLTO.avvia = async ({ suFrase, suFine }) => {
+        setTimeout(() => { suFrase('mezzo discorso'); suFine({ frasi: 1, errore: false, motivo: m, id: 1 }); }, 200);
+        return { ferma() {} };
+      };
+    }, motivo);
+    await page.locator('#input').fill('');
+    await mic.click();
+    await expect(page.locator('#input')).toHaveValue('mezzo discorso');
+    await expect(mic).toHaveAttribute('data-stato', 'pronto');
+    await page.waitForTimeout(3500);
+    await expect(page.locator('#input')).toHaveValue('mezzo discorso');
+  }
+  await expect(page.locator('.dash-bubble-user')).toHaveCount(0);
+});
+
 test('Invio a mano mentre trascrive: l\'ultima frase resta nella casella invece di partire come secondo messaggio', async ({ app, shell }) => {
   test.setTimeout(90_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });

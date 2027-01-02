@@ -212,6 +212,8 @@ test('ogni handler MSG.FILO_* dell’assistente è coperto dal manifesto', () =>
     FILO_COMPITI_SVUOTA: 'perimetro-uscite',
     FILO_AIUTO_TESTO_DI_ALTRI: 'autonomy-levels',
     FILO_CONFIRM_ACTION: 'agent-actions',
+    // #4313 — chiusa la home, l'azione confermata la segue quella nuova.
+    FILO_CONFERMA_RIPRENDI: 'agent-actions',
     FILO_CONFIRM_RIFIUTATA: 'agent-actions',
     FILO_FEEDBACK_ALLEGATI: 'feedback',
     // #810 — un indirizzo proposto da un modello si apre col clic solo dopo la porta delle uscite.

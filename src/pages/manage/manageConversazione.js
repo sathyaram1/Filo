@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, origineTesto, autoreTesto, statoLeggibile, opzSezioni,
+      MR, FB, LIVELLI, esc, resolveBubbleImages, resolveBubbleFiles, origineTesto, origineHover, statoLeggibile, opzSezioni,
       formatDate, riprovaDettaglio, fiduciaSegnoHtml,
     } = pagina;
 
@@ -134,7 +134,7 @@
       // Versione ed errori partiti col feedback (#2117), ripiegati sotto il testo: servono a chi lo lavora, non a chi lo legge.
       const diagnosi = typeof fb.diagnosi === 'string' && fb.diagnosi.trim()
         ? `<details class="mg-diagnosi"><summary>Versione ed errori recenti</summary><pre>${esc(fb.diagnosi)}</pre></details>` : '';
-      appendBubble(fromModel ? 'model' : 'user', origineTesto(fb), esc(fb.text || '') + diagnosi, imgs.concat(files), autoreTesto(fb));
+      appendBubble(fromModel ? 'model' : 'user', origineTesto(fb), esc(fb.text || '') + diagnosi, imgs.concat(files), origineHover(fb));
 
       // filoSummary può arrivare troncato: si ripiega sul parere dai verdetti (vedi
       // isCompleteSummary), per non mostrare né una frase spezzata né un falso «nessun parere».

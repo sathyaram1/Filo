@@ -1,5 +1,5 @@
 // Cosa ha detto davvero il primo clic su un file: la provenienza presentata a ogni sito della catena e la risposta avuta.
-// «Riprova» e «Ri-scarica» (downloads.js, riprovaConPagina.js) ripetono quella, mai di più: la politica della pagina o del
+// «Riprova» e «Ri-scarica» (downloads.js, ripresaScaricamenti.js) ripetono quella, mai di più: la politica della pagina o del
 // link non si ricalcola, si legge da ciò che Chromium ha mandato. Prove: tests/downloads-riprova-provenienza.spec.mjs.
 
 'use strict';
@@ -8,7 +8,7 @@ const path = require('node:path');
 
 const MAX = 400;
 const TIPI = new Set(['mainFrame', 'subFrame', 'other']);
-const perSessione = new WeakMap(); // sessione → Map(url → { referer, stato })
+const perSessione = new WeakMap(); // sessione → Map(url → { referer, stato, metodo })
 
 const chiave = (url) => String(url || '').split('#')[0];
 
@@ -26,14 +26,32 @@ function partita(ses, details, intestazioni) {
   const k = chiave(details.url);
   m.delete(k);
   // Chromium tiene il Referer fuori dalle intestazioni che mostra: sta in `referrer`, già ridotto dalla politica.
-  m.set(k, { referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0 });
+  m.set(k, { id: details.id, referer: String((nome ? intestazioni[nome] : details.referrer) || ''), stato: 0, metodo: String(details.method || 'GET').toUpperCase() });
   while (m.size > MAX) m.delete(m.keys().next().value);
 }
 
-function arrivata(ses, details) {
+function arrivata(ses, details, { caduta = false } = {}) {
   const m = mappaDi(ses);
   const r = m && details && m.get(chiave(details.url));
   if (r) r.stato = Number(details.statusCode) || 0;
+  const attese = details && inAscolto.get(ses);
+  const fn = attese && attese.get(details.id);
+  if (!fn) return;
+  attese.delete(details.id);
+  if (caduta) fn();
+}
+
+// La caduta di uno scaricamento, detta dalla sua richiesta: Chromium non la segnala sempre, e riprende da sé senza dirlo
+// e senza guardare cosa arriva (#4307). Torna come smettere.
+const inAscolto = new WeakMap(); // sessione → Map(id della richiesta → fn)
+function quandoCade(ses, url, fn) {
+  const m = mappaDi(ses);
+  const r = m && m.get(chiave(url));
+  if (!r || r.id == null) return () => {};
+  if (!inAscolto.has(ses)) inAscolto.set(ses, new Map());
+  const attese = inAscolto.get(ses);
+  attese.set(r.id, fn);
+  return () => { if (attese.get(r.id) === fn) attese.delete(r.id); };
 }
 
 const origineDi = (u) => { try { return new URL(u).origin; } catch (_) { return ''; } };
@@ -53,6 +71,9 @@ function presentata(ses, catena) {
 const daPresentare = (catena, referer) => Object.fromEntries([].concat(catena).map((u) => [origineDi(u), referer(u)]));
 
 const statoDi = (ses, url) => { const m = mappaDi(ses); const r = m && m.get(chiave(url)); return r ? r.stato : 0; };
+
+// 'ALTRO' se il file è nato da un modulo inviato: quello non si rimanda da solo (ripresaScaricamenti.js).
+const metodoDi = (ses, url) => { const m = mappaDi(ses); const r = m && m.get(chiave(url)); return r && r.metodo !== 'GET' ? 'ALTRO' : 'GET'; };
 
 const qualcosaDaPresentare = (dette) => !!dette && Object.values(dette).some(Boolean);
 
@@ -89,4 +110,4 @@ function nomeDelRifatto(diPrima, arrivato, { dalSito = false } = {}) {
 
 const nomeDettoDalSito = (disposizione) => /filename\*?\s*=/i.test(String(disposizione || ''));
 
-module.exports = { daPresentare, partita, arrivata, presentata, statoDi, qualcosaDaPresentare, refererPer, percheRifiutato, nomeDelRifatto, nomeDettoDalSito };
+module.exports = { daPresentare, partita, arrivata, quandoCade, presentata, statoDi, metodoDi, qualcosaDaPresentare, refererPer, percheRifiutato, nomeDelRifatto, nomeDettoDalSito };

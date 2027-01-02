@@ -296,6 +296,8 @@ async function runFiloTurn({ userMessage, images = [], internal = false, dopoOk 
         pending.working(startLabelFor(data.type), String(data.callId || ''));
       } else if (data.kind === 'ritirata') {
         pending.ritira(String(data.callId || ''));
+      } else if (data.kind === 'progress' && data.vivo) {
+        pending.comandoVivo(data.callId, data.vivo);
       } else if (data.kind === 'progress') {
         pending.working(progressLabelFor(data.type, data.fatti, data.totali, data.dettaglio));
         if (data.testo) pending.trascritto(data.callId, data.testo);
