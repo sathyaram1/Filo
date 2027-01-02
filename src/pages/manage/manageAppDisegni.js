@@ -6,7 +6,8 @@
 
   // In un grafico aperto i nomi stanno sotto ogni barra solo finché ci stanno; oltre, il primo e l'ultimo.
   const NOMI_SOTTO = 12;
-  const SVG = 'http://www.w3.org/2000/svg';
+  const NUMERO = /^[-−]?[\d.,]+\s?[%$€]?$/;
+  const SVG ='http://www.w3.org/2000/svg';
 
   function nodo(tag, classe, testo) {
     const n = document.createElement(tag);
