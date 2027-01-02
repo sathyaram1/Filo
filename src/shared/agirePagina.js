@@ -294,7 +294,8 @@
     if (/^(paginazione|calendario)$/.test(x.vista || '') && unaData(scritta)) return true;
     return innocua(scritta) || (ORDINAMENTO.test(scritta) && scritta.split(' ').length < 8);
   }
-  const soloVista = (scritta, x) => portaAltrove(x) || (!delicato(x) && cambiaVista(scritta, x));
+  // `soloVista` esce così per il telefono, dove il guardiano non c'è e un «non so» diventa una domanda a ogni gesto.
+  const soloVista = (scritta, x) => portaAltrove(x) || cambiaVista(scritta, x);
 
   // → { genere, costo, perche }. `t` sono i tratti che il motore legge dell'elemento (motorePagina.js, `tratti`).
   // Con dati in sospeso un link verso un altro documento vale `perche: 'link diretto'`: il motore lo segue senza
