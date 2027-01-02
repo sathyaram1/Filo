@@ -7,7 +7,7 @@ import { dirname } from 'node:path';
 import { crc32 } from 'node:zlib';
 
 const require = createRequire(import.meta.url);
-const crea = require('7z-wasm');
+const crea = require('filo-7-zip');
 
 /** file: { 'cartella/nome': testo | Buffer }. Il tipo lo dice l'estensione. `opzioni`: quelle di 7-Zip (`-pSEGRETO`). */
 export async function archivio(percorso, file, opzioni = []) {
