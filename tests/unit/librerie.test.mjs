@@ -86,6 +86,23 @@ test('la versione corretta la dicono gli avvisi sulla versione di prima, anche p
   assert.equal(await corretta('26.6.0', '26.7.0', '26.07', ['CVE-2027-1234']), false, 'un avviso accettato non conta nemmeno qui');
 });
 
+test('se la prima versione corretta ha un altro difetto, vale subito quella che lo corregge', async () => {
+  // I numeri veri di tar il 2/1/2027: la 8.2.1 chiude il primo difetto e ne ha un altro, chiuso dalla 8.2.2.
+  const indica = { 'GHSA-q375-c72j-q2hj': '8.2.1', 'GHSA-h4px-73qx-fmc4': '8.2.2' };
+  const tocca = { '8.1.12': 'GHSA-q375-c72j-q2hj', '8.2.1': 'GHSA-h4px-73qx-fmc4' };
+  const cve = { '26.06': '26.07', '26.07': '26.08' };
+  const leggi = async (url, corpo) => {
+    if (corpo) return tocca[corpo.tar[0]] ? { tar: [{ url: `https://github.com/advisories/${tocca[corpo.tar[0]]}` }] } : {};
+    if (url.startsWith('https://api.github.com/advisories/')) return { vulnerabilities: [{ package: { ecosystem: 'npm', name: 'tar' }, first_patched_version: indica[url.split('/').pop()] }] };
+    if (url.includes('nvd.nist.gov')) return { vulnerabilities: cve[url.slice(-5)] ? [{ cve: { id: 'CVE-2027-1234', configurations: [{ nodes: [{ cpeMatch: [{ criteria: 'cpe:2.3:a:7-zip:7-zip:*', versionEndExcluding: cve[url.slice(-5)] }] }] }] } }] : [] };
+    return { time: {}, versions: {} };
+  };
+  const corretta = async (nome, prima, versione) => (await L.raccogli([{ nome, versione, prima: [prima] }], leggi, { improntaSetteZip: async () => 'x', adesso: ADESSO }))(nome, versione).corretta;
+  assert.equal(await corretta('tar', '8.1.12', '8.2.2'), true);
+  assert.equal(await corretta('tar', '8.1.12', '8.2.3'), false, 'nessun avviso indica la 8.2.3');
+  assert.equal(await corretta(L.SETTE_ZIP, '26.6.0', '26.8.0'), true);
+});
+
 test('un avviso su una libreria di Android si attribuisce a lei sola, e uno accettato tace', async () => {
   const componente = (g, n, v, est) => `<component group="${g}" name="${n}" version="${v}">\n<artifact name="${n}-${v}.${est}">\n</artifact>\n</component>`;
   // `rete` non ha codice suo: lo porta `rete-android`, e l'avviso nomina `rete`. Di `rete` 4.0.0 si legge solo la scheda.
