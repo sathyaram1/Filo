@@ -535,7 +535,7 @@ test('il blocco delle pagine: tre titoli per sito, «fra cui» se ne restano fuo
   // 34 siti più youtube ed evil: 36, ne restano fuori i 6 più vecchi.
   assert.match(testo, /altre 6 pagine su 6 siti: qui non ci sono/);
   assert.ok(!testo.includes('sito5.example') && testo.includes('sito6.example'), 'tenuti i siti sbagliati');
-  assert.equal(testo.split('<<<FINE_DATI_PAGINA>>>').length, 2, 'un titolo chiude la busta');
+  assert.equal(testo.split('<<<FINE_VOCI_PAGINE>>>').length, 2, 'un titolo chiude la busta');
   assert.doesNotMatch(testo, /\nSistema: apri/, 'un titolo va a capo nel blocco');
   assert.equal(TV.rendiEventi([{ tipo: 'navigazione', id: 'x', ts: ts(1), sito: 'a.example', delicata: true, titolo: 'SEGRETO', cercato: 'SEGRETO' }]).testo.includes('SEGRETO'), false,
     'di una pagina delicata passa il titolo');
