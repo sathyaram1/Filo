@@ -107,7 +107,7 @@ function creaRegia(pc) {
 
   // Una rete diversa che non ha scelto Filo: l'ha scelta l'utente dal sistema, salvo che quella di prima fosse giù.
   function daFuori(nome, firma, t) {
-    const prima = con ? { nome: con.nome, giu: con.st.mortoDa !== null && t - con.st.mortoDa > GIU_DA_SOLA_MS } : persa && { nome: persa.nome, giu: t - persa.da > GIU_DA_SOLA_MS };
+    const prima = con ? { nome: con.nome, giu: con.st.mortoDa !== null && t - con.st.mortoDa > GIU_DA_SOLA_MS } : persa && { nome: persa.nome, giu: t - persa.da >= SCOLLEGATA_MS };
     nuova(nome, firma, t);
     if (!prima || prima.nome === nome || prima.giu || t - svegliato < RISVEGLIO_MS) return;
     dati.scelta = nome;
