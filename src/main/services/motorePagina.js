@@ -251,7 +251,10 @@ function motoreNellaPagina(cmd, regoleVisibilita, creaSegreti, cartaValida, etic
     const campiPagina = Array.from(document.querySelectorAll('input, select, textarea')).slice(0, 300).map(datiCampo);
     const metaValuta = document.querySelector('meta[property="product:price:currency"], meta[property="og:price:currency"]');
     const alCambio = (x) => !!x && ['onchange', 'oninput', 'onclick'].some((a) => x.hasAttribute(a));
+    const testoPagina = String((document.body && document.body.innerText) || '').slice(0, 200000);
     return {
+      cartaSalvata: R.haCartaSalvata(testoPagina),
+      chiedeAccesso: R.chiedeAccesso(testoPagina),
       tag: t,
       tipo: tipoDi(el),
       ruolo: String(el.getAttribute('role') || ''),
