@@ -242,7 +242,7 @@ function crea({
       const r = await scrive.chiama({ messages: A().messaggiApp({ ...richiesta, prima, errore: errore || richiesta.errore || '' }) });
       let app = null;
       try {
-        app = A().appDa(leggiJson(r.text), { esistenti });
+        app = A().appDa(leggiJson(r.text), { esistenti, nome: richiesta.prima && richiesta.prima.nome });
         if (app.gia) return app;
         // eslint-disable-next-line no-await-in-loop
         await prova(app);
