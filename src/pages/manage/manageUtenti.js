@@ -1113,7 +1113,7 @@
     letta = true;
     load().catch((e) => { letta = false; console.error('[gestione/utenti] load fallito', e); });
   }
-  const mostrata = () => !!document.querySelector('.mg-tab[data-tab="utenti"].mg-tab--active');
+  const mostrata = () => window.SN_MANAGE_SCHEDA.attiva() === 'utenti';
 
   let paginaInVista = true;
   if (chrome.runtime && chrome.runtime.onMessage) {
