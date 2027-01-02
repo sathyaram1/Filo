@@ -76,27 +76,22 @@ const impronta = (elenco) => createHash('sha256').update(elenco.join('\n')).dige
 const eDato = (p, dati) => Object.keys(dati).some((k) => (k.endsWith('/') ? p.startsWith(k) : p === k));
 
 /** Cosa fa rosso, file per file. PURA: `righe` è { percorso: numero di righe }. */
-function rilievi({ righe, nati = NATI_GRANDI, scesi = SCESI, dati = DATI, improntaNati = IMPRONTA_NATI_GRANDI }) {
+function rilievi({ righe, nati = NATI_GRANDI, dati = DATI, improntaNati = IMPRONTA_NATI_GRANDI }) {
   const out = [];
   if (impronta(nati) !== improntaNati) out.push('l’elenco di nascita è cambiato: un file nuovo sopra la soglia si divide, non si aggiunge');
-  for (const p of scesi) if (!nati.includes(p)) out.push(`${p}: fra gli scesi va solo un file dell’elenco di nascita`);
-  const grandi = nati.filter((p) => !scesi.includes(p));
   for (const [p, n] of Object.entries(righe)) {
-    if (n > SOGLIA && !grandi.includes(p) && !eDato(p, dati)) {
-      const era = scesi.includes(p) ? ' (era già sceso sotto la soglia)' : '';
-      out.push(`${p}: ${n} righe, sopra le ${SOGLIA}${era}: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)`);
+    if (n > SOGLIA && !nati.includes(p) && !eDato(p, dati)) {
+      out.push(`${p}: ${n} righe, sopra le ${SOGLIA}: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)`);
     }
   }
   for (const [p, motivo] of Object.entries(dati)) if (String(motivo).length < 20) out.push(`${p}: serve il motivo per cui è un dato e non codice`);
   return out;
 }
 
-/** Voci da riordinare, che non fanno rosso: un grande sceso sotto la soglia, un dato che non c'è più. PURA. */
-function daRiordinare({ righe, nati = NATI_GRANDI, scesi = SCESI, dati = DATI }) {
+/** Voci da riordinare, che non fanno rosso: un file dell'elenco di nascita sopra la soglia, un dato che non c'è più. PURA. */
+function daRiordinare({ righe, nati = NATI_GRANDI, dati = DATI }) {
   const out = [];
-  for (const p of nati) {
-    if (!scesi.includes(p) && !(righe[p] > SOGLIA)) out.push(`${p}: ${p in righe ? `${righe[p]} righe` : 'non c’è più'}: va fra gli SCESI`);
-  }
+  for (const p of nati) if (righe[p] > SOGLIA) out.push(`${p}: ${righe[p]} righe, sopra le ${SOGLIA}: chi lo tocca ne sposta fuori un pezzo`);
   for (const p of Object.keys(dati)) if (!Object.keys(righe).some((f) => eDato(f, { [p]: 1 }))) out.push(`${p}: non c'è più, si toglie dai dati`);
   return out;
 }
