@@ -9,10 +9,14 @@
     scarica: 'Scarica', nonScaricare: 'Non scaricare', riprendi: 'Riprendi', pausa: 'Pausa', annulla: 'Annulla',
     apriComunque: 'Apri comunque', lasciaStare: 'Annulla', apriFile: 'Apri file', apriCartella: 'Apri cartella',
     copiaPercorso: 'Copia percorso', riprova: 'Riprova', riscarica: 'Ri-scarica', rimuovi: 'Rimuovi',
-    copiaLink: 'Copia link', mostraNellaPagina: 'Mostra negli Scaricamenti',
+    copiaLink: 'Copia link', mostraNellaPagina: 'Mostra negli Scaricamenti', riprovaAdesso: 'Riprova adesso',
   });
   // «Annulla» nomina due azioni: il verbo accanto dice quale. L'indirizzo è Condividi (patterns/il-tasto-destro-e-a-icone.md).
   const VERBI = Object.freeze({ annulla: 'cancel', lasciaStare: 'close', copiaLink: 'share', mostraNellaPagina: 'show' });
+  // Fermo finché l'utente non fa qualcosa (#4307): il pulsante che lo porta dove serve.
+  const RIMEDI = Object.freeze({
+    spazio: 'Apri cartella', accesso: 'Accedi', sparito: 'Apri la pagina', modulo: 'Apri la pagina', rifiuti: 'Riprova', disco: 'Riprova',
+  });
   // Il sì che si arma dopo un attimo: un clic arrivato con la riga appena comparsa non risponde per l'utente.
   const SI = new Set(['scarica', 'apriComunque']);
 
