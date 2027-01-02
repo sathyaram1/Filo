@@ -313,6 +313,7 @@
       via: ['home', 'pannello'],
       description: () => {
         const P = global.SN_PANNELLI_APP;
+        const H = modulo('SN_CARTE_HOME', './carteHome.js');
         const ids = (app) => (P && P.catalogo(app) ? P.catalogo(app).elementi.map((e) => e.id).join(', ') : '');
         return `gli strumenti a destra dell'Editor, di un file di testo o di codice, di una foto aperta: apri|chiudi|blocca|sblocca|aggiungi|togli|sposta un elemento (Editor: ${ids('editor')}; file: ${ids('codice')}; foto: il nome che dice l'utente). dove = cima|fondo|prima|dopo, accanto = un elemento. Solo foto: riduci|ingrandisci, rimetti com'era all'inizio, annulla l'ultima mossa. app (editor|codice|foto|home) se la nomina; home = la barra delle app della home: blocca la tiene in vista, sblocca la nasconde finché non si va sul bordo destro, apri|chiudi; apri con elemento = rete|bluetooth|volume|batteria|cerca apre quell'app («apri il Wi-Fi»). operazione foto: modifica la foto aperta, o l'ultima della chat, con la richiesta dell'utente a parole sue (coprire dati, ritagliare, raddrizzare, frecce e scritte, luce, peso, formato).`;
       },
