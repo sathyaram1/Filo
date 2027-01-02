@@ -52,7 +52,7 @@ async function doveVa(percorso, { datoAFilo = false } = {}) {
   return acceso ? 'lettore' : L().diTesto(percorso) ? 'testo' : datoAFilo ? 'lettore' : '';
 }
 /** Un foglio che `apriInSchede` sa aprire. */
-const inFilo = async (percorso) => !!(await doveVa(percorso));
+const inFilo = async (percorso, opz) => !!(await doveVa(percorso, opz));
 
 function motivoDaErrore(e) {
   const c = e && e.code;
