@@ -55,7 +55,7 @@ async function modelloHome(app) {
       globalThis.__home.push(tutto);
       const i = tutto.indexOf('PERCHÉ SCRIVI ADESSO:');
       const perche = i >= 0 ? tutto.slice(i, tutto.indexOf('\n\n', i)) : '';
-      const file = (perche.match(/[\w-]+\.(?:pdf|png)/) || [''])[0];
+      const file = (perche.match(/un file da [\w.-]+|[\w-]+\.(?:pdf|png)/) || [''])[0];
       const text = JSON.stringify({ message: file ? `È arrivato ${file}.` : '', suggestions: [] });
       return { text, model: attempts[0].model, provider: attempts[0].provider, usage: {} };
     };
