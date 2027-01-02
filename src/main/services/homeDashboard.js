@@ -79,7 +79,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
         testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${nascondi(n.text)}`, { unaRiga: true })).join('\n'),
       })
       : '(nessuna)',
-    appunti: globalThis.SN_EDITOR_SUMMARY.renderForPrompt(filesList) || '(nessuno)',
+    appunti: globalThis.SN_EDITOR_SUMMARY.renderForPrompt(filesList.map((f) => ({ ...f, title: nascondi(f.title), summary: nascondi(f.summary) }))) || '(nessuno)',
     // #593 (secondo giro di verifica) — il titolo di una pagina salvata lo
     // scrive il sito, non l'utente e non Filo: da qui escono il messaggio al
     // centro della nuova scheda e dei bottoni che aprono un indirizzo, quindi
