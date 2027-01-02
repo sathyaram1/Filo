@@ -721,9 +721,10 @@ async function disdici(traMs = 0) {
   await salva();
   _dip.annuncia();
   const { scade } = visto;
-  return { ok: true, fino: st.nonPrimaDi, daSolo: await riavviaDaSolo(), scade: scade > ora && scade < st.nonPrimaDi ? scade : null };
+  return { ok: true, fino: st.nonPrimaDi, ...(await daPreferenze()), scade: scade > ora && scade < st.nonPrimaDi ? scade : null };
 }
-async function riavviaDaSolo() { const c = await config(); return c.acceso && !c.soloAvviso; }
+/** Se dalle Preferenze riavvia da solo, e quale delle due voci lo ferma. */
+async function daPreferenze() { const c = await config(); return { daSolo: c.acceso && !c.soloAvviso, acceso: c.acceso, soloAvviso: c.soloAvviso }; }
 /** Fin quando il riavvio da solo è fermo, o null: lo mostrano le Preferenze. */
 async function fermo() {
   if (!_dip.adatto()) return { ok: true, fino: null };
