@@ -1938,6 +1938,7 @@
     nomeVelocita,
     ALLEGATI_CHAT,
     opzioniBarraLaterale,
+    PANNELLO_DESTRO_LIMITI,
     opzioniPannelloDestro,
     MENU_ICONE_LIMITI,
     MENU_ICONE_NOME,
