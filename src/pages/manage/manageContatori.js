@@ -15,7 +15,7 @@
     al: $('mgCtAl'), versione: $('mgCtVersione'), sistema: $('mgCtSistema'), rileggi: $('mgCtRileggi'), stato: $('mgCtStato'),
     guasto: $('mgCtGuasto'), dati: $('mgCtDati'), totale: $('mgCtTotale'), periodi: $('mgCtPeriodi'),
     periodiAsse: $('mgCtPeriodiAsse'), oreTitolo: $('mgCtOreTitolo'), ore: $('mgCtOre'), oreAsse: $('mgCtOreAsse'),
-    blocchi: $('mgCtBlocchi'),
+    blocchi: $('mgCtBlocchi'), numeri: $('mgCtNumeri'), azioni: $('mgCtAzioni'),
   };
 
   const SCELTA_KEY = 'filo_manage_contatori_scelta';
