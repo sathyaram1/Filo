@@ -80,7 +80,7 @@ test('un pacchetto archiviato senza fusione e un’unione del riordino restituis
   const dati = DATI.map((f) => (f._id === 'p' ? { ...f, status: 'archived' } : f))
     .concat([fb('f1', 140, 'todo'), fb('g1', 141, 'archived', { name: 'Genitore del riordino', unitoIn: 'f1' })]);
   const page = await apriPagina(openTab, dati);
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (5)');
+  await conto(page, 'archived').toBe('5');
   await apriScheda(page, 'archived');
   for (const id of ['a1', 'a2', 'g1', 'p', 'z1']) await expect(page.locator(`.mg-item[data-id="${id}"]`)).toBeVisible();
   await page.locator('.mg-item[data-id="a1"]').click();
