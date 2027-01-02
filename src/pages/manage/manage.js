@@ -804,8 +804,7 @@
     firstListPromise.catch(() => {});
     const domandePronte = DOMANDE ? DOMANDE.carica().catch(() => {}) : Promise.resolve();
     injectSearchIcons();
-    await colonne.carica();
-    await refreshAuth();
+    await Promise.all([colonne.carica(), refreshAuth()]);
     AUTOMAZIONI.applyAutoModeGate();
     // In parallelo e senza che una fallita fermi le altre (ognuna gestisce già
     // il proprio errore; allSettled è la cintura).
