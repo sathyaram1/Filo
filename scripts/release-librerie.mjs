@@ -68,7 +68,7 @@ const comandi = {
     const fine = Date.now() + ATTESA_PROVE_MS;
     while (Date.now() < fine) {
       await pausa(30_000);
-      const corsa = (await gh('GET', `/actions/workflows/${PROVE}/runs?head_sha=${s.sha}&per_page=1`))?.workflow_runs?.[0];
+      const corsa = (await gh('GET', `/actions/workflows/${PROVE}/runs?head_sha=${s.sha}&event=workflow_dispatch&per_page=1`))?.workflow_runs?.[0];
       if (corsa?.status !== 'completed') continue;
       const lavori = (await gh('GET', `/actions/runs/${corsa.id}/jobs?per_page=50`))?.jobs || [];
       const main = (await gh('GET', `/actions/workflows/${PROVE}/runs?branch=main&status=completed&per_page=10`))?.workflow_runs || [];
