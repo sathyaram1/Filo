@@ -75,13 +75,47 @@ function motivoDaErrore(messaggio, { inRete = true, volta = 0 } = {}) {
   return DI_RETE.test(String(messaggio || '')) && volta < GIRI_DI_RETE ? 'rete' : 'sito';
 }
 
-// Un rifiuto: { causa } ferma e chiede qualcosa all'utente, { motivo } riprova più tardi.
+// Un rifiuto: { causa } ferma e chiede qualcosa all'utente, { motivo } riprova più tardi. Vale per ogni strada.
 function verdettoStato(stato) {
   if (stato === 404 || stato === 410) return { causa: 'sparito' };
   if (stato === 401) return { causa: 'accesso' };
   // La pagina d'ingresso di un wi-fi pubblico: la rete non c'è ancora.
   if (stato === 511) return { motivo: 'rete' };
-  return { motivo: stato === 429 || stato === 503 ? 'occupato' : stato >= 500 ? 'sito' : 'rifiuto' };
+  if (stato === 429 || stato === 503) return { motivo: 'occupato' };
+  return { motivo: stato >= 500 || stato === 408 || stato === 425 ? 'sito' : 'rifiuto' };
+}
+
+// Dopo tanti rifiuti di fila (circa quattro minuti), se la pagina non ha più quel collegamento, non tornerà da solo.
+const RIFIUTI_SENZA_PAGINA = 5;
+
+// Il collegamento scaduto, com'è adesso nella pagina da cui era nato il clic: stesso indirizzo con altri valori, o stesso
+// nome di file altrove sullo stesso sito. `ancora`: la pagina ha ancora quello vecchio. `nuovo` solo se è uno: se sia
+// davvero lo stesso file lo dice la risposta del sito (stessoFile).
+const ATTRIBUTO = /\b(?:href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/gi;
+function collegamentoRinnovato({ html = '', base = '', vecchio = '' } = {}) {
+  const v = ORIGINE(vecchio);
+  if (!v) return { ancora: false, nuovo: '' };
+  v.hash = '';
+  const uguali = new Set();
+  const omonimi = new Set();
+  const nomeDi = (u) => u.pathname.split('/').pop();
+  const campi = (u) => [...u.searchParams.keys()].sort().join('&');
+  for (const m of String(html || '').matchAll(ATTRIBUTO)) {
+    let u;
+    try { u = new URL((m[1] ?? m[2] ?? m[3]).replace(/&amp;|&#38;|&#x26;/gi, '&'), base); } catch (_) { continue; }
+    u.hash = '';
+    if (u.href === v.href) return { ancora: true, nuovo: '' };
+    if (u.origin !== v.origin) continue;
+    if (u.pathname === v.pathname && campi(u) === campi(v)) uguali.add(u.href);
+    else if (/\.[a-z0-9]{1,8}$/i.test(nomeDi(v)) && nomeDi(u) === nomeDi(v)) omonimi.add(u.href);
+  }
+  const scelti = uguali.size ? uguali : omonimi;
+  return { ancora: false, nuovo: scelti.size === 1 ? [...scelti][0] : '' };
+}
+
+// La risposta porta lo stesso file del pezzo: stessa misura, nota, e nessun segno di un'altra versione.
+function stessoFile(risposta, prima = {}) {
+  return !!prima.totale && risposta.totale === prima.totale && risposta.come !== 'rifai' && risposta.perche !== 'cambiato';
 }
 
 // Una pagina web al posto del file. `inizio`: i primi byte della pagina; `chiesto` e `arrivato`: prima e dopo i rimandi.
