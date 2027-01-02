@@ -180,7 +180,7 @@ async function leggiPrecedenti(piattaforma, t) {
   const out = {};
   if (piattaforma === 'win32') {
     await Promise.all(t.ext.map(async (e) => {
-      const r = await esegui('reg', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
+      const r = await esegui('reg.exe', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
       out[e] = r.ok ? leggiRegQuery(r.stdout) : null;
     }));
   } else if (piattaforma === 'linux') {
