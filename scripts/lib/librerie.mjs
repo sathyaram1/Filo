@@ -96,6 +96,9 @@ export function ultimaMatura(scheda, { ora, tipo, adesso, semver, sotto = '' }) 
 const scheda = (nome) => leggi(L.REGISTRO + nome.replace('/', '%2f'));
 const installata = (lock, nome) => lock.packages[`node_modules/${nome}`]?.version || '';
 
+/** I no del giudizio che hanno un esito loro; ogni altro è un aggiornamento non riuscito. */
+const ESITI = { niente: 'niente', troppo_giovane: 'attesa', libreria_nuova: 'libreria_nuova' };
+
 /** npm non compone il lock: una libreria ancora nei sette giorni si aspetta, il resto lo guarda qualcuno. */
 async function fermata(e, { adesso, semver }) {
   if (e.giovane) {
