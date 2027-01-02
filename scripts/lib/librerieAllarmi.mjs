@@ -30,7 +30,7 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
   const chi = nome === 'indirette' ? 'le librerie indirette' : nome;
   const da = prima.length ? ` (oggi ${prima.join(', ')})` : '';
   const rotta = avvisi.length ? `La versione di oggi ha un difetto di sicurezza noto: ${avvisi.map((a) => `https://github.com/advisories/${a}`).join(' ')}` : '';
-  const applica = `\`node scripts/release-librerie.mjs prepara ${nome} ${tipo} --scrivi\` scrive l'aggiornamento in package.json e nel lock, poi \`npm ci\``;
+  const applica = nome === 'filo-7-zip' ? 'scrivere la versione nuova in package.json e alzare la revisione in `scripts/7-zip/costruisci.sh`: la spinta fa partire la costruzione, e il registro della corsa dice l\'indirizzo da mettere' : `\`node scripts/release-librerie.mjs prepara ${nome} ${tipo} --scrivi\` scrive l'aggiornamento in package.json e nel lock, poi \`npm ci\``;
   const ferma = `Se ${chi} deve restare indietro, scriverlo col motivo in \`scripts/librerie-ferme.json\`: senza, il controllo la ripropone.`;
   const casi = {
     rossa: {
