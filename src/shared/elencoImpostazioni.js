@@ -507,7 +507,7 @@
     themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', combinazioni: 'nessuna', bluetoothAccesiPer: 'come per gli altri dispositivi',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
-    'riflessione.argomenti': 'tutti', avvisiCentroZittiti: 'nessuno',
+    'riflessione.argomenti': 'tutti', avvisiCentroZittiti: 'nessuno', wifiEscluse: 'nessuna',
   });
   const vuoto = (x) => x == null || x === '' || (typeof x === 'object' && Object.values(x).every(vuoto));
 
