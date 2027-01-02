@@ -527,6 +527,7 @@ app.on('will-quit', () => { try { require('./services/terminal').fermaTutti(); }
 
 // #4306 — senza Filo al 10% di batteria avvisa di nuovo Windows.
 app.on('will-quit', () => { try { globalThis.SN_AVVISI_CENTRO_MAIN?.allUscita(); } catch (_) {} });
+app.on('will-quit', () => { try { globalThis.SN_RETE_MIGLIORE_MAIN?.allUscita(); } catch (_) {} });
 
 // L'ultimo istante dell'uscita: il segno «chiusa» con quanto è durata, letto dall'avvio dopo (#1466).
 app.on('will-quit', () => {
