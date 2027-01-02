@@ -115,8 +115,9 @@ async function chiediFusione({ ramo, sha }) {
   }, { tentativi: 2 });
   const esito = await r.json().catch(() => ({}));
   if (esito.ok === true) return esito;
-  if (!esito.reason || esito.reason === 'server_error' || esito.reason === 'bad_passphrase') throw new Error(`il server non ha risposto alla fusione: ${r.status} ${esito.reason || ''}`);
-  return { ...esito, riprova: RIPROVA.test(esito.reason) };
+  const riprova = RIPROVA.test(esito.reason);
+  if (!esito.reason || (!riprova && GUASTO.test(esito.reason))) throw new Error(`il server non ha giudicato la fusione: ${r.status} ${esito.reason || ''} ${esito.detail || ''}`);
+  return { ...esito, riprova };
 }
 
 const [comando, nome, tipo, opzione] = process.argv.slice(2);
