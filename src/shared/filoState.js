@@ -196,7 +196,9 @@
       readSempreAperte(Mem),
       readPosta(),
     ]);
-    const tabs = schedaChat == null ? tabsLette : tabsLette.map((t) => (t.id === schedaChat ? { ...t, chat: true } : t));
+    const tabs = tabsLette.map((t) => ({
+      ...t, ...(titolo ? { title: titolo(t) } : {}), ...(schedaChat != null && t.id === schedaChat ? { chat: true } : {}),
+    }));
 
     const sessionInfo = session.sessionStartedAt
       ? {
