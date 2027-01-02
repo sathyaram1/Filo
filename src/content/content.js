@@ -2075,6 +2075,38 @@
   // scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
   const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
 
+  // «Controlla» su una parola (#1589.9): dove il livello di privacy chiede prima, aprire il menu non manda niente al
+  // modello, e questa icona sì, a menu aperto. `manda(anticipata)` chiede il controllo e dice com'è finito; `mostra(stato)`
+  // lo scrive nella riga. Dopo il clic l'icona resta al suo posto: un secondo clic non cade su quella accanto.
+  function controlloNelMenu({ manda, mostra }) {
+    const voce = { type: 'item', dinamica: true, verbo: 'controlla', label: '', onClick: null, tieneAperto: true };
+    let inCorso = false;
+    const clic = async () => {
+      if (inCorso) return;
+      inCorso = true;
+      mostra('attesa');
+      let esito = await manda(false);
+      // Il clic ha trovato in viaggio una domanda partita da sola, che non è andata al modello.
+      if (esito === 'aspetta') esito = await manda(false);
+      inCorso = false;
+      mostra(esito);
+    };
+    const offri = () => { voce.label = I18n.t('spell_controlla'); voce.onClick = clic; };
+    if (SpellCheck.aspettaIlClic?.()) offri();
+    return {
+      voce,
+      apri: async () => {
+        if (await manda(true) !== 'aspetta' || voce.label) return;
+        offri();
+        aggiornaFila();
+      },
+    };
+  }
+  const NOTE_DEL_CONTROLLO = { attesa: 'spell_controllo_attesa', fatto: 'spell_controllo_niente' };
+  const notaDelControllo = (stato, sopra = []) => ({
+    segno: 'suggerimento', righe: [...sopra, { testo: I18n.t(NOTE_DEL_CONTROLLO[stato] || 'spell_controllo_fallito') }],
+  });
+
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
   // Un candidato ancora da giudicare mostra la proposta del dizionario e chiede il controllo rapido, che quando risponde
   // aggiorna la riga nel menu aperto.
