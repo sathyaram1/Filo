@@ -343,11 +343,11 @@
       bar.className = 'dl-bar';
       const fill = document.createElement('div');
       fill.className = 'dl-fill';
-      if (p == null) bar.classList.add('indeterminate');
-      else fill.style.width = `${p}%`;
+      if (p == null && r.state !== 'waiting') bar.classList.add('indeterminate');
+      else fill.style.width = `${p || 0}%`;
       bar.appendChild(fill);
       row.appendChild(bar);
-    } else if (r.savePath) {
+    } else if (r.savePath && !r.causa) {
       const path = document.createElement('div');
       path.className = 'dl-path';
       path.textContent = r.savePath;
