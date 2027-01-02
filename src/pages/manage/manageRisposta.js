@@ -284,7 +284,7 @@
     }
 
     return {
-      mgReopenConfirm, mgReopenCancel, chiudiRiapertura, apriRiapertura, rispostaOfferta, setClarifyMsg, pannelloRisposta,
+      mgReopenConfirm, mgReopenCancel, chiudiRiapertura, riprendiRiapertura, scartaRiapertura, apriRiapertura, rispostaOfferta, setClarifyMsg, pannelloRisposta,
     };
   }
 
