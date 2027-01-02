@@ -169,6 +169,10 @@
     owner('manage-search-classify', 'Classificatore della ricerca fra i feedback', 'Feedback', 'manageSearchClassifier',
       'Legge i feedback in parallelo e dice quali corrispondono alla ricerca; se manca o non risponde, li ordina il modello della ricerca.',
       A.MANAGE_SEARCH_CLASSIFY),
+    owner('gestione-app', 'Scrive le app di Gestione', 'Feedback', 'manageApp',
+      'Scrive il codice di un\'app di Gestione chiesta a parole: una volta quando nasce e una a ogni modifica. Mai impostato: il modello della chat.', A.GESTIONE_APP),
+    owner('gestione-giudizio', 'Classifica i feedback per le app di Gestione', 'Feedback', 'manageGiudizio',
+      'Legge ogni feedback una volta e gli dà una categoria, quando un\'app di Gestione lo chiede. Parte da Haiku 5.5 comprato da Anthropic.', A.GESTIONE_GIUDIZIO),
 
     user('provider-test', 'Prova di un fornitore («Prova» accanto alla chiave)', 'Diagnostica', A.PROVIDER_TEST),
 
