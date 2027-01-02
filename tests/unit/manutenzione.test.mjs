@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { ingressoFinto } from '../helpers/ingressoFinto.mjs';
 
 const require = createRequire(import.meta.url);
 const SRC = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'src');
