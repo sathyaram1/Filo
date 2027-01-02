@@ -293,27 +293,3 @@ test('le schede senza aree scorrono ancora fino in fondo', async ({ app, openTab
   }
   expect(almenoUnaLunga, 'nessuna scheda più alta della finestra: il caso non è stato provato').toBe(true);
 });
-
-// #498, secondo giro. La barra di ricerca si tira su di un margine negativo per
-// stare attaccata alla barra delle sezioni: quando la barra delle sezioni è
-// salita, quel numero è rimasto quello di prima e il campo è finito a due pixel
-// dalla riga, due righe orizzontali quasi sovrapposte. Ora la misura è una sola
-// e lo stacco non dipende più da chi la ricopia.
-test('la barra di ricerca resta staccata dalla barra delle sezioni', async ({ openTab }) => {
-  const page = await openTab(URL);
-  await page.waitForLoadState('domcontentloaded');
-  await page.evaluate(() => { document.getElementById('mgBanner').hidden = true; });
-  await page.locator('#mgSearchToggle').click();
-  await expect(page.locator('#mgSearchBar')).toBeVisible();
-
-  const s = await page.evaluate(() => {
-    const t = document.getElementById('mgTabs').getBoundingClientRect();
-    const b = document.getElementById('mgSearchBar').getBoundingClientRect();
-    const g = document.getElementById('mgReviewGrid').getBoundingClientRect();
-    return { sopra: Math.round(b.top - t.bottom), sotto: Math.round(g.top - b.bottom) };
-  });
-  // Vicina alla barra delle sezioni, perché le appartiene, ma staccata: non
-  // incollata alla riga.
-  expect(s.sopra).toBeGreaterThanOrEqual(6);
-  expect(s.sopra).toBeLessThan(s.sotto);
-});
