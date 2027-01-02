@@ -163,15 +163,17 @@ function creaLista({
 
 /**
  * Le schede pubbliche in mano al main: tutte alla prima lettura e ogni `pienoMs`, nel mezzo le sole cambiate
- * dal segnalibro (`publishedAt`), come la bacheca. Le scritture del main le aggiorna chi le fa (`scritta`, `tolta`).
+ * dal segnalibro (`publishedAt`), come la bacheca, e ogni `contoMs` il conto. Le scritture del main le aggiorna chi le
+ * fa (`scritta`, `tolta`).
  *   leggiTutte()                          → [scheda]
  *   leggiCambiate({ since })              → { rows, complete }
+ *   conta()                               → intero | null
  */
 function creaSchede({
-  leggiTutte, leggiCambiate, disco = senzaCopia(),
-  adesso = () => Date.now(), pienoMs = PIENO_MS, frescheMs = SCHEDE_FRESCHE_MS, pagineMax = SCHEDE_PAGINE_MAX,
+  leggiTutte, leggiCambiate, conta, disco = senzaCopia(), adesso = () => Date.now(),
+  pienoMs = SCHEDE_PIENO_MS, contoMs = PIENO_MS, frescheMs = SCHEDE_FRESCHE_MS, pagineMax = SCHEDE_PAGINE_MAX,
 } = {}) {
-  let stato;          // { perId: Map, segnalibro, pienoAt, guardateAt }
+  let stato;          // { perId: Map, segnalibro, pienoAt, contateAt, guardateAt }
   let inVolo = null;
 
   function segna(perId, righe, segnalibro) {
