@@ -185,7 +185,8 @@ const NOMI_NON_CONTATTATI = [
   { file: 'src/main/services/adblock.js', costante: 'BASE_WHITELIST', perche: 'i siti che il blocco della pubblicità non blocca mai' },
   { file: 'src/shared/feedback.js', costante: 'BUCKET', perche: 'il nome del deposito degli allegati, che sta nel percorso dell’indirizzo' },
   { file: 'src/main/services/trascrizioneYoutube.js', costante: 'HOST_BREVE', perche: 'riconosce l’indirizzo breve di un video; la trascrizione si chiede a www.youtube.com' },
-  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },];
+  { file: 'src/shared/feedback.js', costante: 'PREFISSI_ALLEGATO', perche: 'riconosce un allegato di Filo anche nella forma storage.googleapis.com; Filo li scrive tutti sotto firebasestorage' },
+  { file: 'src/main/services/reteSonde.js', costante: 'NOMI', perche: 'nomi chiesti al server dei nomi della rete in uso, per sapere se trova i siti: la voce «internet-risponde» lo dice' },];
 // Un testo col punto è un dominio solo se finisce con un dominio di primo livello vero: una chiave d'impostazione
 // (adblock.enabled), un nome di file (cambi.jsonl) o codice per la pagina (document.title) no (#849.3). Restano
 // fuori anche le estensioni di file che sono pure domini di primo livello (.zip, .mov, .map).
