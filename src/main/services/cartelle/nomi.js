@@ -136,4 +136,18 @@ async function cerca(scritto, { qui = '', segnale = null, limite = 200, seguito 
   return { voci: out, altri: nomi.altri, cerco: stato !== 'pronto' || t.legge, resta: t.lunghi > 0, pieno };
 }
 
-module.exports = { prepara, invecchia, cerca, dove, radici, _stato: () => stato, _azzera: () => { motore = null; stato = 'fermo'; quando = 0; } };
+const ATTESA_CARTELLE_MS = 6000;
+/** Le cartelle col nome detto in chat. Alla prima richiesta aspetta che i nomi del computer siano letti, non oltre sei secondi. */
+async function cartelle(nome) {
+  const parole = F().parole(nome);
+  if (!parole.length) return [];
+  prepara().catch(() => {});
+  const fine = Date.now() + ATTESA_CARTELLE_MS;
+  for (;;) {
+    const r = await chiedi(parole, 2000);
+    if (stato !== 'legge' || Date.now() > fine) return r.voci.filter((v) => v.c);
+    await new Promise((ok) => setTimeout(ok, 150));
+  }
+}
+
+module.exports = { prepara, invecchia, cerca, cartelle, dove, radici, _stato: () => stato, _azzera: () => { motore = null; stato = 'fermo'; quando = 0; } };
