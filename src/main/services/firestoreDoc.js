@@ -75,4 +75,5 @@ async function leggiDoc(docPath, idToken, { tokenMancato = false, campi = null, 
 
 module.exports = {
   FIRESTORE_BASE, API_KEY, TIMEOUT_LETTURA_MS, toFsValue, fromFsValue, fsDocToObject, leggiDoc,
-  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },};
+  _setTimeoutLettura: (ms) => { timeoutLetturaMs = Number.isFinite(ms) && ms > 0 ? ms : TIMEOUT_LETTURA_MS; },
+};
