@@ -65,7 +65,9 @@ test('r2 una pagina che un compito ricorrente salta perché il guardiano tace no
   // Gli stessi argomenti con cui la chiama un compito ricorrente; senza un modello il guardiano non risponde.
   const res = await app.evaluate((_e, u) => globalThis.SN_EXECUTE_FILO_ACTION({ type: 'LEGGI_PAGINA', url: u }, {
     via: 'riflessione', origine: 'automazione', ricorrente: true, contesto: [], parole: 'Concerti\nCerca i concerti a Torino',
+    provenienza: process.getBuiltinModule('module').createRequire(`${process.cwd()}/src/main/main.js`)('./services/pageRead').contestoChat(),
   }), url);
+  console.log('### esito', JSON.stringify(res));
   expect(res.muto).toBe(true);
   const c = await conferme(app, { dopoUnGiorno: true });
   console.log('### ricorrente', JSON.stringify(c));
