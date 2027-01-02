@@ -18,6 +18,10 @@ const pagina = (titolo, { icona = '', cima = '#fff' } = {}) => `<!doctype html><
   + `${icona ? `<link rel="icon" href="${icona}">` : ''}<body style="margin:0"><div style="height:120px;background:${cima}"></div><p>${titolo}</p>`;
 
 const apri = (shell, url) => shell.evaluate((u) => window.filoShell.tabs.open(u), url);
+const apriFile = (app, file) => app.evaluate(({ BrowserWindow }, url) => {
+  BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs.openTab(url, { fileDelComputer: true });
+}, pathToFileURL(file).href);
+const imposta = (app, cosa) => app.evaluate((_e, c) => globalThis.__filoHandlers.applySettingsUpdate(c), cosa);
 
 // Ciò che si vede di ogni scheda: nome, icona, e quanto il nome e il fondo sono distanti.
 const schede = (shell) => shell.evaluate(() => {
