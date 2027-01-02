@@ -113,8 +113,7 @@ test('una Home prende il nome della sua conversazione, lo tiene dopo una ricaric
   const altra = await home(app);
   await expect(altra.locator('#bubbles')).toContainText('Si paga entro il 16', { timeout: 15_000 });
   await chiedi(altra, 'Ricetta del ragù');
-  const distinte = ['Home', expect.stringMatching(/^IVA Bianchi/), 'Ricetta del ragù'];
-  await expect.poll(nomi, { timeout: 15_000 }).toEqual(distinte);
+  await expect.poll(nomi, { timeout: 15_000 }).toEqual(['Home', expect.stringMatching(/^IVA Bianchi/), 'Ricetta del ragù']);
   // Il titolo che la conversazione riceve dopo va alla Home dove è cominciata.
   await app.evaluate(async () => {
     const [c] = await globalThis.SN_FILO_CHATS.list();
