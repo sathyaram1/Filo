@@ -70,16 +70,7 @@ function crea(dip = {}) {
     return true;
   }
 
-  function guardiano(cosa, esito, ms) {
-    if (!S.GUARDATI.includes(cosa)) return false;
-    scrivi((ora) => S.registraGuardiano(ora, cosa, esito, ms));
-    return true;
-  }
-  function siDopoIlBlocco(cosa) { scrivi((ora) => S.registraSiDopoIlBlocco(ora, cosa)); return true; }
-
-  return {
-    verdetto, controllo, cambiato, scelta, paginaDelicata, filtroGuasto, segretiTolti, uscitaFermata, tetto, guardiano, siDopoIlBlocco,
-  };
+  return { verdetto, controllo, cambiato, scelta, paginaDelicata, filtroGuasto, segretiTolti, uscitaFermata, tetto };
 }
 
 // Per gli agganci: una misura che non c'è o che si rompe non ferma mai chi la chiama.
