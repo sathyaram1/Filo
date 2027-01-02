@@ -372,7 +372,7 @@ function avvisaNonAperto(win, g) {
 async function lettoreDi(percorso, { inFilo = false } = {}) {
   const Fogli = require('./fogli');
   const no = (e) => ({ ok: false, motivo: 'altro', frase: 'Filo non riesce ad aprire questo file. Riprova.', ...e });
-  if (await Fogli.inFilo(percorso)) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
+  if (await Fogli.inFilo(percorso, { datoAFilo: inFilo })) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
   const Documenti = require('./documentiAperti');
   if (!Documenti.eDocumento(percorso) || !(inFilo || await Documenti.siApronoQui())) return null;
   return async (p, win, { avvisa = false } = {}) => {
