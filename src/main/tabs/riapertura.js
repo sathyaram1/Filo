@@ -55,6 +55,7 @@ class RiaperturaSchede {
           favicon: tab.favicon || '',
           // Senza, l'icona che la pagina dichiarava: il riordino la chiede quando il sito torna (#1273.11).
           ...(tab.favicon ? {} : { faviconDaChiedere: require('../services/iconeVecchie').dichiarataDa(tab, url) }),
+          ...(tab.senzaIcona ? { senzaIcona: true } : {}),
           identityColor: tab.identityColor || null,
           openedAt: tab.openedAt || null,
           closedAt: new Date().toISOString(),
