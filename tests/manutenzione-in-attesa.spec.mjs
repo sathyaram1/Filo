@@ -63,7 +63,7 @@ test('il feedback del riquadro aspetta la fine della manutenzione e parte da sol
   await page.locator('.sn-fb-send').click();
   await expect(page.locator('.sn-fb-modal')).toHaveCount(0, { timeout: 20_000 });
   expect(await app.evaluate(() => globalThis.SN_FEEDBACK_OUTBOX.size())).toBe(1);
-  await expect.poll(async () => (await server(app)).chiesto).toBeGreaterThan(0);
+  await expect.poll(async () => (await server(app)).respinti).toBeGreaterThan(0);
   expect((await server(app)).feedback).toEqual([]);
   await page.screenshot({ path: 'tests/.shots/manutenzione-feedback-in-attesa.png' });
 
