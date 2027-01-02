@@ -334,7 +334,9 @@
     return r && typeof r.num === 'string' && r.num ? r.num : 'un lavoro';
   }
 
-  function riga(d, tab, nelGruppo) {
+  function riga(d, qui, nelGruppo) {
+    // Fra i risultati ogni riga dice ciò che direbbe nella sua sezione, e il nome di quella.
+    const tab = qui === TROVATE ? MR.schedaDomanda(d) : qui;
     const li = el('li', `mg-domanda mg-fiducia--${MR.segnoFiducia(d).classe}`);
     li.dataset.id = idDi(d);
     li.dataset.priorita = String(d.priorita || '');
