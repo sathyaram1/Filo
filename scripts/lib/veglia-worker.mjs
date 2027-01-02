@@ -5,6 +5,7 @@
 import { closeSync, existsSync, openSync, readFileSync, readdirSync, readSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { fettaAttesa } from './attesa-in-primo-piano.mjs';
 import { gitIn } from './branch-integrity.mjs';
 import { lavoroVivo, timbroFile, comandoLeggibile, cartelleDelLavoro, processiInOrdine } from './lavoro-vivo.mjs';
 import { bigliettoFinito, leggiMarcatoreBiglietto } from './routine-ticket.mjs';
