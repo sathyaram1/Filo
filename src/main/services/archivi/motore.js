@@ -123,6 +123,14 @@ function parti(file) {
   return { primo, sorgenti: prendi([...new Set([primo, ...delle.filter((a) => VECCHIE.test(a))])]), manca: '' };
 }
 
+// L'uscita di 7-Zip, riga per riga. Passa da un file e non dal terminale finto di WebAssembly: a un terminale 7-Zip scrive
+// «_» al posto dei segni di controllo, e un nome mascherato nell'elenco non è più quello che si estrae.
+function aRighe(righe) {
+  let byte = [];
+  const chiudi = () => { righe.push(Buffer.from(byte).toString('utf8')); byte = []; };
+  return { scrivi: (b) => { if (b === 10) chiudi(); else byte.push(b); }, finisci: () => { if (byte.length) chiudi(); } };
+}
+
 async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sola lettura'); }, limite = 0, avanza = null, elenco = null }) {
   const Crea = require('filo-7-zip');
   const wasm = await compilato();
