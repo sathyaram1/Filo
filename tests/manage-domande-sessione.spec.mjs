@@ -77,7 +77,7 @@ test('la risposta registrata da una sessione locale si distingue da quella data 
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-70' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
   await expect(k.locator('.mg-dq-esito--chiave')).toHaveCount(0);
 });
 
@@ -124,5 +124,5 @@ test('una risposta a parole registrata da una sessione è tua nella conversazion
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere. #813 era già ripartito: resta in coda.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-72' });
-  await expect(tab(page, 'domande')).toHaveText('Da rispondere (1)');
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('1');
 });
