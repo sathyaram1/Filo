@@ -1789,7 +1789,6 @@ function confirmDownload(id, allow, scope = '') {
     const item = liveItems.get(id);
     rec._final = true;   // il 'done' che segue cancel() non deve riscrivere l'esito
     if (rec._stallTimer) { clearTimeout(rec._stallTimer); rec._stallTimer = null; }
-    if (rec._resumeTimer) { clearTimeout(rec._resumeTimer); rec._resumeTimer = null; }
     if (item) { try { item.cancel(); } catch (_) {} }
     liveItems.delete(id);
     rimuoviQuarantena(rec);
