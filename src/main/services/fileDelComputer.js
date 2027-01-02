@@ -434,6 +434,7 @@ async function apriDalSistema(percorsi, win) {
     try {
       // Un audio che Filo non sa suonare lo dice l'avviso, col suo programma: come testo sarebbe rumore.
       if (daSistemaInScheda(p) || globalThis.SN_FOGLIO_LETTURA.eFoglio(p) || globalThis.SN_LETTORE_AUDIO?.eAudioMuto(p)) { await apriDaUnClic(win, indirizzoDi(p), { inFilo: true }); continue; }
+      if ((await giudica(indirizzoDi(p))).motivo === 'cartella') { await apriDaUnClic(win, indirizzoDi(p), { nuova: true }); continue; }
       const g = { motivo: 'tipo', percorso: String(p) };
       const r = await perIlLettore(g) ? await require('./fileCodice').apriInSchede([p], win, { avvisa: false }) : null;
       if (r && r.aperti.length) continue;
