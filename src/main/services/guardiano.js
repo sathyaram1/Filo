@@ -48,13 +48,13 @@ function inCronologia(c, messages, output, chi) {
 }
 
 // Due tentativi dentro un tetto solo. `leggi`: il testo del modello → il valore, o null se non si legge. → il valore, o null.
-async function chiedi(messages, leggi, segnale) {
+async function chiedi(messages, leggi, segnale, chi = SOLITO) {
   const inizio = Date.now();
-  for (const quanto of [PRIMO_MS, TETTO_MS]) {
-    const resto = Math.min(quanto, TETTO_MS - (Date.now() - inizio));
+  for (const quanto of [chi.primo, chi.tetto]) {
+    const resto = Math.min(quanto, chi.tetto - (Date.now() - inizio));
     if (resto <= 0 || (segnale && segnale.aborted)) break;
     try {
-      const c = await unaChiamata(messages, resto, segnale);
+      const c = await unaChiamata(messages, resto, segnale, chi);
       const CE = globalThis.SN_CHAT_ERRORS;
       const v = c && !(CE && CE.troncata(c.finishReason)) ? leggi(c.text) : null;
       if (c) inCronologia(c, messages, String(c.text || ''));
