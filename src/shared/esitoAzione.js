@@ -276,7 +276,7 @@
         if (typeof unite[unite.length - 1] === 'string') unite[unite.length - 1] += p;
         else unite.push(p);
       } else if (p && typeof p.citazione === 'string' && pulito(p.citazione)) {
-        unite.push({ citazione: pulito(p.citazione), ...(p.nuda === true ? { nuda: true } : {}) });
+        unite.push({ citazione: pulito(p.citazione), ...(p.nuda === true ? { nuda: true } : {}), ...(p.intero ? { intero: p.intero } : {}) });
       }
     }
     const out = unite.map((p) => (typeof p === 'string' ? inUnaRiga(p) : p));
