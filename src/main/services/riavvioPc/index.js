@@ -705,7 +705,7 @@ async function programma(traMs, { turno = null } = {}) {
   const { m, sveglia: suona } = await ostacoli(f, quando);
   visto = guardato({ ...f, sveglia: suona }, m, cfg);
   // Fra adesso e il primo giro il computer potrebbe già addormentarsi.
-  tieniSveglio(await conviene(f, cfg, ora));
+  tieniSveglio(R().mancaSoloTempo((await motiviOra(f, cfg, ora)).m, true));
   if (acceso) prossimo(MINUTO);
   return { ok: true, quando, impedisce: m, perse: visto.perse, aperti: visto.aperti, sveglia: suona, portatile: f.portatile === true };
 }
