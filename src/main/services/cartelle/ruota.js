@@ -1,5 +1,5 @@
 // Ruotare una foto senza perdere qualità (#4486): nel JPEG cambia solo l'orientamento scritto dalla fotocamera, nel PNG si
-// girano i punti e si ricomprime senza perdita. PURO: byte dentro, byte fuori. Prove: tests/unit/cartelleRuota.test.mjs.
+// girano i punti e si ricomprime senza perdita. PURO: byte dentro, byte fuori. Prove: tests/unit/cartelleOperazioni.test.mjs.
 
 'use strict';
 
