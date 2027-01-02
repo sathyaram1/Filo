@@ -115,7 +115,7 @@ export function passatiDalRegistro(testo, { specs, lanci }) {
     if (m) casi.set(m[2] + m[3], { spec: m[2], verde: m[1] === '✓' });
   }
   const rossi = [...casi.values()].filter((c) => !c.verde);
-  const torna = conta('passed').length === lanci.length && !conta('(?:interrupted|did not run|errors? w)').length
+  const torna = conta('passed').length === lanci.length && !conta('(?:interrupted|did not run|errors? (?:was|were))').length
     && rossi.length > 0 && conta('failed').reduce((a, b) => a + b, 0) === rossi.length;
   if (!torna) return [];
   const conRossi = new Set(rossi.map((c) => c.spec));
