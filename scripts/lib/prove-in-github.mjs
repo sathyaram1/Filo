@@ -83,20 +83,49 @@ export function leggiEsiti({ corsa, jobs, parti, sha }) {
   if (!corsa || corsa.head_sha !== sha) return { esiti: [], verdi: [], rosse: [], unit: 'senza' };
   const di = new Map((jobs || []).map((j) => [j.name, j]));
   const esiti = parti.map((p) => ({ ...p, job: di.get(p.nome), esito: esitoDellaParte(di.get(p.nome)) }));
-  const conSpec = esiti.filter((p) => p.specs);
-  const nonVerdi = new Set(conSpec.filter((p) => p.esito !== 'verde').flatMap((p) => p.specs));
   const unit = esiti.filter((p) => p.unit);
   return {
     esiti,
-    verdi: [...new Set(conSpec.flatMap((p) => p.specs))].filter((s) => !nonVerdi.has(s)),
+    verdi: specVerdi(esiti),
     rosse: esiti.filter((p) => p.esito === 'rossa'),
     unit: unit.some((p) => p.esito === 'rossa') ? 'rossi' : unit.length && unit.every((p) => p.esito === 'verde') ? 'verdi' : 'senza',
   };
 }
 
+/** Gli spec verdi in ogni parte che li corre: la parte è verde, o è rossa e il suo registro li dà passati (`passati`). PURA. */
+function specVerdi(esiti) {
+  const conSpec = esiti.filter((p) => p.specs);
+  const nonVerdi = new Set(conSpec.flatMap((p) => (p.esito === 'verde' ? [] : p.specs.filter((s) => !(p.passati || []).includes(s)))));
+  return [...new Set(conSpec.flatMap((p) => p.specs))].filter((s) => !nonVerdi.has(s));
+}
+
+const righePulite = (testo) => String(testo || '').split('\n').map((r) => r.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(/\u001b\[[\d;]*m/g, ''));
+
+/**
+ * Gli spec passati su una macchina rossa, dal racconto di Playwright: almeno un caso verde e nessuno rosso all'ultimo
+ * tentativo. Nessuno se il registro non torna (un lancio senza conclusione, un errore fuori dai casi, rossi contati che
+ * non si ritrovano): un verde di troppo farebbe passare un ramo rotto. PURA.
+ */
+export function passatiDalRegistro(testo, { specs, lanci }) {
+  const righe = righePulite(testo);
+  const conta = (cosa) => righe.flatMap((r) => { const m = new RegExp(`^ {2}(\\d+) ${cosa}\\b`).exec(r); return m ? [Number(m[1])] : []; });
+  const casi = new Map();
+  for (const r of righe) {
+    const m = /^\s+(✓|✘)\s+\d+ (tests\/\S+)\.spec\.mjs(:\d+:\d+ › .*?)(?: \(retry #\d+\))?(?: \([\d.]+m?s\)| \([\d.]+m\))?\s*$/.exec(r);
+    if (m) casi.set(m[2] + m[3], { spec: m[2], verde: m[1] === '✓' });
+  }
+  const rossi = [...casi.values()].filter((c) => !c.verde);
+  const torna = conta('passed').length === lanci.length && !conta('(?:interrupted|did not run|errors? w)').length
+    && rossi.length > 0 && conta('failed').reduce((a, b) => a + b, 0) === rossi.length;
+  if (!torna) return [];
+  const conRossi = new Set(rossi.map((c) => c.spec));
+  const visti = new Set([...casi.values()].map((c) => c.spec));
+  return specs.filter((s) => visti.has(s) && !conRossi.has(s));
+}
+
 /** Le righe di una parte rossa di spec che dicono cosa è rosso, dal registro del lavoro; il resto sta nel file. PURA. */
 export function rossiDalRegistro(testo, max = 120) {
-  const righe = String(testo || '').split('\n').map((r) => r.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(/\u001b\[[\d;]*m/g, ''));
+  const righe = righePulite(testo);
   const fine = righe.findIndex((r) => r.startsWith('##[error]Process completed'));
   const delPasso = fine < 0 ? righe : righe.slice(0, fine);
   const primo = delPasso.findIndex((r) => /^\s+1\) tests\//.test(r));
