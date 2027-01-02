@@ -85,8 +85,8 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   const arrivata = page.locator('.mg-item[data-id="f515"]');
   await expect(arrivata).toHaveClass(/mg-item--fusione/);
   await expect(arrivata).toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).toHaveClass(/mg-tab--arrivi/);
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(0)');
+  await arrivi(page, 'waiting').toBe(true);
+  await conto(page, 'queue').toBe('0');
   await conto(page, 'inbox').toBe('5');
   expect(await page.evaluate(() => window.__nonRicaricata)).toBe(true);
 
