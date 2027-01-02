@@ -53,7 +53,7 @@ const PAGINA = '<!doctype html><html><head><title>Lettera</title></head><body><f
 test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e dopo il riavvio schede, testi e programmi sono al loro posto', async ({ testServer }) => {
   test.setTimeout(150_000);
   const userData = cartellaTemporanea('filo-riavvio-');
-  const lancia = () => electron.launch({ args: [...argomentiScala, '.'], env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
+  const lancia = (prima = []) => electron.launch({ args: [...prima, ...argomentiScala, '.'], env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
   const url = testServer.html(PAGINA);
   let app = await lancia();
   try {
