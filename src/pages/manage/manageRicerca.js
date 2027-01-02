@@ -408,11 +408,10 @@
     function injectSearchIcons() {
       const ICONS = window.SN_ICONS;
       if (!ICONS || !ICONS.search) return;
-      if (mgSearchToggle) mgSearchToggle.innerHTML = ICONS.search(18);
-      if (mgSearchIco)    mgSearchIco.innerHTML = ICONS.search(16);
+      if (mgSearchIco) mgSearchIco.innerHTML = ICONS.search(16);
     }
 
-    return { closeSearch, runSearch, injectSearchIcons };
+    return { openSearch, closeSearch, runSearch, fotoRicerca, rimettiRicerca, injectSearchIcons };
   }
 
   window.SN_MANAGE_RICERCA = { init };
