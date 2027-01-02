@@ -11,7 +11,9 @@ costruzione e 7-Zip, senza modelli:
 | ogni altra versione nuova | solo se è pubblicata da sette giorni, anche le indirette che cambiano insieme |
 | prove verdi | la fusione la fa il server, che rifà lo stesso giudizio |
 | prove rosse, nessuna correzione | un lavoro per libreria; finché è aperto non se ne apre un altro |
+| manca solo che passino i sette giorni | niente lavoro: la corsa dice quale libreria e da quando entra |
 | porta una libreria nuova, anche indiretta | un lavoro che chiede all'owner (D-468) |
+| difetto in una libreria dell'app Android | un lavoro per gruppo Maven: qui si guarda e basta |
 
 Il giudizio sta in un posto solo, `src/shared/librerie.js`: lo usano lo script e il server.
 
