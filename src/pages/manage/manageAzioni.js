@@ -78,7 +78,7 @@
     function renderActions(fb) {
       if (!mgActions || !mgActionsRow) return;
       disarmaCorrezione();
-      chiudiRiapertura();
+      riprendiRiapertura(fb);
       chiudiConfermaSegno();
       setActionMsg('', '');
       mgActionsRow.querySelectorAll('button').forEach((b) => b.remove());
