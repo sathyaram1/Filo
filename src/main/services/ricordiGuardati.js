@@ -386,7 +386,7 @@ const mossa = ({ chat, id, cosa, testo = '', prima = null }) => inFila(async () 
     if (l.rifiuto || !l.testo) return { ok: false, error: l.rifiuto || 'Scrivi qualcosa da ricordare.' };
     nuovo = l.testo;
   }
-  const riga = await GESTI[cosa](trovata.o, { chat, testo: nuovo });
+  const riga = await GESTI[cosa](trovata.o, { chat, testo: nuovo, prima });
   if (riga && riga.errore) return { ok: false, error: riga.errore };
   // Già fatto da un'altra scheda: la pagina si rimette in pari.
   if (!riga) return { ok: true, voce: trovata.v };
