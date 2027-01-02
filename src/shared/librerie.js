@@ -123,16 +123,39 @@
     return m ? m[0] : `npm-${Number(a && a.id) || 0}`;
   }
 
+  /**
+   * Le versioni che gli avvisi `id` dichiarano corrette per `nome`. Solo quelle saltano l'attesa: «non è fra le colpite»
+   * vale anche per ciò che pubblica chi si è impossessato di una libreria senza correzione.
+   */
+  async function corrette(nome, id, leggi) {
+    const versioni = [];
+    for (const x of id.filter((y) => y.startsWith('GHSA-'))) {
+      const a = oggetto(await leggi(`https://api.github.com/advisories/${x}`));
+      for (const v of Array.isArray(a.vulnerabilities) ? a.vulnerabilities : []) {
+        const p = oggetto(oggetto(v).package);
+        if (p.ecosystem === 'npm' && p.name === nome && v.first_patched_version) versioni.push(String(v.first_patched_version));
+      }
+    }
+    return versioni;
+  }
+
   /** La versione ufficiale di 7-Zip da quella del pacchetto: 26.6.0 → 26.06. PURA. */
   const ufficiale = (v) => String(v).split('.').slice(0, 2).map((n) => n.padStart(2, '0')).join('.');
 
-  /** Quando è uscita una versione di 7-Zip e se ha una falla nota (il registro dei CVE). Il registro muto vale «no». */
-  async function fattiSetteZip(versione, leggi) {
+  /**
+   * Quando è uscita una versione di 7-Zip, le sue falle note (il registro dei CVE) e le versioni che le correggono. Il
+   * registro muto vale «nessuna».
+   */
+  async function fattiSetteZip(versione, leggi, accettati = []) {
     const v = ufficiale(versione);
     const uscita = oggetto(await leggi(`https://api.github.com/repos/ip7z/7zip/releases/tags/${v}`));
-    let falle = null;
-    try { falle = await leggi(`https://services.nvd.nist.gov/rest/json/cves/2.0?noRejected&virtualMatchString=cpe:2.3:a:7-zip:7-zip:${v}`); } catch (_) { /* vale l'attesa */ }
-    return { quando: uscita.published_at || '', vulnerabile: Number(oggetto(falle).totalResults) > 0 };
+    let r = null;
+    try { r = await leggi(`https://services.nvd.nist.gov/rest/json/cves/2.0?noRejected&virtualMatchString=cpe:2.3:a:7-zip:7-zip:${v}`); } catch (_) { /* vale l'attesa */ }
+    const lista = (x) => (Array.isArray(x) ? x : []);
+    const falle = lista(oggetto(r).vulnerabilities).map((x) => oggetto(oggetto(x).cve)).filter((c) => /^CVE-\d{4}-\d+$/.test(c.id) && !accettati.includes(c.id));
+    const fini = falle.flatMap((c) => lista(c.configurations)).flatMap((c) => lista(oggetto(c).nodes)).flatMap((n) => lista(oggetto(n).cpeMatch))
+      .filter((m) => /^cpe:2\.3:a:7-zip:7-zip:/.test(oggetto(m).criteria) && m.versionEndExcluding);
+    return { quando: uscita.published_at || '', vulnerabile: falle.length > 0, avvisi: falle.map((c) => c.id), corrette: fini.map((m) => ufficiale(m.versionEndExcluding)) };
   }
 
   /**
