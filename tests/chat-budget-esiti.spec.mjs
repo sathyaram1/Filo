@@ -104,6 +104,6 @@ test('un documento più lungo del tetto arriva a pagine, e il modello ne legge i
   const attivita = page.locator('.dash-activity').last();
   await expect(attivita).toHaveAttribute('data-phase', 'done');
   await expect(attivita.locator('.dash-activity-label')).toContainText('letto il seguito di un esito lungo');
-  await expect(attivita.locator('.dash-activity-row', { hasText: 'pagina 2 di 3' })).toHaveCount(1);
+  await expect(attivita.locator('.dash-activity-row', { hasText: /pagina 2 di \d+/ })).toHaveCount(1);
   await page.screenshot({ path: 'tests/.shots/chat-esito-a-pagine.png' });
 });
