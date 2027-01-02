@@ -271,6 +271,18 @@
     });
   }
 
+  // Le quote in percento, al decimo, che sommano sempre a 100: il resto dell'arrotondamento va a chi ne ha perso di più.
+  function quote(numeri, totale) {
+    if (!totale) return numeri.map(function () { return 0; });
+    var esatte = numeri.map(function (n) { return (n / totale) * 1000; });
+    var q = esatte.map(Math.floor);
+    var resto = 1000 - q.reduce(function (a, b) { return a + b; }, 0);
+    esatte.map(function (x, i) { return { i: i, r: x - q[i] }; })
+      .sort(function (a, b) { return b.r - a.r || a.i - b.i; })
+      .slice(0, Math.max(0, resto)).forEach(function (x) { q[x.i] += 1; });
+    return q.map(function (x) { return x / 10; });
+  }
+
   /**
    * Altezze in percento del grafico: in numeri sulla colonna più alta, in percentuali ogni colonna piena a 100.
    * `quota` è la parte della voce sul suo giorno, in tutti e due i modi. PURA.
