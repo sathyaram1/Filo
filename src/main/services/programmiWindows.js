@@ -81,10 +81,12 @@ function daRegistro(out) {
 
 /** La finestra di Windows «Con quale app vuoi aprire il file?». */
 function scegliCon(percorso) {
+  const rundll32 = programmaIntero('rundll32.exe');
+  if (!rundll32) return Promise.resolve(false);
   // Il percorso sta in coda nudo: OpenAs_RunDLL prende tutto ciò che segue, virgolette comprese.
   return new Promise((ok) => {
     try {
-      const p = require('node:child_process').spawn('rundll32.exe', [`shell32.dll,OpenAs_RunDLL ${percorso}`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore', windowsHide: false });
+      const p = require('node:child_process').spawn(rundll32, [`shell32.dll,OpenAs_RunDLL ${percorso}`], { windowsVerbatimArguments: true, detached: true, stdio: 'ignore', windowsHide: false });
       p.once('error', () => ok(false));
       p.once('spawn', () => { p.unref(); ok(true); });
     } catch (_) { ok(false); }
