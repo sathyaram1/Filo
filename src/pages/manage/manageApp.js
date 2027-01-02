@@ -76,7 +76,8 @@
         nome: () => spiega(e),
         usa: () => usa(e.id),
         acceso: () => aperta(e.id),
-        conto: () => (e.id === 'aggiornato' ? testoAggiornato() : contoDi(e.id).testo || ''),
+        // Quattro numeri in una voce dell'elenco manderebbero a capo il nome: lì li dice l'hover.
+        conto: () => (e.id === 'aggiornato' ? testoAggiornato() : e.id === 'priorita' ? '' : contoDi(e.id).testo || ''),
         voci: () => [[{ nome: e.id === 'aggiornato' ? 'Aggiorna adesso' : 'Apri', icona: e.id === 'aggiornato' ? 'reload' : 'openTab', fa: () => (e.id === 'aggiornato' ? aggiornaOra() : selectTab(e.id)) }]],
         disegna: (host, misura, aiuti) => (SPECIALI[e.id] ? SPECIALI[e.id](host, misura, aiuti) : cellaNormale(host, e, misura)),
       };
