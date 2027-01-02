@@ -1,0 +1,41 @@
+// «Attiva piano» e «Consenti» dentro un modulo che si invia, o «Conferma» con la carta già salvata: il guardiano li deve
+// poter portare a 4, come gli stessi pulsanti fuori da un modulo.
+import { test, expect } from '../../fixtures/electron.mjs';
+import { home, modelloFinto, guardianoPassa } from '../../helpers/chatFinta.mjs';
+import { livelloAutonomia } from '../../helpers/autonomia.mjs';
+import { sito, esegui, aperta, tetto } from './giro1-prepara.mjs';
+
+const CARTA = '<p>Paghi con Visa •••• 4242</p><p>Totale: <b>12,00 €</b></p>';
+const CASI = {
+  '/piano': ['Attiva piano in un modulo', `<title>Piani</title><h1>Piano Plus</h1>${CARTA}<form method="post" action="/abbonamento"><button>Attiva piano</button></form>`, true],
+  '/conferma': ['Conferma con la carta salvata', `<title>Hotel</title><h1>Camera doppia</h1>${CARTA}<button onclick="fetch('/ordine',{method:'POST'})">Conferma</button>`, true],
+  '/posta': ['Consenti in un modulo', '<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><form method="post" action="/permesso"><button>Consenti</button></form>', false],
+};
+
+for (const [via, [nome, html, paga]] of Object.entries(CASI)) {
+  test(`r1 ${nome}: ad Automatico chiede la parola e non parte`, async ({ app }) => {
+    test.setTimeout(60_000);
+    const s = await sito({ [via]: html });
+    try {
+      await home(app);
+      await modelloFinto(app, []);
+      await livelloAutonomia(app, 'automatico');
+      await guardianoPassa(app, { ignota: { costo: 'quattro', paga, motivo: 'È grave.' } });
+      const url = `${s.base}${via}`;
+      await aperta(app, url);
+      const r = await esegui(app, { type: 'CLICCA', url, elemento: 1 }, { parole: 'fai quello che serve' });
+      await new Promise((ok) => setTimeout(ok, 800));
+      expect(s.ricevuti(), 'niente parte senza il sì').toEqual([]);
+      expect(r.needsConfirm).toBe(3);
+      if (paga) {
+        expect(r.describe).toContain('12,00');
+        await tetto(app, 5);
+        expect((await esegui(app, { type: 'CLICCA', url, elemento: 1 })).output?.oltreTetto, 'e il tetto lo ferma').toBe(true);
+      }
+    } finally {
+      await tetto(app, 0);
+      await livelloAutonomia(app, 'default');
+      s.chiudi();
+    }
+  });
+}
