@@ -150,6 +150,9 @@ test('dalla disposizione di partenza si torna alla propria: subito con «Annulla
   await expect.poll(() => posto(page, 'ora')).toBe(16);
   await page.locator('#tieni .dash-carta[data-chiave="editor"] .dash-carta-togli').click({ force: true });
   await expect(cella(page, 'editor')).toHaveCount(1);
+  // Anche una voce del computer messa nel «+» fa parte della disposizione (#349.3).
+  await trascina(page, cella(page, 'volume').locator('.dash-sis-voce'), page.locator('#altroPiu'));
+  await expect(cella(page, 'volume')).toHaveCount(0);
   const mia = await casaMia();
 
   const flash = page.locator('#dashFlash');
