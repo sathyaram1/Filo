@@ -487,7 +487,7 @@ module.exports = function creaRiprese(D) {
   // Il nome si decide alla prima risposta buona; a un file già cominciato resta il suo.
   function battezza(rec, x) {
     const r = dati(rec);
-    if (r.preso) return;
+    if (r.preso) { segnaProgramma(rec); return; }
     const disposizione = x.headers.get('content-disposition') || '';
     const { filenameFromHeaders } = require('./riprovaConPagina');
     let arrivato = filenameFromHeaders({ 'content-disposition': disposizione }, x.url);
