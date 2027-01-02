@@ -9,6 +9,14 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.80', date: '2027-01-02',
+      fixes: [
+        { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
+        { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },
+        { testo: 'Se Filo ti chiede il permesso di premere un pulsante dal nome lunghissimo, il nome finisce coi puntini e lo leggi intero passandoci sopra.', segnalazione: 349 },
+      ],
+    },
+    {
       version: '0.3.79', date: '2027-01-01',
       features: [
         { testo: 'Filo guarda come sta il computer e, se il disco è quasi pieno o troppi programmi partono all\'accensione, te lo dice in due frasi: premi «Sistema tutto» e ci pensa lui. Foto e documenti non li tocca, i file che toglie dagli scaricati di solito li tiene da parte 30 giorni, e «Annulla» li rimette. Se li elimina subito per farti spazio, te lo dice prima. Puoi anche chiederglielo: «fammi spazio».', segnalazione: 4268, apri: 'filo://preferences/preferences.html#sec-salute' },
