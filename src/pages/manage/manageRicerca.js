@@ -398,10 +398,6 @@
         if (n.trovati.length) openDetail(n.trovati[0]._id);
       });
     }
-    // Esc torna alla vista di prima anche col cursore nel campo (manageSezioni.js); se non ce n'è una, chiude lo stesso.
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented && pagina.searchMode && !document.querySelector('.sn-select-pop, .fc-box, .sn-menu')) { e.preventDefault(); lascia(); }
-    });
 
     // Icone iniettate da JS così restano nel tema di Filo (SVG outline, currentColor) invece di un
     // glifo emoji.
