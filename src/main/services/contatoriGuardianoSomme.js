@@ -157,7 +157,8 @@ function maiGuardata(tipo) {
 const gruppo = (id, voci) => (voci.some((v) => v.celle.some((x) => !x.cella.sotto)) ? [{ id, voci: voci.filter((v) => v.sempre || v.celle.some((x) => !x.cella.sotto)) }] : []);
 const voce = (nome, celle, sempre = true) => ({ nome, sempre, celle: celle.map(([etichetta, x]) => ({ etichetta, cella: x })) });
 
-function dettaglio(c, { C, G }) {
+// `vuoto`: nessun dato del guardiano, e allora nemmeno la colonna dei suoi blocchi.
+function dettaglio(c, { C, G, vuoto }) {
   const A = globalThis.SN_AUTONOMIA;
   const livello = (id) => (((A && A.LIVELLI) || []).find((l) => l.id === id) || {}).nome || '';
   const r = reazioni(c);
