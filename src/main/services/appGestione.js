@@ -211,7 +211,7 @@ function crea({
         fallite += 1;
         const stato429 = Number(e && (e.status || e.httpStatus)) === 429;
         if (stato429 || fallite > 1) { insieme = 1; await pausa(stato429 ? 4000 : 1000); }
-        if (stato429) { if (fallite < FALLITE_MAX) coda.unshift(r); } else tentativi.set(k, (tentativi.get(k) || 0) + 1);
+        if (stato429) { if (fallite < FALLITE_MAX) coda.unshift(r); } else tentativi.set(k, { n: provati(g.id, r.id) + 1, frase: spiega(e) });
         if (fallite >= FALLITE_MAX) inciampo = spiega(e);
       }
       if (daSalvare.length >= SALVA_OGNI) { salvaVoti(daSalvare); daSalvare = []; }
