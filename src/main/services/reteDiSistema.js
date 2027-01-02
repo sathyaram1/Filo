@@ -24,10 +24,47 @@ function fetchDiSistema() {
 const MAI_PARTITA = new RegExp([
   'ENOTFOUND|EAI_AGAIN|ECONNREFUSED|EHOSTUNREACH|ENETUNREACH|ENETDOWN|UND_ERR_CONNECT_TIMEOUT|EPROTO|CERT|ERR_SSL|ERR_TLS|connect ETIMEDOUT',
   'UNABLE_TO_(?:VERIFY|GET_ISSUER)|before secure TLS connection',
-  'NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED|INTERNET_DISCONNECTED|CONNECTION_REFUSED|CONNECTION_TIMED_OUT|ADDRESS_UNREACHABLE',
   'ERR_PROXY|ERR_TUNNEL|PROXY_CONFIGURATION|NO_SUPPORTED_PROXIES|BLOCKED_BY_CLIENT',
 ].join('|'), 'i');
-const CADUTA = /ECONNRESET|ETIMEDOUT|EPIPE|UND_ERR_SOCKET|CONNECTION_(?:RESET|CLOSED|ABORTED)|EMPTY_RESPONSE|NETWORK_CHANGED/i;
+const CADUTA = /ECONNRESET|ETIMEDOUT|EPIPE|UND_ERR_SOCKET/i;
+
+// Gli errori di Chromium col codice che Node dà allo stesso guasto. Chi non è qui tiene il suo nome (ERR_CERT_…, ERR_PROXY_…).
+const CODICI_DI_NODE = [
+  [/NAME_NOT_RESOLVED|NAME_RESOLUTION_FAILED/, 'ENOTFOUND'],
+  [/INTERNET_DISCONNECTED|ADDRESS_UNREACHABLE/, 'ENETUNREACH'],
+  [/CONNECTION_REFUSED/, 'ECONNREFUSED'],
+  [/CONNECTION_TIMED_OUT/, 'UND_ERR_CONNECT_TIMEOUT'],
+  [/TIMED_OUT/, 'ETIMEDOUT'],
+  [/CONNECTION_(?:RESET|CLOSED|ABORTED)|EMPTY_RESPONSE|NETWORK_CHANGED/, 'ECONNRESET'],
+];
+
+// Un errore della rete del sistema nella forma del fetch di Node, l'unica che riprova, frasi e contatori sanno leggere.
+function comeNode(e, segnale) {
+  // Electron dice sempre «annullata»: chi chiama distingue un tempo scaduto dal motivo del segnale.
+  if (segnale && segnale.aborted) return segnale.reason;
+  const nome = (/net::(ERR_[A-Z0-9_]+)/.exec(String((e && e.message) || '')) || [])[1];
+  if (!nome) return e;
+  const code = (CODICI_DI_NODE.find(([re]) => re.test(nome)) || [null, nome])[1];
+  return new TypeError('fetch failed', { cause: Object.assign(new Error(e.message), { code }) });
+}
+
+// Una risposta può cadere anche mentre arriva: il corpo dà gli stessi errori della partenza.
+function conCorpoComeNode(res, segnale) {
+  if (!res || !res.body) return res;
+  const lettore = res.body.getReader();
+  const corpo = new ReadableStream({
+    async pull(c) {
+      try {
+        const { done, value } = await lettore.read();
+        if (done) c.close(); else c.enqueue(value);
+      } catch (e) { throw comeNode(e, segnale); }
+    },
+    cancel: (motivo) => lettore.cancel(motivo),
+  }, { highWaterMark: 0 });
+  const nuova = new Response(corpo, { status: res.status, statusText: res.statusText, headers: res.headers });
+  Object.defineProperty(nuova, 'url', { value: res.url });
+  return nuova;
+}
 
 /** Vero se dopo questo guasto la stessa richiesta può partire dall'altra rete. PURA. */
 function siPuoRifare(e, metodo = 'GET') {
