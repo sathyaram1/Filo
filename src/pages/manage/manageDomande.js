@@ -1558,8 +1558,10 @@
     const riprova = $('mgDomandeRiprova');
     const altre = $('mgDomandeAltre');
     if (!el0 || !lista || !MR) return;
+    const fraFeedback = $('mgDomandeFraFeedback');
     if (riprova) riprova.hidden = true;
     if (altre) altre.hidden = true;
+    if (fraFeedback) fraFeedback.hidden = true;
     el0.hidden = false;
     if (!stato.lette || !D) {
       lista.hidden = true;
