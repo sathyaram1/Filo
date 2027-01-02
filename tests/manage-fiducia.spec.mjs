@@ -182,8 +182,8 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(filtro).toHaveAttribute('aria-pressed', 'false');
   await expect(filtro).toContainText('Solo non fidate (1)');
   await expect(page.locator('#mgList .mg-item')).toHaveCount(4);
-  const prima = { inbox: 'Ricevuti (2)', queue: 'Fila (4)', waiting: 'Aspettano (2)', resolved: 'Risolti (2)', archived: 'Archiviati (2)' };
-  for (const [t, testo] of Object.entries(prima)) await expect(tabBtn(page, t)).toHaveText(testo);
+  const prima = { inbox: '2', queue: '4', waiting: '2', resolved: '2', archived: '2' };
+  for (const [t, n] of Object.entries(prima)) await conto(page, t).toBe(n);
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-spento.png' });
 
   await filtro.click();
