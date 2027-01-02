@@ -66,6 +66,8 @@ let sitiFidati = [];
 // #950 — un nome sensato da solo agli scaricamenti che arrivano con un nome che non dice niente. Spento di
 // serie: il contenuto del file va a un modello senza che l'utente l'abbia chiesto per quel file.
 let nomeDaSolo = false;
+// #4307 — spento, un download caduto si ferma e aspetta «Riprova», che riprende comunque dal punto in cui era.
+let riprendiDaSoli = true;
 // Riacceso l'interruttore, l'avviso «senza modello» torna a dirsi (senzaNome).
 let avvisatoSenzaNome = false;
 
