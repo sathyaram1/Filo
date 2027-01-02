@@ -292,7 +292,7 @@
   const motivoDi = (v) => (v.muto ? 'muta' : v.senzaInternet ? 'linea' : v.senzaNomi ? 'nomi' : v.debole ? 'debole' : v.persa ? 'scatti' : 'lenta');
 
   // Cosa fare adesso: { cambia, motivo, daS, dal } o { fermo } (perché no), null se va bene. `ctx`: { attuale, elenco, sto,
-  // escluse, consumo, ferme, lasciate, sceltaAMano, inChiamata, scaricoDaCapo }.
+  // escluse, consumo, protette, ferme, lasciate, sceltaAMano, inChiamata, scaricoDaCapo }.
   function decidi(st, ora, cfg, ctx) {
     const v = st.v;
     if (!v || !v.male || st.maleDa === null) return null;
