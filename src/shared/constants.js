@@ -28,10 +28,8 @@
     DECKS: 'decks',
     // Persistite perché il layout scelto a mano deve sopravvivere alla riapertura.
     DECKS_UI: 'decksUi',
-    // Persistite perché il layout deciso a mano deve sopravvivere alla riapertura.
     MANAGE_UI: 'manageUi',
-    // Le app di Gestione scritte da un modello: la forma sta in services/appGestione.js.
-    GESTIONE_APP: 'sn_gestione_app',
+    GESTIONE_APP: 'sn_gestione_app', // scritte da un modello: la forma sta in services/appGestione.js
     // Cache Scryfall: carte per id (prezzo con TTL) e simboli di mana (permanenti).
     SCRYFALL_CARDS: 'scryfallCards',
     SCRYFALL_SYMBOLS: 'scryfallSymbols',
