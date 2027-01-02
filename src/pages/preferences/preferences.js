@@ -46,7 +46,7 @@
   const Voce = window.SN_PREF_VOCE;
 
   // Le parti coi campi che persist() manda: ognuna sa leggere, confrontare e scrivere i suoi.
-  const CAMPI = [Aspetto, Schede, ScriviOvunque, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Salute, Terminale, Computer, Documenti, Siti, Suoni, AvvisiCentro, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
+  const CAMPI = [Aspetto, Schede, ScriviOvunque, LettoreAudio, Stile, Bordi, Lettere, Riflessione, Salute, Terminale, Computer, Documenti, Siti, Suoni, AvvisiCentro, Rete, Voce, Contesto, Funzioni, Lettore, Correttore, Fidati, Posta];
 
   function $(id) { return document.getElementById(id); }
   // I numeri che la pagina scrive: 1.234 e 1,5 (regola in tests/unit/numeriItaliani.test.mjs).
