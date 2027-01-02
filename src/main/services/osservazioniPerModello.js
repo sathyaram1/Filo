@@ -1641,6 +1641,9 @@ function toolResultText({ action, res, rendered }, giro = null) {
     // Una bozza aperta non è un messaggio mandato: lo manda l'utente da lì.
     return `Passato al programma ${programma} del computer, che si apre col messaggio da completare: lo manda o lo chiama l'utente da lì. Non dire che è già stato inviato.`;
   }
+  if (type === 'NAVIGA' && res.executed && res.output && res.output.cartella) {
+    return 'Cartella aperta nell\'app File, davanti all\'utente. Non serve altro: se vuole altro da quella cartella lo chiede.';
+  }
   if (type === 'NAVIGA' && res.output && res.output.blocked === 'file') {
     const o = res.output;
     const perche = {
