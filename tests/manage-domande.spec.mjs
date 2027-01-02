@@ -71,8 +71,8 @@ test('il titolo di una domanda è testo, mai codice; un guasto si dice e si ripr
   await page.evaluate(() => window.__mgTest.setDomande([{
     id: 'D-3', numero: 3, stato: 'aperta', priorita: 'quando_puoi', titolo: '<img src=x onerror="window.__xss=1">', creataIl: Date.now(),
   }]));
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  const riga = page.locator('#mgDomandeLista .mg-domanda');
+  await apriScheda(page, 'domande');
+  const riga =page.locator('#mgDomandeLista .mg-domanda');
   await expect(riga).toContainText('<img src=x');
   await expect(riga.locator('img')).toHaveCount(0);
   expect(await page.evaluate(() => window.__xss)).toBeUndefined();
