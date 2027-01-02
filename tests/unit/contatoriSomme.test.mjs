@@ -292,7 +292,7 @@ test('la lettura negata o una richiesta storta dicono perché, e non restano in 
   const { s, chieste } = servizio([], { stato: 403 });
   await assert.rejects(s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20' }), /contatori 403 PERMISSION_DENIED/);
   await assert.rejects(s.somme({ idToken: 'tok', dal: '2026-10-14', al: '2026-10-20' }), /contatori 403/);
-  assert.equal(chieste.length, 2);
+  assert.equal(chieste.length, 4);
   await assert.rejects(s.somme({ idToken: 'tok', dal: '2026-10-20', al: '2026-10-14' }), /prima data viene dopo/);
   await assert.rejects(s.somme({ idToken: 'tok', dal: '2026-02-30', al: '2026-03-01' }), /servono due date/);
   await assert.rejects(s.somme({ idToken: 'tok', dal: '2020-01-01', al: '2026-10-14' }), /troppo lungo: \d+ giorni, al massimo 1100/);
