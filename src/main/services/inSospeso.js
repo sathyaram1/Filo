@@ -172,11 +172,11 @@ const elenco = async () => ({
 const disfare = new Map();
 const inCorso = new Set();
 const MAX_DISFARE = 200;
-function siDisfa(id, fn) {
-  disfare.set(id, fn);
+const conAnnulla = (r, esito, fn, altro = {}) => {
+  disfare.set(r.id, { fn, riga: r, esito });
   while (disfare.size > MAX_DISFARE) disfare.delete(disfare.keys().next().value);
-  return true;
-}
+  return { ok: true, esito, annulla: true, ...altro };
+};
 async function annullaCambi(ids) {
   const Registro = require('./registroCambi');
   for (const id of ids.slice().reverse()) {
