@@ -29,7 +29,7 @@ test('Preferenze: tre livelli con le tre frasi; alzare vuole «conferma», abbas
   const scelte = sezione.locator('input[name="autonomia"]');
   await expect(scelte).toHaveCount(3);
   await expect(sezione.locator('.sn-cookie-mode-label')).toHaveText(['Prudente', 'Normale', 'Automatico']);
-  await expect(sezione).toContainText('Chiede prima di mandare, pubblicare o fare ciò che non si riprende.');
+  await expect(sezione).toContainText('Ti chiede prima di mandare qualcosa ad altri o di fare ciò che non si può riprendere.');
   await expect(page.locator('#autonomia-default')).toBeChecked();
   // La regola comune a ogni livello, una riga sola sotto la scelta.
   await expect(sezione.locator('#autonomiaSempre')).toHaveText('A ogni livello chiede prima di pagare, cancellare per sempre, togliere una protezione o far uscire una password.');
