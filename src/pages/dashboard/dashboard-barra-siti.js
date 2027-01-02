@@ -202,6 +202,7 @@
 
   function init(deps) {
     d = deps;
+    seguiIlTema();
     // Una scheda portata giù dalla fila (#2084) e lasciata sulla griglia diventa un collegamento. Anche una pagina di
     // Filo: quello che non entra lo dice il main, con l'avviso. L'icona di una pagina di Filo e un'iniziale non si
     // salvano: si ridisegnano, o un sito che poi prende la sua icona resterebbe con la lettera.
