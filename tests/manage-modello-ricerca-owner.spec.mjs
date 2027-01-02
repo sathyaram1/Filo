@@ -102,7 +102,7 @@ test('ricerca senza modello impostato: la pagina dice dove si imposta', async ({
   const page = await openTab('filo://manage/manage.html');
   await page.waitForFunction(() => window.filo && window.__mgTest);
   await page.evaluate((fbs) => window.__mgTest.setData(fbs), FBS);
-  await page.click('#mgSearchToggle');
+  await apriScheda(page, 'cerca');
   await page.fill('#mgSearchInput', 'tasto chiusura');
   await page.press('#mgSearchInput', 'Enter');
   // I risultati per testo arrivano comunque; il messaggio deve dire dove rimettere il modello.
