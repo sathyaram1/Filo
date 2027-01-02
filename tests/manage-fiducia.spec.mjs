@@ -11,7 +11,7 @@
 //   4. Lo stesso filtro vale nelle Domande, coi loro numeri; aprire una pratica o una domanda fidata lo spegne.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, contoScheda } from './helpers/gestione.mjs';
 import { TRE_PX } from './helpers/bordi.mjs';
 import { domanda } from './helpers/gestioneMainFinto.mjs';
 
