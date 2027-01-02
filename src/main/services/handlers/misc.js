@@ -313,6 +313,29 @@ module.exports = function register(on, ctx) {
     // «Riprova» rifà la richiesta con lo stesso contesto (#1886.1); la sessione la sceglie lui.
     const daRifare = { ...contesto };
     delete daRifare.ses;
+    const apriVoce = ({ filename = '', totalBytes = 0, servito = url } = {}) => {
+      // Il nome dal server è dato ostile: la regola è quella dei download da link, e dialogo, file
+      // parziale e voce nella barra mostrano lo stesso nome (#1510).
+      const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
+      // La voce nella barra in alto: percentuale, peso e "Annulla", gli
+      // stessi di un download partito da un link.
+      entry = downloads.beginManual({
+        url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
+        ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
+      });
+      // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
+      const via = entry.permesso(name);
+      // Il nome da proporre lo sa solo il server (Content-Disposition):
+      // per questo la destinazione si chiede da qui in poi, mai prima.
+      // Un no l'ha già chiuso la voce; un trasferimento caduto durante la domanda resta un errore, non un annullamento.
+      askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
+        // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
+        if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
+        else entry.cartellaScelta(d);
+        return d;
+      }) : null));
+      return name;
+    };
     try {
       result = await fetchToFile({
         sender,
@@ -323,27 +346,8 @@ module.exports = function register(on, ctx) {
         kind,
         // Arrivati gli header sappiamo nome e peso: da qui in poi il
         // salvataggio non è più cieco.
-        onHeaders: ({ filename, totalBytes, servito }) => {
-          // Il nome dal server è dato ostile: la regola è quella dei download da link, e dialogo, file
-          // parziale e voce nella barra mostrano lo stesso nome (#1510).
-          const name = downloads.safeName(filename || filenameFromUrl(url) || fallbackName, fallbackName);
-          // La voce nella barra in alto: percentuale, peso e "Annulla", gli
-          // stessi di un download partito da un link.
-          entry = downloads.beginManual({
-            url, filename: name, totalBytes, scope: downloads.scopeOfWindow(sender.win), servedFrom: servito, webContents: wc,
-            ...(file ? {} : { perConto: { ...daRifare, politiche, kind } }),
-          });
-          // #1311 — un programma passa dalla domanda di Filo PRIMA del dialogo di sistema, che non dice né cos'è né da dove arriva.
-          const via = entry.permesso(name);
-          // Il nome da proporre lo sa solo il server (Content-Disposition):
-          // per questo la destinazione si chiede da qui in poi, mai prima.
-          // Un no l'ha già chiuso la voce; un trasferimento caduto durante la domanda resta un errore, non un annullamento.
-          askDest = () => via.then((si) => (si ? pickDestination(name).then((d) => {
-            // Chi annulla il dialogo non vuole più il file: ferma anche i byte.
-            if (d && (d.cancelled || d.error)) { try { entry.cancel(); } catch (_) {} }
-            else entry.cartellaScelta(d);
-            return d;
-          }) : null));
+        onHeaders: ({ filename, totalBytes, servito, etag, lastModified }) => {
+          const name = apriVoce({ filename, totalBytes, servito });
           askTimer = setTimeout(ensureDest, ASK_AFTER_MS);
           // Il file parziale cresce nella cartella dove atterrerebbe un download
           // nativo: se la destinazione è lì (quasi sempre) la consegna finale è
