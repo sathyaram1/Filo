@@ -7,8 +7,8 @@
   const INSIEME = 4;
   const TENUTE = 800;
   const fatte = new Map();
-  let coda = [];
-  let inVolo = 0;
+  const attese = new Map();
+  const inVolo = new Set();
   let sistema = '';
   // Dove il sistema non fa miniature (Linux) non glielo si richiede a ogni foto.
   let delSistema = true;
