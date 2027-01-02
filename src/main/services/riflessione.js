@@ -8,7 +8,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { variabileDiProva } = require('../variabiliDiProva');
 const { mentreFermo } = require('./mentreFermo');
-const { contaSe } = require('./handlersComuni');
 
 const R = () => globalThis.SN_RIFLESSIONE;
 const P = () => globalThis.SN_PAROLE_BARRA;
