@@ -63,7 +63,7 @@ function daRighe(out, ext) {
 // Le scelte fatte dall'utente, { ext: progid }: si leggono in un colpo, senza PowerShell. `UserChoiceLatest` è dove le
 // scrivono gli ultimi Windows 11, e dove c'è conta quella.
 async function scelte() {
-  const out = await esegui('reg', ['query', SCELTE, '/s', '/v', 'ProgId']);
+  const out = await esegui('reg.exe', ['query', SCELTE, '/s', '/v', 'ProgId']);
   return daRegistro(out || '');
 }
 function daRegistro(out) {
