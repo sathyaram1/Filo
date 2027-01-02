@@ -92,7 +92,7 @@ function crea({ electron, priorita = os, adesso = Date.now, aspetta = setTimeout
     app.on('browser-window-blur', () => { inUso = null; programma(); });
   }
 
-  return { accendi, programma };
+  return { accendi, schedaDavanti: () => { inUso = null; programma(); } };
 }
 
 let attiva = null;
