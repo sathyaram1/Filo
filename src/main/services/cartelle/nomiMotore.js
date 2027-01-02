@@ -1,5 +1,5 @@
 // I nomi di tutti i file del computer in memoria, e la ricerca fra loro mentre si scrive (#4486). Solo nomi e cartelle:
-// niente contenuti, niente sul disco. Gira nel processo a parte nomiFiglio.js. Prove: tests/unit/cartelleNomi.test.mjs.
+// niente contenuti, niente sul disco. Gira nel processo a parte nomiFiglio.js. Prove: tests/unit/cartelleElenco.test.mjs.
 
 'use strict';
 
