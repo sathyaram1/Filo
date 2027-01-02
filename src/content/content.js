@@ -2143,6 +2143,7 @@
           return () => { if (staccato) staccato(); if (stacca) stacca(); };
         },
       },
+      ...(controllo ? [controllo.voce] : []),
       { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, errore) },
     ];
     // Un errore fisso resta un errore anche nel dizionario (#1447): la voce non farebbe niente.
