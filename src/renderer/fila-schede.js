@@ -408,10 +408,10 @@
         const dietro = fondoDietro(t, s, tema, scuro);
         const mostra = nota ? Aspetto.icona(t, { token: token(), scuro, fondi: [dietro || tema.bar, cima || tema.page] }) : '';
         if (nota && nota.mostra !== mostra) { nota.mostra = mostra; nota.giro += 1; }
-        // L'icona di un sito che si confonde col fondo: si cambia il fondo, mai lei.
+        // L'icona di un sito che si confonde col fondo: si cambia il fondo, mai lei. L'iniziale ha il suo contorno.
         const base = attiva ? cima || tema.page : dietro || tema.bar;
         let bg = attiva ? cima : dietro;
-        if (s.tipo === 'sito' && mostra && Aspetto.acceso('stacco', token())) {
+        if (s.tipo === 'sito' && mostra && mostra === nota.dato && Aspetto.acceso('stacco', token())) {
           leggiColori(nota);
           const stacca = TabColor.fondoCheStacca(base, nota.tavolozze);
           if (stacca.join() !== base.join()) bg = stacca;
