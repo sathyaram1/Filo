@@ -148,7 +148,7 @@
         + `<span>${ultimo.giorno === primo.giorno ? '' : esc(data(ultimo.giorno))}</span>`
       : '';
     return `<div class="mg-and-grafico" data-and="${esc(id)}">`
-      + `<div class="mg-and-testa"><h4>${nota ? `<em title="${esc(nota)}">${esc(titolo)}</em>` : esc(titolo)}</h4>`
+      + `<div class="mg-and-testa"><h4>${nota ? window.SN_SPIEGAZIONI.testoCon(document, titolo, { parola: titolo, testo: nota }).outerHTML : esc(titolo)}</h4>`
       + (vociLegenda.length ? legenda(vociLegenda) : '')
       + `${comandi || tasto ? `<span class="mg-and-comandi">${comandi}${tasto}</span>` : ''}</div>`
       + `<div class="mg-and-barre">${barre}${svg}</div>`
