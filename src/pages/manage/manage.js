@@ -173,6 +173,10 @@
     set rivalutaChiesto(v) { rivalutaChiesto = v; },
     get soloNonFidate() { return soloNonFidate; },
     set soloNonFidate(v) { soloNonFidate = v; },
+    get originiScelte() { return originiScelte; },
+    set originiScelte(v) { originiScelte = v; },
+    // I filtri che valgono in ogni scheda delle pratiche, come li vuole MR.filtraVista.
+    get filtriVista() { return { soloNonFidate, origini: originiScelte }; },
     get localiLetti() { return localiLetti; },
     set localiLetti(v) { localiLetti = v; },
     get livelloAperto() { return livelloAperto; },
