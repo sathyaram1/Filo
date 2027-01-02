@@ -3,6 +3,8 @@
 // solo quando è vero, o quando il ritiro lo finisce la coda. Prove: tests/unit/ritiroSegnalazione.test.mjs.
 'use strict';
 
+const { riaperture } = require('./codeManutenzione');
+
 const NON_TROVATA = 'Questa segnalazione non è più nel tuo elenco.';
 const GIA_RISOLTA = 'È già stata sistemata: la correzione arriva con la prossima versione di Filo.';
 const NON_PIU = {
