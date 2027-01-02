@@ -68,7 +68,7 @@ async function lunghezzaNoteSalvate(id) {
   }
 }
 
-module.exports = function registraFeedback(on, ctx, { copie, vista }) {
+module.exports = function registraFeedback(on, ctx, { copie, vista, app }) {
   const { MSG } = ctx;
   const { PUBLIC_VIEW, FEEDBACK, publicCards, liveToken, listaInMano, inChiaro, listaInChiaro } = copie;
   const { scheduleViewSync, syncOneCard } = vista;
