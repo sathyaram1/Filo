@@ -121,7 +121,7 @@
     const siScrive = (t) => !!(t && t.nodeType === 1 && t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'));
     // Un clic dove non si scrive lascia il cursore della pagina dov'è: gli strumenti lavorano sulla sua selezione.
     // Le app di un ospite si trascinano, e un mousedown fermato non farebbe partire il trascinamento.
-    for (const el of [striscia, pannello]) el.addEventListener('mousedown', (e) => { if (!siScrive(e.target) && !(ospite() && el === pannello)) e.preventDefault(); });
+    for (const el of [linguetta.nodo, pannello]) el.addEventListener('mousedown', (e) => { if (!siScrive(e.target) && !(ospite() && el === pannello)) e.preventDefault(); });
 
     // ── posa: a sinistra della barra di scorrimento, e dell'Aiuto se è aperto lì ──
     // largo: quanto l'Aiuto occupa dal bordo destro; sotto: quanto è alta, dal fondo, la sua casella quando è ridotto.
