@@ -71,8 +71,8 @@
     const s = n.riavvio || { frase: n.text, tornati: [], mancano: [] };
     const elenco = (s.tornati || []).map((t) => t.testo + (t.coda ? ` (${t.coda})` : ''));
     const gira = () => { aperta = !aperta; p.disegna(); };
-    const principale = s.mancano.length ? { etichetta: 'Riprova', forte: true, fai: fai('riprova') }
-      : s.fallito ? { etichetta: 'Perché?', verbo: 'show', forte: true, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
+    const perche = s.fallito ? { etichetta: 'Perché?', verbo: 'show', forte: !s.mancano.length, fai: () => p.apri('filo://preferences/preferences.html#sec-salute') } : null;
+    const riprova = s.mancano.length ? { etichetta: 'Riprova', forte: true, titolo: 'Riapro ciò che manca', fai: fai('riprova') } : null;
     return {
       ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
       principale, secondaria: null, etichettaTogli: 'Togli',
