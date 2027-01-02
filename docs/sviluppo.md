@@ -57,6 +57,11 @@ worker. Si lancia `npm run finish:check`, più lo spec mirato della feature
 toccata (`npx playwright test tests/<feature>.spec.mjs`). Vedi `CLAUDE.md`
 § Verifica.
 
+Nelle routine `finish:check` manda unit e spec scelti in GitHub, divisi fra più macchine
+(`.github/workflows/prove-ramo.yml`, `scripts/lib/prove-in-github.mjs`), e aspetta l'esito di quel commit: circa 5
+minuti invece di mezz'ora. Ciò che GitHub non prova lo corre nel contenitore, e `FILO_PROVE_QUI=1` lo tiene tutto lì.
+In fondo stampa la durata di ogni fase.
+
 ## Regole per prove e strumenti
 
 Una per riga. Le altre stanno già in `CLAUDE.md`: fine
