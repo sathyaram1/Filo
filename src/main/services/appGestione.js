@@ -319,7 +319,7 @@ function crea({
     a.attiva -= 1;
     return true;
   }).then(poi);
-  const elimina = ({ id }) => mossa(id, (a) => { a.eliminata = adesso(); return true; }).then((r) => { if (classe && !daGiudicare().length) classe.ferma.abort(); cambiata(); return r; });
+  const elimina = ({ id }) => mossa(id, (a) => { a.eliminata = adesso(); return true; }).then((r) => { cambiata(); return r; });
   const rimetti = ({ id }) => mossa(id, (a) => { if (!a.eliminata) return false; delete a.eliminata; return true; }, { anche: true }).then(poi);
   const ferma = ({ id, si = true }) => mossa(id, (a) => { if (!!a.ferma === !!si) return false; if (si) a.ferma = true; else delete a.ferma; return true; })
     .then((r) => { if (si && classe && !daGiudicare().length) classe.ferma.abort(); if (!si) { tentativi.clear(); avviaClassifica(); } cambiata(); return r; });
