@@ -85,7 +85,7 @@
           return b;
         }
         const dettagli = [
-          ...def.dettagli(I.adesso[def.id]).filter(() => adesso !== VUOTO),
+          ...def.dettagli(I.adesso[def.id], piuMesi).filter(() => adesso !== VUOTO),
           ...(adesso === VUOTO ? ['Nessuno ha ancora mandato questo dato.'] : []),
           ...(adesso === SOTTO ? [SPIEGA_SOTTO] : []),
           `Prima: ${date(I.periodoPrima)}.`,
