@@ -31,10 +31,13 @@ function crea({
 }) {
   let stato = null;
   let lettura = null;
-  const esiti = new Map();          // id app → { risultato, al, errore, sbaglio, su, di, versione }
+  // id app → { risultato, al, errore, sbaglio, su, di, versione, intero: il giudizio letto per tutti almeno una volta, lento: il giorno }
+  const esiti = new Map();
   const voti = new Map();           // giudizio|feedback → { c, i, m }
   let speso = {};                   // giudizio → dollari
   let feed = null;                  // { righe: [rigaPerApp], al }
+  let documenti = new Map();        // id → feedback: il gruppo di uno dipende anche dagli altri
+  let sfondo = null;                // ciò che la pagina sa oltre ai feedback, per dividerli come le sue liste
   const inScrittura = new Map();    // id app → true: il modello la sta scrivendo
   const annulli = [];
   let giroIn = null;
