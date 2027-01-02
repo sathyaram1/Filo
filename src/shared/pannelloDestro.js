@@ -742,7 +742,6 @@
       config: (id) => ({ ...(stato.config[id] || {}) }),
       host: (id) => { const n = nodi.get(id); return n ? n.querySelector('.pd-contenuto') : null; },
       nodo: pannello,
-      striscia,
     };
 
     disegnaElenco();
