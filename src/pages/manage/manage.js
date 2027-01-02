@@ -827,7 +827,7 @@
     if (!m || !allFeedbacks.length) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (_) {}
     if (!apriFeedbackDi(null, m[1]) && feedbacksColNumero(m[1]).length === 0) {
-      setManageMsg(`La segnalazione #${m[1]} non è fra quelle caricate: cercala nella casella in alto.`, 'err');
+      setManageMsg(`La segnalazione #${m[1]} non è fra quelle caricate: cercala con l’app Cerca.`, 'err');
     }
   }
   window.addEventListener('hashchange', apriFeedbackDallIndirizzo);
