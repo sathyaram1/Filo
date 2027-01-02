@@ -72,7 +72,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
     document.documentElement.scrollTop = 0;
     const r = (sel) => document.querySelector(sel).getBoundingClientRect();
     return {
-      bordo: r('main').right, h: window.innerHeight,
+      bordo: r('.pd-pannello').left, h: window.innerHeight,
       routine: r('#mgRoutinesSwitch'), chiave: r('#mgSmKeyOpenrouter'), cap3: r('#mgCap3'),
       colonne: Array.from(document.querySelectorAll('#panel-automation .mg-auto-col')).map((c) => c.getBoundingClientRect()),
       modelli: r('#mgSmSection'), principale: r('#panel-automation .mg-auto-main'),
