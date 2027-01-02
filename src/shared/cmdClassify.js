@@ -268,7 +268,10 @@
       for (const [f, s] of Object.entries(interno.servono)) note.servono.set(f, s);
       for (const { autore, cosa } of interno.fiducia) note.fiducia.set(autore, cosa);
       note.arrivati.push(...interno.arrivati);
+      for (const { percorso, tipo } of interno.lanciati) note.lanciati.set(percorso, tipo);
+      alVolo = alVolo || interno.alVolo;
     }
+    alVolo = P.codiceNonAncoraLeggibile(testo, posix ? P.righeDeiComandi(testo, c, false) : testo, c, note) || alVolo;
     const visti = new Set();
     const arrivati = note.arrivati.filter((a) => { const k = `${a.percorso}\n${a.autore}`; return !visti.has(k) && visti.add(k); });
     // Un gruppo smontato torna `(…)`; un altro segno interno nel pezzo non si mostra: meglio nessun pezzo che uno falso.
