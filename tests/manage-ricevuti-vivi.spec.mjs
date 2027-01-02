@@ -75,7 +75,7 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   // L'ordine salvato dall'owner: per numero, recenti prima.
   await page.evaluate(() => { window.__mgTest.setSortMode('num'); window.__mgTest.setTab('waiting'); });
   await expect.poll(() => ids(page)).toEqual(['f503']);
-  await expect(page.locator('.mg-tab[data-tab="queue"] .mg-tab-count')).toHaveText('(1)');
+  await conto(page, 'queue').toBe('1');
   await expect(page.locator('.mg-tab[data-tab="inbox"] .mg-tab-count')).toHaveText('(5)');
 
   await ilServerScrive(page, 'f515', { status: 'design', statusReason: 'l5' });
