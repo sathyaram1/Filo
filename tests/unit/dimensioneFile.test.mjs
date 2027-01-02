@@ -1,5 +1,6 @@
-// Un file di codice di src/ o di scripts/, o un .kt di android/, non supera le 2.000 righe, salvo quelli che le superavano quando la regola è
-// nata (#3036, SPEC-FILA § 5.2): quell'elenco può solo accorciarsi. La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
+// Un file di codice NUOVO di src/ o di scripts/, o un .kt di android/, non supera le 2.000 righe (#3036, SPEC-FILA § 5.2).
+// Quelli che le superavano quando la regola è nata non fanno mai rosso: fra questi, uno sceso può risalire per due fusioni
+// vicine, e una riga in più non deve fermare una versione (#4636). La regola per chi scrive (1.000 righe) sta in CLAUDE.md.
 
 import '../helpers/senzaSessione.mjs';
 import { test } from 'node:test';
