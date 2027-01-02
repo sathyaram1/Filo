@@ -46,7 +46,10 @@ function crea(nome) {
     if (typeof timer.unref === 'function') timer.unref();
   }
 
-  /** `manda(data)` → { ok, error?, riprovabile? }; `esito(voce, risposta, data)` quando una voce è partita o è stata rifiutata. */
+  /**
+   * `manda(data)` → { ok, error?, riprovabile? }; `esito(voce, risposta, data)` quando una voce è partita o è stata
+   * rifiutata; `ritirata(id)` quando qualcuno ci ripensa, da qualunque strada.
+   */
   function init(dip = {}) {
     if (typeof dip.manda === 'function') manda = dip.manda;
     if (typeof dip.esito === 'function') esito = dip.esito;
