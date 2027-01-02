@@ -7,7 +7,7 @@
 
   // Le parti di messages.js (#2497): i tipi nuovi entrano lì. In .gitattributes non ci sono, il controllo di sicurezza
   // ferma chi lo tocca: le uniscono il server e finish:check, nel rebase restano un conflitto di git.
-  const PARTI_MESSAGGI = ['comuni', 'schede', 'siti', 'scaricamenti', 'documenti', 'chat', 'filo', 'wallet', 'giochi', 'feedback', 'gestione', 'redteam']
+  const PARTI_MESSAGGI = ['comuni', 'schede', 'siti', 'scaricamenti', 'documenti', 'chat', 'filo', 'wallet', 'giochi', 'feedback', 'gestione', 'redteam', 'cartelle']
     .map((nome) => `src/shared/messages/${nome}.js`);
   const FILE = Object.freeze(['src/shared/capabilities.js', 'src/shared/constants.js', 'src/shared/messages.js', ...PARTI_MESSAGGI, 'PATTERNS.md', 'PATTERNS-SICUREZZA.md']);
   // Righe diverse fra un lato e la base oltre le quali l'unione non si tenta (resta un conflitto, col motivo): il conto
