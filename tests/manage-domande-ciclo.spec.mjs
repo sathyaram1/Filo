@@ -89,7 +89,7 @@ test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce
   const page = await openTab(MANAGE);
   await apriDomande(page);
   await apriScheda(page, 'domande-smistamento');
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (2)');
+  await conto(page, 'domande-smistamento').toBe('2');
   await riga(page, 'D-54').click({ button: 'right' });
   // A icone (#2555): le voci sono icone o varianti nel menu di un'icona.
   const menu = menuDi(page);
