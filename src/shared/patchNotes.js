@@ -13,6 +13,7 @@
       features: [
         { testo: 'Su Windows scrivi a Filo «stanotte non riavviare», o «fino a venerdì», e il PC non si riavvia da solo fino ad allora. Se invece dici «riavvia stanotte», Filo tiene sveglio il PC fino a quell\'ora e ti avvisa subito se una sveglia lo impedirebbe.', segnalazione: 4308, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
         { testo: 'Se il Wi-Fi va male, Filo passa da solo a una rete che conosci e che va meglio, e torna indietro se non lo è. Mai all\'hotspot del telefono, a una rete aperta o nuova; in chiamata solo se non risponde più niente. Col tasto destro su una rete, «Come va» ti dice quanto è veloce di solito e quando cade. Su Mac resta solo «Come va».', segnalazione: 4309, apri: 'filo://preferences/preferences.html#sec-rete' },
+        { testo: 'Le cartelle del computer si guardano dentro Filo, con l\'app «File» della home. Un clic su un file lo mostra in grande; dalla stessa barra lo cerchi in tutto il computer o chiedi a Filo cosa c\'è scritto. Copi, sposti e rinomini come sempre, e ogni cosa si annulla. Ci arrivi anche da «Mostra nella cartella».', segnalazione: 4486, apri: 'filo://newtab/' },
       ],
       fixes: [
         { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
