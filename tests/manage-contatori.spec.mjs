@@ -11,8 +11,10 @@ const SHOTS = 'tests/.shots';
 
 // Sei copie ieri alle 9 (cinque con una versione, una con l'altra; tre Windows e tre Mac), tre di loro ieri alle 10 e
 // tre giorni fa alle 15. `__ctLetture` conta le letture del server, `__ctGuasto` lo fa rispondere 403.
-async function mainFinto(app) {
-  await app.evaluate(() => {
+// Con `interruzioni` ci sono anche le azioni di Filo e il guardiano, ieri e nella settimana prima (#4508); `__ctGuastoGuardiano`
+// nega solo i suoi documenti.
+async function mainFinto(app, { interruzioni = false } = {}) {
+  await app.evaluate((_e, interruzioni) => {
     const ga = process.getBuiltinModule('module').createRequire(process.cwd() + '/src/main/main.js')('./auth/google-auth');
     if (!globalThis.__ctVeri) globalThis.__ctVeri = { isAdmin: ga.isAdmin, getIdToken: ga.getIdToken, fetch: globalThis.fetch };
     ga.isAdmin = () => true;
