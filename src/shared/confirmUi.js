@@ -238,6 +238,21 @@
   border: 1px solid transparent;
 }
 .sn-confirm-btn-danger:hover { opacity: 0.85; }
+/* Un comando su cui il guardiano ha da dire: il passo consigliato è il no, e il pieno è suo. */
+.sn-confirm-no .sn-confirm-btn-cancel {
+  background: var(--sn-btn-bg, var(--sn-fg, #1a1918));
+  color: var(--sn-btn-fg, var(--sn-bg, #fff));
+  border-color: transparent;
+}
+.sn-confirm-no .sn-confirm-btn-cancel:hover { opacity: 0.85; }
+.sn-confirm-no .sn-confirm-btn-ok,
+.sn-confirm-no .sn-confirm-btn-danger {
+  background: none;
+  color: var(--sn-fg, #1a1918);
+  border-color: var(--sn-border, #e0dcd4);
+}
+.sn-confirm-no .sn-confirm-btn-ok:hover,
+.sn-confirm-no .sn-confirm-btn-danger:hover { opacity: 1; background: var(--sn-hover, rgba(0,0,0,0.05)); }
 .sn-confirm-btn[disabled] {
   opacity: 0.45;
   cursor: not-allowed;
