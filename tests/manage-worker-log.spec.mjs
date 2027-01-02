@@ -14,7 +14,7 @@
 // sessione admin): si verifica la resa e la traduzione dei ruoli.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { apriScheda } from './helpers/gestione.mjs';
+import { apriScheda, schedaAperta } from './helpers/gestione.mjs';
 
 const URL = 'filo://manage/manage.html';
 
