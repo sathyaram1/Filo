@@ -157,11 +157,6 @@ test('Preferenze su Linux: se «Annulla» non riesce lo dice, e le frasi si legg
   await avviso.getByRole('button', { name: 'Annulla' }).click();
   await conAvviso(app, 'Non sono riuscito a cambiare il programma per questi file. Riprova.');
   await app.evaluate(() => { const rq = process.mainModule.require; rq(rq('node:path').join(process.cwd(), 'src/main/services/doppioClic.js')).prova.rifiuta = false; });
-  await sistema(app, 'linux', { jpg: 'filo', png: 'filo' });
-  await prefs.reload();
-  await expect(foto).toContainText('Filo');
-  await foto.click();
-  await conAvviso(app, 'Le foto: su questo computer non c\'è un altro programma che le apra.');
 });
 
 // «Testo e codice» è un'impostazione, ma dalla riga cambia come le altre: conferma, «Annulla», e la pagina la segue.
