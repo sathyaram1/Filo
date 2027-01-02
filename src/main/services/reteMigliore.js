@@ -309,7 +309,7 @@ function creaRegia(pc) {
       else if (imp.cfg.attivo) await decidi(t);
       else c.fermo = c.st.maleDa !== null && v.male ? { fermo: 'spento', motivo: R().motivoDi(v) } : null;
       prossimo = t + (prova || (con && con.st.maleDa !== null) ? FITTO_MS : mic.si ? CHIAMATA_MS : RIPOSO_MS);
-      const f = con ? frasi(con.nome, t, stesso).frase : '';
+      const f = con ? frasi(con.nome, t).frase : '';
       if (f !== fraseVista) { fraseVista = f; if (pc.fraseCambiata) pc.fraseCambiata(); }
       if (sporco && t - salvato >= SALVA_OGNI_MS) await salvaAdesso();
     } finally { occupato = false; }
