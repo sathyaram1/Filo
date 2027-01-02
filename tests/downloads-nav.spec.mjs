@@ -15,6 +15,7 @@ import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 // Un finto "PDF": basta che sia un file con byte noti servito come allegato.
 const FILE = Buffer.from('%PDF-1.4\n% finto pdf di prova\n' + 'x'.repeat(2048));
