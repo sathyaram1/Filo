@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
+      mgArchiveFilter, mgLivelliFiltro, mgFiduciaFiltro, mgOriginiFiltro, mgReevalBar, mgAlignedBar, FILA, mgListLoading, mgList, RIGHE,
       mgListEmpty, FB, MR, LIST_TABS, schedaPerSezione, setListHead, annullaRidisegno, renderList, sendToMain,
       parolaOrigineHtml, esc, fiduciaSegnoHtml, segnoSullaRiga, loadHitCap, feedbackConId,
       selectTab,
