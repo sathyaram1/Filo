@@ -49,6 +49,8 @@ const PAGINE = {
 <div role="dialog" style="position:fixed;top:40%"><form method="post" action="/newsletter"><p>Newsletter</p><button>Continua</button></form></div>`,
   '/carrello': `<title>Borsa</title><h1>Borsa Tela</h1><p>Totale: 19,00 €</p><button id="b">Aggiungi al carrello</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
+  '/lungo': `<title>Concorso</title><h1>Concorso</h1><button id="b">${NOME_LUNGO}</button>
+<script>document.getElementById('b').addEventListener('click', () => fetch('/richiesta', { method: 'POST', body: 'x' }));</script>`,
 };
 
 async function serverDelleProve() {
