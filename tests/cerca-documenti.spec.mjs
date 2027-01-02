@@ -14,6 +14,7 @@ import { cartellaDellaProva, BOLLETTA_MARZO } from './helpers/documentiFinti.mjs
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
 import { quadratoPronto } from './helpers/copione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { sceltiInFile } from './helpers/appFile.mjs';
 
 const RICHIESTA = 'Mi serve la bolletta della luce di marzo. Dov\'è?';
 
