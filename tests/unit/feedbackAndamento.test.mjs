@@ -54,9 +54,9 @@ test('arrivi per giorno e origine: le tre origini, il filtro per origine vale', 
   const giorni = ['2026-12-08', '2026-12-09'];
   const a = A.arrivi(fbs, giorni, []);
   assert.deepEqual({ ...a['2026-12-08'] }, {}, 'un giorno senza arrivi è zero, non dato mancante');
-  assert.deepEqual({ ...a['2026-12-09'] }, { utenti: 2, owner: 1, sessione_locale: 1, routine: 1, manutentore: 1, audit: 2, altro: 1 });
-  const soloPersone = A.arrivi(fbs, giorni, ['owner']);
-  assert.deepEqual({ ...soloPersone['2026-12-09'] }, { owner: 1 });
+  assert.deepEqual({ ...a['2026-12-09'] }, { utenti: 2, tu: 2, routine: 5 });
+  const soloTu = A.arrivi(fbs, giorni, ['tu']);
+  assert.deepEqual({ ...soloTu['2026-12-09'] }, { tu: 2 });
 });
 
 test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla barra apre: stesso conto, stesso filtro', () => {
