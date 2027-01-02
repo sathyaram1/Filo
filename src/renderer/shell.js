@@ -1976,8 +1976,8 @@
         const fill = document.createElement('div');
         fill.className = 'dl-row-fill';
         const p = pct(r);
-        if (p == null) { bar.classList.add('indeterminate'); fill.style.width = '40%'; }
-        else fill.style.width = `${p}%`;
+        if (p == null && r.state !== 'waiting') { bar.classList.add('indeterminate'); fill.style.width = '40%'; }
+        else fill.style.width = `${p || 0}%`;
         bar.appendChild(fill);
         row.appendChild(bar);
       }
