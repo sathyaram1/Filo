@@ -223,7 +223,7 @@
   }
 
   const {
-    senderLabel, chiaveServerMittente, mittenteDaChiave, reindexByClient, roleLabel, renderWorkerLog, loadWorkerLog,
+    origineTesto, autoreTesto, chiaveServerMittente, mittenteDaChiave, reindexByClient, roleLabel, renderWorkerLog, loadWorkerLog,
     renderChannelLog, toast, openLightbox, closeLightbox, refreshFromRemote, startLive, stopLive, segnaArrivi,
     listaOccupata, rimandaLista, ridisegnaListaPresto, ridisegnaSeInArrivo, rerenderAfterLive, idsDaSeguire, leggiTutti,
     loadData, segnoFermataHtml, fiduciaSegnoHtml, rispostaOfferta, pannelloRisposta, applyAction, renderList,
