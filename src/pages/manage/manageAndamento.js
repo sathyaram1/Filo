@@ -313,8 +313,16 @@
       pct = { ...pct, [k]: !pct[k] };
       try { localStorage.setItem(PCT_KEY, JSON.stringify(pct)); } catch (_) { /* vale per questa volta */ }
       render();
-      const dopo = root.querySelector(`[data-and-pct="${k}"]`);
-      if (dopo) dopo.focus();
+      return;
+    }
+    const scelta = e.target.closest('[data-and-lettura]');
+    if (scelta) {
+      if (scelta.dataset.andLettura === lettura) return;
+      lettura = scelta.dataset.andLettura;
+      try { localStorage.setItem(LETTURA_KEY, lettura); } catch (_) { /* vale per questa volta */ }
+      render();
+      // L'elenco aperto su una fascia dell'altra lettura direbbe un numero che il grafico non mostra più.
+      document.dispatchEvent(new CustomEvent('mg-and-lettura'));
       return;
     }
     if (e.target.closest('[data-and-riprova]')) {
