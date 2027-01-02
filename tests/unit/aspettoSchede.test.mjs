@@ -14,7 +14,9 @@ const A = globalThis.SN_ASPETTO_SCHEDE;
 const TC = globalThis.SN_TAB_COLOR;
 
 test('ogni pagina di Filo ha la sua icona, diversa da tutte le altre e dal logo della home', () => {
-  const pagine = readdirSync(join(ROOT, 'src/pages'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  // Il menu e i riquadri sono finestre a comparsa, mai una scheda.
+  const pagine = readdirSync(join(ROOT, 'src/pages'), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+    .filter((n) => !['menu', 'riquadri'].includes(n));
   assert.deepEqual(pagine.filter((p) => !A.PAGINE[p]), [], 'pagina senza voce in PAGINE (aspettoSchede.js): avrebbe l’icona generica');
   const disegni = new Map();
   const conta = (nome, url) => {
