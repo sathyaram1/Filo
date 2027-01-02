@@ -48,8 +48,7 @@ test('la risposta registrata da una sessione locale si distingue da quella data 
   await riapriComeIlServer(app);
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await expect(tab(page, 'domande-archivio')).toHaveText('Archivio (2)');
 
   await expect(riga(page, 'D-70').locator('.mg-domanda-sotto')).toHaveText('risposta da una sessione');
@@ -98,8 +97,7 @@ test('una risposta a parole registrata da una sessione è tua nella conversazion
   await riapriComeIlServer(app, '#813 era già ripartito: resta in coda.');
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
-  await tab(page, 'domande-archivio').click();
+  await apriScheda(page, 'domande-archivio');
   await expect(riga(page, 'D-72').locator('.mg-domanda-sotto')).toHaveText('risposta da una sessione');
 
   await riga(page, 'D-72').click();
