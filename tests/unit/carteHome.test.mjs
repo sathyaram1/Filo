@@ -945,7 +945,7 @@ test('le colonne, i posti e il primo posto libero sono quelli di SN_CARTE_HOME, 
   assert.equal(rimessa.griglia[0], 'cerca');
   const tolta = C.applica(conTutte(), { tipo: 'togli', carta: 'mazzi', nelPiu: true }).layout;
   const fraLeApp = C.applica(tolta, { tipo: 'sposta', carta: 'mazzi' }).layout;
-  assert.equal(fraLeApp.griglia[13], 'mazzi');
+  assert.equal(fraLeApp.griglia[14], 'mazzi');
   assert.ok(!fraLeApp.destra.includes('mazzi'), 'resta un\'app, non torna carta');
   // La pagina chiede la stessa mossa e mostra il suo rifiuto, senza un primo posto libero suo.
   const pagina = SRC('pages', 'dashboard', 'dashboard-carte.js');
