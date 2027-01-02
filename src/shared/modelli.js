@@ -368,7 +368,7 @@
   };
   // Il guardiano non si sostituisce da solo: un modello che nessuno ha provato sui suoi casi lascerebbe passare. Chi ne
   // sceglie uno aperto di persona lo ottiene.
-  const SENZA_SOSTITUTO = [ACTIONS.GUARDIANO];
+  const SENZA_SOSTITUTO = [ACTIONS.GUARDIANO, ACTIONS.GUARDIANO_SCRIPT];
 
   // Fornitori esclusi in più quando l'interruttore è acceso. Gli host di Anthropic
   // non sono nella lista base (la politica ammette i suoi modelli): qui ci finiscono
