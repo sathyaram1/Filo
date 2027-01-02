@@ -99,6 +99,9 @@
   // «Solo non fidate» (#1575) vale per le schede dei feedback e per le Domande; non si ricorda, per lo stesso motivo.
   let soloNonFidate = false;
   const mgFiduciaFiltro = document.getElementById('mgFiduciaFiltro');
+  // Le origini scelte (#4389), su ogni scheda dei feedback: nessuna = tutte. Non si ricordano, per lo stesso motivo.
+  let originiScelte = [];
+  const mgOriginiFiltro = document.getElementById('mgOriginiFiltro');
   const DOMANDE_TABS = (MR.SEZIONI.find((s) => s.id === 'domande') || { schede: [] }).schede;
 
   const FILA = window.SN_MANAGE_FILA;
