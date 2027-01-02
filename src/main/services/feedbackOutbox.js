@@ -409,7 +409,7 @@
           it.attesaAccesso = false;
           it.attempts = (it.attempts || 0) + 1;
           it.fallitiOra = (it.fallitiOra || 0) + 1;
-          rispondi(it.id, { esito: 'in_coda' });
+          rispondi(it.id, { esito: 'in_coda', ...(global.SN_MANUTENZIONE?.eManutenzione(e) ? { manutenzione: true } : {}) });
           if (it.fallitiOra >= TENTATIVI_PRIMA_DI_SCADERE && Date.now() - it.queuedAt > MAX_AGE_MS) {
             logFn('voce scaduta dopo troppi tentativi, rinuncio:', it.id);
             conta('rinuncia', 'scaduta');
