@@ -56,8 +56,8 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
       corpo: `Con ${quale} le prove sono verdi, ma il server ha rifiutato la fusione: ${dettaglio}.\n\nDa fare: capire perché lo script e il server non sono d'accordo (la regola è una, \`src/shared/librerie.js\`), e ${applica}.`,
     },
     non_riuscita: {
-      titolo: `L'aggiornamento di ${chi} non si compone da solo`,
-      corpo: `${nome} ${versione}${da} non entra da sola: ${dettaglio}.\n\nDa fare: ${nome === 'filo-7-zip' ? `correggere la ricetta in \`scripts/7-zip\`, poi ${applica}` : 'aggiornarla a mano, con una deroga in `overrides` o insieme a chi la chiede'}. ${ferma}`,
+      titolo: titolo('non entra da solo'),
+      corpo: `L'aggiornamento riguarda ${quale}, e si è fermato: ${dettaglio}.\n\nDa fare: ${nome === 'filo-7-zip' ? `correggere la ricetta in \`scripts/7-zip\`, poi ${applica}` : 'aggiornarla a mano, con una deroga in `overrides` o insieme a chi la chiede'}. ${ferma}`,
     },
   };
   const c = casi[esito];
