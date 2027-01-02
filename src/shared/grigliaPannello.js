@@ -161,11 +161,19 @@
       n.dataset.id = p.id;
       n.dataset.tip = '';
       let agg = null;
-      if (largo) {
+      if (largo || d.fuori) {
         n.dataset.misura = `${p.w}x${p.h}`;
         agg = d.disegna(n, `${p.w}x${p.h}`, aiuti(p.id));
       } else n.innerHTML = menu.icona(d.icona, 26);
-      if (n.tagName === 'DIV') { n.setAttribute('role', 'group'); n.tabIndex = 0; } else {
+      if (n.tagName === 'DIV') {
+        n.setAttribute('role', 'group');
+        n.tabIndex = 0;
+        // Dentro ci sono cose che si premono da sé (una barra, un campo): il resto del riquadro apre l'app.
+        if (d.fuori) {
+          n.classList.add('gp-apre');
+          n.addEventListener('click', (e) => { if (!saltaClic && !e.target.closest('button, input, .gp-angolo')) usa(p.id); });
+        }
+      } else {
         n.type = 'button';
         n.addEventListener('click', () => { if (!saltaClic && !d.premi) usa(p.id); });
       }
