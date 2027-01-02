@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const PREDEFINITA = Object.freeze({ acceso: true, minuti: 30, soloAvviso: false });
+  const diPartenza = () => global.SN_CONST.DEFAULT_SETTINGS.riavvioPc;
   // Sotto i 5 minuti chi legge una pagina lunga sembra già andato via.
   const LIMITI = Object.freeze({ minuti: [5, 720] });
   const MINUTO = 60 * 1000;
