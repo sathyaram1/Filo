@@ -4,7 +4,6 @@ import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
 const riga = (page, id) => page.locator(`#mgDomandeLista .mg-domanda[data-id="${id}"]`);
 const dq = (page, id) => page.locator(`#mgDomandaDettaglio .mg-dq[data-id="${id}"]`);
 const IERI = Date.now() - 20 * 3600 * 1000;
