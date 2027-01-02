@@ -16,12 +16,6 @@
     { key: 'p3', label: 'Priorità 3' }, { key: 'p2', label: 'Priorità 2' },
     { key: 'p1', label: 'Priorità 1' }, { key: 'p0', label: 'Senza priorità' },
   ];
-  var ORIGINI = [
-    { key: 'utenti', label: 'Utenti' }, { key: 'owner', label: 'Owner' },
-    { key: 'sessione_locale', label: 'Sessioni locali' }, { key: 'routine', label: 'Routine' },
-    { key: 'manutentore', label: 'Manutentore' }, { key: 'audit', label: 'Audit' },
-    { key: 'altro', label: 'Altro' },
-  ];
   var FERMI = [
     { key: 'domande', label: 'Domande che fermano un lavoro' },
     { key: 'sicurezza', label: 'Controlli di sicurezza bocciati' },
