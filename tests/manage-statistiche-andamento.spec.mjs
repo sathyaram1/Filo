@@ -228,7 +228,7 @@ test('#3115 — una lettura fallita lo dice in parole sue, e «Riprova» rilegge
   expect((await col(page, 'arrivi', 1)).totale).toBe(4);
   await page.evaluate(() => { window.__rispostaFoto = 'ok'; });
   await hint.locator('[data-and-riprova]').click();
-  await expect(page.locator('[data-and="aperti"].mg-and-pila').first()).toBeVisible();
+  await expect(page.locator('[data-and="aperti"] .mg-and-pila').first()).toBeVisible();
   await expect(hint).toBeHidden();
 });
 
