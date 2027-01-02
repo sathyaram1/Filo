@@ -54,6 +54,7 @@
     ultimaConfig = o.config || {};
     const users = (o.users || []).slice().sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
     attiviLetti = new Set(users.filter((u) => u && u.attivo).map((u) => u.pseudonym));
+    window.SN_MANAGE_SCHEDA.scriviConto('utenti', { testo: String(users.length) });
     renderNumeri(o);
     renderCredito(o.credito);
     if (mia === letturaOverview) {
