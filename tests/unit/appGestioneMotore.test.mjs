@@ -64,7 +64,7 @@ test('un’app che c’è già si propone, e «fanne una nuova» la scrive', asy
 
 test('un codice che non funziona si riscrive una volta sola, e al modello non arriva il testo di un feedback', async () => {
   const rotta = { nome: 'R', capito: '', codice: 'function calcola(f) { throw new Error(f[0].testo); }' };
-  const b = banco({ risposte: [rotta, rotta, { nome: 'B', capito: '', codice: 'function calcola(f) { if (f[0].testo === "testo 1") throw new Error(f[0].testo); return { numero: { valore: 1 } }; }' }, { nome: 'B', capito: '', codice: CONTA }] });
+  const b = banco({ risposte: [rotta, rotta, { nome: 'B', capito: '', codice: 'function calcola(f) { if (f[0].id === "f1") throw new Error(f[0].testo); return { numero: { valore: 1 } }; }' }, { nome: 'B', capito: '', codice: CONTA }] });
   await b.m.nutri([fb(1)]);
   await assert.rejects(b.m.scriviNuova({ frase: 'x' }), /non è riuscito/);
   assert.equal(b.scritte.length, 2);
