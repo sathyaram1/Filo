@@ -84,7 +84,7 @@ test('il nome lo dà il codice: data-misura, poi gli attributi già scritti, mai
   });
   assert.equal(T.candidatoDi('manage', el({}, el({ 'data-misura': 'contatori.rileggi' }))), 'contatori.rileggi');
   assert.equal(T.candidatoDi('barra', el({ 'data-id': 'help' })), 'icone.help');
-  assert.equal(T.candidatoDi('manage', el({ 'data-tab': 'contatori' })), 'schede.contatori');
+  assert.equal(T.candidatoDi('manage', el({ classe: 'gp-app', 'data-id': 'contatori' })), 'schede.contatori');
   assert.equal(T.candidatoDi('editor', el({})), '', 'senza attributi non ha nome');
   assert.equal(T.candidatoDi('barra', null), '');
 });
