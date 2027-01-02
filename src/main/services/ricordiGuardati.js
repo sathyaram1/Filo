@@ -409,4 +409,4 @@ const tornatoInAttesa = (p) => inFila(async () => {
   if (t) await cambiaRiga(chat, t, rigaDi(p, 'attesa'));
 }).catch(() => {});
 
-module.exports = { eUnRicordo, esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };
+module.exports = { SCELTA_TUA, eUnRicordo,esamina, esaminaRiassunto, rigiudica, avvia, applica, mossa, decisoDalQuaderno, tornatoInAttesa };
