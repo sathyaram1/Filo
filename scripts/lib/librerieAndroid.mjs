@@ -3,11 +3,15 @@
 
 const INSIEME = 50;
 
-/** Le librerie, strumenti di costruzione compresi, di cui Gradle scarica il codice: [[gruppo, 'gruppo:nome@versione']]. PURA. */
-export function componenti(impronte) {
-  return [...impronte.matchAll(/<component group="([^"]+)" name="([^"]+)" version="([^"]+)">([\s\S]*?)<\/component>/g)]
-    .filter(([, , , , dentro]) => /<artifact name="[^"]+\.[ja]ar"/.test(dentro))
-    .map(([, gruppo, nome, versione]) => [gruppo, `${gruppo}:${nome}@${versione}`]);
+/**
+ * Le librerie, strumenti di costruzione compresi, di cui Gradle scarica il codice: [[gruppo, 'gruppo:nome@versione']]. Di
+ * alcune (okhttp, room) il codice sta in `okhttp-android`, ma gli avvisi nominano `okhttp`: valgono tutte e due. PURA.
+ */
+function componenti(impronte) {
+  const tutti = [...impronte.matchAll(/<component group="([^"]+)" name="([^"]+)" version="([^"]+)">([\s\S]*?)<\/component>/g)]
+    .map(([, gruppo, nome, versione, dentro]) => ({ gruppo, nome, versione, codice: /<artifact name="[^"]+\.[ja]ar"/.test(dentro) }));
+  return tutti.filter((c) => c.codice || tutti.some((x) => x.codice && x.gruppo === c.gruppo && x.versione === c.versione && x.nome.startsWith(`${c.nome}-`)))
+    .map((c) => [c.gruppo, `${c.gruppo}:${c.nome}@${c.versione}`]);
 }
 
 /** La risposta non dice quale delle chieste è toccata: si dimezza finché ne resta una. → [[gruppo, chi, id]] */
