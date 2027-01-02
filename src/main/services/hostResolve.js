@@ -83,4 +83,4 @@ async function hostResolves(host, opts) {
   return (await statoHost(host, opts)) !== 'non_esiste';
 }
 
-module.exports = { hostResolves, statoHost, reteRaggiungibile, isCheckableHost, NOMI_CERTI };
+module.exports = { hostResolves, statoHost, reteRaggiungibile, isCheckableHost, sitoDiretto, NOMI_CERTI };
