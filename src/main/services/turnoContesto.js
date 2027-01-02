@@ -252,7 +252,7 @@ async function preparaContesto(T) {
   const esitoDopoOk = globalThis.SN_ESITO.perModello(vociDopoOk.map((v) => (filo && filo.usciteTardive.has(v.riga) ? globalThis.SN_ESITO.senzaUscita(v) : v)));
   const domandaDelTurno = sitoOsservato ? globalThis.SN_OSSERVA.cornice(sitoOsservato, userMessage, doveOsservato) : String(userMessage || '');
   const domandaConCitazione = [FCx.conCitazioni(domandaDelTurno, citazione.citata), esitoDopoOk].filter(Boolean).join('\n');
-  const gettoniLetti = notaDeiGettoni(lettureGettoni);
+  const gettoniLetti = [notaDeiGettoni(lettureGettoni), inFile ? inFile.nota : ''].filter(Boolean).join('\n\n');
   // Le note di questo turno sulla domanda: tornano con lei nei turni dopo (src/main/services/contestoFilo.js).
   let origineImmagini = '';
   if (imageList.length) {
