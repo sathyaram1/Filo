@@ -48,7 +48,7 @@ const MOTORE = `(() => {
     orologio = setTimeout(() => chiudi({ errore: 'il calcolo non finisce', lento: true }), ms);
     w.onerror = (e) => { e.preventDefault(); chiudi({ errore: String(e.message || 'il codice non si legge').slice(0, 600) }); };
     w.onmessage = (e) => chiudi(e.data && typeof e.data === 'object'
-      ? { testo: typeof e.data.testo === 'string' ? e.data.testo : undefined, errore: e.data.errore === undefined ? undefined : String(e.data.errore) }
+      ? { testo: typeof e.data.testo === 'string' ? e.data.testo : undefined, errore: e.data.errore === undefined ? undefined : String(e.data.errore), nome: String(e.data.nome), riga: Number(e.data.riga) }
       : { errore: 'risposta illeggibile' });
     w.postMessage({ adesso, righe: categorie ? righe.map((r) => ({ ...r, categoria: categorie[r.id] || categorie[''] })) : righe });
   });
