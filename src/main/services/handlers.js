@@ -229,9 +229,7 @@ async function eseguiAzioneFilo(action, {
     contaSe('confermaChiesta', pendingConfirmKey(sender, action), type, contati, decisione.seguito);
     // #811 — quanto ci mette l'utente a rispondere: chi conferma tutto al volo riceve una volta il consiglio di un livello.
     // Quella nata dal guardiano non la toglie nessun livello, e non conta.
-    if (!decisione.esitoGuardiano) ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });
-    if (decisione.esitoGuardiano === 'blocca') ricordaBloccata(pendingConfirmKey(sender, action));
-    return sospesa();
+    if (!decisione.esitoGuardiano) ConsiglioAutonomia.chiesta(pendingConfirmKey(sender, action), { tipo: type, action, decisione });    return sospesa();
   }
   // #250 — Un'azione che RICHIEDE conferma non può arrivare `confirmed` da una
   // pagina web esterna a meno che quel mittente non sia PRIMA passato per la
