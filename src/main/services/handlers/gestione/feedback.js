@@ -565,6 +565,8 @@ module.exports = function registraFeedback(on, ctx, { copie, vista, app }) {
     if (!w) return { ok: false, error: 'giro non disponibile' };
     const esito = await w.tick({ force: msg.force === true });
     if (esito && Array.isArray(esito.rows) && esito.rows.length) app.aggiorna(esito.rows);
+    // Un riallineamento porta solo versioni, e può togliere righe: le app ripartono dalla lista.
+    else if (esito && esito.kind === 'reconcile') preparaLista().catch(() => {});
     if (esito && esito.kind !== 'skipped') liveAvvisaAltre(esito, wc);
     return { ...base, giro: esito };
   }));
