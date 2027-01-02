@@ -125,6 +125,7 @@ test('il doppione si decide alla risposta: chiusa a mano la copia da tenere, l�
 
 test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», una volta e senza doppioni', async () => {
   const tm = gestore();
+  tm._pilaChiuse().dimentica(null);
   const aperte = [];
   tm.openTab = (url, opts) => { aperte.push({ url, opts }); tm.tabs.push({ id: `r${aperte.length}`, url, view: {} }); return `r${aperte.length}`; };
   await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive' })) }),
