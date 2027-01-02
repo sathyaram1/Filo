@@ -256,7 +256,11 @@ async function indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati
   for (let giro = 0; giro < 30; giro += 1) {
     const nomi = [...new Set(L.copie(lock).map((c) => c.nome))].filter((n) => !esclusi.has(n));
     let dopo;
-    try { dopo = await conNpm({ pkg, lock }, ['update', ...nomi], adesso); } catch (e) { return { ...base, esito: 'non_riuscita', dettaglio: `npm non compone il lock (${e.message})` }; }
+    try { dopo = await conNpm({ pkg, lock }, ['update', ...nomi], adesso); } catch (e) {
+      // Chi vuole una versione presa per un avviso non ne accetta una di prima: quella resta com'è, le altre vanno avanti.
+      if (e.giovane && !esclusi.has(e.giovane.nome)) { esclusi.add(e.giovane.nome); continue; }
+      return { ...base, ...(await fermata(e, { adesso, semver })) };
+    }
     const { cambiate, nuove } = L.confronta(lock, dopo.lock);
     // Una versione presa per un avviso prima dei sette giorni: npm la riporterebbe indietro.
     const indietro = cambiate.filter((c) => c.prima.length && c.prima.every((v) => semver.lt(c.versione, v))).map((c) => c.nome);
