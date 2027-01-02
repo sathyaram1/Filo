@@ -92,6 +92,7 @@ async function verdiDopo(dir, g) {
   return memoriaSpecVerdi(dir, g('rev-parse', 'HEAD')).verdi;
 }
 
+test('ROSSO DI PROVA, da togliere', () => { expect(1).toBe(2); });
 test('un lotto con un rosso tiene il suo verde, e il rilancio rifà solo il rosso', async () => {
   test.setTimeout(240_000);
   const { dir, g } = alberoConDueSpec('rosso');
