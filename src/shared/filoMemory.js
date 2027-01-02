@@ -1168,6 +1168,8 @@
       signature: payload?.signature || '',
       // Scritto senza chiave: manda a riscattare l'invito, e con la chiave non va più servito.
       senzaChiave: payload?.senzaChiave === true,
+      // { regola, dal }: con che scelte di privacy è stato scritto, e da quando valgono (homeRiservata.js).
+      ...(payload?.privacy ? { privacy: payload.privacy } : {}),
     });
   }
 
