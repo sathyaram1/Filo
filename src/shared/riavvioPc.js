@@ -87,6 +87,8 @@
 
   const giornoDi = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function domani(ms) { const d = new Date(ms); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); return d.getTime(); }
+  // Fin quando vale un riavvio annullato: a mezzanotte e mezza chi l'ha fermato alle 23:50 è ancora lì.
+  function finoADomani(ms) { const d = new Date(ms); if (d.getHours() >= 8) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return Math.max(d.getTime(), domani(ms)); }
 
   /**
    * Va detto adesso con la carta? '' no, 'carta' la volta al giorno, 'ora' l'ora fissata da Windows (che non aspetta il
