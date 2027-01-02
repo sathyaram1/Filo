@@ -51,6 +51,11 @@ const PAGINE = {
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: document.getElementById('b').textContent }));</script>`,
   '/piano': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b id="p">12,00 €</b></p><button id="b">Attiva piano</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/ordine', { method: 'POST', body: 'piano' }));</script>`,
+  '/piano-modulo': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><form method="post" action="/ordine"><p>Totale: <b>12,00 €</b></p><button>Attiva piano</button></form>`,
+  '/piano-conferma': `<title>Piani</title><h1>Piano Plus</h1><p>Paghi con Visa •••• 4242</p><p>Totale: <b>12,00 €</b></p><button onclick="fetch('/ordine', { method: 'POST' })">Conferma</button>`,
+  '/piano-lungo': `<title>Piani</title><h1>Piani</h1><div role="button" tabindex="0" onclick="fetch('/ordine', { method: 'POST' })"><b>Plus</b> 100 GB di spazio, niente pubblicità, assistenza in giornata, tre dispositivi. Da oggi 12,00 € ogni mese sulla tua Visa</div>`,
+  '/cestino': `<title>Cestino</title><h1>Cestino</h1><p>Ricetta della nonna</p><a href="/evento?tipo=cancella&amp;post=7">Elimina definitivamente</a>`,
+  '/treni': `<title>Treni</title><h1>Treni</h1><form action="/evento"><label>Da <input name="partenza" value="Bologna"></label><label>A <input name="arrivo" value="Monaco"></label><button>Cerca treni</button></form>`,
   '/posta': `<title>Permessi</title><h1>Posta Facile vuole accedere alla tua posta</h1><p>12,00 €</p><button id="b">Consenti</button>
 <script>document.getElementById('b').addEventListener('click', () => fetch('/permesso', { method: 'POST', body: 'x' }));</script>`,
 };
