@@ -682,7 +682,7 @@ module.exports = function creaRiprese(D) {
   const usaSessione = (ses) => tutte().some((rec) => rec._sessione === ses && INTERE.has(rec.state));
 
   return {
-    segui, subentra, aspetta, ferma, pausa, annulla, riparti, tenta, dimentica, finestraChiusa, carica, salva, chiudi, torna, giaChiesto, usaSessione,
+    segui, subentra, paginaDopoCaduta, rifiutaPagina, finito, tutte, aspetta, ferma, pausa, annulla, riparti, tenta, dimentica, finestraChiusa, carica, salva, chiudi, torna, giaChiesto, usaSessione,
     pezziTenuti, buttaPezzo, guardaAccesso, dati, riprendibile, conPezzo, spazioMancante,
     chiuso: deposito.chiuso,
   };
