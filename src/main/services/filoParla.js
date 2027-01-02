@@ -28,7 +28,7 @@ let corsa = Promise.resolve();
 
 let ritmoDownloadMs = minutiDalleImpostazioni(null) * 60_000;
 let ultimoDownload = -Infinity;
-let sospesi = { n: 0, nomi: [] };
+let sospesi = { n: 0, file: [] };
 let attesaDownload = null;
 
 // Le scelte e il predefinito stanno solo nelle costanti; senza (il modulo caricato da solo) vale il più prudente.
