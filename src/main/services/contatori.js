@@ -1378,7 +1378,7 @@ function crea(dip = {}) {
   }
 
   // Il documento di un'ora in una collezione sua (finestra #1470, sicurezza #1474, servizio #1472, home #1473, strade
-  // #1468, tempi #3181), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
+  // #1468, tempi #3181, guardiano #4508), se ne ha: come le chiamate, un documento fuori forma non ferma l'ora.
   function documentoDi(mod, k, base, cosa) {
     if (!mod) return null;
     const d = mod.documento(base);
