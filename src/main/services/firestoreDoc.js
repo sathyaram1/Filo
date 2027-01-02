@@ -22,7 +22,7 @@ async function chiedi(url, headers) {
   let tetto = null;
   try {
     const res = await Promise.race([
-      fare(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
+      fetch(url, ctrl ? { headers, signal: ctrl.signal } : { headers }),
       new Promise((_, rifiuta) => {
         tetto = setTimeout(() => {
           try { ctrl && ctrl.abort(); } catch (_) {}
