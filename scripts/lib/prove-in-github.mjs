@@ -1,0 +1,167 @@
+// Gli spec e gli unit di finish:check su più macchine di GitHub insieme (#4475): in fila nel contenitore erano mezz'ora di
+// attesa. Vale solo l'esito di una corsa sul commit provato; ciò che GitHub non dice si corre qui, come prima.
+// Workflow: .github/workflows/prove-ramo.yml. Regole: tests/unit/proveInGithub.test.mjs.
+
+import { execFileSync } from './lanci-nascosti.cjs';
+import { readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { sessioneCloud } from './sessione-cloud.mjs';
+import { SECONDI_PER_SPEC } from './tetto-controlli.mjs';
+
+const WORKFLOW = 'prove-ramo.yml';
+/** Il passo del workflow il cui rosso è una prova rossa; un rosso altrove è un guasto della macchina. */
+export const PASSO_PROVE = 'Prove';
+export const VAR_QUI = 'FILO_PROVE_QUI';
+
+// Una macchina spende circa 45 secondi a prepararsi: pezzi più corti di così li ripagano male.
+export const MINUTI_PER_PARTE = 2.5;
+// GitHub ne ha date 28 insieme senza coda, e di solito main ne usa da 11 a 17: due lavori insieme ci stanno.
+export const PARTI_SPEC_MAX = 9;
+export const PARTI_UNIT = 4;
+// Una macchina libera parte in meno di mezzo minuto: dopo tre c'è coda, e correre qui costa meno che aspettare.
+export const ATTESA_MACCHINA_MS = 3 * 60_000;
+// Oltre, qualcosa è appeso. Largo: la parte più lunga prevista sta sotto i dieci minuti.
+export const ATTESA_CORSA_MS = 25 * 60_000;
+const OGNI_MS = 10_000;
+
+/** Perché le prove restano qui, '' se vanno in GitHub. Solo in cloud: sul PC dell'owner il ramo non si spinge da sé. PURA. */
+export function motivoPerQui({ env = {}, checkOnly }) {
+  if (!checkOnly || !sessioneCloud(env)) return 'fuori dalle routine';
+  return env[VAR_QUI] === '1' ? `${VAR_QUI}=1` : '';
+}
+
+/**
+ * Uno spec che si può correre a pezzi su macchine diverse: ogni prova apre il suo Filo e non conta su quella di prima.
+ * Nel dubbio no: un pezzo senza la sua preparazione sarebbe un falso rosso. PURA.
+ */
+export const siDivide = (testo) => Boolean(testo) && !/\b(?:before|after)All\b|\.configure\s*\(|\.serial\b|^let\s/m.test(testo);
+
+/**
+ * Gli spec divisi fra le macchine, i più lunghi per primi sulla più scarica. → [{ nome, lanci, specs, minuti }].
+ * `tempi`: i millisecondi della mappa; `testoDi(spec)`: il sorgente, per sapere se uno lungo si può dividere. PURA.
+ */
+export function dividiSpec(specs, { nome = 'spec', tempi = new Map(), testoDi = () => '', max = PARTI_SPEC_MAX } = {}) {
+  const pezzi = specs.flatMap((s) => {
+    const file = `${s}.spec.mjs`;
+    const min = (tempi.get(file) || SECONDI_PER_SPEC[1] * 1000) / 60_000;
+    const n = min > MINUTI_PER_PARTE && siDivide(testoDi(file)) ? Math.ceil(min / MINUTI_PER_PARTE) : 1;
+    return Array.from({ length: n }, (_, i) => ({ s, min: min / n, lancio: n > 1 ? `--fully-parallel --shard=${i + 1}/${n} ${file}` : '' }));
+  }).sort((a, b) => b.min - a.min);
+  const totale = pezzi.reduce((t, p) => t + p.min, 0);
+  const parti = Array.from({ length: Math.min(max, pezzi.length, Math.ceil(totale / MINUTI_PER_PARTE)) }, () => ({ min: 0, pezzi: [] }));
+  for (const p of pezzi) {
+    const meno = parti.reduce((a, b) => (b.min < a.min ? b : a));
+    meno.min += p.min;
+    meno.pezzi.push(p);
+  }
+  return parti.map(({ min, pezzi: suoi }, i) => {
+    const interi = suoi.filter((p) => !p.lancio).map((p) => `${p.s}.spec.mjs`);
+    return { nome: `${nome} ${i + 1}`, minuti: min, specs: suoi.map((p) => p.s), lanci: [...(interi.length ? [interi.join(' ')] : []), ...suoi.filter((p) => p.lancio).map((p) => p.lancio)] };
+  });
+}
+
+/** Le parti degli unit, per il `--test-shard` di node. PURA. */
+export const dividiUnit = (n = PARTI_UNIT) => Array.from({ length: n }, (_, i) => ({ nome: `unit ${i + 1}`, unit: `${i + 1}/${n}` }));
+
+/** Com'è andata una parte: 'verde', 'rossa', 'aperta', o 'senza' se la macchina non ha dato un esito delle prove. PURA. */
+export function esitoDellaParte(job) {
+  if (!job || job.status !== 'completed') return 'aperta';
+  const passo = (job.steps || []).find((s) => s.name === PASSO_PROVE);
+  if (!passo) return 'senza';
+  if (job.conclusion === 'success' && passo.conclusion === 'success') return 'verde';
+  return passo.conclusion === 'failure' ? 'rossa' : 'senza';
+}
+
+/**
+ * Gli esiti di una corsa, parte per parte. Una corsa di un altro commit non dice niente di questo. `verdi`: gli spec le
+ * cui parti sono tutte verdi. `unit`: 'verdi', 'rossi' o 'senza'. PURA.
+ */
+export function leggiEsiti({ corsa, jobs, parti, sha }) {
+  if (!corsa || corsa.head_sha !== sha) return { altroCommit: true, verdi: [], rosse: [], unit: 'senza' };
+  const di = new Map((jobs || []).map((j) => [j.name, j]));
+  const esiti = parti.map((p) => ({ ...p, job: di.get(p.nome), esito: esitoDellaParte(di.get(p.nome)) }));
+  const conSpec = esiti.filter((p) => p.specs);
+  const nonVerdi = new Set(conSpec.filter((p) => p.esito !== 'verde').flatMap((p) => p.specs));
+  const unit = esiti.filter((p) => p.unit);
+  return {
+    verdi: [...new Set(conSpec.flatMap((p) => p.specs))].filter((s) => !nonVerdi.has(s)),
+    rosse: esiti.filter((p) => p.esito === 'rossa'),
+    unit: unit.some((p) => p.esito === 'rossa') ? 'rossi' : unit.length && unit.every((p) => p.esito === 'verde') ? 'verdi' : 'senza',
+  };
+}
+
+/** Le righe di una parte rossa che dicono cosa è rosso, dal registro del lavoro; il resto sta nel file. PURA. */
+export function rossiDalRegistro(testo, max = 120) {
+  const righe = String(testo || '').split('\n').map((r) => r.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(/\u001b\[[\d;]*m/g, ''));
+  const fine = righe.findIndex((r) => r.startsWith('##[error]Process completed'));
+  const delPasso = fine < 0 ? righe : righe.slice(0, fine);
+  const primo = delPasso.findIndex((r) => /^\s+1\) tests\//.test(r));
+  const scelte = primo < 0 ? delPasso.filter((r) => /^\s*not ok\b|\[test:unit\].*(?:ROSSO|✖)|^\s+✖/.test(r)) : delPasso.slice(primo);
+  const buone = scelte.length ? scelte : delPasso.slice(-40);
+  return buone.length > max ? [...buone.slice(0, max), `… altre ${buone.length - max} righe nel registro`] : buone;
+}
+
+const ghVero = (args) => execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], timeout: 60_000 });
+const primaRiga = (e) => String((e && (e.stderr || e.message)) || e).trim().split('\n')[0].slice(0, 200);
+const dormi = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+/**
+ * Lancia la corsa su `sha`, che dev'essere la punta del ramo in GitHub. → { errore } o la corsa aperta:
+ * `attendi()` aspetta e dà gli esiti di leggiEsiti (con `nota` se qualcosa resta da correre qui), `chiudi()` la ferma se
+ * nessuno la aspetta più. `gh`, `ora` e `aspetta` li sostituiscono le prove.
+ */
+export function lanciaInGithub({ repo, branch, sha, parti, cartella, gh = ghVero, ora = Date.now, aspetta = dormi }) {
+  const api = (...args) => gh(['api', ...args]);
+  const partita = ora();
+  let id;
+  try {
+    const mandate = parti.map(({ nome, lanci, unit }) => ({ nome, ...(lanci ? { lanci } : {}), ...(unit ? { unit } : {}) }));
+    const r = JSON.parse(api('-X', 'POST', `repos/${repo}/actions/workflows/${WORKFLOW}/dispatches`, '-f', `ref=${branch}`, '-F', 'return_run_details=true',
+      '-f', `inputs[richiesta]=${sha.slice(0, 8)}`, '-f', `inputs[parti]=${JSON.stringify(mandate)}`) || '{}');
+    id = Number(r.workflow_run_id);
+  } catch (e) { return { errore: primaRiga(e) }; }
+  if (!id) return { errore: 'GitHub non dice quale corsa ha aperto' };
+  let chiusa = false;
+  const chiudi = () => {
+    if (chiusa) return;
+    chiusa = true;
+    try { api('-X', 'POST', `repos/${repo}/actions/runs/${id}/cancel`); } catch (_) { /* finita intanto, o la ferma il suo tetto */ }
+  };
+  const leggi = () => ({
+    corsa: JSON.parse(api(`repos/${repo}/actions/runs/${id}`)),
+    jobs: JSON.parse(api(`repos/${repo}/actions/runs/${id}/jobs?per_page=100`)).jobs,
+  });
+  const attendi = () => {
+    let letto = null;
+    let guasti = 0;
+    let nota = '';
+    for (;;) {
+      try { letto = leggi(); guasti = 0; } catch (e) {
+        guasti += 1;
+        if (guasti >= 6) { nota = `GitHub non risponde (${primaRiga(e)})`; break; }
+      }
+      if (letto && letto.corsa.head_sha !== sha) { nota = `GitHub ha provato ${String(letto.corsa.head_sha).slice(0, 8)}, non questo commit`; break; }
+      if (letto && letto.corsa.status === 'completed') { chiusa = true; break; }
+      const passati = ora() - partita;
+      const aperte = letto ? letto.jobs.filter((j) => j.status !== 'completed') : [];
+      if (passati > ATTESA_MACCHINA_MS && letto && !aperte.some((j) => j.status === 'in_progress')) { nota = 'GitHub non ha una macchina libera'; break; }
+      if (passati > ATTESA_CORSA_MS) { nota = `GitHub non ha finito in ${ATTESA_CORSA_MS / 60_000} minuti`; break; }
+      aspetta(OGNI_MS);
+    }
+    chiudi();
+    const esiti = leggiEsiti({ corsa: letto?.corsa, jobs: letto?.jobs, parti, sha });
+    for (const p of esiti.rosse) {
+      try {
+        const testo = api(`repos/${repo}/actions/jobs/${p.job.id}/logs`);
+        p.registro = join(cartella, `prove-github-${p.nome.replace(/\W+/g, '-')}.log`);
+        writeFileSync(p.registro, testo);
+        p.righe = rossiDalRegistro(testo);
+      } catch (e) { p.righe = [`il registro non si legge (${primaRiga(e)}): ${p.job.html_url}`]; }
+    }
+    return { ...esiti, nota, minuti: (ora() - partita) / 60_000 };
+  };
+  return { id, parti, url: `https://github.com/${repo}/actions/runs/${id}`, attendi, chiudi };
+}
+
+/** Il sorgente di uno spec nell'albero provato, '' se non si legge. */
+export const testoIn = (dir) => (file) => { try { return readFileSync(join(dir, file), 'utf8'); } catch (_) { return ''; } };
