@@ -227,6 +227,12 @@
       if (mio !== giro) return;
       if (r && r.ok) righe = r.righe;
       else if (!primaVolta) return;
+      if (primaVolta && r && r.ok) {
+        for (const d of r.decise.filter((x) => decise && filtro(x.riga))) {
+          fisse.push(d.riga);
+          esiti.set(d.riga.id, { testo: FATTO[d.esito], annulla: true, riga: d.riga });
+        }
+      }
       primaVolta = false;
       disegna();
     }
