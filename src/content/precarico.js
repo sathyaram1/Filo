@@ -223,7 +223,7 @@
   let sopra = null;
 
   function suPassaggio(e) {
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (a === sopra) return;
     sopra = a;
     arrivato = e.isTrusted ? { alle: performance.now(), mosso: performance.now(), x: e.clientX, y: e.clientY } : null;
