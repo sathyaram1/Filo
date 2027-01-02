@@ -296,7 +296,7 @@
       const r = await muovi('nuova', { frase, nuova: comunque }, { muta: true });
       clearInterval(orologio);
       scrivendo = false;
-      const aperto = testa.isConnected && testa.getClientRects().length > 0;
+      const aperto = testaNuova.isConnected && testaNuova.getClientRects().length > 0;
       if (!r.ok) {
         // La frase resta nel campo: riprovare non costringe a riscriverla.
         esito.replaceChildren(nodo('span', 'ga-errore', r.error), tasto('Riprova', () => nuovaApp(domanda.value, comunque)));
