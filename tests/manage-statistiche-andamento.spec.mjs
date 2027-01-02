@@ -1,7 +1,7 @@
 // GIORNO PER GIORNO nelle Statistiche feedback di Gestione (#3115).
 //
 // COSA DEVE ESSERE VERO
-//   1. con dati di prova le quattro serie (aperti per priorità, arrivi per origine, fusioni, fermi sull'owner) hanno
+//   1. con dati di prova le serie (aperti dentro e fuori dalla fila, priorità, arrivi per origine, fusioni, fermi sull'owner) hanno
 //      le altezze attese, e l'hover di un pezzo di barra dice giorno, voce, numero e percentuale;
 //   2. un giorno senza fotografia non ha barra, uno con la fotografia a zero ha la tacca;
 //   3. «percentuali» porta ogni barra a 100, ripremuto torna ai numeri, e la scelta resta alla riapertura;
