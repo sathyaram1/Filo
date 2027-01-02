@@ -191,7 +191,7 @@
     'chiudiRiapertura', 'apriRiapertura', 'rispostaOfferta', 'setClarifyMsg', 'pannelloRisposta',
     'titoloLavoroLocale', 'renderActions', 'applyAction', 'fidatoEInCodaGesto', 'commentoAlSicuro',
     'renderList', 'apriDomandaDelFeedback',
-    'selectTab', 'schedaAttiva', 'aggiornaSchedeVisibili', 'sceltaApertura',
+    'selectTab', 'mostraElenco', 'indietro', 'apriOTorna', 'aggiornaAvvisoSezioni', 'mostraUnaLista',
     'mostraNelFiltro', 'impostaSoloNonFidate', 'aggiornaFiltroFiducia', 'aggiornaFiltroOrigini', 'updateLivelliFiltro',
     'loadHitCap', 'mostraSezioni', 'countText', 'setListHead', 'scriviTitoloTesta', 'updateTabCounts',
     'updateSezioniCounts',
