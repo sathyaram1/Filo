@@ -66,8 +66,8 @@
     Promise.resolve().then(() => { rimandato = false; manda(statoPagina()); });
   }
 
-  // Il testo di questa casella torna dopo una chiusura: lo legge src/content/content.js (`soloQui`), e il riavvio del
-  // computer non si ferma per lei. Chi salva per altre strade mette l'attributo da sé.
+  // Il testo di questa casella torna dopo una chiusura: lo legge src/content/content.js (`siConserva`), e chi chiude Filo da
+  // solo o riavvia il computer non si ferma per lei. Chi salva per altre strade mette l'attributo da sé.
   function conservata(el) { if (el && el.setAttribute && el !== global.document.body) el.setAttribute('data-si-conserva', ''); }
 
   // `uscita` gira all'uscita vera (scheda in secondo piano, ricarica, chiusura): lì si accendono gli avvisi in attesa.
