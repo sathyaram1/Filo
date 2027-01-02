@@ -899,6 +899,9 @@
     return bloccaLInterruttore ? 'pesi-aperti' : 'modelli';
   }
 
+  // Con cosa partono i giudizi delle app di Gestione, finché l'owner non sceglie in Modelli di supporto.
+  const GIUDIZIO_GESTIONE_PARTENZA = 'anthropic/claude-haiku-5.5';
+
   // §3.2 ricerca semantica: dimensione del vettore di indicizzazione
   // (Matryoshka: 256 dim = buon compromesso qualità/peso), quantizzato a int8.
   // L'archivio delle schede non ha tetti (patterns/un-archivio-che-cresce-sta-in-file-suoi-a-sole-aggiunte.md).
