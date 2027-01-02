@@ -30,7 +30,7 @@ export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = 
     if (f.rispondi && f.rispondi(req, res) !== false) return;
     const intestazioni = {
       'Content-Type': 'application/octet-stream', 'Content-Disposition': `attachment; filename="${nome}"`,
-      ...(f.etag ? { ETag: f.etag } : {}), ...(f.riprese ? { 'Accept-Ranges': 'bytes' } : {}),
+      ...(f.etag ? { ETag: f.etag } : {}), ...(f.riprese ? { 'Accept-Ranges': 'bytes' } : {}), ...f.altre,
     };
     const m = /^bytes=(\d+)-$/.exec(r.range);
     const da = f.riprese && m && (!r.ifRange || r.ifRange === f.etag) ? Number(m[1]) : 0;
