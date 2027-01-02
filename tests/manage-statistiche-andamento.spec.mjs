@@ -319,8 +319,8 @@ test('#3115 — i grafici giorno per giorno si leggono su scuro e su chiaro, in 
     expect(new Set(colori).size, `tema ${tema}: ${colori.join(' ')}`).toBe(4);
     for (const c of colori) expect(c).not.toBe('rgba(0, 0, 0, 0)');
     // In ogni grafico ogni voce della legenda ha un colore diverso dalle altre.
-    for (const g of ['priorita', 'arrivi', 'fermi']) {
-      const sw = await page.locator(`[data-and="${g}"] .mg-and-legenda .mg-and-seg`).evaluateAll((els) => els.map((e) => getComputedStyle(e).backgroundColor));
+    for (const g of ['aperti', 'priorita', 'arrivi', 'fermi']) {
+      const sw = await page.locator(`[data-and="${g}"] .mg-and-legenda .mg-and-seg`).evaluateAll((els) => els.map((e) => getComputedStyle(e).background));
       expect(new Set(sw).size, `tema ${tema}, ${g}: ${sw.join(' ')}`).toBe(sw.length);
     }
     // Il pallino di una priorità in lista ha il colore della sua barra.
