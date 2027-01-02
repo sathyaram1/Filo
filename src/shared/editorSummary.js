@@ -264,7 +264,7 @@
     const E = global.SN_ESTERNO;
     if (!E) throw new Error('SN_ESTERNO mancante: carica shared/contenutoEsterno.js prima di editorSummary.js');
     return E.imbusta({
-      tipo: 'TESTO_SALVATO',
+      tipo: 'VOCI_SALVATE',
       conIntestazione: true,
       testo: list.map((f) => E.neutralizza(`- [${f.id}] ${f.title}: ${f.summary}`, { unaRiga: true })).join('\n'),
     });
