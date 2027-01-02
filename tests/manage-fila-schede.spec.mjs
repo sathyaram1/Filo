@@ -134,7 +134,6 @@ test('Aspettano: i lavori fermi sull’owner dal più vecchio, con l’età; il 
   await expect(page.locator('#mgDomandaDettaglio .mg-dq[data-id="D-21"]')).toBeVisible();
   // Un'approvazione si apre col pannello del suo livello: la fusione (L5) e il controllo di sicurezza (L4).
   for (const [id, livello] of [['l5', 'l5'], ['l4', 'l4']]) {
-    await page.locator('.mg-sezione[data-sezione="feedback"]').click();
     await apriScheda(page, 'waiting');
     await riga(page, id).locator('.mg-item-title').click();
     await expect(page.locator('#mgDetail')).toBeVisible();
