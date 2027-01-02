@@ -11,6 +11,8 @@ const DI_SISTEMA = {
   'cmd.exe': ['System32'],
   'where.exe': ['System32'],
   'wsl.exe': ['System32'],
+  'reg.exe': ['System32'],
+  'rundll32.exe': ['System32'],
 };
 
 const unFile = (p) => { try { return fs.statSync(p).isFile(); } catch (_) { return false; } };
