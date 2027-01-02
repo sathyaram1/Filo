@@ -224,7 +224,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(page.locator('#mgFsDrillList')).toContainText('#1');
   await expect(page.locator('#mgFsDrillList')).toContainText('#2');
 
-  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'audit.
+  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'esploratore.
   const box = await colonna(oggi).boundingBox();
   await colonna(oggi).click({ position: { x: Math.max(0, box.width / 2 - 0.5), y: 3 } });
   await expect(righe).toHaveCount(1);
