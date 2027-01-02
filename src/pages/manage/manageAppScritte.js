@@ -39,7 +39,7 @@
       if (!r.ok || mia !== letture) return;
       app = Array.isArray(r.app) ? r.app : [];
       copia = r.copia || copia;
-      if (GENERATA.test(S.attiva())) {
+      if (scritta(S.attiva())) {
         // L'app aperta non c'è più (tolta da un'altra parte): si torna a una che c'è.
         if (!dellaScheda(S.attiva())) { if (!pagina.indietro()) selectTab('waiting'); } else aggiornaVista();
       }
