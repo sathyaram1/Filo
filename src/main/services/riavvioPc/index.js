@@ -760,7 +760,7 @@ async function comeVa({ turno = null } = {}) {
   const s = st.saltato;
   return {
     ok: true, adatto: true, aspetta: a.aspetta, ...(await daPreferenze()), minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: m.filter((k) => k !== 'rimandato'),
-    perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], sveglia: suona, programmato: p ? st.nonPrimaDi : null, fermo: fino, fallito,
+    perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], sveglia: suona, programmato: p ? st.nonPrimaDi : null, fermo: fermato.fino, fallito: fermato.fallito,
     saltato: s ? { quando: s.quando, motivi: s.motivi, perse: s.perse, sveglia: s.sveglia } : null, ultimo: st.riga ? st.riga.quando : null,
   };
 }
