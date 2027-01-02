@@ -126,7 +126,7 @@ test('i ricevuti si contano sulla data d\'invio e si dividono per categoria', ()
   assert.equal(perChiave.spam, 1);
 });
 
-test('il filtro per creatore tiene solo i mittenti scelti', () => {
+test('il filtro per origine tiene solo le origini scelte', () => {
   const lista = [
     fb({ seq: 1, clientId: 'routine:prober' }),
     fb({ seq: 2, clientId: 'routine:prober' }),
