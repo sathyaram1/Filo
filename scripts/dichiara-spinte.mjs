@@ -104,9 +104,10 @@ export function postRewrite({ radice, righe } = {}) {
   }
 }
 
-function lancia(radice, env) {
-  const figlio = spawn(process.execPath, [QUI, '--invia', radice, '--attendi', String(ATTESA_INVIO_MS)], {
-    detached: true, stdio: 'ignore', env, windowsHide: true,
+function lancia(radice, env, attesaMs) {
+  // Fuori dalla cartella del lavoro: lì dentro sembrerebbe lavoro vivo, e il rilascio aspetterebbe lui (lavoro-vivo.mjs).
+  const figlio = spawn(process.execPath, [QUI, '--invia', radice, '--attendi', String(attesaMs)], {
+    cwd: tmpdir(), detached: true, stdio: 'ignore', env, windowsHide: true,
   });
   figlio.unref();
 }
