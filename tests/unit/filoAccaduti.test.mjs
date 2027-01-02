@@ -509,7 +509,7 @@ test('le voci del computer che la home colloca da sé non sono un gesto dell\'ut
   const ok = { ok: true, layout: {} };
   assert.equal(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'colloca', voci: ['ora', 'rete'], assenti: ['batteria'] } }, ok), null);
   assert.deepEqual(A.gestoComeAzione('carte_home_modifica', { mossa: { tipo: 'sposta', carta: 'rete', cella: 15 } }, ok),
-    { action: { tipo: 'sposta', carta: 'rete', cella: 15, type: 'CARTA_HOME' }, res: { executed: true } });
+    { action: { type: 'CARTA_HOME', operazione: 'sposta', carta: 'rete', posto: 16 }, res: { executed: true, output: { altro: [] } } });
 });
 
 // #1561.2, #1561.7 — la porta vera (src/main/services/accaduti.js) senza Electron: disco e provenienza finti, il filo
