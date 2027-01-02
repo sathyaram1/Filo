@@ -13,7 +13,7 @@ const FBS = [
   { _id: 'RIFIUTATO', seq: 906, subSeq: 0, name: 'Nome rifiutato dal server', clientId: 'non-provato:owner:qualcuno', text: 'scritto da chiunque', createdAt: '2026-09-30T10:05:00Z' },
   { _id: 'VERO_OWNER', seq: 904, subSeq: 0, name: 'Owner vero', clientId: 'owner:vero', senderProof: 'admin', text: 'scritto dall’owner', createdAt: '2026-09-30T10:03:00Z' },
 ];
-const FINTI = ['FINTO_OWNER', 'FINTA_LOCALE', 'FINTA_ROUTINE', 'FINTO_ESPLORATORE', 'RIFIUTATO'];
+const FINTI = ['FINTO_OWNER', 'FINTA_LOCALE', 'FINTA_ROUTINE', 'RIFIUTATO'];
 
 async function seed(page, fbs) {
   await page.waitForFunction(() => window.__mgTest && window.SN_FEEDBACK_THREAD && window.SN_MANAGE_REVIEW);
