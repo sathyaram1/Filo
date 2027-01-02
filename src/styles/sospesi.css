@@ -2,6 +2,7 @@
    ora sono più tenui. Niente colori d'allarme: una cosa fermata non è un pericolo in corso. */
 .sosp-elenco { display: flex; flex-direction: column; gap: 2px; container-type: inline-size; }
 .sosp-elenco[hidden] { display: none; }
+.dash-bubble-actions > .sosp-elenco { flex: 1 1 100%; min-width: 0; }
 .sosp-riga {
   display: flex;
   align-items: flex-start;
