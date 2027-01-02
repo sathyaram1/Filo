@@ -62,7 +62,7 @@ beforeEach(() => {
     throw new Error(`indirizzo non previsto: ${u}`);
   };
 });
-afterEach(() => { globalThis.fetch = fetchVera; });
+afterEach(() => { globalThis.fetch = fetchVera; ingresso.restore(); });
 
 test('attiva: acceso, spento, mai creato, database che non esiste, rete che manca', async () => {
   for (const [m, atteso] of [['manutenzione', true], ['aperto', false], ['mai-acceso', false], ['senza-db', true], ['rete', false]]) {
