@@ -1985,7 +1985,12 @@
       const meta = document.createElement('div');
       meta.className = 'dl-row-meta';
       const p = pct(r);
-      if (isActive(r)) {
+      const detto = frase(r);
+      if (detto && r.state !== 'progressing') {
+        // #4307 — cosa aspetta, o cosa deve fare l'utente.
+        meta.textContent = detto;
+        if (dettaglio(r)) meta.dataset.tip = dettaglio(r);
+      } else if (isActive(r)) {
         let base = p != null
           ? `${p}% · ${fmtBytes(r.receivedBytes)} / ${fmtBytes(r.totalBytes)}`
           : `${fmtBytes(r.receivedBytes)} scaricati`;
