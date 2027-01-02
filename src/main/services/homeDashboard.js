@@ -308,7 +308,6 @@ function buildNoKeyDashboard(settings, saved) {
 // quando è successo qualcosa (src/main/services/filoParla.js) o quando l'utente chiede suggerimenti nuovi, mai
 // all'apertura di una scheda (#869). `precedente`: il messaggio di Filo che questo sostituisce, se si fondono.
 async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
-  const cached = await FiloMem.getDashboardCache();
   const { nascondi, cache: daPrima, privacy } = inputs.riserbo;
   const r = await handleAIRequest({
     action: ACTIONS.FILO_DASHBOARD,
