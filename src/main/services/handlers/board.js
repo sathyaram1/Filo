@@ -280,13 +280,9 @@ module.exports = function register(on, ctx) {
   on(MSG.BOARD_REOPEN_IN_ATTESA, soloFilo(async (msg) => {
     let ritirata;
     if (msg?.ritira) {
-      const id = String(msg.ritira);
-      const data = await Riaperture.ritira(id);
+      const data = await Riaperture.ritira(String(msg.ritira));
       ritirata = !!data;
-      if (data) {
-        try { await Mie()?.togli?.(data.voce); } catch (_) {}
-        diceAttesaFinita({ id, ritirata: true });
-      }
+      try { if (data) await Mie()?.togli?.(data.voce); } catch (_) {}
     }
     const voci = (await Riaperture.elenco()).filter((v) => !v.errore);
     return { ok: true, voci, ...(ritirata === undefined ? {} : { ritirata }) };
