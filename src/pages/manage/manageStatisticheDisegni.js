@@ -147,28 +147,6 @@
       arenati: 'Lavorazioni che si sono fermate e che il server ha rimesso in coda da solo.',
     };
 
-    // Il nome del mittente di una riga della ripartizione. Un mittente che non
-    // si è potuto leggere (chiave privata assente) NON è «Utente»: ha un nome
-    // suo, lo stesso che la scheda usa già per la categoria illeggibile.
-    function fsEtichettaCreatore(kind) {
-      if (kind === FS.CREATORE_ILLEGGIBILE) return FS.ETICHETTA_ILLEGGIBILE;
-      const gr = FS.GRUPPI_CREATORI.find((x) => x.key === kind);
-      if (gr) return gr.label;
-      return (FS.CLASSI_META[kind] || { label: kind }).label;
-    }
-    // Il ruolo di una routine che ha scritto il feedback (`mittenteRuolo`), coi nomi del registro dei lanci.
-    const FS_RUOLI_MITTENTE = { residuo: 'Rilievi residui', ignoto: 'Ruolo non indicato' };
-    function fsEtichettaRuolo(ruolo) {
-      return FS_RUOLI_MITTENTE[ruolo] || roleLabel(ruolo);
-    }
-
-    // Un gruppo è acceso quando il filtro è ESATTAMENTE quel gruppo: se ci si
-    // aggiunge o si toglie un mittente a mano, la pasticca si spegne invece di
-    // dichiarare una selezione che non è più la sua.
-    function fsGruppoAcceso(gr) {
-      return gr.kinds.length === scheda.fsCreators.length && gr.kinds.every((k) => scheda.fsCreators.includes(k));
-    }
-
     /**
      * Un riquadro. `modo`:
      *   'espandi' → si apre qui sotto sulla sua ripartizione;
