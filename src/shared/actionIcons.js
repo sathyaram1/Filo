@@ -58,6 +58,7 @@
     LEGGI_IMPOSTAZIONI: 'options',
     LEGGI_GESTIONE: 'options',
     IMPOSTA_GESTIONE: 'options',
+    APP_GESTIONE: 'options',
     TOGLI_PERMESSO_SITO: 'eraser',
     EVENTO_CALENDARIO: 'calendar',
     PULISCI_TAB: 'broom',
