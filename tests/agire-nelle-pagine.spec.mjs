@@ -409,6 +409,53 @@ test('il tetto per acquisto chiesto a Filo ferma un acquisto più caro, uno in d
   }
 });
 
+test('#4502 un pulsante che solo il guardiano riconosce come pagamento vale un acquisto: tetto, scontrino, importo fermo; «Consenti» chiede la parola e non c\'entra col tetto', async ({ app }) => {
+  test.setTimeout(90_000);
+  const s = await serverDelleProve();
+  const tetto = (n) => app.evaluate((_e, t) => globalThis.SN_STORAGE.updateSettings({ acquistiPagina: { tettoPerAcquisto: t } }), n);
+  try {
+    await home(app);
+    await modelloFinto(app, []);
+    await livelloAutonomia(app, 'automatico');
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: true, motivo: 'Avvia un abbonamento con la carta salvata.' } });
+    const piano = { type: 'CLICCA', url: `${s.base}/piano`, elemento: 1 };
+    await aperta(app, piano.url);
+    await tetto(10);
+    const fermo = await esegui(app, piano, { parole: 'attivami il piano Plus' });
+    expect([fermo.executed, fermo.output?.oltreTetto, fermo.output?.motivo], JSON.stringify(fermo)).toEqual([false, true, 'oltre']);
+    const letto = await app.evaluate(() => globalThis.__guardiano_ignota);
+    expect(letto, 'il guardiano sa della carta e cosa ha chiesto l\'utente').toMatch(/attivami il piano Plus[\s\S]*carta di pagamento già salvata/);
+
+    await tetto(50);
+    const domanda = await esegui(app, piano);
+    expect(domanda.needsConfirm, 'anche ad Automatico si scrive la parola').toBe(3);
+    for (const riga of ['Attiva piano', 'Importo: 12,00', 'Avvia un abbonamento con la carta salvata.']) expect(domanda.describe).toContain(riga);
+    await nellaScheda(app, '/piano', 'document.getElementById("p").textContent = "49,00 €"');
+    const cambiato = await esegui(app, { ...piano, _visto: domanda.action?._visto }, { confirmed: true });
+    expect([cambiato.executed, cambiato.output?.cambiata], 'il sì valeva per 12 €').toEqual([false, true]);
+    expect(postArrivati(s), 'finora non è partito niente').toEqual([]);
+    const nuova = await esegui(app, piano);
+    expect(nuova.describe).toContain('Importo: 49,00');
+    expect((await esegui(app, piano, { confirmed: true })).executed).toBe(true);
+    await expect.poll(() => postArrivati(s).map((r) => r.url), { timeout: 10_000 }).toEqual(['/ordine']);
+
+    await guardianoPassa(app, { ignota: { costo: 'quattro', paga: false, motivo: 'Un\'altra app legge la tua posta.' } });
+    await tetto(10);
+    const posta = `${s.base}/posta`;
+    await aperta(app, posta);
+    const consenso = await esegui(app, { type: 'CLICCA', url: posta, elemento: 1 });
+    expect(consenso.needsConfirm).toBe(3);
+    expect(consenso.describe).toMatch(/Consenti[\s\S]*Un'altra app legge la tua posta\./);
+    expect(consenso.describe).not.toMatch(/Scontrino|tetto/);
+    expect(await app.evaluate(() => globalThis.__guardiano_ignota)).toMatch(/un'altra applicazione chiede l'accesso/);
+  } finally {
+    await tetto(0);
+    await livelloAutonomia(app, 'default');
+    await ripristina(app);
+    s.chiudi();
+  }
+});
+
 test('Filo legge una pagina come la lettura normale: il testo spostato fuori schermo no, il pulsante che sta per comparire sì', async ({ app }) => {
   const s = await serverDelleProve();
   try {
