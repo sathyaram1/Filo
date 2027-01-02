@@ -536,7 +536,7 @@
     }
 
     return {
-      renderFsBars, renderFsNota, fsEtichettaCreatore, fsEtichettaRuolo, fsGruppoAcceso, fsNum, fsRigaCritiche,
+      renderFsBars, renderFsNota, fsNum, fsRigaCritiche,
       fsEspandibili, renderFsTiles, renderFsPie, renderFsEsiti, renderFsAltro,
     };
   }
