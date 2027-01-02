@@ -223,6 +223,20 @@
       if (aperta('fusioni') && !pagina.elenco) disegnaFusioni();
     }
 
+    // Le app scritte da Filo contano nel main: senza ciò che le liste sanno di versioni, fusioni e lavori locali
+    // darebbero numeri diversi da quelli di Fila e Ricevuti.
+    let ambienteDetto = '';
+    async function diAmbiente() {
+      const { releasedVersion, fusioni, fusioniLette, locali, lavoriServer } = opzSezioni();
+      if (!fusioniLette) return;
+      const dati = { releasedVersion, fusioni: { pending: fusioni.pending, failed: fusioni.failed, recent: fusioni.recent }, locali, lavoriServer };
+      const firma = JSON.stringify(dati);
+      if (firma === ambienteDetto) return;
+      ambienteDetto = firma;
+      const r = await sendToMain({ type: M.GESTIONE_APP, op: 'ambiente', ...dati }).catch(() => null);
+      if (!(r && r.ok) && ambienteDetto === firma) ambienteDetto = '';
+    }
+
     // I numeri che hanno una lettura loro si chiedono solo se qualcuno li guarda.
     const PIGRI = { crediti: () => window.__mgCrediti, compiti: () => window.__mgCompiti, utenti: () => window.__mgUtenti };
     const chiesti = {};
