@@ -105,6 +105,8 @@
           const minimo = d.altre && (tab === 'domande-archivio' || tab === 'domande-automatiche');
           S.scriviConto(tab, { testo: `${n[tab]}${minimo ? '+' : ''}` });
         }
+      } else if (d && d.errore) {
+        for (const tab of DOMANDE_TABS) S.scriviConto(tab, null);
       }
       // Zero non si scrive: l'app non è vuota, contiene le automazioni.
       if (!FUSIONI.fusioniOk || !pagina.dataLoaded) return;
