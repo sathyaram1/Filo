@@ -324,7 +324,7 @@
     try { action = g.azione(msg, res); } catch (_) { action = null; }
     if (!action) return null;
     const ok = g.riuscita(res);
-    return { action, res: { executed: ok, ...(ok ? (g.output ? { output: g.output(res) } : {}) : { error: erroreDi(res) }) } };
+    return { action, res: { executed: ok, ...(ok ? (g.output ? { output: g.output(res, action) } : {}) : { error: erroreDi(res) }) } };
   }
 
   global.SN_FILO_ACCADUTI = {
