@@ -135,7 +135,8 @@ async function proposta({ id, proposta: quale, si, confermato = false }, sender)
     const proposte = vivo.proposte.map((x) => (x.id === quale ? { ...x, stato: si ? 'fatta' : 'no' } : x));
     await Archivio.aggiorna(id, { proposte });
     const finite = !proposte.some((x) => x.stato === 'attesa');
-    if (si || finite) await segna(vivo, !finite ? 'attesa' : si ? 'aperto' : 'chiuso', si ? 'seguita' : '');
+    if (!si && finite && vivo.avviso.stato === 'attesa') chiusiDalloScarto.add(id);
+    if (si || (finite && vivo.avviso.stato === 'attesa')) await segna(vivo, !finite ? 'attesa' : si ? 'aperto' : 'chiuso', si ? 'seguita' : '');
     return { ok: true, detto };
   } finally { rispondendo.delete(quale); }
 }
