@@ -752,11 +752,13 @@ async function comeVa({ turno = null } = {}) {
   const ora = _dip.adesso();
   const p = st.permesso;
   const f = a.aspetta || p ? await leggi({ turno }) : null;
-  const m = !f ? [] : p && p.quando > ora ? (await ostacoli(f, p.quando)).m : R().motivi(f, cfg, ora);
+  const { m, sveglia: suona } = !f ? { m: [], sveglia: null } : p && p.quando > ora ? await ostacoli(f, p.quando) : { m: R().motivi(f, cfg, ora), sveglia: f.sveglia };
+  const { fino, fallito } = await fermo();
+  const s = st.saltato;
   return {
-    ok: true, adatto: true, aspetta: a.aspetta, acceso: cfg.acceso, minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: m.filter((k) => k !== 'rimandato'),
-    perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], sveglia: f ? f.sveglia : null, programmato: p ? st.nonPrimaDi : null, fermo: (await fermo()).fino,
-    saltato: st.saltato ? { quando: st.saltato.quando, motivi: st.saltato.motivi, perse: st.saltato.perse } : null, ultimo: st.riga ? st.riga.quando : null,
+    ok: true, adatto: true, aspetta: a.aspetta, ...(await daPreferenze()), minuti: cfg.minuti, scade: f ? f.scade : null, impedisce: m.filter((k) => k !== 'rimandato'),
+    perse: f ? senzaTitoli(f.perse) : [], aperti: f ? nomiDi(f.finestre) : [], sveglia: suona, programmato: p ? st.nonPrimaDi : null, fermo: fino, fallito,
+    saltato: s ? { quando: s.quando, motivi: s.motivi, perse: s.perse, sveglia: s.sveglia } : null, ultimo: st.riga ? st.riga.quando : null,
   };
 }
 async function vai(id) {
