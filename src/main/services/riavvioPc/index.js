@@ -478,7 +478,10 @@ async function riapriChiusi(programmi) {
 }
 
 // ── Il riavvio ──────────────────────────────────────────────────────────────
-const daRicordare = ({ chiave, nome, exe, app, documenti, senza }) => ({ chiave, nome, exe, app, documenti, senza });
+// Di un browser si ricorda quante finestre aveva: le rimette da sé, e dopo si contano.
+const daRicordare = ({ chiave, nome, exe, app, documenti, senza, browser, quante, finestre, incognito }) => ({
+  chiave, nome, exe, app, documenti, senza, ...(browser ? { browser, quante: quante || finestre.length, incognito } : {}),
+});
 async function riavvia(mia, { f, rit, programmi, ancora = () => true }) {
   const solo = vivo.da === 'solo';
   const ora = _dip.adesso();
