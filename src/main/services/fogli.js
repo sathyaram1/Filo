@@ -48,7 +48,7 @@ async function doveVa(percorso, { datoAFilo = false } = {}) {
     const s = await require('./impostazioniEffettive').getEffectiveSettings();
     acceso = !(s && s.fogli && s.fogli.inFilo === false);
   } catch (_) {}
-  return acceso ? 'lettore' : L().diTesto(percorso) ? 'testo' : '';
+  return acceso ? 'lettore' : L().diTesto(percorso) ? 'testo' : datoAFilo ? 'lettore' : '';
 }
 /** Un foglio che `apriInSchede` sa aprire. */
 const inFilo = async (percorso) => !!(await doveVa(percorso));
