@@ -129,8 +129,7 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
 
   await page.evaluate(() => window.__mgTest.setTab('inbox'));
   await page.locator('.mg-item[data-id="ver"]').click({ button: 'right' });
-  await page.screenshot({ path: 'tests/.shots/4395-destro-riga.png' });
-  await page.getByText('Apri #4101', { exact: true }).click();
+  await menuDi(page).scegli('Apri #4101');
   await expect(page.locator('#mgDetail')).toContainText('Testo di Il <b>menu</b> resta aperto');
 
   await apriDettaglio('dom');
