@@ -730,7 +730,7 @@ function daRaccontare(rec, davanti, adesso = Date.now()) {
 // dice "completato".
 function completa(rec) {
   if (rec._quarantena) {
-    const intatto = rec._nomeChiesto && rec.filename === path.basename(String(rec.savePath || ''));
+    const intatto = rec._nomeChiesto && (rec.filename === path.basename(String(rec.savePath || '')) || String(rec.savePath).endsWith(Riprese.PARTE));
     const dest = uniquePath(downloadsDir(), intatto ? rec._nomeChiesto : rec.filename);
     if (spostaFile(rec.savePath, dest)) {
       forgetExists(rec.savePath);
