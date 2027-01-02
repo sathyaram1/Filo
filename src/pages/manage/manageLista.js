@@ -44,6 +44,8 @@
     function renderList() {
       annullaRidisegno();
       nuovoPassaggio();
+      // In ricerca la lista mostra i risultati: cambiano solo i numeri.
+      if (pagina.searchMode) { mostraSezioni(); updateTabCounts(); return; }
       disegni++;
       mgListLoading.hidden = true;
       mgListEmpty.textContent = TAB_EMPTY[pagina.currentTab] || 'Nessun feedback.';
