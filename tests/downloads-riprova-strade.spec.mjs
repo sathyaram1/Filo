@@ -1,6 +1,5 @@
-// #1886.1 — «Riprova» rifà il file con lo scaricamento normale, che si mette in pausa e riprende da solo; presenta la
-// pagina da cui partiva il clic solo se il sito rifiuta il nuovo tentativo, e se rifiuta anche quello la riga lo dice
-// e ripropone «Riprova». Un «Salva immagine come…» si rifà con le regole del primo tentativo.
+// #1886.1 — «Riprova» rifà il file presentando la pagina da cui partiva il clic, e mentre scende si mette in pausa; se
+// il sito rifiuta ancora la riga lo dice e ripropone «Riprova». Un «Salva immagine come…» si rifà con le regole del primo tentativo.
 import { test, expect } from './fixtures/electron.mjs';
 import { createServer } from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
