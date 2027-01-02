@@ -81,7 +81,7 @@
       const swatch = document.createElement('span');
       swatch.className = 'sn-token-swatch';
       if (t.type !== 'color') swatch.style.visibility = 'hidden';
-      if (!inVoci) row.appendChild(swatch);
+      if (!inVoci || voci.classList.contains('con-tinte')) row.appendChild(swatch);
 
       const label = document.createElement('label');
       label.className = 'sn-token-name';
