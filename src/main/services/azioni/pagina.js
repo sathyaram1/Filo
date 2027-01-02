@@ -107,7 +107,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   if (type === 'SCRIVI_NELLA_PAGINA') {
     if (r.credenziale) {
       try { s.tm.activate(s.tab.id); } catch (_) {}
-      return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta, sito, mostrata: true } };
+      return { executed: false, kept: true, output: { paginaAgita: true, credenziale: true, etichetta: inBreve(etichetta), sito, mostrata: true } };
     }
     // Una scelta che il sito manda appena cambia è un invio: chiede come il pulsante che invia.
     // Una casella fuori da un modulo Filo non sa cosa accende: chiede anche lei.
