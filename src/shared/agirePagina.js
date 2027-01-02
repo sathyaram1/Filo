@@ -31,10 +31,12 @@
   const verboDi = (scritta) => (VERBI.find(([, r]) => r.test(scritta)) || [''])[0];
   // Davanti ai campi di una carta questi concludono il pagamento, come «Conferma».
   const CONCLUDE_IL_PAGAMENTO = Object.freeze(['Autorizzare', 'Approvare', 'Trasferire']);
-  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto, un clic che forse manda ciò che
-  // Filo ha scritto («19:00» dopo la città di partenza), e un verbo che può togliere un filtro o un account intero.
-  const DA_SCRITTI = 'dati scritti da Filo';
-  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || g.perche === DA_SCRITTI || (!!g.verbo && g.verbo !== 'Condividere'));
+  // Quanto è grave lo rivede il guardiano (costo da 2 a 4): un pulsante non riconosciuto e ogni invio, perché stare in un
+  // modulo non dice se quel modulo paga, dà un accesso o cerca un treno.
+  const gravitaIncerta = (g) => !!g && (g.genere === 'ignoto' || g.genere === 'invio');
+  // Dove è la scritta a dire che qualcosa parte («Invia», «Prenota», «Condividi») il guardiano può solo salire. Un verbo
+  // grave invece può togliere un filtro come un account intero.
+  const gravitaMinima = (t, g) => (g && g.genere === 'invio' && (g.verbo ? g.verbo === 'Condividere' : SCRITTE.invio.test(scrittaDi(t))) ? g.costo : 0);
 
   // Le scritte che cambiano solo ciò che si vede (#3783): valgono intere, mai come pezzo di un'altra, perché tutto ciò che
   // non sta qui chiede. Un complemento con «a», «e» o «con» può dire a chi si mostra, o un'altra azione.
