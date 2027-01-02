@@ -48,7 +48,7 @@ async function serverFinto(app, { voci = VOCI } = {}) {
 async function apriDomande(app, openTab) {
   const page = await openTab(MANAGE);
   await aspettaAvvio(page);
-  await page.locator('.mg-sezione[data-sezione="domande"]').click();
+  await apriScheda(page, 'domande');
   return page;
 }
 
