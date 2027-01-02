@@ -81,7 +81,8 @@ async function installa(page, { owner = true, rifiuta = '', ricorrenti = [REVISI
     };
   }, { owner, rifiuta, ricorrenti, approvati, rifiutaAmbito, istanza: ISTANZA_COMPITI, lunedi: LUNEDI_6, scala });
   await page.evaluate(() => window.__mgTest.setAdmin(true));
-  await apriScheda(page, 'ricorrenti');
+  // Ricaricata, Gestione è già qui e ha letto prima che il main finto ci fosse: riaprirla rilegge.
+  await page.evaluate(() => window.__mgTest.setTab('ricorrenti'));
   await expect(page.locator('#panel-ricorrenti')).toHaveClass(/mg-panel--active/);
 }
 
