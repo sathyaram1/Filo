@@ -280,7 +280,7 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
   assert.equal(stato.codice, 0, stato.testo);
   assert.match(stato.testo, /Esito g1 consegnato il 2026-12-11T10:00:00\.000Z: 3 voci, 3 schede\./);
   assert.match(stato.testo, /In fila, nell'ordine: #3030\./);
-  const applica = await cattura(() => main(['giro', 'applica', 'g1'], { env, root: ROOT }));
+  const applica = await cattura(() => main(['giro', 'applica', 'g1'], { env, root }));
   assert.equal(applica.codice, 0, applica.testo);
   assert.deepEqual(corpi.map((b) => [b.op, b.passphrase]), [['compito', 'chiave-di-prova'], ['giro', 'chiave-di-prova'], ['giro.applica', 'chiave-di-prova']]);
   assert.deepEqual(corpi[2].dati, { giro: 'g1' }, 'all\'applica il manutentore manda solo l\'id: né esito né domande');
