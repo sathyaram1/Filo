@@ -1854,8 +1854,6 @@ function pause(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: true };
   const item = liveItems.get(id);
-  // Caduto, e Chromium sta ancora provando a riprenderlo: lì la sua pausa non prende.
-  if (item && rec._resumeTimer) { rec._passa(); Riprese.pausa(rec); return { ok: true }; }
   if (item) { if (!item.isPaused()) { try { item.pause(); } catch (_) {} } return { ok: true }; }
   if (!liveManual.has(id) && (rec.state === 'waiting' || rec.state === 'progressing')) Riprese.pausa(rec);
   return { ok: true };
