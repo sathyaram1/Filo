@@ -6,7 +6,7 @@
 
   const CHIAVE_CONTROLLATE = 'filo_manage_controllate';
   const DA_CONTROLLARE = 10;
-  const GENERATA = /^g-/;
+  const scritta = (tab) => window.SN_PANNELLI_APP.eScritta(tab);
 
   function init(pagina) {
     const {
