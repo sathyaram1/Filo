@@ -90,6 +90,8 @@ function annunciaCarteHome(layout, sender, chiesta = {}) {
 function annunciaBarraSiti(voci, sender) {
   const ambito = ambitoDellaFinestra(sender && sender.win);
   broadcastToFiloPages((a) => (a === ambito ? { type: MSG.BARRA_SITI_CAMBIATA, voci } : null));
+  // Gli stessi siti sono voci della barra laterale.
+  for (const w of require('electron').BrowserWindow?.getAllWindows?.() || []) w._filoTabs?.barra?._leggiSiti?.();
 }
 // La prima icona trovata da una scheda, per le righe della chat disegnate prima (#848): solo al suo ambito, così
 // l'incognito non dice alla finestra normale quali siti apre.

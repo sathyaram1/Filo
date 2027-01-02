@@ -406,14 +406,14 @@
           const sue = voci.filter((e) => e.gruppo === g);
           if (!sue.length) return '';
           const s = nodo('div', 'gp-gruppo');
-          s.appendChild(nodo('h2', 'gp-gruppo-nome', titolo));
-          const righe = nodo('div', 'gp-voci');
+          s.appendChild(nodo('h2', 'ev-titolo', titolo));
+          const righe = nodo('div', 'ev-griglia');
           for (const e of sue) {
-            const b = nodo('button', 'gp-voce');
+            const b = nodo('button', 'gp-voce ev-voce');
             b.type = 'button';
             b.dataset.id = e.id;
-            b.innerHTML = `<span class="gp-voce-icona">${menu.icona(def(e.id).icona, 22)}</span><span class="gp-voce-nome"></span><span class="gp-voce-conto"></span><span class="gp-voce-segno">${menu.icona('spunta', 14)}</span>`;
-            b.querySelector('.gp-voce-nome').textContent = e.nome;
+            b.innerHTML = menu.icona(def(e.id).icona, 24);
+            b.append(nodo('span', 'ev-nome', e.nome), nodo('span', 'gp-voce-conto'));
             b.addEventListener('click', () => { if (saltaClic || perche(def(e.id))) return; mostraElenco(false); usa(e.id, true); });
             destro(b, () => [inGriglia(e.id) ? [{ nome: 'Togli dalla barra', icona: 'viaDallaColonna', fa: () => togli(e.id) }] : vociPosto(e.id)]);
             b.addEventListener('pointerdown', (ev) => iniziaPresa(ev, e.id, b, 'elenco'));
@@ -429,7 +429,7 @@
         const d = def(b.dataset.id);
         b.querySelector('.gp-voce-conto').textContent = (d && d.conto && d.conto()) || '';
         const motivo = perche(def(b.dataset.id));
-        b.classList.toggle('gp-dentro', dentro);
+        b.classList.toggle('ev-dentro', dentro);
         b.classList.toggle('gp-spenta', !!motivo);
         b.setAttribute('aria-disabled', String(!!motivo));
         b.setAttribute('aria-label', `${nomeDi(b.dataset.id)}${dentro ? ', già nella barra' : ''}`);

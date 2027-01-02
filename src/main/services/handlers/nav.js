@@ -271,7 +271,7 @@ module.exports = function register(on, ctx) {
     // schede. Inoltriamo alla shell, che clicca il bottone reale, così si
     // riusa tutto il comportamento esistente (menu ancorati, toggle finestra…).
     const { COMANDI_CHAT } = require('../../barraLaterale');
-    const allowed = ['home', 'settings', 'apps', 'account', 'fullscreen', 'minimize', ...Object.keys(COMANDI_CHAT)];
+    const allowed = ['home', 'settings', 'account', 'fullscreen', 'minimize', ...Object.keys(COMANDI_CHAT)];
     const command = String(msg.command || '').trim().toLowerCase();
     if (!allowed.includes(command)) {
       return { ok: false, error: `comando shell non consentito: "${command}"` };

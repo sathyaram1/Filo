@@ -2,7 +2,7 @@
 // file, riportata com'era appena aperta prima di ogni prova (tests/helpers/appCondivisa.mjs); un describe per gruppo.
 
 import { appCondivisa } from './helpers/appCondivisa.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { elencoDellaBarra } from './helpers/barra.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -184,19 +184,11 @@ test.describe('dashboard-live-refresh', () => {
 });
 
 test.describe('dashboard-history-control', () => {
-  // Feedback #2 + #281: il passato dev'essere a portata di un clic da ogni pagina. Da #871 il pulsante sta in fondo alla
-  // barra laterale; dal #872 porta al quaderno delle memorie, che ha preso il posto della Cronologia (chat e schede
-  // chiuse stanno nel filo della home):
-  //   1) nella barra c'è il pulsante Memorie;
-  //   2) cliccandolo si apre davvero il quaderno.
-
-  test('la barra laterale ha un pulsante Memorie che apre il quaderno delle memorie', async ({ app, shell }) => {
+  // Feedback #2 + #281: il passato si raggiunge da ogni pagina, dal «+» della barra laterale.
+  test('l\'elenco del «+» ha Memorie, che apre il quaderno delle memorie', async ({ app, shell }) => {
     await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-    const barra = await barraPage(app);
-    await comandaBarra(app, 'clic');
-    await pannelloFermo(barra);
-
-    const bottone = barra.locator('#fisse [data-comando="history"]');
+    const barra = await elencoDellaBarra(app);
+    const bottone = barra.locator('#elenco .cosa[data-id="memorie"]');
     await expect(bottone).toBeVisible();
     await expect(bottone).toHaveAttribute('aria-label', 'Memorie');
 

@@ -96,6 +96,7 @@ module.exports = function register(on, ctx) {
       voce: tra(msg?.voce, VOCI, 'pronto'),
       spento: tra(msg?.spento, SPENTI, ''),
       daPerdere: msg?.daPerdere === true,
+      detta: msg?.detta === true,
     };
     s.tabs.barra?.aggiornaNav();
     return { ok: true };
@@ -114,9 +115,11 @@ module.exports = function register(on, ctx) {
     return globalThis.SN_PANNELLI_APP?.catalogo(app) ? app : '';
   };
 
-  on(MSG.PANNELLO_APP_LEGGI, soloFilo(async (msg) => {
+  on(MSG.PANNELLO_APP_LEGGI, soloFilo(async (msg, sender) => {
     const app = appDi(msg);
     if (!app) return { ok: false, error: 'app sconosciuta' };
+    const s = app === 'home' ? schedaDi(sender) : null;
+    if (s) { s.tab.casaPronta = true; s.tabs.barra?._consegnaInCasa(); }
     return { ok: true, stato: await Pannelli.leggi(app) };
   }));
 

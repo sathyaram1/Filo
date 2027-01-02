@@ -1,5 +1,5 @@
 // #871 — le regolazioni della barra laterale: da Preferenze → Avanzate e a parole (la stessa strada
-// dell'azione IMPOSTA_PREFERENZA). Attesa sul bordo, chiusura dopo l'uscita, striscia, apertura dal bordo.
+// dell'azione IMPOSTA_PREFERENZA). Attesa sul bordo, chiusura dopo l'uscita, carta e cartellino, apertura dal bordo.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { barraPage, statoBarra, comandaBarra, pannelloFermo, puntatoreCheSegue } from './helpers/barra.mjs';
@@ -13,7 +13,7 @@ const opzioni = (app) => app.evaluate(({ BrowserWindow }) => {
   return { ...w._filoTabs.barra.opzioni };
 });
 
-test('da Preferenze: l\'attesa sul bordo, la chiusura, la striscia e l\'apertura dal bordo arrivano alla barra', async ({ app, openTab, testServer }) => {
+test('da Preferenze: l\'attesa sul bordo, la chiusura, la carta e l\'apertura dal bordo arrivano alla barra', async ({ app, openTab, testServer }) => {
   const pref = await openTab('filo://preferences/preferences.html');
   await pref.waitForSelector('#barraAttesa', { timeout: 8000 });
   await expect(pref.locator('#barraAttesa')).toHaveValue('250');
@@ -27,15 +27,26 @@ test('da Preferenze: l\'attesa sul bordo, la chiusura, la striscia e l\'apertura
   await pref.locator('#barraUscita').blur();
   // Fuori dai limiti torna dentro, a vista: il campo dice il valore in uso.
   await expect(pref.locator('#barraUscita')).toHaveValue('100');
+  // Da dove la carta compare, quanto sporge, il cartellino.
+  await pref.locator('#barraDa').fill('20');
+  await pref.locator('#barraDa').blur();
+  await pref.locator('#barraSporge').fill('30');
+  await pref.locator('#barraSporge').blur();
+  await pref.locator('#barraCartellino').uncheck();
   await pref.locator('#barraStriscia').uncheck();
   // Le schede che scendono dal bordo alto a schermo intero (#1246) hanno lo stesso posto e la stessa strada.
   await expect(pref.locator('#barraSchede')).toBeChecked();
   await pref.locator('#barraSchede').uncheck();
-  await expect.poll(() => opzioni(app)).toEqual({ spinta: true, attesaMs: 900, uscitaMs: 100, striscia: false, schede: false, bloccata: false });
+  await expect.poll(() => opzioni(app)).toEqual({ spinta: true, attesaMs: 900, uscitaMs: 100, striscia: false, schede: false, bloccata: false, cartellino: false, sporge: 30, da: 20 });
 
   const sito = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
-  await expect(barra.locator('html.senza-striscia')).toHaveCount(1);
+  // Spenta, vicino al bordo non esce niente.
+  await sito.mouse.move(60, 300);
+  await sito.mouse.move(40, 300);
+  await pausa(500);
+  expect((await statoBarra(app)).visibile).toBe(false);
+  await sito.mouse.move(500, 300);
   // Con 900 ms di attesa, dopo mezzo secondo sul bordo è ancora chiusa; poco dopo si apre, e resta aperta
   // anche dove il pannello dice «dentro» in ritardo (una macchina carica: #1216.2).
   await app.evaluate(({ BrowserWindow }) => {
@@ -44,7 +55,7 @@ test('da Preferenze: l\'attesa sul bordo, la chiusura, la striscia e l\'apertura
     b._messaggio = (c, d) => (c === 'barra:dentro' ? setTimeout(() => m(c, d), 300) : m(c, d));
   });
   await puntatoreCheSegue(app);
-  await barra.mouse.move(1, 300);
+  await sito.mouse.move(1, 300);
   await pausa(500);
   expect((await statoBarra(app)).aperta).toBe(false);
   await expect.poll(async () => (await statoBarra(app)).aperta, { timeout: 3000 }).toBe(true);
@@ -57,9 +68,19 @@ test('da Preferenze: l\'attesa sul bordo, la chiusura, la striscia e l\'apertura
   await expect.poll(async () => (await statoBarra(app)).aperta, { timeout: 1000 }).toBe(false);
 });
 
-test('a parole: «non aprire la barra spingendo sul bordo» la spegne, «striscia sì» la rimette', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, SITO);
+test('a parole: «non aprire la barra spingendo sul bordo» la spegne, «carta sì» la rimette', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
+  await puntatoreCheSegue(app);
+  // La carta vera, col mouse vicino al bordo.
+  const esce = async () => {
+    await page.mouse.move(600, 300);
+    await pausa(300);
+    await page.mouse.move(60, 300);
+    await page.mouse.move(40, 300);
+    await pausa(500);
+    return (await statoBarra(app)).carta;
+  };
   const applica = (chiave, valore) => app.evaluate(async (_e, [k, v]) => {
     const built = globalThis.SN_PREF.buildPreferencePartial(k, v);
     if (!built || built.rifiuto) return built;
@@ -69,41 +90,59 @@ test('a parole: «non aprire la barra spingendo sul bordo» la spegne, «strisci
 
   expect((await applica('barra_spinta', 'no')).label).toMatch(/non si apre/);
   await expect.poll(async () => (await opzioni(app)).spinta).toBe(false);
-  await barra.mouse.move(1, 300);
-  await pausa(700);
+  await page.mouse.move(1, 300);
+  await pausa(900);
   expect((await statoBarra(app)).aperta).toBe(false);
 
   expect((await applica('barra_attesa', '10 secondi')).rifiuto).toMatch(/10\.000 ms è fuori dai limiti/);
   expect((await opzioni(app)).attesaMs).toBe(250);
 
+  await applica('barra_cartellino', 'no');
   await applica('barra_striscia', 'no');
-  await expect(barra.locator('html.senza-striscia')).toHaveCount(1);
+  await expect.poll(async () => (await opzioni(app)).striscia).toBe(false);
+  expect(await esce()).toBe(false);
   await applica('striscia', 'sì');
-  await expect(barra.locator('html.senza-striscia')).toHaveCount(0);
+  await expect.poll(async () => (await opzioni(app)).striscia).toBe(true);
+  expect(await esce()).toBe(true);
 
-  // La barra si apre ancora dalla scorciatoia e dalla striscia.
+  // La barra si apre ancora dalla scorciatoia.
   await comandaBarra(app, 'tasto');
   await pannelloFermo(barra);
   expect((await statoBarra(app)).aperta).toBe(true);
 });
 
-// #871.6 (D-11, opzione 1): col video a tutto schermo la striscia non resta sopra il film; il bordo e il tasto aprono ancora.
-test('a tutto schermo la striscia del bordo è spenta, e la barra si apre lo stesso dal bordo e col tasto', async ({ app, openTab, testServer }) => {
+test('«fammi rivedere il cartellino» in chat lo fa tornare anche con la carta e il cartellino spenti', async ({ app, openTab, testServer }) => {
+  await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { barraLaterale: { striscia: false, cartellino: false } } }, { url: 'filo://preferences/preferences.html' }));
+  await testServer.openReady(openTab, SITO);
+  const invito = () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra.invito === true);
+  await pausa(1500);
+  expect(await invito()).toBe(false);
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra.comandoChat('sidebar_tag'));
+  await expect.poll(invito).toBe(true);
+  expect(await opzioni(app)).toMatchObject({ striscia: true, cartellino: true });
+});
+
+// #871.6 (D-11, opzione 1): col video a tutto schermo la carta non esce sopra il film; il bordo e il tasto aprono ancora.
+test('a tutto schermo la carta non esce, e la barra si apre lo stesso dal bordo e col tasto', async ({ app, openTab, testServer }) => {
   const url = testServer.html('<!doctype html><title>Film</title><body style="margin:0;background:#000"><div id="v" style="width:100vw;height:100vh;background:#050505"></div><script>document.getElementById("v").addEventListener("click",()=>document.getElementById("v").requestFullscreen())</script></body>');
   const page = await openTab(url);
   await page.waitForFunction(() => document.documentElement.dataset.filoReady === '1');
-  const barra = await barraPage(app);
-  const accesa = () => barra.evaluate(() => {
-    const s = document.getElementById('striscia');
-    return s.getBoundingClientRect().width > 0 && Number(getComputedStyle(s, '::before').opacity) > 0;
-  });
-  expect(await accesa()).toBe(true);
+  await barraPage(app);
+  await puntatoreCheSegue(app);
+  const esce = async () => {
+    await page.mouse.move(600, 300);
+    await pausa(300);
+    await page.mouse.move(60, 300);
+    await page.mouse.move(40, 300);
+    await pausa(500);
+    return (await statoBarra(app)).visibile;
+  };
+  expect(await esce()).toBe(true);
   await page.locator('#v').click();
   await expect.poll(async () => (await statoBarra(app)).schermoIntero, { timeout: 8000 }).toBe(true);
-  await expect.poll(accesa, { timeout: 3000 }).toBe(false);
+  expect(await esce()).toBe(false);
 
-  await puntatoreCheSegue(app);
-  await barra.mouse.move(1, 300);
+  await page.mouse.move(1, 300);
   await expect.poll(async () => (await statoBarra(app)).aperta, { timeout: 3000 }).toBe(true);
   expect((await statoBarra(app)).motivo).toBe('spinta');
   await comandaBarra(app, 'chiudi');
@@ -117,8 +156,8 @@ test('a tutto schermo la striscia del bordo è spenta, e la barra si apre lo ste
   await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
   await comandaBarra(app, 'chiudi');
 
-  // Uscendo dallo schermo intero la striscia torna.
+  // Uscendo dallo schermo intero la carta torna.
   await page.evaluate(() => document.exitFullscreen());
   await expect.poll(async () => (await statoBarra(app)).schermoIntero, { timeout: 8000 }).toBe(false);
-  await expect.poll(accesa, { timeout: 3000 }).toBe(true);
+  expect(await esce()).toBe(true);
 });

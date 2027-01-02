@@ -222,7 +222,7 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
     const m = win.getChildWindows().find((c) => decodeURIComponent(c.webContents.getURL()).includes('popupApi'));
     process.kill(m.webContents.getOSProcessId(), 'SIGKILL');
     // Il clic arriva mentre il processo muore: l'apertura in corso non si perde.
-    if (s) win.webContents.send('shell:trigger-button', { command: 'apps' });
+    if (s) win.webContents.send('shell:trigger-button', { command: 'settings' });
   }, subito);
 
   // Morto a menu chiuso: il clic successivo lo mostra, in una finestra nuova.
@@ -241,6 +241,6 @@ test('se il processo del menu muore, il clic dopo e quello in corso lo fanno com
   await expect.poll(() => nuovo(primo.id), { timeout: 8000 }).toBe(true);
   await crolla(true);
   await expect.poll(async () => (await infoMenu(app))?.visibile, { timeout: 8000 }).toBe(true);
-  await expect((await menuAperto(app)).locator('.menu')).toContainText('Download');
+  await expect((await menuAperto(app)).locator('.menu')).toContainText('Preferenze');
   await chiudiConEsc(app);
 });

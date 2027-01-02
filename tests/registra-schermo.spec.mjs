@@ -6,7 +6,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { readdirSync, readFileSync, statSync, mkdirSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { premiNellaBarra, barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { premiNellaBarra, barraPage, comandaBarra, pannelloFermo, mettiNellaBarra } from './helpers/barra.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 
 const SHOTS = 'tests/.shots';
@@ -81,6 +81,7 @@ async function registraTreSecondi(app, p, { ferma, fonte = '#fonti .fonte[data-t
 
 test('dalla barra: «solo schermo» lascia un file solo, col video e senza audio, nei Download e nel loro elenco', async ({ app }) => {
   const dir = await cartellaDownload(app);
+  await mettiNellaBarra(app, ['registra']);
   await premiNellaBarra(app, 'registra');
   const p = await finestra(app);
   // Il pulsante della barra mentre registra diventa «Ferma la registrazione».

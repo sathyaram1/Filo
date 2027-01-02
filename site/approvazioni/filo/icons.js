@@ -87,6 +87,17 @@
   // --- Salva per dopo (bookmark)
   const saveForLater =
     `<path d="M7 4h10a1 1 0 0 1 1 1v15.2l-6-3.8-6 3.8V5a1 1 0 0 1 1-1z"/>`;
+  // Aperti per dopo: il segnalibro già dentro un libro aperto. Uguale a «Salva per dopo» non si distinguerebbe (#4318).
+  const apertiPerDopo =
+    `<path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.500 5-2 9-2v-14c-4 0-7 .5-9 2z"/>` +
+    `<path d="M15.500 5v7l2-1.500 2 1.500V4.600"/>`;
+  // Nuova scheda: una scheda col più, perché il «+» da solo apre l'elenco delle voci.
+  const nuovaScheda =
+    `<path d="M2.5 19.500h19"/>` +
+    `<path d="M5 19.500V7a2.500 2.500 0 0 1 2.500-2.500h9A2.500 2.500 0 0 1 19 7v12.500"/>` +
+    `<path d="M12 8.500v7"/><path d="M8.500 12h7"/>`;
+  const orologio =
+    `<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.2 2"/>`;
 
   // --- Download: freccia verso il basso che entra in un vassoio.
   const download =
@@ -1092,7 +1103,7 @@
 
   const TUTTE = {
     ...ferme({
-      filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
+      apertiPerDopo, nuovaScheda, orologio, filoLogo, image, close, colorPicker, transparency, novita, incognito, user, dizionario, minimize, home, models,
       openForLater, qrCode, feedback, credits, redteam, decks, scacchissimi, note, folder, alarmShift, posponi5, posponi10, calendar, archive,
       esci, terminal, boxOff, megaphone, globePinned, batteryPlugged, ethernet, windowFrame, desktopIcons, brush, mailOpen,
       readPage, typeText, testoGrezzo, fileNew, attach, memory, bold, italic, link, question, help, tabs, list, sparkles, warning,

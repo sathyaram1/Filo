@@ -37,6 +37,21 @@
   const fattore = () => (T() && T().motionFactor ? T().motionFactor() : 1);
   const zoom = () => Number(getComputedStyle(document.documentElement).getPropertyValue('--sn-zoom')) || 1;
 
+  // Il motore, uno per i due lati: di qua la barra destra, allo specchio la sinistra (src/renderer/cartaSinistra.js).
+  // Se l'arrivo cambia a metà strada il pezzo riparte da dov'è, alla velocità che ha.
+  const pezzi = (elTag, elCarta) => [
+    { el: elTag, larga: LARGO_TAG, x: 0, v: 0, verso: 0, k: 95, c: 13 },
+    { el: elCarta, larga: LARGA_CARTA, x: 0, v: 0, verso: 0, k: 170, c: 26 },
+  ];
+  function molla(q, meta, dt) {
+    for (let t = dt; t > 0; t -= 0.004) {
+      const h = Math.min(t, 0.004);
+      q.v += (q.k * (meta - q.x) - q.c * q.v) * h;
+      q.x += q.v * h;
+    }
+  }
+  const arrivato = (q, meta) => Math.abs(meta - q.x) < 0.05 && Math.abs(q.v) < 0.5;
+
   // p: { pannello, app(), aperto(), ospite(), invitabile() → bool (il tipo non è conosciuto, la barra è chiusa), pronto() → bool
   //      (il contenuto si vede), opzioni(), menuAperto(), scorre() → el, apri(), menu(x, y, nodo, cartellino), chiedi(tipo) → Promise }
   function crea(p) {
@@ -48,9 +63,8 @@
     const elCarta = nodo.querySelector('.pd-carta');
     document.body.appendChild(nodo);
 
-    // ── il movimento: un motore solo. Se l'arrivo cambia a metà strada il pezzo riparte da dov'è, alla velocità che ha ──
-    const tag = { el: elTag, larga: LARGO_TAG, x: 0, v: 0, verso: 0, k: 95, c: 13 };
-    const carta = { el: elCarta, larga: LARGA_CARTA, x: 0, v: 0, verso: 0, k: 170, c: 26 };
+    // ── il movimento ──
+    const [tag, carta] = pezzi(elTag, elCarta);
     let tira = 0;
     let prima = 0;
     let gira = 0;
@@ -87,13 +101,9 @@
       for (const q of [tag, carta]) {
         const meta = q.verso ? q.verso + (q === tag ? tira : 0) : 0;
         if (ferma) { q.x = meta; q.v = 0; } else {
-          for (let t = dt; t > 0; t -= 0.004) {
-            const h = Math.min(t, 0.004);
-            q.v += (q.k * (meta - q.x) - q.c * q.v) * h;
-            q.x += q.v * h;
-          }
+          molla(q, meta, dt);
         }
-        if (Math.abs(meta - q.x) < 0.05 && Math.abs(q.v) < 0.5) { q.x = meta; q.v = 0; } else vivo = true;
+        if (arrivato(q, meta)) { q.x = meta; q.v = 0; } else vivo = true;
         q.el.style.transform = `translateX(${(q.larga - q.x).toFixed(2)}px)`;
         q.el.style.visibility = q.x > 0.3 ? 'visible' : 'hidden';
       }
@@ -285,5 +295,5 @@
     };
   }
 
-  global.SN_LINGUETTA_DESTRA = Object.freeze({ crea });
+  global.SN_LINGUETTA_DESTRA = Object.freeze({ crea, DISEGNO, pezzi, molla, arrivato, LARGO_TAG, SOSTA_MS, TREMOLIO, TIRA_PX, TIRA_DA });
 })(typeof globalThis !== 'undefined' ? globalThis : this);

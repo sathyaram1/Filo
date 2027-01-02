@@ -928,6 +928,7 @@ function annuncia() {
     const { MSG } = globalThis.SN_MSG;
     require('./handlers').broadcastToFiloPages({ type: MSG.SISTEMA_AGGIORNATO, stato: statoDaDare() });
   } catch (_) {}
+  try { for (const w of electron().BrowserWindow.getAllWindows()) w._filoTabs?.barra?.sistemaCambiato?.(); } catch (_) {}
 }
 
 // #2394 — le radio lette più di due giri fa (il lettore dormiva, o il PowerShell sta ripartendo) non si danno per

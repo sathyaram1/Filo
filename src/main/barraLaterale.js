@@ -1,89 +1,49 @@
-// Barra laterale dal bordo sinistro (#871), una per finestra: una vista sopra la scheda, stretta
-// quanto la striscia d'indizio da chiusa e quanto il pannello da aperta. Un sito non ci arriva.
+// Barra laterale dal bordo sinistro (#871, #4318), una per finestra: una vista sopra la scheda, che da chiusa c'è solo
+// mentre esce la carta del bordo. Un sito non ci arriva. I pezzi: src/main/barra/.
 // Regole: patterns/globale-nella-barra-contestuale-nel-tasto-destro.md
 
 const path = require('node:path');
 const { collegaScorciatoie } = require('./shortcuts');
 const { VuotoDellaVista } = require('./vuotoDellaVista');
 const Layout = require('./services/layoutIcone');
-const Registro = require('./services/registroCambi');
 const RedteamGate = require('./services/redteamGate');
+const InPausa = require('./services/inPausa');
 const AzioniContate = require('./services/azioniContate');
 const Strade = require('./services/contatoriStrade');
-const { tastoPremuto } = require('./tastoDelMouse');
 const RisposteInAttesa = require('./risposteInAttesa');
 const RilascioNellaChat = require('./rilascioNellaChat');
 const { BordoDestro } = require('./bordoDestro');
+const { carta, staccataDalBordo, ATTESA_STACCATA_MS, PANNELLO, Cartellino } = require('./barra/carta');
 
-const STRISCIA = 4;
-const PANNELLO = 56;
-const OMBRA = 16;
+const OMBRA = 24;
+// Il riquadro del volume o del Bluetooth, accanto alla barra.
+const RIQUADRO = 300;
 // Il tempo dell'animazione di chiusura (barra.css): prima la vista resta larga, o il pannello sparisce di colpo.
-const CHIUSURA_MS = 220;
-// A finestra non massimizzata i primi pixel dentro il bordo li prende il sistema per ridimensionare una finestra
-// senza cornice (Electron, FramelessView): lì la vista non riceve niente. La sosta la guarda il main, e la parte
-// viva della striscia (clic, tasto destro) comincia dopo la fascia.
-const BORDO = 5;
-const VICINO = 24;
-const SONDA_MS = 50;
-// Col puntatore fuori dalla pagina (fila delle schede, fuori dalla finestra) si guarda più di rado.
-const SONDA_LONTANO_MS = 150;
+const CHIUSURA_MS = 240;
 // Dopo un ridimensionamento o uno spostamento della finestra il bordo non spinge: era il sistema al lavoro.
 const QUIETE_MS = 600;
-// Dopo un trascinamento dal menu la barra resta un attimo, per vedere dove è finita l'icona.
-const DOPO_POSA_MS = 900;
-// A finestra staccata dal bordo dello schermo la fascia è la presa per ridimensionarla (#1292): chi ci si ferma
-// la sta prendendo, e la spinta aspetta di più. Contro il bordo dello schermo resta l'attesa scelta.
-const ATTESA_STACCATA_MS = 450;
-// Le pagine elencate dal tasto destro su Indietro e Avanti; le altre si contano in fondo, non spariscono.
-const PAGINE_NEL_MENU = 15;
+// Una ricarica premuta che non parte (pagina già ferma) non fa girare l'icona per sempre.
+const RICARICA_MS = 3000;
 
-const FISSE = new Set(['history', 'apps', 'redteam', 'settings', 'account']);
-const MENU_DELLA_SHELL = new Set(['apps', 'settings', 'account']);
-const PAGINE_FISSE = {
-  // Il quaderno delle memorie ha preso il posto della Cronologia (#872): il comando tiene il suo nome per le disposizioni salvate.
-  history: 'filo://quaderno/quaderno.html',
-  redteam: 'filo://redteam/redteam.html',
-};
+const MENU_DELLA_SHELL = Object.freeze({ impostazioni: 'settings', profilo: 'account' });
 const NOME_VAR = /^--[a-z][a-z0-9-]*$/;
-const FASI_FUORI = new Set(['muovi', 'rilascia', 'annulla']);
-// Le icone che un'azione della pagina può cambiare (lo stesso bottone traduce o riporta all'originale).
-const ICONE_DELLA_PAGINA = { translate: new Set(['translate', 'showOriginal']) };
-// Perché l'icona Aiuto è spenta, nel suggerimento: chiavi i18n per i motivi che la pagina riferisce.
-const MOTIVI_AIUTO_SPENTO = { aiuto: 'aiuto_spento_barra', sito: 'aiuto_spento_sito', pagina: 'aiuto_spento_pagina' };
-// Le azioni sulla pagina le esegue Filo dentro la pagina: dove non c'è si spengono dicendo perché (#1343 r1).
-const MOTIVI_AZIONI_SPENTE = { sito: 'aiuto_spento_sito', pagina: 'azioni_spente_pagina', interna: 'azioni_spente_interna', non_web: 'azioni_spente_non_web' };
 // Quelle che portano via l'indirizzo della pagina: una pagina di Filo (tranne l'errore, che sta per il sito) non ne ha uno.
 const AZIONI_CON_INDIRIZZO = new Set(['share', 'qrCode', 'saveForLater']);
 // Quanto un'azione premuta su una pagina in arrivo aspetta che Filo ci sia dentro: oltre, il clic è vecchio.
 const ATTESA_DELLA_PAGINA_MS = 20_000;
-// Le icone che aprono una pagina di Filo, per le strade delle pagine (#1468).
+// Le icone che aprono una pagina di Filo senza dirlo nel registro (`url`), per le strade delle pagine (#1468).
 const PAGINA_DELL_ICONA = {
   openOptions: 'filo://options/options.html', editorApp: 'filo://editor/editor.html', feedbackApp: 'filo://manage/manage.html',
-  home: 'filo://newtab/', newTab: 'filo://newtab/',
+  redteam: 'filo://redteam/redteam.html', home: 'filo://newtab/', newTab: 'filo://newtab/',
 };
 // I comandi della barra che mandano le chat (COMANDO_FINESTRA della home, l'azione «shell» dell'Aiuto), e cosa fanno.
-const COMANDI_CHAT = Object.freeze({ sidebar: 'apri', sidebar_close: 'chiudi', sidebar_lock: 'blocca', sidebar_unlock: 'sblocca' });
-const PAGINE_DAL_MENU = {
-  ai: 'filo://history/history.html',
-  preferenze: 'filo://preferences/preferences.html',
-  regola: 'filo://preferences/preferences.html#sec-barra',
-};
-
-// Staccata: subito a sinistra del suo bordo, all'altezza del puntatore, c'è ancora uno schermo dove il puntatore va.
-function staccataDalBordo(xBordo, y, schermi) {
-  const x = xBordo - 1;
-  return (Array.isArray(schermi) ? schermi : []).some((d) => {
-    const b = d && d.bounds;
-    return !!b && x >= b.x && x < b.x + b.width && y >= b.y && y < b.y + b.height;
-  });
-}
+const COMANDI_CHAT = Object.freeze({ sidebar: 'apri', sidebar_close: 'chiudi', sidebar_lock: 'blocca', sidebar_unlock: 'sblocca', sidebar_all: 'elenco', sidebar_tag: 'cartellino' });
 
 const numero = (v, min = -10000, max = 10000) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
 const testo = (v) => (typeof v === 'string' ? v : String(v == null ? '' : v));
 const opzioniDi = (v) => (globalThis.SN_CONST && globalThis.SN_CONST.opzioniBarraLaterale
   ? globalThis.SN_CONST.opzioniBarraLaterale(v)
-  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccata: false });
+  : { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 12, bloccata: false });
 
 class BarraLaterale {
   constructor(win, tabs, { alto = () => 0 } = {}) {
@@ -100,11 +60,16 @@ class BarraLaterale {
     this.tema = {};
     this.account = null;
     this.suggerimento = false;
+    // L'elenco di tutte le voci nella pagina, e il riquadro rapido di una voce ({ quale, conLaBarra }).
+    this.elenco = false;
+    this.riquadro = null;
+    this.annulli = [];
+    this.siti = {};
     // Un'icona trascinata dalla fila del tasto destro verso la barra (#1434): dove cadrebbe, e le misure per saperlo.
     this.misure = [];
     this.mira = null;
     this.trascinamento = null;
-    this.timer = { uscita: null, stringi: null, fine: null, sonda: null, trascina: null };
+    this.timer = { uscita: null, stringi: null, fine: null, sonda: null, trascina: null, via: null, invito: null, ignorato: null };
     this.ultimoNav = '';
     this.opzioni = opzioniDi(null);
     this.bordo = false;
@@ -113,10 +78,18 @@ class BarraLaterale {
     this.puntoFermo = null;
     this.quieteFino = 0;
     this.ultimaSonda = 0;
+    // La carta del bordo (barra/carta.js): il puntatore è abbastanza vicino, il cartellino è fuori, qualcosa si vede.
+    this.cartaVicina = false;
+    this.invito = false;
+    this.cartaFuori = false;
     this.etichettePagina = null;
     this.comandoInAttesa = null;
+    this.inCasa = null;
     this.ultimaPagina = '';
-    this.strisciaPx = STRISCIA;
+    // Le icone della barra che si muovono: solo quelle appena premute (#4318).
+    this.ricaricate = new Map();
+    this.premute = new Map();
+    this.chiuse = true;
     // Quanto la pagina si sposta a destra per la barra bloccata aperta (#1431), e se il lucchetto valeva all'ultimo sguardo.
     this.spazioPagina = 0;
     this.teneva = false;
@@ -129,19 +102,21 @@ class BarraLaterale {
       // Un clic arrivato alla pagina chiude la barra come ogni clic sulla pagina, e la tastiera torna a lei.
       primaDelClic: (tasto) => { if (tasto === 'left') this.chiudi(); this._restituisciTastiera(); },
     });
-    // Il Red Team in pausa (#896) compare in fondo alla barra solo a chi lo vede, e sparisce senza riavviare.
+    // Ciò che è in pausa (#896) compare solo a chi lo vede, e sparisce senza riavviare.
     this._smettiRedteam = RedteamGate.suCambio(() => this._invia());
-    if (win && typeof win.once === 'function') win.once('closed', () => { this._smettiRedteam(); this._butta(); });
+    this._smettiPausa = InPausa.suCambio(() => this._invia());
+    if (win && typeof win.once === 'function') win.once('closed', () => { this._smettiRedteam(); this._smettiPausa(); this._butta(); });
     if (win && typeof win.on === 'function') {
       const quiete = () => { this.quieteFino = Date.now() + QUIETE_MS; this.puntoFermo = this._punto(); this._segnaBordo(false); this._guarda(); };
       for (const ev of ['will-resize', 'resize', 'move']) win.on(ev, quiete);
-      for (const ev of ['focus', 'show', 'restore']) win.on(ev, () => this._guarda());
+      for (const ev of ['focus', 'show', 'restore']) win.on(ev, () => { this._guarda(); this._forseInvito(); });
       for (const ev of ['maximize', 'unmaximize', 'enter-full-screen', 'leave-full-screen', 'restore']) win.on(ev, () => this.posa());
     }
     // La fila delle schede: chi trascina una scheda fino al bordo tiene premuto un tasto lì, non nella pagina.
     const shell = win && win.webContents;
     if (shell && typeof shell.on === 'function') shell.on('input-event', (_e, input) => this._inputDellaShell(input));
     Layout.leggi({ incognito: this._incognito() }).then((l) => this.disposizione(l)).catch(() => {});
+    this._leggiSiti();
     try {
       const letta = globalThis.SN_STORAGE?.getSettings?.();
       if (letta && typeof letta.then === 'function') {
@@ -150,12 +125,14 @@ class BarraLaterale {
     } catch (_) {}
   }
 
-  // Preferenze → Avanzate, la chat e il tasto destro sulla striscia: tutte le scritture passano da applySettingsUpdate.
+  // Preferenze → Avanzate, la chat e il tasto destro sul bordo: tutte le scritture passano da applySettingsUpdate.
   impostazioni(v) {
     this.opzioni = opzioniDi(v);
     if (!this.opzioni.spinta) { this._ferma('sonda'); this._segnaBordo(false); } else this._guarda();
     this._seguiLucchetto();
+    this._forseInvito();
     this._invia();
+    this._seguiCarta();
   }
 
   // ── il lucchetto (#1431) ─────────────────────────────────────────────────
@@ -208,6 +185,9 @@ class BarraLaterale {
     if (!op) return null;
     if (op === 'apri') { const gia = this.aperta; this.apri('chat'); return { op, gia }; }
     if (op === 'chiudi') { const gia = !this.aperta; this.chiudi({ forza: true }); return { op, gia }; }
+    if (op === 'elenco') { const gia = this.elenco; this.apri('chat'); this.mostraElenco(true); return { op, gia }; }
+    // La strada delle Preferenze: con la carta o il cartellino spenti non uscirebbe niente.
+    if (op === 'cartellino') { await this._scriviOpzioni({ striscia: true, cartellino: true }, null); return { op, gia: false }; }
     const v = op === 'blocca';
     const gia = !!this.opzioni.bloccata === v;
     await this.blocca(v, null);
@@ -237,15 +217,27 @@ class BarraLaterale {
     this._segnaBordo(false);
     const giaAperta = this.aperta;
     this.aperta = true;
-    if (!giaAperta) this._apertaRicerca();
-    // Il perché dell'apertura, per i contatori (#1471): resta quello del primo gesto anche se poi ne arriva un altro.
-    if (!giaAperta) this.apertura = { motivo, t0: Date.now(), esito: '' };
+    if (!giaAperta) {
+      // Aperta in qualunque modo, la barra non è più da presentare.
+      Cartellino.segnaVisto();
+      this.invito = false;
+      this.invitoRientra = false;
+      this._fineInvito();
+      this.cartaVicina = false;
+      this.cartaFuori = false;
+      this._apertaRicerca();
+      this._leggiSiti();
+      this._guardaChiuse();
+      // Il perché dell'apertura, per i contatori (#1471): resta quello del primo gesto anche se poi ne arriva un altro.
+      this.apertura = { motivo, t0: Date.now(), esito: '' };
+    }
     // Bloccata resta aperta qualunque gesto l'abbia aperta: solo la tastiera tiene il suo motivo, per il fuoco.
     const come = this._tiene() && motivo !== 'tasto' ? 'bloccata' : motivo;
     if (!giaAperta || come === 'tasto') this.motivo = come;
     if (!giaAperta) this.dentro = false;
     if (!this._spingi()) this.posa();
     this._invia({ fuoco: come === 'tasto' });
+    this._seguiComputer();
     if (come === 'tasto' && this.vista) { try { this.vista.webContents.focus(); } catch (_) {} }
     if (!giaAperta) this._chiediEtichette();
     // Aperta dal bordo che la vista non vede: la sonda resta a guardare dove va il puntatore.
@@ -257,6 +249,9 @@ class BarraLaterale {
     this._ferma('uscita');
     this._ferma('fine');
     if (!this.aperta) return;
+    this.mostraElenco(false);
+    this._chiudiRiquadro();
+    this._ferma('uscita');
     if (!forza && this._tiene()) { this._lasciaTastiera(); return; }
     // Da tastiera il fuoco l'ha preso lei: torna alla scheda anche se il sistema non lo dice ancora.
     const avevaFuoco = this._haFuoco() || this.motivo === 'tasto';
@@ -267,9 +262,11 @@ class BarraLaterale {
     this.motivo = null;
     this.dentro = false;
     this.mira = null;
+    this.annulli = [];
     this._nascondiSuggerimento();
     this._spingi();
     this._invia();
+    this._seguiComputer();
     this._ferma('stringi');
     this.timer.stringi = setTimeout(() => { this.timer.stringi = null; if (!this.aperta) this.posa(); }, require('./movimento').ms(CHIUSURA_MS));
     if (avevaFuoco) this._restituisciTastiera();
@@ -277,6 +274,24 @@ class BarraLaterale {
     this.puntoFermo = this._punto();
     this._ferma('sonda');
     this._guarda();
+  }
+
+  // Il «+»: tutte le voci nella pagina. Finché è aperto la barra non si chiude.
+  mostraElenco(v) {
+    if (this.elenco === !!v || (v && !this.aperta)) return;
+    this.elenco = !!v;
+    if (v) {
+      this.riquadro = null;
+      this._ferma('uscita');
+      this._contaGesto('altro_del_menu', { aperto: true });
+      this._leggiSiti();
+      this._guardaChiuse();
+    } else this.annulli = [];
+    this._nascondiSuggerimento();
+    this.posa();
+    this._invia({ fuoco: this.motivo === 'tasto' });
+    this._seguiComputer();
+    if (!v && !this.dentro && !['tasto', 'chat'].includes(this.motivo)) this._programmaUscita();
   }
 
   // La barra come pannello in cui si cerca una voce (#1461): dall'apertura alla prima scelta, a che posto era la voce
@@ -316,13 +331,6 @@ class BarraLaterale {
     return this.letture;
   }
 
-  // Le voci fisse stanno sotto le icone, in quest'ordine (src/renderer/barra.js); il red-team solo se si vede.
-  _posizioneFissa(comando) {
-    const fisse = ['history', 'apps', 'redteam', 'account', 'settings'].filter((c) => c !== 'redteam' || RedteamGate.visibile());
-    const i = fisse.indexOf(comando);
-    return i < 0 ? 0 : this._icone().length + i + 1;
-  }
-
   // `via`: da quale strada il gesto, per le strade delle azioni (#1468); lo spunto dal bordo e la maniglia no.
   commuta(motivo = 'clic', via = '') {
     if (via) Strade.misura('azione', 'barra_laterale', via, { incognito: this._incognito() });
@@ -344,13 +352,17 @@ class BarraLaterale {
       return true;
     }
     if (this.destro.tasto(input)) return true;
-    if (this.aperta && String(input.key || '') === 'Escape') {
-      // Bloccata, l'Esc è della pagina; dalla barra presa da tastiera rende la tastiera alla pagina.
-      if (this._tiene() && this.motivo !== 'tasto') return false;
-      this.chiudi();
-      return true;
-    }
-    return false;
+    if (!this.aperta) return false;
+    const k = String(input.key || '');
+    // L'elenco copre la pagina: l'ultimo cambio si annulla qui, non nel testo che c'è sotto.
+    if (this.elenco && (input.control || input.meta) && !input.shift && !input.alt && k.toLowerCase() === 'z') { this._annulla(); return true; }
+    if (k !== 'Escape') return false;
+    if (this.elenco) { this.mostraElenco(false); return true; }
+    if (this.riquadro) { this._lasciaRiquadro(); return true; }
+    // Bloccata, l'Esc è della pagina; dalla barra presa da tastiera rende la tastiera alla pagina.
+    if (this._tiene() && this.motivo !== 'tasto') return false;
+    this.chiudi();
+    return true;
   }
 
   // Input vero di una vista della finestra: conta solo quello di ciò che l'utente vede sotto la barra (l'avviso del
@@ -360,7 +372,7 @@ class BarraLaterale {
     // Anche la pagina sotto i riquadri di Filo (#1509.3): fuori dalla loro cornice i gesti arrivano a lei.
     const t = this._attiva();
     const pagina = !!t && t.view && t.view.webContents === wc && this.tabs.paginaScoperta(t);
-    if (wc && ((sotto && sotto.webContents === wc) || pagina)) this.inputAltrove(input);
+    if (wc && ((sotto && sotto.webContents === wc) || pagina)) this.inputAltrove(this.vuoto.comEra(wc, input));
   }
 
   inputAltrove(input) {
@@ -379,10 +391,9 @@ class BarraLaterale {
     if (!this.aperta) {
       // Uscendo dalla pagina il puntatore può andare dove la pagina non lo vede più (la fascia del sistema,
       // fuori dalla finestra): da lì lo guarda il main, anche arrivando di corsa.
-      if (input.type === 'mouseLeave') this._guarda();
-      else if (input.type === 'mouseMove') this._forseBordo();
+      if (input.type === 'mouseLeave') { this._guarda(); this._puntatoreUscito(); } else if (input.type === 'mouseMove') { this._forseBordo(); this._puntatoreSullaPagina(input); }
+      return;
     }
-    if (!this.aperta) return;
     if (input.type === 'mouseDown' && (input.button || 'left') === 'left') { this.chiudi(); return; }
     if (input.type !== 'mouseMove') return;
     // La pagina riceve il puntatore solo dove la barra non c'è: vale più di un'uscita persa per strada.
@@ -392,139 +403,11 @@ class BarraLaterale {
   }
 
   _programmaUscita() {
-    if (this.timer.uscita || this.trascinamento || this._tiene()) return;
+    if (this.timer.uscita || this.trascinamento || this._tiene() || this.elenco || this.riquadro) return;
     this.timer.uscita = setTimeout(() => {
       this.timer.uscita = null;
-      if (!this.dentro && !this.trascinamento) this.chiudi();
+      if (!this.dentro && !this.trascinamento && !this.elenco && !this.riquadro) this.chiudi();
     }, this.opzioni.uscitaMs);
-  }
-
-  // ── il bordo che la vista non vede ───────────────────────────────────────
-  // Finché il puntatore non è dentro la pagina lontano dal bordo, il main lo guarda da sé: chi ci arriva di
-  // corsa, o rientra da fuori della finestra, nella pagina non lascia traccia.
-
-  // Dalla pagina: il puntatore si muove, forse verso il bordo.
-  _forseBordo() {
-    if (this.timer.sonda) return;
-    const ora = Date.now();
-    if (ora - this.ultimaSonda < 40) return;
-    this.ultimaSonda = ora;
-    if (this._dovePuntatore() !== 'lontano') this._guarda();
-  }
-
-  // Il puntatore potrebbe essere fuori dalla pagina: la guardia parte, e si ferma da sola quando ci rientra.
-  _guarda() {
-    if (this.aperta || this.timer.sonda || !this.opzioni.spinta || !this._guardabile()) return;
-    this._sonda(0);
-  }
-
-  _guardabile() {
-    return !!(this.win && !this.win.isDestroyed() && this.win.isVisible() && !this.win.isMinimized());
-  }
-
-  _sonda(dopo = SONDA_MS) {
-    this._ferma('sonda');
-    this.timer.sonda = setTimeout(() => {
-      this.timer.sonda = null;
-      const { dove, punto, nellaPagina } = this._puntatore();
-      if (this.aperta) {
-        // Aperta dal bordo: se il puntatore se ne va senza passare dal pannello, si chiude come uscendo.
-        if (this.motivo !== 'spinta' || this.dentro) return;
-        if (dove === 'lontano') this._programmaUscita();
-        else this._sonda();
-        return;
-      }
-      if (!this.opzioni.spinta || !this._guardabile()) { this._segnaBordo(false); return; }
-      const quiete = Date.now() < this.quieteFino;
-      // Finito un ridimensionamento dal bordo il puntatore è ancora lì: conta solo quando si muove di nuovo.
-      if (quiete && punto) this.puntoFermo = punto;
-      const fermo = !!this.trascinamento || this.tasti.scheda || this.tasti.shell || quiete;
-      if (dove === 'bordo' && !fermo && this._mosso(punto)) {
-        if (!this.bordoDal) this.bordoDal = Date.now();
-        this._segnaBordo(true);
-        if (Date.now() - this.bordoDal >= this._attesaSulBordo(punto)) { this.apri('spinta'); return; }
-      } else {
-        this._segnaBordo(false);
-      }
-      // Dentro la pagina, lontano dal bordo, il puntatore lo racconta lei.
-      if (dove === 'lontano' && nellaPagina) return;
-      this._sonda(dove === 'lontano' ? SONDA_LONTANO_MS : SONDA_MS);
-    }, dopo);
-  }
-
-  // Solo dove la fascia è del sistema (finestra non massimizzata): lì si ridimensiona.
-  _attesaSulBordo(punto) {
-    const base = this.opzioni.attesaMs;
-    if (!punto || this._larghezzaChiusa() === STRISCIA) return base;
-    try {
-      const cb = this.win.getContentBounds();
-      return staccataDalBordo(cb.x, punto.y, require('electron').screen.getAllDisplays()) ? base + ATTESA_STACCATA_MS : base;
-    } catch (_) { return base; }
-  }
-
-  // Dopo un rilascio o una chiusura il bordo conta solo quando il puntatore si muove: chi finisce lì una
-  // selezione o il trascinamento di una scheda, o chiude la barra col puntatore sul bordo, non sta spingendo.
-  _mosso(p) {
-    const f = this.puntoFermo;
-    if (!f || !p) return true;
-    if (p.x === f.x && p.y === f.y) return false;
-    this.puntoFermo = null;
-    return true;
-  }
-
-  // Chi trascina o seleziona arriva sul bordo con un tasto premuto: non spinge. Il movimento dice se il
-  // tasto è ancora giù, anche quando il rilascio è andato a un'altra vista.
-  _tasti(chi, input) {
-    const t = input && input.type;
-    if (t === 'mouseDown') this.tasti[chi] = true;
-    else if (t === 'mouseUp') {
-      this.tasti[chi] = false;
-      this.puntoFermo = this._punto();
-      this._guarda();
-      this.destro.tastoLasciato();
-    } else if (t === 'mouseMove') {
-      this.tasti[chi] = Boolean(tastoPremuto(input));
-    }
-  }
-
-  _inputDellaShell(input) {
-    if (!input) return;
-    this._tasti('shell', input);
-    // Dalla fila delle schede il puntatore scende lungo il bordo senza passare dalla pagina.
-    if (input.type === 'mouseMove' || input.type === 'mouseLeave') this._guarda();
-    this.destro.inputDellaShell(input);
-  }
-
-  _punto() {
-    try { return require('electron').screen.getCursorScreenPoint(); } catch (_) { return null; }
-  }
-
-  _dovePuntatore() { return this._puntatore().dove; }
-
-  // dove: 'bordo' nella fascia del sistema, 'vicino' sulla pagina a due passi, 'lontano' altrove.
-  // nellaPagina: sopra la scheda, sotto la fila delle schede.
-  _puntatore() {
-    const via = { dove: 'lontano', punto: null, nellaPagina: false };
-    if (!this._guardabile()) return via;
-    let p = null;
-    let cb = null;
-    try {
-      p = require('electron').screen.getCursorScreenPoint();
-      cb = this.win.getContentBounds();
-    } catch (_) { return via; }
-    const alto = cb.y + Math.max(0, Math.round(this.alto()));
-    const dx = p.x - cb.x;
-    const inAltezza = p.y >= alto && p.y < cb.y + cb.height;
-    const nellaPagina = inAltezza && dx >= BORDO && dx < cb.width;
-    if (!inAltezza || dx < 0 || dx >= VICINO) return { dove: 'lontano', punto: p, nellaPagina };
-    return { dove: dx < BORDO ? 'bordo' : 'vicino', punto: p, nellaPagina };
-  }
-
-  _segnaBordo(v) {
-    if (!v) this.bordoDal = 0;
-    if (this.bordo === !!v) return;
-    this.bordo = !!v;
-    this._invia();
   }
 
   _ferma(nome) {
@@ -547,7 +430,9 @@ class BarraLaterale {
     if (this._spingi()) return;
     const vista = this._vista();
     if (!vista) return;
-    const [, H] = this.win.getContentSize();
+    const largo = this.aperta || this.timer.stringi;
+    if (!largo) { this.cimaAperta = null; this._seguiCarta(); this.aggiornaNav(); return; }
+    const [W, H] = this.win.getContentSize();
     // Aperta a schermo intero sotto le schede scese: quando la fila risale la barra resta dov'è, sotto il puntatore (#1343).
     const altoOra = Math.max(0, Math.round(this.alto()));
     const schermoIntero = !!this.tabs.contentFullscreen;
@@ -555,25 +440,15 @@ class BarraLaterale {
     const ferma = !!c && c.schermoIntero && schermoIntero && altoOra < c.y;
     const y = ferma ? c.y : altoOra;
     this.cimaAperta = this.aperta && !ferma ? { y, schermoIntero } : c;
-    const largo = this.aperta || this.timer.stringi;
-    const chiusa = this._larghezzaChiusa();
     // Bloccata accanto alla pagina non le sta sopra: niente ombra, e la vista finisce dove lei comincia.
-    const w = largo ? PANNELLO + (this.spazioPagina ? 0 : OMBRA) : chiusa;
-    vista.setBounds({ x: 0, y, width: w, height: Math.max(0, H - y) });
+    const w = this.elenco ? W : this.riquadro ? PANNELLO + RIQUADRO : PANNELLO + (this.spazioPagina ? 0 : OMBRA);
+    vista.setBounds({ x: 0, y, width: Math.min(W, w), height: Math.max(0, H - y) });
     this._inCima();
     vista.setVisible(true);
     const sotto = this.aperta ? this.tabs.vistaSottoIlVuoto() : null;
     if (sotto) this.vuoto.segui(sotto.webContents);
-    if (chiusa !== this.strisciaPx) { this.strisciaPx = chiusa; this._invia(); }
     // Il layout cambia anche per lo schermo intero: la voce che lo dice va ridetta.
     this.aggiornaNav();
-  }
-
-  // Dove il sistema si prende la fascia del bordo, la striscia chiusa è larga anche oltre: lì si clicca.
-  _larghezzaChiusa() {
-    let fascia = false;
-    try { fascia = !this.tabs.contentFullscreen && !this.win.isMaximized() && !this.win.isFullScreen(); } catch (_) {}
-    return fascia ? BORDO + STRISCIA : STRISCIA;
   }
 
   // Ogni scheda nuova entra in cima alle viste della finestra: la barra deve tornarle sopra, e sopra
@@ -606,10 +481,32 @@ class BarraLaterale {
     const D = globalThis.SN_DISPOSIZIONE_ICONE;
     if (!D || !D.valida(layout)) return;
     const l = D.migra(layout).layout;
-    this.layout = { bar: l.bar, secondary: l.secondary };
+    this.layout = Object.fromEntries(D.ZONE.map((z) => [z, l[z]]));
     // Le icone della barra portate in una fila del tasto destro: lì le esegue questa stessa barra (#1434.2).
     this.inFila = new Set(D.ZONE_FILA.flatMap((z) => l[z]).filter((id) => D.noto(id)));
     this._invia();
+    this._seguiComputer();
+  }
+
+  // I siti e i programmi aggiunti alla home sono voci come le altre (src/main/services/barraSiti.js).
+  async _leggiSiti() {
+    try {
+      const leggi = () => require('./services/barraSiti').leggi();
+      const voci = await (this._incognito() ? require('./shim/storage').runIncognito(leggi) : leggi());
+      const siti = Object.fromEntries(voci.map((v) => [`sito:${v.id}`, v]));
+      if (JSON.stringify(siti) === JSON.stringify(this.siti)) return;
+      this.siti = siti;
+      globalThis.SN_DISPOSIZIONE_ICONE.chiamaSiti(Object.fromEntries(Object.entries(siti).map(([id, v]) => [id, v.nome])));
+      this._invia();
+    } catch (_) {}
+  }
+
+  // «Riapri» è spenta se non c'è niente da riaprire: la pila la si chiede, non si indovina.
+  async _guardaChiuse() {
+    try {
+      const ci = await this.tabs.ciSonoChiuse();
+      if (ci !== this.chiuse) { this.chiuse = ci; this._invia(); }
+    } catch (_) {}
   }
 
   // La scheda è cambiata (navigazione, caricamento, schermo intero): si ridice solo se cambia qualcosa.
@@ -618,20 +515,35 @@ class BarraLaterale {
     const t = this._attiva();
     const dove = t ? `${t.id}|${t.url || ''}` : '';
     const cambiataPagina = dove !== this.ultimaPagina;
+    const cambiataScheda = dove.split('|')[0] !== this.ultimaPagina.split('|')[0];
     this.ultimaPagina = dove;
     this._consegnaInAttesa();
-    if (cambiataPagina && this.aperta) this._chiediEtichette();
+    this._consegnaInCasa();
+    this._forseInvito();
+    for (const [id, r] of this.ricaricate) {
+      const x = this.tabs.tabs.find((y) => y.id === id);
+      if (x && x.loading && (x.url || '') === r.url) r.partita = true;
+      else if (r.partita || !x || Date.now() > r.scade) this.ricaricate.delete(id);
+    }
+    if (cambiataPagina) {
+      this.premute.clear();
+      // Un sito che cambia indirizzo da sé non chiude l'elenco a chi lo sta guardando.
+      if (this.elenco && cambiataScheda) { this.mostraElenco(false); return; }
+      if (this.aperta) { this._chiediEtichette(); this._guardaChiuse(); }
+    }
     const n = JSON.stringify(this._nav());
     if (n === this.ultimoNav && !cambiataPagina) return;
     this.ultimoNav = n;
     this._invia();
+    this._seguiCarta();
   }
 
   _nav() {
     const t = this._attiva();
     return {
       scheda: !!t,
-      carica: !!(t && t.loading),
+      // Ricarica gira solo per chi l'ha premuta, non per ogni pagina che si carica (#4318).
+      ricarica: !!(t && t.loading && this.ricaricate.has(t.id)),
       // Sotto l'avviso del sito pericoloso la pagina non si vede: le sue azioni aspettano la conferma (regola del vuoto).
       pagina: !!t && this.tabs.paginaScoperta(t),
       azioniFerme: this._azioniFerme(t),
@@ -642,7 +554,7 @@ class BarraLaterale {
       schermoIntero: !!this.tabs.contentFullscreen,
       aiuto: this._aiuto(t),
       risposta: !!t && RisposteInAttesa.inAttesa(t),
-      registrando: require('./registrazione').inCorso(),
+      inCorso: { registra: require('./registrazione').inCorso(), detta: !!(t && t.aiuto && t.aiuto.detta) },
       tastiera: require('./tastieraSchermo').aperta(this.win),
     };
   }
@@ -679,10 +591,9 @@ class BarraLaterale {
     return this.tabs.tabs.find((t) => t.id === this.tabs.activeId) || null;
   }
 
-  // Le icone che la barra mostra: quelle in vista e quelle di «Altro…».
-  _inBarra() {
-    return this.layout ? [...this.layout.bar, ...this.layout.secondary] : [];
-  }
+  // Le voci che si vedono nella barra, e tutte quelle che si possono usare da qui (barra ed elenco).
+  _inVista() { return this.layout ? [...this.layout.bar, ...this.layout.basso] : []; }
+  _inBarra() { return this.layout ? [...this._inVista(), ...this.layout.secondary] : []; }
 
   // Tema e profilo li tiene la shell, come per gli avvisi: qui arrivano già calcolati.
   dallaShell(dati) {
@@ -703,118 +614,6 @@ class BarraLaterale {
     try { return !!require('./auth/google-auth').isAdmin(); } catch (_) { return false; }
   }
 
-  _icone() {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    if (!D || !this.layout) return [];
-    const nav = this._nav();
-    const owner = this._owner();
-    const dallaPagina = this._etichetteAttive();
-    const out = [];
-    const zone = [...this.layout.bar.map((id) => [id, false]), ...this.layout.secondary.map((id) => [id, true])];
-    for (const [id, riserva] of zone) {
-      const it = this._descrivi(id, { nav, owner, dallaPagina });
-      if (it) out.push({ ...it, riserva });
-    }
-    return out;
-  }
-
-  // Un'icona come la vede chi la usa adesso, nella barra e nella fila del tasto destro: disegno, nome, spenta e perché.
-  // null per chi non la vede.
-  _descrivi(id, { nav, owner, dallaPagina = null }) {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const I18n = globalThis.SN_I18N;
-    const d = D.ICONE[id];
-    if (!d || (d.soloOwner && !owner)) return null;
-    if (d.tipo === 'aiuto') return this._iconaAiuto(id, nav.aiuto);
-    let icona = d.icona;
-    let chiave = d.etichetta;
-    // A schermo intero l'icona fa uscire: disegno e nome dall'azione dichiarata, gli stessi della pillola (#2555.6).
-    if (d.uscita && nav.schermoIntero) { icona = D.VERBI[d.uscita.verbo].icona; chiave = d.uscita.etichetta; }
-    if (d.inCorso && nav.registrando) { icona = d.inCorso.icona; chiave = d.inCorso.etichetta; }
-    let etichetta = I18n ? I18n.t(chiave) : id;
-    const sp = dallaPagina && dallaPagina[id];
-    if (sp) { icona = sp.icona; if (sp.etichetta) etichetta = sp.etichetta; }
-    const ferma = d.tipo === 'pagina' && nav.pagina ? this._motivoAzione(id, nav) : '';
-    const spenta = (id === 'back' && !nav.indietro) || (id === 'forward' && !nav.avanti)
-      || ((id === 'reload' || id === 'closeTab') && !nav.scheda) || (d.tipo === 'pagina' && (!nav.pagina || !!ferma));
-    const motivo = ferma && I18n ? I18n.t(MOTIVI_AZIONI_SPENTE[ferma]) : '';
-    const T = globalThis.SN_TASTI;
-    const tasto = !T ? '' : id === 'fullscreen' ? T.etichettaSchermoIntero() : id === 'tastiera' ? T.etichettaTastiera() : '';
-    return {
-      id, icona, etichetta, tasto, spenta, motivo, pagina: d.tipo === 'pagina',
-      accesa: (id === 'fullscreen' && nav.schermoIntero) || (!!d.inCorso && nav.registrando) || (id === 'tastiera' && nav.tastiera),
-      inCorso: (id === 'reload' && nav.carica) || (!!sp && sp.inCorso === true),
-    };
-  }
-
-  // Le icone della finestra per la fila del tasto destro della scheda davanti, per id: quelle che questa persona vede.
-  iconeFila() {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    if (!D) return {};
-    const nav = this._nav();
-    const owner = this._owner();
-    const out = {};
-    for (const id of Object.keys(D.ICONE)) {
-      if (D.ICONE[id].tipo !== 'finestra') continue;
-      const it = this._descrivi(id, { nav, owner });
-      if (it) out[id] = { icona: it.icona, etichetta: it.etichetta, tasto: it.tasto, spenta: !!it.spenta, accesa: !!it.accesa, inCorso: !!it.inCorso };
-    }
-    return out;
-  }
-
-  _iconaAiuto(id, a) {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const I18n = globalThis.SN_I18N;
-    const t = (k) => (I18n ? I18n.t(k) : k);
-    const aspetto = D.aspettoAiuto(a);
-    const spenta = !!a.spenta;
-    const T = globalThis.SN_TASTI;
-    const tasto = !spenta && aspetto.icona === 'filoLogo' && T ? T.etichettaFilo(T.scorciatoiaFilo('open-help-sidebar')) : '';
-    return {
-      id, icona: aspetto.icona, etichetta: t(aspetto.etichetta), tasto, spenta,
-      motivo: spenta ? t(MOTIVI_AIUTO_SPENTO[a.spenta] || MOTIVI_AIUTO_SPENTO.pagina) : '',
-      accesa: !spenta && aspetto.ascolta, ascolta: !spenta && aspetto.ascolta, inCorso: !spenta && aspetto.ascolta, risposta: !spenta && !!a.risposta, pagina: false,
-    };
-  }
-
-  // ── le azioni della pagina, col nome che hanno sulla pagina ──────────────
-
-  _etichetteAttive() {
-    const e = this.etichettePagina;
-    const t = this._attiva();
-    return e && t && e.tabId === t.id && e.url === (t.url || '') ? e.voci : null;
-  }
-
-  _chiediEtichette() {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const t = this._attiva();
-    if (!D || !t || !this.layout) return;
-    const ids = this._inBarra().filter((id) => D.ICONE[id] && D.ICONE[id].tipo === 'pagina');
-    if (!ids.length) return;
-    const tipo = globalThis.SN_MSG?.MSG?.BARRA_ETICHETTE_CHIEDI || 'barra_etichette_chiedi';
-    try { t.view.webContents.mainFrame.send('filo:broadcast', { type: tipo, ids }); } catch (_) {}
-  }
-
-  // Dalla scheda davanti (handler barra.js): nomi e icone di adesso, solo per le sue azioni che stanno nella barra.
-  etichette(tabId, voci) {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const t = this._attiva();
-    if (!D || !t || t.id !== tabId || !this.layout) return;
-    const prima = this.etichettePagina && this.etichettePagina.tabId === tabId && this.etichettePagina.url === (t.url || '')
-      ? this.etichettePagina.voci : {};
-    const mappa = { ...prima };
-    for (const v of (Array.isArray(voci) ? voci : []).slice(0, 50)) {
-      const id = testo(v && v.id);
-      const d = D.noto(id) ? D.ICONE[id] : null;
-      if (!d || d.tipo !== 'pagina' || !this._inBarra().includes(id)) continue;
-      const ammesse = ICONE_DELLA_PAGINA[id];
-      const icona = ammesse && ammesse.has(testo(v.icona)) ? testo(v.icona) : d.icona;
-      mappa[id] = { etichetta: testo(v.etichetta).slice(0, 200), icona, inCorso: v.inCorso === true };
-    }
-    this.etichettePagina = { tabId, url: t.url || '', voci: mappa };
-    this._invia();
-  }
-
   _stato() {
     const T = globalThis.SN_TASTI;
     return {
@@ -822,23 +621,21 @@ class BarraLaterale {
       tastiera: this.motivo === 'tasto',
       incognito: this._incognito(),
       icone: this._icone(),
-      owner: this._owner(),
-      redteam: RedteamGate.visibile(),
-      account: this.account,
+      elenco: this.elenco ? this._gruppi() : null,
+      riquadro: this.riquadro ? { ...this.riquadro, voce: this._trovaIcona(this.riquadro.quale) } : null,
       tema: this.tema,
       tasto: T ? T.etichettaBarra() : 'Ctrl+Shift+B',
       bordo: this.bordo,
       mira: this.mira,
-      trascinamento: !!this.trascinamento,
-      // Una risposta di Filo da leggere nella scheda davanti (#1432).
+      trascinamento: this.trascinamento ? this.trascinamento.id : '',
+      invito: this.invito,
+      // Una risposta di Filo da leggere nella scheda davanti (#1432): la carta resta fuori da sola.
       risposta: this._nav().risposta,
-      // A tutto schermo la striscia non resta sopra il film (#871.6, D-11): spenta come da Preferenze, il bordo vivo.
-      schermoIntero: !!this.tabs.contentFullscreen,
-      strisciaPx: this.strisciaPx || STRISCIA,
+      carta: this._cartaAmmessa(),
       bloccata: !!this.opzioni.bloccata,
       spinge: this.spazioPagina > 0,
       tastoLucchetto: T && T.etichettaLucchettoBarra ? T.etichettaLucchettoBarra() : '',
-      opzioni: { spinta: this.opzioni.spinta, attesaMs: this.opzioni.attesaMs, striscia: this.opzioni.striscia },
+      opzioni: { spinta: this.opzioni.spinta, sporge: this.opzioni.sporge, da: this.opzioni.da },
     };
   }
 
@@ -855,23 +652,21 @@ class BarraLaterale {
 
   // ── azioni ──────────────────────────────────────────────────────────────
 
-  // `daAltro`: scelta dentro «Altro…», per i contatori (#1471).
+  // `daAltro`: scelta nell'elenco del «+», per i contatori (#1471). `y`: dov'è la voce, per ciò che le si apre accanto.
   // `via` 'fila': premuta nella fila del tasto destro della scheda davanti, dove sta un'icona della finestra (#1434.2);
   // lì è spenta come nella barra, e non conta come una scelta fatta nella barra. 'scorciatoia': la sua combinazione di
   // tasti (#2556), ovunque stia l'icona. Torna false se adesso non si può fare.
-  esegui(id, { daAltro = false, via = 'barra' } = {}) {
+  esegui(id, { daAltro = false, via = 'barra', y = 0 } = {}) {
     const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const d = D && D.noto(id) ? D.ICONE[id] : null;
+    const d = D && D.noto(id) ? D.descrizione(id) : null;
     const daiTasti = via === 'scorciatoia';
     const dallaFila = via === 'fila' || daiTasti;
     if (!d || !this.layout) return false;
-    if (d.soloOwner && !this._owner()) return false;
-    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id))) return false;
-    if (dallaFila) {
-      const it = this._descrivi(id, { nav: this._nav(), owner: this._owner() });
-      if (!it || it.spenta) return false;
-    } else {
-      if (daAltro && Array.isArray(this.layout.secondary) && this.layout.secondary.includes(id)) this._contaGesto('altro_del_menu', { icona: id });
+    if (!(dallaFila ? d.tipo === 'finestra' && (daiTasti || (this.inFila && this.inFila.has(id))) : this._inBarra().includes(id) || this.siti[id])) return false;
+    const it = this._trovaIcona(id);
+    if (!it || (dallaFila && it.spenta)) return false;
+    if (!dallaFila) {
+      if (daAltro) this._contaGesto('altro_del_menu', { icona: id });
       this._lettura().clic(id);
       this._esito('azione');
       this._sceltaRicerca(this._icone().findIndex((i) => i.id === id) + 1);
@@ -880,28 +675,38 @@ class BarraLaterale {
     const tabs = this.tabs;
     const attiva = this._attiva();
     const incognito = this._incognito();
+    if (daAltro) this.mostraElenco(false);
     if (d.tipo === 'aiuto') { this._passoAiuto(attiva); return; }
     if (d.tipo === 'pagina') { this.eseguiSullaPagina(id); return; }
+    if (d.stato) { this._eseguiStato(id); return; }
+    const pagina = d.url || PAGINA_DELL_ICONA[id];
     const daTastiera = !dallaFila && this.motivo === 'tasto';
     const fai = () => {
       switch (id) {
         case 'back': tabs.navigaCronologia('indietro'); break;
         case 'forward': tabs.navigaCronologia('avanti'); break;
-        case 'reload': if (attiva) tabs.reload(attiva.id); break;
+        case 'reload':
+          if (!attiva) break;
+          this.ricaricate.set(attiva.id, { url: attiva.url || '', partita: false, scade: Date.now() + RICARICA_MS });
+          tabs.reload(attiva.id);
+          break;
         case 'home':
           if (attiva) tabs.navigate(attiva.id, 'filo://newtab/');
           else tabs.openTab('filo://newtab/');
           break;
-        case 'newTab': tabs.openTab('filo://newtab/'); break;
         case 'closeTab': if (attiva) tabs.closeTab(attiva.id, { via: strada }); break;
+        case 'riapri': tabs.riapriChiusa().catch(() => {}).then(() => this._guardaChiuse()); break;
         case 'fullscreen': tabs.toggleContentFullscreen(); break;
         case 'incognito': try { require('./window').createIncognitoWindow(); } catch (_) {} break;
-        case 'openOptions': tabs.openTab('filo://options/options.html'); break;
-        case 'editorApp': tabs.openTab('filo://editor/editor.html'); break;
-        case 'feedbackApp': tabs.openTab(PAGINA_DELL_ICONA.feedbackApp); break;
         case 'registra': require('./registrazione').attiva(this.win, { via: strada }); break;
         case 'tastiera': require('./tastieraSchermo').comanda(this.win, { via: strada }).catch(() => {}); break;
-        default: return false;
+        case 'detta': this._detta(attiva); break;
+        // In pausa la bacheca resta come elenco delle proprie segnalazioni.
+        case 'bacheca': tabs.openTab(InPausa.aperti().bacheca ? pagina : globalThis.SN_APP_DI_FILO.segnalazioni.url); break;
+        default:
+          if (MENU_DELLA_SHELL[id]) { this._menuDellaShell(MENU_DELLA_SHELL[id], y); break; }
+          if (!pagina) return false;
+          tabs.openTab(pagina);
       }
       return true;
     };
@@ -910,11 +715,30 @@ class BarraLaterale {
     // la chiusura la conta la scheda che si chiude, dalla sua via.
     if (id === 'back' || id === 'forward') Strade.misura('cronologia', id === 'back' ? 'indietro' : 'avanti', strada, { incognito });
     else if (id !== 'closeTab') Strade.misura('azione', id, strada, { incognito });
-    if (PAGINA_DELL_ICONA[id] && !dallaFila) Strade.misura('pagina', PAGINA_DELL_ICONA[id], 'barra', { finestra: tabs, incognito });
+    if (pagina && !dallaFila) Strade.misura('pagina', pagina, 'barra', { finestra: tabs, incognito });
     const fatto = azione ? AzioniContate.azione(azione, fai, { incognito: !!this.win._filoIncognito }) : fai();
     if (!fatto) return;
     // Da tastiera si torna a chi scriveva; col mouse la barra resta finché il puntatore ci sta sopra.
     if (daTastiera) this.chiudi();
+  }
+
+  // Le voci che leggono il computer e i siti dell'utente: il riquadro accanto, l'app nella home, o il sito.
+  _eseguiStato(id) {
+    const s = this.siti[id];
+    if (s) {
+      if (s.tipo === 'app') {
+        require('./services/barraSiti').avvia(s.id).then((r) => {
+          if (r && !r.ok) this.win.webContents.send('shell:toast', { text: r.error, opts: { type: 'error', tipo: 'voce_della_barra_ferma' } });
+        }).catch(() => {});
+      } else this.tabs.openTab(s.url);
+    } else if (id === 'volume' || id === 'bluetooth') this._commutaRiquadro(id);
+    else this._apriInCasa(id);
+  }
+
+  _menuDellaShell(command, y) {
+    if (!this.vista) return;
+    const b = this.vista.getBounds();
+    try { this.win.webContents.send('shell:trigger-button', { command, anchor: { x: b.x + PANNELLO + 6, y: b.y + numero(y, 0, 10000) } }); } catch (_) {}
   }
 
   // Un'icona della pagina (cattura, trascrivi…), dalla barra o da una lettera del doppio Ctrl (#2377), che non chiede
@@ -926,6 +750,7 @@ class BarraLaterale {
     const nav = this._nav();
     if (!d || d.tipo !== 'pagina' || !attiva || !nav.pagina || this._motivoAzione(id, nav)) return false;
     Strade.misura('azione', id, via, { incognito: this._incognito() });
+    this.premute.set(id, true);
     this.chiudi();
     this._restituisciTastiera();
     this.comandoInAttesa = { tabId: attiva.id, url: attiva.url || '', iconId: id, scade: Date.now() + ATTESA_DELLA_PAGINA_MS };
@@ -965,205 +790,19 @@ class BarraLaterale {
       if (daTastiera) this.chiudi();
       return;
     }
-    this._restituisciTastiera();
-    // Il clic sull'icona è un gesto sull'interfaccia di Filo per questa scheda: senza, il microfono che l'Aiuto apre
-    // nello strato si rifiuta (#2989), perché il clic è nella barra e non nella pagina. Alla pagina non dà niente.
-    require('./services/permessiPagine').gestoSulloStrato(attiva.view && attiva.view.webContents);
-    try { attiva.view.webContents.send('shortcut:triggered', { command: 'aiuto-dalla-barra' }); } catch (_) {}
+    this._comandoAllaPagina(attiva, 'aiuto-dalla-barra');
     if (daTastiera) this.chiudi();
   }
 
-  sistema(comando, dati) {
-    if (!FISSE.has(comando)) return;
-    if (comando === 'redteam' && !RedteamGate.visibile()) return;
-    this._lettura().clic(comando);
-    this._esito('sistema');
-    this._sceltaRicerca(this._posizioneFissa(comando));
-    if (PAGINE_FISSE[comando]) {
-      // L'azione della pagina la conta l'apertura della scheda (src/main/tabs.js).
-      Strade.misura('pagina', PAGINE_FISSE[comando], 'barra', { finestra: this.tabs, incognito: this._incognito() });
-      this.tabs.openTab(PAGINE_FISSE[comando]);
-      if (this.motivo === 'tasto') this.chiudi();
-      return;
-    }
-    if (!MENU_DELLA_SHELL.has(comando) || !this.vista) return;
-    const b = this.vista.getBounds();
-    const anchor = { x: b.x + PANNELLO + 6, y: b.y + numero(dati && dati.y, 0, 10000) };
-    try { this.win.webContents.send('shell:trigger-button', { command: comando, anchor }); } catch (_) {}
-  }
+  // Detta nel campo col cursore; senza un campo la pagina apre l'Aiuto e detta lì. Premuta di nuovo ferma.
+  _detta(attiva) { if (attiva && this.tabs.paginaScoperta(attiva)) this._comandoAllaPagina(attiva, 'detta-dalla-barra'); }
 
-  // Tasto destro su un'icona della barra: la sua azione, e la strada fra la barra e il suo «Altro…».
-  _menu(dati) {
-    if (!this.vista || !this.win || this.win.isDestroyed()) return;
-    const d = dati && typeof dati === 'object' ? dati : {};
-    let voci = null;
-    let scegli = null;
-    let riposo = { oggetto: 'icona' };
-    if (d.striscia || d.lucchetto) {
-      ({ voci, scegli } = this._vociDelBordo());
-      riposo = { oggetto: 'barra' };
-    } else if (d.ora) {
-      ({ voci, scegli } = this._vociDellOra());
-      riposo = { oggetto: 'ora' };
-    } else if (FISSE.has(testo(d.comando))) {
-      if (testo(d.comando) === 'redteam' && !RedteamGate.visibile()) return;
-      ({ voci, scegli } = this._vociFisse(testo(d.comando), d));
-    } else {
-      const id = testo(d.id);
-      const icona = this._icone().find((i) => i.id === id);
-      if (!icona) return;
-      riposo = { oggetto: 'icona', di: icona.etichetta };
-      voci = [];
-      const scheda = this._attiva();
-      // Indietro e Avanti: le pagine a cui si può andare, dalla più vicina, come in ogni browser.
-      const pagine = (id === 'back' || id === 'forward') && scheda && typeof this.tabs.vociCronologia === 'function'
-        ? this.tabs.vociCronologia(id === 'back' ? 'indietro' : 'avanti', scheda.id) : [];
-      for (const p of pagine.slice(0, PAGINE_NEL_MENU)) {
-        voci.push({ label: (p.titolo || p.url).slice(0, 200), action: `barra:voce:${p.indice}`, dato: true });
-      }
-      if (pagine.length > PAGINE_NEL_MENU) {
-        const altre = pagine.length - PAGINE_NEL_MENU;
-        voci.push({ label: `…e ${altre === 1 ? 'un\'altra pagina' : `altre ${altre} pagine`} ${id === 'back' ? 'più indietro' : 'più avanti'}`, disabled: true, info: true });
-      }
-      // L'icona stessa è la prima cella, col suo disegno; spenta, il perché sta scritto.
-      if (!pagine.length && !icona.spenta) {
-        voci.push({ label: icona.etichetta, icon: icona.icona, action: 'barra:esegui', ...globalThis.SN_DISPOSIZIONE_ICONE.voceDellIcona(id, icona.etichetta) });
-      }
-      else if (!pagine.length && icona.motivo) voci.push({ label: icona.motivo, disabled: true, info: true });
-      // Come l'aeroplanino della pagina: solo dove Condividi non copia già (menuIcons.js).
-      if (id === 'share' && !icona.spenta && scheda && globalThis.SN_TASTI.suMac()) {
-        voci.push({ label: globalThis.SN_I18N.t('menu_copy_link'), verbo: 'copy', oggetto: 'l\'indirizzo', action: 'barra:copia-indirizzo' });
-      }
-      voci.push(icona.riserva
-        ? { label: 'Porta fra le icone in vista', verbo: 'move', action: 'barra:in-vista' }
-        : { label: 'Sposta in «Altro…»', verbo: 'move', action: 'barra:in-altro' });
-      scegli = (a) => {
-        if (a === 'barra:esegui') this.esegui(id, { daAltro: !!icona.riserva });
-        else if (a === 'barra:copia-indirizzo') this._copiaIndirizzo(scheda);
-        else if (a === 'barra:in-altro') this._posa({ id, target: 'secondary', beforeId: null }, { via: 'rimessa_nel_menu' });
-        else if (a === 'barra:in-vista') this._posa({ id, target: 'bar', beforeId: null }, { via: 'rimessa_nel_menu' });
-        else if (a.startsWith('barra:voce:') && scheda) {
-          const indice = Number(a.slice('barra:voce:'.length));
-          // Il posto della pagina nell'elenco, dalla più vicina (#1468): dice se le quindici servono.
-          const posto = pagine.findIndex((p) => p.indice === indice) + 1;
-          Strade.misura('cronologia', id === 'back' ? 'indietro' : 'avanti', 'barra_lista', { posizione: posto, incognito: this._incognito() });
-          this.tabs.vaiAllaVoce(scheda.id, indice);
-          if (this.motivo === 'tasto') this.chiudi();
-        }
-      };
-    }
-    if (!voci || !voci.length) return;
-    if (this.aperta && !d.striscia && !d.lucchetto) { this._esito('tasto_destro'); this._lettura().via(); }
-    const b = this.vista.getBounds();
-    this._nascondiSuggerimento();
-    this._ferma('uscita');
-    this.dentro = true;
-    this._apriMenu(voci, b.x + numero(d.x, 0, 10000), b.y + numero(d.y, 0, 10000), scegli, riposo);
-  }
-
-  // Della pagina d'errore, l'indirizzo del sito che non si è aperto.
-  _copiaIndirizzo(scheda) {
-    const C = require('./services/copiaUnica');
-    const errore = globalThis.SN_NET_ERROR.parse(scheda.url);
-    const url = (errore && errore.target) || scheda.url;
-    require('./services/condividi').copiaDicendolo(() => C.copia(C.link(url, errore ? '' : scheda.title), this.win), { win: this.win }).catch(() => {});
-  }
-
-  // Tasto destro sulla linguetta nella fila delle schede: le stesse scelte della striscia (coordinate della finestra).
-  menuDellaManiglia(dati) {
-    if (!this.win || this.win.isDestroyed()) return;
-    const d = dati && typeof dati === 'object' ? dati : {};
-    const { voci, scegli } = this._vociDelBordo();
-    this._apriMenu(voci, numero(d.x, 0, 10000), numero(d.y, 0, 10000), scegli, { oggetto: 'barra' });
-  }
-
-  // A icone come il resto del tasto destro (#2555.2): i verbi dall'elenco unico, i dati e i perché restano scritti.
-  // `riposo`: di cosa parla il menu, nella riga del nome ({ oggetto, di }, popup-menu.js).
-  _apriMenu(voci, x, y, scegli, riposo) {
-    const { showPopupMenu } = require('./popup-menu');
-    showPopupMenu(this.win, [{ type: 'griglia', ...riposo }, ...voci], x, y, (scelta) => {
-      const s = testo(scelta);
-      if (s.startsWith('@action:')) { try { scegli(s.slice(8)); } catch (_) {} }
-    });
-  }
-
-  _vociDelBordo() {
-    const o = this.opzioni;
-    const voci = [
-      this.aperta
-        ? { label: 'Chiudi la barra laterale', verbo: 'close', action: 'barra:chiudi' }
-        : { label: 'Apri la barra laterale', verbo: 'openPanel', action: 'barra:apri' },
-      o.bloccata
-        ? { label: 'Sblocca la barra laterale', verbo: 'lock', icon: 'lockOpen', action: 'barra:lucchetto' }
-        : { label: 'Tieni aperta la barra laterale', verbo: 'lock', action: 'barra:lucchetto' },
-      o.striscia
-        ? { label: 'Nascondi la striscia sul bordo', verbo: 'hide', action: 'barra:striscia' }
-        : { label: 'Mostra la striscia sul bordo', verbo: 'show', action: 'barra:striscia' },
-      o.spinta
-        ? { label: 'Non aprirla spingendo sul bordo', verbo: 'switchOff', action: 'barra:spinta' }
-        : { label: 'Aprila spingendo sul bordo', verbo: 'switchOn', action: 'barra:spinta' },
-      { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:regola' },
-    ];
-    const scegli = (a) => {
-      if (a === 'barra:apri') this.apri('clic');
-      else if (a === 'barra:chiudi') this.chiudi({ forza: true });
-      else if (a === 'barra:lucchetto') this.blocca(!this.opzioni.bloccata);
-      else if (a === 'barra:striscia') this._scriviOpzioni({ striscia: !this.opzioni.striscia });
-      else if (a === 'barra:spinta') this._scriviOpzioni({ spinta: !this.opzioni.spinta });
-      else if (a === 'barra:regola') this._apriPagina('regola');
-    };
-    return { voci, scegli };
-  }
-
-  _vociDellOra() {
-    const ora = new Date();
-    const data = ora.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-    const orario = ora.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
-    const voci = [
-      { label: `${data.charAt(0).toUpperCase()}${data.slice(1)}, ${orario}`, disabled: true, info: true },
-      { label: 'Copia data e ora', verbo: 'copy', action: 'barra:copia-ora' },
-    ];
-    const scegli = (a) => {
-      if (a === 'barra:copia-ora') {
-        require('./services/copiaUnica').copia({ testo: `${data} ${orario}` }, this.win).catch(() => {});
-      }
-    };
-    return { voci, scegli };
-  }
-
-  _vociFisse(comando, d) {
-    const apriQui = { label: '', action: 'barra:sistema' };
-    const voci = [];
-    // La prima cella è l'icona stessa, col suo disegno (#2555.2).
-    if (comando === 'history') {
-      voci.push({ ...apriQui, label: 'Apri il quaderno delle memorie', icon: 'memory' },
-        { label: 'Cronologia AI', verbo: 'history', action: 'barra:pagina:ai' });
-    } else if (comando === 'redteam') {
-      voci.push({ ...apriQui, label: 'Apri Red-team', icon: 'redteam' });
-    } else if (comando === 'apps') {
-      voci.push({ ...apriQui, label: 'Apri il menu App', icon: 'apps' });
-    } else if (comando === 'account') {
-      const a = this.account;
-      if (a && a.dentro && a.etichetta) voci.push({ label: a.etichetta, disabled: true, info: true });
-      voci.push({ ...apriQui, label: a && a.dentro ? 'Apri il menu del profilo' : 'Accedi', verbo: 'openTab', icon: 'user' });
-    } else if (comando === 'settings') {
-      // L'ingranaggio è di Preferenze, come sulla home: il menu Impostazioni ha la freccia di un menu che si apre.
-      voci.push({ ...apriQui, label: 'Apri il menu Impostazioni', icon: 'caretDown' },
-        { label: 'Preferenze', verbo: 'settings', action: 'barra:pagina:preferenze' },
-        { label: 'Regola la barra laterale…', verbo: 'settings', icon: 'sidebar', action: 'barra:pagina:regola' });
-    }
-    const scegli = (a) => {
-      if (a === 'barra:sistema') this.sistema(comando, { y: d.y });
-      else if (a.startsWith('barra:pagina:')) this._apriPagina(a.slice('barra:pagina:'.length));
-    };
-    return { voci, scegli };
-  }
-
-  _apriPagina(chiave) {
-    const url = PAGINE_DAL_MENU[chiave];
-    if (!url) return;
-    Strade.misura('pagina', url, 'barra', { finestra: this.tabs, incognito: this._incognito() });
-    try { this.tabs.openTab(url); } catch (_) {}
+  // Il clic sull'icona è un gesto sull'interfaccia di Filo per questa scheda: senza, il microfono che la pagina apre
+  // nello strato si rifiuta (#2989), perché il clic è nella barra e non nella pagina. Alla pagina non dà niente.
+  _comandoAllaPagina(attiva, command) {
+    this._restituisciTastiera();
+    require('./services/permessiPagine').gestoSulloStrato(attiva.view && attiva.view.webContents);
+    try { attiva.view.webContents.send('shortcut:triggered', { command }); } catch (_) {}
   }
 
   // Un gesto della persona (via `interfaccia`), e in incognito resta all'incognito, come dalle Preferenze aperte lì.
@@ -1199,131 +838,22 @@ class BarraLaterale {
     try { require('./popup-tooltip').hideTooltip(); } catch (_) {}
   }
 
-  // ── trascinamenti ────────────────────────────────────────────────────────
-
-  // Dalla fila del tasto destro di una scheda verso la barra (#1434). La scheda ha il puntatore per tutto il
-  // trascinamento, quindi le coordinate arrivano da lei (px della pagina). `zoom`: dallo strato del menu sopra la
-  // scheda (#1054) i px sono già della vista, non della pagina.
-  dallaScheda(msg, tabId, { zoom: zoomDato = null } = {}) {
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const fase = testo(msg.fase);
-    const attiva = this._attiva();
-    if (!attiva || attiva.id !== tabId) return { ok: false };
-    let zoom = 1;
-    try { zoom = zoomDato || attiva.view.webContents.getZoomFactor() || 1; } catch (_) { zoom = 1; }
-    const yLocale = (y) => {
-      const tb = attiva.view.getBounds();
-      const vb = this.vista ? this.vista.getBounds() : { y: tb.y };
-      return Math.round(tb.y + Number(y || 0) * zoom - vb.y);
-    };
-    if (fase === 'inizio') {
-      const id = testo(msg.id);
-      // Solo le icone della barra: un'azione dell'elemento (grassetto, salva immagine) qui non avrebbe su cosa agire.
-      if (!D || !D.noto(id)) return { ok: false };
-      this._ferma('fine');
-      const piena = Math.ceil((PANNELLO + 8) / zoom);
-      const sinistra = msg.menuSinistra == null ? NaN : Number(msg.menuSinistra);
-      // Il menu sta dove si aprirebbe la barra: aperta subito coprirebbe i posti in cui si riordina. Si apre quando il
-      // puntatore va al bordo, a sinistra del menu, e si richiude se ci torna sopra.
-      const rimandata = !this.aperta && Number.isFinite(sinistra) && sinistra < piena;
-      this.trascinamento = { id, tabId, rimandata };
-      if (!rimandata && !this.aperta) this.apri('trascina');
-      else this._invia();
-      const stretta = Math.max(Math.ceil(12 / zoom), Math.floor(sinistra) - 4);
-      return { ok: true, larghezza: rimandata ? Math.min(piena, stretta) : piena };
-    }
-    if (!this.trascinamento || this.trascinamento.tabId !== tabId) return { ok: false };
-    if (fase === 'sopra') {
-      if (this.trascinamento.rimandata) {
-        if (msg.y != null && !this.aperta) this.apri('trascina');
-        else if (msg.y == null && this.aperta && this.motivo === 'trascina') this.chiudi();
-      }
-      this.mira = msg.y == null ? null : { y: yLocale(msg.y) };
-      this._invia();
-      return { ok: true };
-    }
-    if (fase === 'posa') {
-      const id = this.trascinamento.id;
-      const beforeId = this._primaDi(yLocale(msg.y), id);
-      this.mira = null;
-      this.trascinamento.posata = true;
-      this._esito('azione');
-      // Il gesto è cominciato nel menu del tasto destro: il cambio viene da lì.
-      Promise.resolve().then(() => Registro.con({ via: 'interfaccia', dove: 'tasto-destro' },
-        () => Layout.posa({ id, target: 'bar', beforeId }, { incognito: this._incognito(), origine: 'icona_menu' }))).catch(() => {});
-      return { ok: true };
-    }
-    if (fase === 'fine') {
-      this._fineTrascinamento();
-      return { ok: true };
-    }
-    return { ok: false };
-  }
-
-  _fineTrascinamento() {
-    this._ferma('trascina');
-    if (!this.trascinamento) return;
-    const posata = !!this.trascinamento.posata;
-    this.trascinamento = null;
-    this.mira = null;
-    this._invia();
-    if (this.motivo === 'trascina' && !this.dentro) {
-      this._ferma('fine');
-      this.timer.fine = setTimeout(() => { this.timer.fine = null; if (!this.dentro) this.chiudi(); }, posata ? DOPO_POSA_MS : 0);
-    }
-  }
-
-  // L'icona in vista davanti alla quale posare, dalle misure che la barra ha mandato (px della vista).
-  _primaDi(y, escluso) {
-    for (const m of this.misure) {
-      if (m.id === escluso) continue;
-      if (y < (m.alto + m.basso) / 2) return m.id;
-    }
-    return null;
-  }
-
-  // Dalla barra: un'icona trascinata fuori dal pannello, sopra la pagina. La barra ha il puntatore per tutto il gesto,
-  // e la scheda davanti ne riceve le coordinate per il suo menu aperto, che la posa nella fila.
-  _fuori(dati) {
-    const fase = testo(dati && dati.fase);
-    const id = testo(dati && dati.id);
-    const D = globalThis.SN_DISPOSIZIONE_ICONE;
-    const attiva = this._attiva();
-    if (!FASI_FUORI.has(fase) || !D || !D.noto(id) || !attiva || !this.vista) return;
-    let zoom = 1;
-    try { zoom = attiva.view.webContents.getZoomFactor() || 1; } catch (_) { zoom = 1; }
-    const vb = this.vista.getBounds();
-    const tb = attiva.view.getBounds();
-    const x = (vb.x + numero(dati.x) - tb.x) / zoom;
-    const y = (vb.y + numero(dati.y) - tb.y) / zoom;
-    const tipo = globalThis.SN_MSG?.MSG?.BARRA_FUORI || 'barra_fuori';
-    // Col menu nello strato (#1054) la posa è una voce dello strato: vale per il gesto fatto qui.
-    try { this.tabs.strato?.gestoDallaBarra?.(); } catch (_) {}
-    try { attiva.view.webContents.mainFrame.send('filo:broadcast', { type: tipo, fase, id, x, y }); } catch (_) {}
-  }
-
-  // Un gesto della persona nella barra: diventa un cambio del filo «dalla barra laterale» (#867.1).
-  // `opzioni`: `via` e `origine` per i contatori (#1471).
-  _posa(drop, opzioni = {}) {
-    const scrivi = () => Registro.con({ via: 'interfaccia', dove: 'barra' }, () => Layout.posa(drop, { incognito: this._incognito(), ...opzioni }));
-    Promise.resolve().then(scrivi).catch(() => {});
-  }
-
   // ── la vista ─────────────────────────────────────────────────────────────
 
   _messaggio(canale, dati) {
     const d = dati && typeof dati === 'object' ? dati : {};
+    const D = globalThis.SN_DISPOSIZIONE_ICONE;
     switch (canale) {
-      case 'barra:pronta': this.pronta = true; this._invia(); break;
-      // La pagina conta l'attesa scelta: dove vale quella più lunga (#1292) decide la sonda, con la stessa regola.
-      case 'barra:spinta':
-        if (this.aperta) break;
-        if (this._attesaSulBordo(this._punto()) > this.opzioni.attesaMs) this._guarda();
-        else this.apri('spinta');
-        break;
-      case 'barra:apri': if (!this.aperta) this.apri('clic'); break;
+      case 'barra:pronta': this.pronta = true; this._invia(); this._seguiCarta(); break;
+      // `spinta`: la sosta sulla carta, che si richiude se il puntatore se ne va senza entrare.
+      case 'barra:apri': if (!this.aperta) this.apri(d.spinta === true ? 'spinta' : 'clic'); break;
+      case 'barra:carta': this._cartaDetta(d.fuori); break;
       case 'barra:chiudi': this.chiudi(); break;
-      case 'barra:lucchetto': this._esito('sistema'); this.blocca(!this.opzioni.bloccata); break;
+      case 'barra:elenco': this.mostraElenco(d.aperto === true); break;
+      case 'barra:riquadro': this._chiudiRiquadro(); break;
+      case 'barra:comando': this._comando(d); break;
+      case 'barra:app': if (D && D.noto(testo(d.id))) this._apriInCasa(testo(d.id)); break;
+      case 'barra:lucchetto': this._esito('sistema'); this.dentro = true; this.blocca(!this.opzioni.bloccata); break;
       case 'barra:dentro':
         this.dentro = true;
         this._ferma('uscita');
@@ -1336,13 +866,10 @@ class BarraLaterale {
         this._nascondiSuggerimento();
         if (this.aperta && (this.motivo !== 'tasto' || !this._haFuoco())) this._programmaUscita();
         break;
-      case 'barra:azione': this.esegui(testo(d.id), { daAltro: d.daAltro === true }); break;
-      case 'barra:altro': if (this.aperta) this._contaGesto('altro_del_menu', { aperto: true }); break;
-      case 'barra:sistema': this.sistema(testo(d.comando), d); break;
-      case 'barra:menu': this._menu(d); break;
+      case 'barra:azione': this.esegui(testo(d.id), { daAltro: d.daAltro === true, y: numero(d.y, 0, 10000) }); break;
+      case 'barra:menu': this._menu(d).catch(() => {}); break;
       case 'barra:suggerimento': this._mostraSuggerimento(d); break;
       case 'barra:posa': {
-        const D = globalThis.SN_DISPOSIZIONE_ICONE;
         const id = testo(d.id);
         const target = testo(d.target) || 'bar';
         if (!D || !D.noto(id) || !D.ZONE.includes(target)) break;
@@ -1352,16 +879,10 @@ class BarraLaterale {
         break;
       }
       // Un'icona presa nella barra e lasciata andare (Esc, gesto interrotto): un trascinamento finito nel vuoto (#1471).
-      case 'barra:annullato': {
-        const D = globalThis.SN_DISPOSIZIONE_ICONE;
+      case 'barra:annullato':
         if (D && D.noto(testo(d.id))) this._contaGesto('trascinamento', { da: 'icona_barra', a: 'nessuna', esito: 'annullato' });
         break;
-      }
-      case 'barra:misure':
-        this.misure = (Array.isArray(d.icone) ? d.icone : []).slice(0, 200)
-          .map((m) => ({ id: testo(m && m.id), alto: numero(m && m.alto), basso: numero(m && m.basso) }))
-          .filter((m) => m.id);
-        break;
+      case 'barra:misure': this._leggiMisure(d.icone); break;
       case 'barra:trascina-fuori': this._fuori(d); break;
       case 'barra:inoltra': this.vuoto.inoltra(d); break;
       // #1623 — un'immagine lasciata sulla barra va alla chat della scheda davanti.
@@ -1387,6 +908,9 @@ class BarraLaterale {
     });
     vista.setBackgroundColor('#00000000');
     vista.setBounds({ x: 0, y: 0, width: 0, height: 0 });
+    // Già nella finestra, nascosta: chi le sta sotto (il menu del tasto destro) la conosce anche prima che si apra.
+    vista.setVisible(false);
+    this.win.contentView.addChildView(vista);
     this.vista = vista;
     this.pronta = false;
     const wc = vista.webContents;
@@ -1427,12 +951,20 @@ class BarraLaterale {
       try { if (!vista.webContents.isDestroyed()) vista.webContents.close(); } catch (_) {}
     }
     this.aperta = false;
+    this.elenco = false;
+    this.riquadro = null;
+    this.invito = false;
+    this.cartaFuori = false;
     this.motivo = null;
     this.apertura = null;
     this.teneva = false;
+    clearInterval(this.richiamoComputer);
+    this.richiamoComputer = null;
     if (this.spazioPagina) { this.spazioPagina = 0; try { if (this.win && !this.win.isDestroyed()) this.tabs.layout(); } catch (_) {} }
     if (rinasci && this.win && !this.win.isDestroyed()) setTimeout(() => this.posa(), 0);
   }
 }
 
-module.exports = { BarraLaterale, STRISCIA, PANNELLO, COMANDI_CHAT, ATTESA_STACCATA_MS, staccataDalBordo };
+Object.assign(BarraLaterale.prototype, carta, require('./barra/voci'),require('./barra/menu'), require('./barra/trascina'), require('./barra/sistema'));
+
+module.exports = { BarraLaterale, PANNELLO, COMANDI_CHAT, ATTESA_STACCATA_MS, staccataDalBordo };

@@ -47,16 +47,17 @@
     return { partial: { barraLaterale: { [campo]: n } }, label: etichetta(cifre(n)) };
   }
 
-  // Le misure della carta sul bordo destro (#4300): quanto sporge, e da quanto lontano compare.
-  function misuraCarta(v, campo, unita, etichetta) {
+  // Le misure della carta sui due bordi (#4300, #4318): quanto sporge, e da quanto lontano compare.
+  const limitiDi = (quale) => (global.SN_CONST && global.SN_CONST[quale === 'barraLaterale' ? 'BARRA_LATERALE_LIMITI' : 'PANNELLO_DESTRO_LIMITI']) || {};
+  function misuraCarta(v, campo, unita, etichetta, quale = 'pannelloDestro') {
     const n = Math.round(parseItalianNumber(v));
     if (!Number.isFinite(n)) return null;
-    const [min, max] = global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+    const [min, max] = limitiDi(quale)[campo];
     if (n < min || n > max) return { rifiuto: `${cifre(n)}${unita} è fuori dai limiti: da ${min} a ${max}${unita}` };
-    return { partial: { pannelloDestro: { [campo]: n } }, label: etichetta(n) };
+    return { partial: { [quale]: { [campo]: n } }, label: etichetta(n) };
   }
-  const limitiCarta = (campo) => {
-    const l = global.SN_CONST && global.SN_CONST.PANNELLO_DESTRO_LIMITI && global.SN_CONST.PANNELLO_DESTRO_LIMITI[campo];
+  const limitiCarta = (campo, quale = 'pannelloDestro') => {
+    const l = limitiDi(quale)[campo];
     return l ? `${l[0]}-${l[1]}` : '';
   };
 
@@ -207,13 +208,39 @@
     {
       scrive: ['barraLaterale.striscia'],
       costo: 1,
-      aiuto: 'true | false (la striscia sottile sul bordo sinistro che indica la barra laterale)',
-      keys: ['barra_striscia', 'barra striscia', 'striscia sul bordo', 'striscia', 'indizio della barra'],
+      aiuto: 'true | false (il bordo di carta che esce dal bordo sinistro quando il mouse si avvicina, e quando Filo ha risposto, e apre la barra laterale; spento, non compare nemmeno il cartellino)',
+      keys: ['barra_striscia', 'barra striscia', 'striscia sul bordo', 'striscia', 'indizio della barra', 'bordo di carta a sinistra', 'carta sul bordo sinistro', 'linguetta a sinistra', 'carta della barra laterale'],
       build(v) {
         const b = parsePrefBool(v);
         if (b === null) return null;
-        return { partial: { barraLaterale: { striscia: b } }, label: `Striscia della barra laterale → ${b ? 'visibile' : 'nascosta'}` };
+        return { partial: { barraLaterale: { striscia: b } }, label: `Bordo di carta a sinistra → ${b ? 'compare' : 'non compare'}` };
       },
+    },
+    {
+      scrive: ['barraLaterale.cartellino'],
+      costo: 1,
+      aiuto: 'true | false (il cartellino con la f che la prima volta che si apre un sito mostra dove sta la barra laterale; true lo fa rivedere, anche se era già acceso, e riaccende il bordo di carta)',
+      keys: ['barra_cartellino', 'cartellino della barra', 'cartellino della barra laterale', 'cartellino a sinistra', 'cartellino con la f', 'fammi rivedere il cartellino', 'rivedi il cartellino'],
+      build(v) {
+        const b = parsePrefBool(v);
+        if (b === null) return null;
+        // Senza carta il cartellino non esce: chi lo chiede li vuole tutti e due.
+        return { partial: { barraLaterale: b ? { cartellino: true, striscia: true } : { cartellino: false } }, label: `Cartellino della barra laterale → ${b ? 'torna sul prossimo sito' : 'non compare più'}` };
+      },
+    },
+    {
+      scrive: ['barraLaterale.sporge'],
+      costo: 1,
+      aiuto: `pixel ${limitiCarta('sporge', 'barraLaterale')} (quanto sporge dal bordo sinistro la carta che apre la barra laterale; di serie 20)`,
+      keys: ['barra_sporge', 'quanto sporge la carta a sinistra', 'sporgenza della carta della barra laterale', 'quanto sporge la barra laterale'],
+      build(v) { return misuraCarta(v, 'sporge', ' px', (n) => `La carta a sinistra sporge di ${n} px`, 'barraLaterale'); },
+    },
+    {
+      scrive: ['barraLaterale.da'],
+      costo: 1,
+      aiuto: `percento ${limitiCarta('da', 'barraLaterale')} (quanto vicino al bordo sinistro, in percento della larghezza, deve arrivare il mouse perché esca la carta; di serie 12, più alto compare prima)`,
+      keys: ['barra_da', 'da dove compare la carta a sinistra', 'distanza della carta a sinistra', 'quanto vicino compare la carta a sinistra'],
+      build(v) { return misuraCarta(v, 'da', '%', (n) => `La carta a sinistra compare nell'ultimo ${n}% della larghezza`, 'barraLaterale'); },
     },
     {
       scrive: ['barraLaterale.schede'],

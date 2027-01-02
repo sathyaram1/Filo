@@ -11,13 +11,17 @@
 
   // La sua spunta, non se adesso esce: con la carta spenta `opzioniPannelloDestro` lo dà spento, e riaccendendola torna com'era.
   const cartellinoScelto = (v) => opzioniPannelloDestro({ ...(v || {}), striscia: true }).cartellino;
+  const cartellinoBarra = (v) => opzioniBarraLaterale({ ...(v || {}), striscia: true }).cartellino;
   // Senza carta le sue misure non fanno niente.
-  const righeCarta = () => { $('pannelloCartaRighe').hidden = !$('pannelloStriscia').checked; };
+  const righeCarta = () => { for (const q of ['barra', 'pannello']) $(`${q}CartaRighe`).hidden = !$(`${q}Striscia`).checked; };
 
   function valoreDelCampo(k) {
     switch (k) {
       case 'barraLaterale.spinta': return $('barraSpinta').checked;
       case 'barraLaterale.striscia': return $('barraStriscia').checked;
+      case 'barraLaterale.cartellino': return $('barraCartellino').checked;
+      case 'barraLaterale.sporge': return opzioniBarraLaterale({ sporge: $('barraSporge').value }).sporge;
+      case 'barraLaterale.da': return opzioniBarraLaterale({ da: $('barraDa').value }).da;
       case 'barraLaterale.schede': return $('barraSchede').checked;
       case 'barraLaterale.bloccata': return $('barraBloccata').checked;
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale({ attesaMs: $('barraAttesa').value }).attesaMs;
@@ -40,6 +44,9 @@
     switch (k) {
       case 'barraLaterale.spinta': return opzioniBarraLaterale(s.barraLaterale).spinta;
       case 'barraLaterale.striscia': return opzioniBarraLaterale(s.barraLaterale).striscia;
+      case 'barraLaterale.cartellino': return cartellinoBarra(s.barraLaterale);
+      case 'barraLaterale.sporge': return opzioniBarraLaterale(s.barraLaterale).sporge;
+      case 'barraLaterale.da': return opzioniBarraLaterale(s.barraLaterale).da;
       case 'barraLaterale.schede': return opzioniBarraLaterale(s.barraLaterale).schede;
       case 'barraLaterale.bloccata': return opzioniBarraLaterale(s.barraLaterale).bloccata;
       case 'barraLaterale.attesaMs': return opzioniBarraLaterale(s.barraLaterale).attesaMs;
@@ -62,7 +69,10 @@
     const barra = opzioniBarraLaterale(settings.barraLaterale);
     if (vuole('barraLaterale.spinta')) $('barraSpinta').checked = barra.spinta;
     if (vuole('barraLaterale.striscia')) $('barraStriscia').checked = barra.striscia;
-    if (vuole('barraLaterale.schede')) $('barraSchede').checked = barra.schede;
+    if (vuole('barraLaterale.cartellino')) $('barraCartellino').checked = cartellinoBarra(settings.barraLaterale);
+    if (vuole('barraLaterale.sporge')) $('barraSporge').value = String(barra.sporge);
+    if (vuole('barraLaterale.da')) $('barraDa').value = String(barra.da);
+    if (vuole('barraLaterale.schede'))$('barraSchede').checked = barra.schede;
     if (vuole('barraLaterale.bloccata')) $('barraBloccata').checked = barra.bloccata;
     if (vuole('barraLaterale.attesaMs')) $('barraAttesa').value = String(barra.attesaMs);
     if (vuole('barraLaterale.uscitaMs')) $('barraUscita').value = String(barra.uscitaMs);
@@ -81,11 +91,11 @@
   }
 
   function ascolta() {
-    $('barraSpinta').addEventListener('change', persist);
-    $('barraStriscia').addEventListener('change', persist);
-    $('barraSchede').addEventListener('change', persist);
-    $('barraBloccata').addEventListener('change', persist);
-    for (const [id, campo] of [['barraAttesa', 'attesaMs'], ['barraUscita', 'uscitaMs']]) {
+    for (const id of ['barraSpinta', 'barraStriscia', 'barraCartellino', 'barraSchede', 'barraBloccata']) $(id).addEventListener('change', persist);
+    $('barraStriscia').addEventListener('change', righeCarta);
+    limitiDelCampo('barraSporge', window.SN_CONST.BARRA_LATERALE_LIMITI.sporge);
+    limitiDelCampo('barraDa', window.SN_CONST.BARRA_LATERALE_LIMITI.da);
+    for (const [id, campo] of [['barraAttesa', 'attesaMs'], ['barraUscita', 'uscitaMs'], ['barraSporge', 'sporge'], ['barraDa', 'da']]) {
       $(id).addEventListener('change', persist);
       // Al blur il campo mostra il valore davvero in uso: uno fuori dai limiti torna dentro, a vista.
       $(id).addEventListener('blur', () => { $(id).value = String(opzioniBarraLaterale({ [campo]: $(id).value })[campo]); });

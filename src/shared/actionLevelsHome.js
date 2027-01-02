@@ -188,7 +188,6 @@
           minimize: 'Ridurre a icona la finestra di Filo',
           home: 'Aprire la home di Filo',
           settings: 'Aprire il menu Impostazioni',
-          apps: 'Aprire il menu App',
           account: 'Aprire il menu Account',
           aiuto: 'Aprire l\'Aiuto sulla scheda davanti',
           sidebar: 'Aprire la barra laterale',
@@ -197,6 +196,8 @@
           tastiera_chiudi: 'Chiudere la tastiera su schermo',
           sidebar_lock: 'Tenere aperta la barra laterale accanto alla pagina',
           sidebar_unlock: 'Sbloccare la barra laterale',
+          sidebar_all: 'Mostrare tutte le voci della barra laterale',
+          sidebar_tag: 'Far rivedere il cartellino della barra laterale',
         };
         return labels[cmd] || 'Azionare un comando della finestra di Filo';
       },

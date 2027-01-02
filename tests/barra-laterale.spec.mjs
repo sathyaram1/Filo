@@ -1,6 +1,6 @@
-// #871 — la barra laterale dal bordo sinistro: si apre spingendo sul bordo, dalla striscia, dalla maniglia e dalla
-// scorciatoia; porta la finestra e le azioni sulla pagina; le icone si riordinano, vanno in «Altro…» e restano dopo un
-// riavvio; un sito non la comanda; a schermo intero resta raggiungibile.
+// #871, #4318 — la barra laterale dal bordo sinistro: si apre spingendo sul bordo, dalla maniglia e dalla scorciatoia;
+// le icone si riordinano, passano dall'elenco del «+» e restano dopo un riavvio; un sito non la comanda; a schermo
+// intero resta raggiungibile. Carta, cartellino, batteria e «+»: barra-piu.spec.mjs.
 
 import { test, expect, argomentiScala, chiudiApp } from './fixtures/electron.mjs';
 import { electron } from './helpers/electronAlTurno.mjs';
@@ -9,15 +9,15 @@ import { createServer } from 'node:http';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cartellaTemporanea } from './helpers/percorsi.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, premi, puntatoreCheSegue, mettiNellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, statoBarra, comandaBarra, pannelloFermo, premi, puntatoreCheSegue, mettiNellaBarra, premiNellaBarra, voceDellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { apriRedteamATutti } from './helpers/redteam.mjs';
 import { primaFinestra } from './helpers/primaFinestra.mjs';
 
 const APP_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
 const aperta = async (app) => (await statoBarra(app)).aperta;
-const BARRA_DI_PARTENZA = ['help', 'back', 'forward', 'reload', 'home', 'incognito', 'fullscreen', 'closeTab',
-  'translate', 'screenshot', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
+const BARRA_DI_PARTENZA = ['help', 'back', 'forward', 'reload', 'home', 'translate', 'screenshot', 'share', 'saveForLater'];
+const inVista = (barra) => barra.$$eval('#nav .ico[data-id]:not(.nascosta)', (els) => els.map((e) => e.dataset.id));
 
 // Trascina l'icona `id` col mouse vero della vista della barra fino a `y` (px della vista).
 async function trascina(barra, id, y) {
@@ -33,18 +33,36 @@ const SITO = `<!doctype html><html><body style="margin:0;padding:40px;font:16px 
   <h1>Pagina di prova</h1><p id="p">Clic destro qui.</p><a id="vai" href="#">vai</a>
 </body></html>`;
 
-test('a barra chiusa si vede la striscia; spingere sul bordo la apre, passarci di corsa no', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, SITO);
+test('a barra chiusa la pagina non ha niente sopra; spingere sul bordo la apre, passarci di corsa no', async ({ app, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
   const s0 = await statoBarra(app);
   expect(s0.aperta).toBe(false);
-  // Striscia sola: 4 px, e 5 in più dove il sistema si prende la fascia del bordo (finestra non massimizzata).
-  expect(s0.bounds.width).toBe(s0.chiusa);
-  expect([4, 9]).toContain(s0.chiusa);
-  expect(s0.bounds.x).toBe(0);
-  expect(s0.bounds.y).toBe(s0.alto);
-  await expect(barra.locator('#striscia')).toBeVisible();
-  await expect(barra.locator('#pannello')).toBeHidden();
+  expect(s0.visibile).toBe(false);
+  await puntatoreCheSegue(app);
+
+  // Di corsa: entra e se ne va prima dell'attesa.
+  await page.mouse.move(1, 300);
+  await pausa(60);
+  await page.mouse.move(600, 300);
+  await pausa(900);
+  expect(await aperta(app)).toBe(false);
+
+  // Con un tasto premuto (una scheda trascinata, del testo selezionato) non spinge.
+  await page.mouse.down();
+  await page.mouse.move(1, 320, { steps: 4 });
+  await pausa(900);
+  expect(await aperta(app)).toBe(false);
+  await page.mouse.move(600, 320, { steps: 2 });
+  await page.mouse.up();
+  await pausa(100);
+
+  // La spinta: il puntatore resta contro il bordo.
+  await page.mouse.move(1, 300);
+  await expect.poll(() => aperta(app)).toBe(true);
+  const s1 = await statoBarra(app);
+  expect(s1.motivo).toBe('spinta');
+  expect(s1.bounds.width).toBeGreaterThan(56);
   // La scheda aperta per ultima entra in cima alle viste: la barra le torna sopra.
   const sopra = await app.evaluate(({ BrowserWindow }) => {
     const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
@@ -53,41 +71,13 @@ test('a barra chiusa si vede la striscia; spingere sul bordo la apre, passarci d
     return figli.indexOf(w._filoTabs.barra.vista) > figli.indexOf(t.view);
   });
   expect(sopra).toBe(true);
-
-  // Di corsa: entra e se ne va prima dell'attesa.
-  await barra.mouse.move(1, 300);
-  await pausa(60);
-  await barra.mouse.move(60, 300);
-  await pausa(500);
-  expect(await aperta(app)).toBe(false);
-
-  // Con un tasto premuto (una scheda trascinata, del testo selezionato) non spinge.
-  const cdp = await barra.context().newCDPSession(barra);
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 1, y: 320, button: 'left', buttons: 1 });
-  await pausa(500);
-  expect(await aperta(app)).toBe(false);
-  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 60, y: 320, button: 'none', buttons: 0 });
-  await pausa(100);
-
-  // La spinta: il puntatore resta contro il bordo.
-  await puntatoreCheSegue(app);
-  await barra.mouse.move(0, 300);
-  await expect.poll(() => aperta(app)).toBe(true);
-  const s1 = await statoBarra(app);
-  expect(s1.motivo).toBe('spinta');
-  expect(s1.bounds.width).toBeGreaterThan(56);
   await expect(barra.locator('#pannello')).toBeVisible();
   await expect(barra.locator('#nav .ico[data-id="back"]')).toBeVisible();
 });
 
-test('la striscia e la maniglia la aprono, la scorciatoia la apre e la chiude, Esc la chiude', async ({ app, shell, openTab, testServer }) => {
+test('la maniglia la apre, la scorciatoia la apre e la chiude, Esc la chiude', async ({ app, shell, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
-
-  await barra.locator('#striscia').click({ position: { x: 1, y: 200 } });
-  await expect.poll(() => aperta(app)).toBe(true);
-  await comandaBarra(app, 'chiudi');
-  await expect.poll(() => aperta(app)).toBe(false);
 
   const maniglia = shell.locator('#barra-maniglia');
   await expect(maniglia).toBeVisible();
@@ -272,15 +262,21 @@ test('Indietro e Avanti premuti di fila, prima che la pagina si carichi, non per
   await expect.poll(async () => (await scheda()).davanti).toEqual(['filo://newtab/']);
 });
 
-test('le voci globali stanno fra le icone in vista, e «Altro…» tiene le altre', async ({ app, openTab, testServer }) => {
+test('la barra di un profilo nuovo: nove voci in alto, ora e Impostazioni in basso, il resto nel «+»', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  expect(await barra.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id))).toEqual(BARRA_DI_PARTENZA);
-  await barra.locator('#nav [data-altro]').click();
-  expect(await barra.$$eval('#nav .ico.riserva[data-id]', (els) => els.map((e) => e.dataset.id)))
-    .toEqual(['openOptions', 'editorApp', 'screenshotCrop', 'transcribe', 'colorPicker', 'tastiera']);
+  const s = await statoBarra(app);
+  expect(s.bar).toEqual(BARRA_DI_PARTENZA);
+  expect(s.basso).toEqual(['ora', 'batteria', 'impostazioni']);
+  // La batteria c'è solo dove c'è.
+  expect((await inVista(barra)).filter((id) => id !== 'batteria')).toEqual([...BARRA_DI_PARTENZA, 'ora', 'impostazioni']);
+  await expect(barra.locator('#nav .ico[data-id="ora"]')).toHaveText(/^\d{2}:\d{2}$/);
+  await barra.locator('.piu').click();
+  for (const id of ['openOptions', 'editorApp', 'screenshotCrop', 'colorPicker', 'incognito', 'fullscreen', 'memorie', 'riapri', 'detta']) {
+    await expect(barra.locator(`#elenco .cosa[data-id="${id}"]`), id).toHaveCount(1);
+  }
 });
 
 test('un sito non apre la barra e non la comanda con eventi finti', async ({ app, openTab, testServer }) => {
@@ -299,20 +295,22 @@ test('un sito non apre la barra e non la comanda con eventi finti', async ({ app
 test('a schermo intero la barra resta raggiungibile, e il primo Esc chiude lei, il secondo esce', async ({ app, openTab, testServer }) => {
   const page = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
+  await mettiNellaBarra(app, ['fullscreen']);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="fullscreen"]').click();
   await expect.poll(async () => (await statoBarra(app)).schermoIntero).toBe(true);
   await comandaBarra(app, 'chiudi');
-  // A schermo intero la fascia del sistema non c'è: resta la striscia sola.
-  await expect.poll(async () => (await statoBarra(app)).bounds.width).toBe(4);
-  const s = await statoBarra(app);
-  expect(s.bounds.y).toBe(0);
-  await expect(barra.locator('#striscia')).toBeVisible();
-  // L'icona dice come uscire.
+  // Sopra il film non resta niente, nemmeno la carta vicino al bordo.
+  await expect.poll(async () => (await statoBarra(app)).visibile).toBe(false);
   await puntatoreCheSegue(app);
-  await barra.mouse.move(0, 300);
+  await page.mouse.move(60, 300);
+  await pausa(400);
+  expect((await statoBarra(app)).visibile).toBe(false);
+  await page.mouse.move(0, 300);
   await expect.poll(() => aperta(app)).toBe(true);
+  expect((await statoBarra(app)).bounds.y).toBe(0);
+  // L'icona dice come uscire.
   await expect(barra.locator('#nav .ico[data-id="fullscreen"]')).toHaveAttribute('aria-label', 'Esci da schermo intero');
 
   await premi(app, 'scheda', 'Escape');
@@ -322,38 +320,18 @@ test('a schermo intero la barra resta raggiungibile, e il primo Esc chiude lei, 
   await expect.poll(async () => (await statoBarra(app)).schermoIntero).toBe(false);
 });
 
-test('le voci che stavano in alto nella home sono in fondo alla barra; nella home Impostazioni e Profilo sono fra le app del «+»', async ({ app, openTab }) => {
+test('Memorie e Red-team si usano dall\'elenco del «+» della barra; nella home Impostazioni e Profilo sono fra le app del «+»', async ({ app, openTab }) => {
   await apriRedteamATutti(app);
   const home = await openTab('filo://newtab/');
   await home.locator('#altroPiu').click();
   await expect.poll(() => home.$$eval('#altroFuori [data-id="impostazioni"], #altroFuori [data-id="profilo"]', (els) => els.map((e) => e.dataset.id)), { timeout: 8_000 })
-    .toEqual(['impostazioni', 'profilo']);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await expect.poll(() => barra.$$eval('#fisse .ico:not([hidden])', (els) => els.map((e) => e.dataset.comando)))
-    .toEqual(['history', 'apps', 'redteam', 'account', 'settings']);
-  await expect(barra.locator('#ora')).toHaveText(/^\d{2}:\d{2}$/);
-
-  await barra.locator('#fisse [data-comando="history"]').click();
+    .toEqual(['profilo', 'impostazioni']);
+  await premiNellaBarra(app, 'memorie');
   await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith('filo://quaderno/'); } catch (_) { return false; } })).toBe(true);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#fisse [data-comando="redteam"]').click();
+  // Scelta una voce, l'elenco si chiude.
+  await expect.poll(async () => (await statoBarra(app)).elenco).toBe(false);
+  await premiNellaBarra(app, 'redteam');
   await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith('filo://redteam/'); } catch (_) { return false; } })).toBe(true);
-
-  // App apre il menu delle app accanto alla barra, non in alto a destra.
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const vistaPrima = app.windows().length;
-  await barra.locator('#fisse [data-comando="apps"]').click();
-  await expect.poll(() => app.evaluate(({ BrowserWindow }) => {
-    const main = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito);
-    const pop = BrowserWindow.getAllWindows().find((x) => x !== main && !x._filoTabs && x.isVisible() && x.getBounds().height > 100);
-    if (!pop) return null;
-    return pop.getBounds().x - main.getContentBounds().x;
-  })).toBeLessThan(200);
-  expect(app.windows().length).toBeGreaterThanOrEqual(vistaPrima);
 });
 
 test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio', async () => {
@@ -392,8 +370,7 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
     await pannelloFermo(barra);
     const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
     await trascina(barra, 'screenshot', home.y + 4);
-    const atteso = ['help', 'back', 'forward', 'reload', 'screenshot', 'home', 'incognito', 'fullscreen', 'closeTab',
-      'translate', 'registra', 'share', 'saveForLater', 'qrCode', 'newTab'];
+    const atteso = ['help', 'back', 'forward', 'reload', 'screenshot', 'home', 'translate', 'share', 'saveForLater'];
     await expect.poll(async () => (await statoBarra(app)).bar).toEqual(atteso);
     await chiudiApp(app);
 
@@ -401,7 +378,7 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
     await apriSito(app, shell, 2);
     const barra2 = await barraPage(app);
     await expect.poll(async () => (await statoBarra(app)).bar).toEqual(atteso);
-    await expect.poll(() => barra2.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id))).toEqual(atteso);
+    await expect.poll(() => barra2.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id).slice(0, 9))).toEqual(atteso);
     await chiudiApp(app);
   } finally {
     try { server.close(); } catch (_) {}
@@ -409,19 +386,21 @@ test('trascino «Screenshot» sopra Home nella barra: resta lì dopo il riavvio'
   }
 });
 
-test('col tasto destro un\'icona della barra va in «Altro…»', async ({ app, openTab, testServer }) => {
+test('col tasto destro un\'icona della barra esce, e dall\'elenco ci rientra', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#nav .ico[data-id="incognito"]').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="share"]').click({ button: 'right' });
   const popup = await menuAperto(app);
   expect(popup, 'il menu della voce non si è aperto').toBeTruthy();
-  await expect(popup.locator('button.item', { hasText: 'Sposta in «Altro…»' })).toBeVisible();
-  await scegliNelMenu(popup, 'Sposta in «Altro…»');
-  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('incognito');
-  expect((await statoBarra(app)).secondary).toContain('incognito');
-  await expect(barra.locator('#nav .ico[data-id="incognito"]')).toHaveCount(0);
+  await scegliNelMenu(popup, 'Togli dalla barra');
+  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('share');
+  await expect(barra.locator('#nav .ico[data-id="share"]')).toHaveCount(0);
+  await comandaBarra(app, 'clic');
+  await (await voceDellaBarra(barra, 'share')).click({ button: 'right' });
+  await scegliNelMenu(await menuAperto(app), 'Metti nella barra');
+  await expect.poll(async () => (await statoBarra(app)).bar).toContain('share');
 });
 
 test('chiesta a Filo in chat la barra si apre e resta aperta mentre il mouse gira sulla pagina', async ({ app, openTab, testServer }) => {
@@ -444,7 +423,7 @@ test('aperta col mouse, il puntatore che torna sulla pagina la chiude', async ({
   const page = await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
   await puntatoreCheSegue(app);
-  await barra.mouse.move(0, 300);
+  await page.mouse.move(0, 300);
   await expect.poll(() => aperta(app)).toBe(true);
   await pannelloFermo(barra);
   await barra.mouse.move(30, 300);
@@ -452,16 +431,13 @@ test('aperta col mouse, il puntatore che torna sulla pagina la chiude', async ({
   await page.mouse.move(500, 300);
   await page.mouse.move(520, 310);
   await expect.poll(() => aperta(app), { timeout: 3000 }).toBe(false);
-  // E il pannello si ritira: la vista torna larga quanto la striscia.
-  await expect.poll(async () => { const s = await statoBarra(app); return s.bounds.width === s.chiusa; }).toBe(true);
+  // E il pannello si ritira: sulla pagina non resta niente.
+  await expect.poll(async () => (await statoBarra(app)).visibile).toBe(false);
 });
 
 test('Nuova finestra incognito dalla barra: anche lei ha la sua barra, con le stesse icone', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#nav .ico[data-id="incognito"]').click();
+  await premiNellaBarra(app, 'incognito');
   let privata = null;
   const fine = Date.now() + 10_000;
   while (!privata && Date.now() < fine) {
@@ -471,12 +447,7 @@ test('Nuova finestra incognito dalla barra: anche lei ha la sua barra, con le st
   expect(privata, 'la finestra incognito non ha la barra').toBeTruthy();
   await privata.waitForFunction(() => document.querySelectorAll('#nav .ico').length > 0, null, { timeout: 5000 });
   const ids = await privata.$$eval('#nav .ico[data-id]', (els) => els.map((e) => e.dataset.id));
-  expect(ids).toEqual((await statoBarra(app)).bar);
-  const { larga, chiusa } = await app.evaluate(({ BrowserWindow }) => {
-    const w = BrowserWindow.getAllWindows().find((x) => x._filoTabs && x._filoIncognito);
-    return { larga: w._filoTabs.barra.vista.getBounds().width, chiusa: w._filoTabs.barra._larghezzaChiusa() };
-  });
-  expect(larga).toBe(chiusa);
+  expect(ids.slice(0, 9)).toEqual((await statoBarra(app)).bar);
 });
 
 test('dentro la barra le icone si riordinano trascinandole, e l\'ordine resta', async ({ app, openTab, testServer }) => {
@@ -502,30 +473,7 @@ test('dentro la barra le icone si riordinano trascinandole, e l\'ordine resta', 
   })).not.toMatch(/^filo:\/\/newtab/);
 });
 
-test('finestra bassa e barra piena: il gruppo sfuma dove ci sono altre icone, e quella appena portata si vede', async ({ app, openTab, testServer }) => {
-  await testServer.openReady(openTab, SITO);
-  const barra = await barraPage(app);
-  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito).setSize(900, 540));
-  await pausa(400);
-  await mettiNellaBarra(app, ['screenshotCrop', 'transcribe', 'colorPicker']);
-  await comandaBarra(app, 'tasto');
-  await pannelloFermo(barra);
-  // Non ci stanno tutte: sotto c'è altro, e il gruppo lo dice.
-  await expect(barra.locator('#nav')).toHaveClass(/altre-sotto/);
-  // L'ultima arriva in fondo, come la posa un trascinamento che cade sotto le icone visibili.
-  await mettiNellaBarra(app, ['editorApp']);
-  await expect(barra.locator('#nav .ico[data-id="editorApp"]')).toHaveCount(1);
-  await pausa(500);
-  const dove = await barra.evaluate(() => {
-    const n = document.getElementById('nav').getBoundingClientRect();
-    const b = document.querySelector('#nav .ico[data-id="editorApp"]').getBoundingClientRect();
-    return { dentro: b.top >= n.top - 1 && b.bottom <= n.bottom + 1 };
-  });
-  expect(dove.dentro, 'l\'icona appena portata sta nella parte visibile del gruppo').toBe(true);
-  await expect(barra.locator('#nav')).toHaveClass(/altre-sopra/);
-});
-
-test('a parole: Filo porta un\'icona da «Altro…» nella barra e ne mette una in «Altro…», come il trascinamento', async ({ app, openTab, testServer }) => {
+test('a parole: Filo mette un\'icona nella barra e ne toglie una, come il trascinamento', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
   const barra = await barraPage(app);
   const esegui = (azione) => app.evaluate((_e, a) => globalThis.SN_EXECUTE_FILO_ACTION(a), azione);
@@ -534,13 +482,13 @@ test('a parole: Filo porta un\'icona da «Altro…» nella barra e ne mette una 
   expect(r.executed).toBe(true);
   await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'colorPicker', 'home']);
   expect((await statoBarra(app)).secondary).not.toContain('colorPicker');
-  await expect(barra.locator('#nav .ico[data-id="colorPicker"]:not(.riserva)')).toHaveCount(1);
+  await expect(barra.locator('#nav .ico[data-id="colorPicker"]')).toHaveCount(1);
 
-  r = await esegui({ type: 'SPOSTA_ICONA', icona: 'closeTab', dove: 'altro' });
+  r = await esegui({ type: 'SPOSTA_ICONA', icona: 'share', dove: 'altro' });
   expect(r.executed).toBe(true);
-  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('closeTab');
-  expect((await statoBarra(app)).secondary).toContain('closeTab');
-  await expect(barra.locator('#nav .ico[data-id="closeTab"]')).toHaveCount(0);
+  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('share');
+  expect((await statoBarra(app)).secondary).toContain('share');
+  await expect(barra.locator('#nav .ico[data-id="share"]')).toHaveCount(0);
 
   // Un'icona che non esiste o un posto che non c'è: niente cambia.
   const prima = await statoBarra(app);

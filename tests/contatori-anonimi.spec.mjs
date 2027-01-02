@@ -704,7 +704,7 @@ test('la barra laterale e il box del tasto destro contano l’apertura, la scelt
   expect([b.aperte, quante(b.scelte), b.vuote]).toEqual([2, 1, 1]);
 });
 
-// I menu dell'ingranaggio e «App» sono finestre di popup-menu.js: si sceglie la voce come la sceglie chi usa Filo.
+// Il menu dell'ingranaggio è una finestra di popup-menu.js: si sceglie la voce come la sceglie chi usa Filo.
 async function sceltaNelMenu(app, shell, bottone, voce) {
   await shell.evaluate((id) => document.getElementById(id).click(), bottone);
   const menuWin = await menuAperto(app, { tetto: 4_000 });
@@ -712,10 +712,10 @@ async function sceltaNelMenu(app, shell, bottone, voce) {
   await menuWin.locator('.item', { hasText: voce }).first().click();
 }
 
-test('la stessa azione conta da ogni strada: l’Editor dal menu «App», la cronologia, Salva per dopo da tastiera', async ({ app, shell, openTab, testServer }) => {
+test('la stessa azione conta da ogni strada: l’Editor dal «+» della barra, la cronologia, Salva per dopo da tastiera', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  await sceltaNelMenu(app, shell, 'nav-apps', 'Editor');
+  await premiNellaBarra(app, 'editorApp');
   await expect.poll(async () => (await oggi(app))?.azioni?.editor?.n || 0, { timeout: 10_000 }).toBe(1);
   expect(quante((await oggi(app)).azioni.editor.fine), 'l’Editor fino alla pagina caricata').toBe(1);
   const salvate = await openTab('filo://home/home.html');
@@ -740,7 +740,7 @@ test('aprire una pagina di Filo si conta da ogni strada: Preferenze dall’ingra
   const home = await homeDi(app);
   await home.evaluate(() => chrome.runtime.sendMessage({ type: globalThis.SN_MSG.MSG.OPEN_URL, url: 'filo://downloads/downloads.html' }));
   await expect.poll(async () => (await oggi(app))?.azioni?.['downloads-list']?.n || 0, { timeout: 10_000 }).toBe(1);
-  await sceltaNelMenu(app, shell, 'nav-apps', 'Memorie');
+  await premiNellaBarra(app, 'memorie');
   await expect.poll(async () => (await oggi(app))?.azioni?.['filo-memory']?.n || 0, { timeout: 10_000 }).toBe(1);
   // La stessa pagina già aperta torna davanti: è un'azione, contata una volta per gesto.
   await sceltaNelMenu(app, shell, 'nav-settings', 'Preferenze');
@@ -849,7 +849,7 @@ test('i menu di Filo sono pannelli dove si cerca: la scelta col suo posto, e la 
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   await sceltaNelMenu(app, shell, 'nav-settings', 'Preferenze');
   await expect.poll(async () => quante((await oggi(app))?.ricerche?.menu?.posizioni), { timeout: 10_000 }).toBe(1);
-  await shell.evaluate(() => document.getElementById('nav-apps').click());
+  await shell.evaluate(() => document.getElementById('nav-settings').click());
   const menuWin = await menuAperto(app, { tetto: 4_000 });
   expect(menuWin, 'il menu deve aprirsi').toBeTruthy();
   await menuWin.keyboard.press('Escape');

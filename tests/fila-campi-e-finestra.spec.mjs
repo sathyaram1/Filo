@@ -257,7 +257,7 @@ test.describe('col menu nello strato sopra la scheda', () => {
     await pannelloFermo(barra);
     const home = await barra.locator('#nav .ico[data-id="home"]').boundingBox();
     await m.mouse.move(30, home.y + 4, { steps: 6 });
-    await expect(barra.locator('#nav')).toHaveClass(/mira/);
+    await expect(barra.locator('#nav .segno')).toBeVisible();
     await m.mouse.up();
     await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 6)).toEqual(['help', 'back', 'forward', 'reload', 'saveForLater', 'home']);
     await expect.poll(async () => (await salvata(app))['fila:pagina']).not.toContain('saveForLater');

@@ -1,6 +1,6 @@
 // #1432 — L'icona Aiuto della barra laterale: un clic apre l'Aiuto sulla pagina, il secondo nello stesso punto
-// detta nella sua casella, il terzo ferma. Una risposta arrivata ad Aiuto ridotto o chiuso accende la striscia
-// finché non la si apre. Dove la voce «Aiuto» non c'è l'icona è spenta e dice perché; in «Altro…» fa lo stesso.
+// detta nella sua casella, il terzo ferma. Una risposta arrivata ad Aiuto ridotto o chiuso tiene fuori la
+// carta finché non la si apre. Dove la voce «Aiuto» non c'è l'icona è spenta e dice perché; nel «+» fa lo stesso.
 // Microfono finto nella cornice (un tono), trascrizione e modello finti nel main: il resto è il codice vero.
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -90,6 +90,7 @@ async function barraAperta(app) {
 }
 
 const icona = (barra) => barra.locator('#nav .ico[data-id="help"]');
+const carte = (barra) => barra.locator('.cs-linguetta');
 const lascia = (app) => app.evaluate(() => { const r = globalThis.__aiuto.rilascia; globalThis.__aiuto.rilascia = null; if (r) r(); return !!r; });
 
 // Su un sito l'Aiuto sta nello strato sopra la scheda (#1509.3): lì si scrive.
@@ -186,7 +187,7 @@ test('Aiuto ridotto mentre detta: l\'icona dice «Ferma» e il clic ferma, senza
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
 });
 
-test('Filo risponde ad Aiuto ridotto: la striscia si accende e si spegne aprendo la risposta', async ({ app, openTab, testServer }) => {
+test('Filo risponde ad Aiuto ridotto: la carta esce con la f e resta fuori finché non apri la risposta', async ({ app, openTab, testServer }) => {
   test.setTimeout(90_000);
   await prepara(app);
   const page = await sito(app, openTab, testServer);
@@ -201,33 +202,30 @@ test('Filo risponde ad Aiuto ridotto: la striscia si accende e si spegne aprendo
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
   expect(await lascia(app)).toBe(true);
   barra = await barraPage(app);
-  const striscia = barra.locator('#striscia');
-  await expect(striscia).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
+  const carta = carte(barra);
+  await expect(carta).toHaveClass(/\bcs-risposta\b/, { timeout: 8_000 });
   // La risposta è arrivata, e il pannello non si è riaperto da solo.
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: RISPOSTA })).toBeHidden();
-  // Accesa davvero, e ferma.
-  const acceso = () => striscia.evaluate((el) => {
-    const s = getComputedStyle(el, '::before');
-    return { opacita: s.opacity, animazione: s.animationName, colore: s.backgroundImage === 'none' ? s.backgroundColor : s.backgroundImage };
-  });
-  await expect.poll(async () => (await acceso()).opacita).toBe('1');
-  expect((await acceso()).animazione).toBe('none');
+  // Fuori di 26 px col puntatore lontano, e la pagina la vede.
+  await page.mouse.move(700, 200);
+  await expect.poll(() => barra.evaluate(() => Math.round(document.querySelector('.pd-carta').getBoundingClientRect().right))).toBe(26);
+  expect((await statoBarra(app)).visibile).toBe(true);
   mkdirSync(SHOTS, { recursive: true });
-  await barra.screenshot({ path: `${SHOTS}/barra-aiuto-striscia-accesa.png` });
-  // A barra aperta la striscia non si vede: l'icona porta il punto, e dice cosa c'è.
+  await barra.screenshot({ path: `${SHOTS}/barra-aiuto-carta-risposta.png` });
+  // A barra aperta la carta non c'è: l'icona porta il punto, e dice cosa c'è.
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   const help = icona(barra);
-  await expect(help).toHaveClass(/\brisposta\b/);
+  await expect(help).toHaveClass(/\bpunto\b/);
   await expect(help).toHaveAttribute('aria-label', 'Leggi la risposta');
   await barra.screenshot({ path: `${SHOTS}/barra-aiuto-risposta.png` });
 
   await help.click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: RISPOSTA })).toBeVisible();
-  await expect(striscia).not.toHaveClass(/\brisposta\b/);
-  await expect(help).not.toHaveClass(/\brisposta\b/);
+  await expect(carta).not.toHaveClass(/\bcs-risposta\b/);
+  await expect(help).not.toHaveClass(/\bpunto\b/);
   expect((await nelMain(app)).risposta).toBe(false);
 
   // Riaprirla cliccando nella casella del pannello ridotto è la stessa cosa.
@@ -235,10 +233,10 @@ test('Filo risponde ad Aiuto ridotto: la striscia si accende e si spegne aprendo
   await chiedi(app, page, 'e l\'email?');
   await aiuto.locator('.sn-sidebar-collapse').click();
   expect(await lascia(app)).toBe(true);
-  await expect(striscia).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
+  await expect(carta).toHaveClass(/\bcs-risposta\b/, { timeout: 8_000 });
   await aiuto.locator('textarea').click();
   await expect(aiuto).not.toHaveClass(/sn-sidebar-collapsed/);
-  await expect(striscia).not.toHaveClass(/\brisposta\b/);
+  await expect(carta).not.toHaveClass(/\bcs-risposta\b/);
 });
 
 test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiuto la ritrovi', async ({ app, openTab, testServer }) => {
@@ -257,7 +255,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await expect(aiuto).toBeHidden();
   await expect.poll(async () => (await nelMain(app)).aiuto.pannello).toBe('chiuso');
   expect(await lascia(app)).toBe(true);
-  await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
+  await expect(carte(barra)).toHaveClass(/\bcs-risposta\b/, { timeout: 8_000 });
   await expect(aiuto).toBeHidden();
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
@@ -267,7 +265,7 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await expect(aiuto).toBeVisible();
   await expect(aiuto.locator('.sn-sidebar-msg-assistant', { hasText: RISPOSTA })).toBeVisible();
   await expect(aiuto.locator('.sn-sidebar-msg-user', { hasText: 'dove si cambia la password?' })).toBeVisible();
-  await expect(barra.locator('#striscia')).not.toHaveClass(/\brisposta\b/);
+  await expect(carte(barra)).not.toHaveClass(/\bcs-risposta\b/);
   // Letta, la × chiude davvero: la volta dopo l'Aiuto riparte da capo.
   await aiuto.locator('.sn-sidebar-close').click();
   await expect(aiuto).toHaveCount(0);
@@ -278,14 +276,14 @@ test('chiuso mentre Filo risponde: la risposta non si perde, e riaprendo l\'Aiut
   await expect(strato.locator('.sn-sidebar')).toBeVisible();
   await expect(strato.locator('.sn-sidebar-msg-assistant')).toHaveCount(0);
 
-  // Chiuso e poi la pagina cambia: la risposta se ne va con lei, e la striscia si spegne.
+  // Chiuso e poi la pagina cambia: la risposta se ne va con lei, e la carta rientra.
   await comandaBarra(app, 'chiudi');
   await chiedi(app, page, 'ancora una cosa');
   await strato.locator('.sn-sidebar-close').click();
   expect(await lascia(app)).toBe(true);
-  await expect(barra.locator('#striscia')).toHaveClass(/\brisposta\b/, { timeout: 8_000 });
+  await expect(carte(barra)).toHaveClass(/\bcs-risposta\b/, { timeout: 8_000 });
   await page.evaluate((u) => { location.href = u; }, testServer.html(SITO));
-  await expect(barra.locator('#striscia')).not.toHaveClass(/\brisposta\b/, { timeout: 8_000 });
+  await expect(carte(barra)).not.toHaveClass(/\bcs-risposta\b/, { timeout: 8_000 });
 });
 
 test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza modello di dettatura avvisa', async ({ app, shell, openTab, testServer }) => {
@@ -331,7 +329,7 @@ test('dove la voce «Aiuto» non c\'è l\'icona è spenta e dice perché; senza 
   await expect(help).toHaveAttribute('aria-label', 'Chiedi a Filo');
 });
 
-test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro apre la chat della home accanto', async ({ app, openTab, testServer }) => {
+test('nell\'elenco del «+» l\'icona fa lo stesso che nella barra; la voce «Aiuto» del tasto destro apre la chat della home accanto', async ({ app, openTab, testServer }) => {
   test.setTimeout(60_000);
   await prepara(app);
   const page = await sito(app, openTab, testServer);
@@ -343,13 +341,16 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   await expect(icona(barra)).toHaveCount(0);
-  await barra.locator('#nav [data-altro]').click();
-  const daParte = barra.locator('#nav .ico.riserva[data-id="help"]');
+  await barra.locator('.piu').click();
+  const daParte = barra.locator('#elenco .cosa[data-id="help"]');
   await expect(daParte).toHaveAttribute('aria-label', 'Chiedi a Filo');
   await daParte.click();
   const aiuto = (await paginaDellAiuto(app, page)).locator('.sn-sidebar');
   await expect(aiuto).toBeVisible({ timeout: 8_000 });
   // Con l'Aiuto aperto la stessa icona è il microfono.
+  await comandaBarra(app, 'clic');
+  await pannelloFermo(barra);
+  await barra.locator('.piu').click();
   await expect(daParte).toHaveAttribute('aria-label', 'Parla', { timeout: 8_000 });
   await comandaBarra(app, 'chiudi');
 
@@ -362,12 +363,12 @@ test('in «Altro…» l\'icona fa lo stesso che nella barra; la voce «Aiuto» d
   await expect.poll(() => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((w) => w._filoTabs && !w._filoIncognito)._filoTabs.chatAccanto.aperta), { timeout: 8_000 }).toBe(true);
   await expect(aiuto).toHaveClass(/sn-sidebar-collapsed/);
 
-  // Spento in Preferenze: in «Altro…» è spenta e dice perché, come nella barra.
+  // Spento in Preferenze: nell'elenco è spenta e dice perché, come nella barra.
   await imposta(app, { featureFlags: { help: false } });
   await expect(aiuto).toHaveCount(0, { timeout: 8_000 });
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  if (await daParte.count() === 0) await barra.locator('#nav [data-altro]').click();
+  if (await daParte.count() === 0) await barra.locator('.piu').click();
   await expect(daParte).toHaveAttribute('aria-disabled', 'true', { timeout: 8_000 });
   await expect(daParte).toHaveAttribute('data-sugg', 'Chiedi a Filo è spento in Preferenze');
   await comandaBarra(app, 'chiudi');

@@ -45,7 +45,7 @@ function homeConBozza() {
   ctx.self = ctx;
   vm.createContext(ctx);
   vm.runInContext(sorgenteDeiMessaggi(), ctx);
-  vm.runInContext(leggi('src', 'shared', 'sistema.js'), ctx);
+  for (const f of ['appDiFilo.js', 'sistema.js']) vm.runInContext(leggi('src', 'shared', f), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema-pezzi.js'), ctx);
   vm.runInContext(leggi('src', 'pages', 'dashboard', 'dashboard-sistema.js'), ctx);
   const MSG = ctx.SN_MSG.MSG;

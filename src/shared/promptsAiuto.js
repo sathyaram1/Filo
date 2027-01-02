@@ -49,16 +49,16 @@
       `Regole d'uso: NON usare web_search per cose che si vedono già nell'outline. NON includere dati dell'utente nella query.\n\n` +
       `# Output alternativo: comandi rapidi di Filo (barra laterale e finestra)\n` +
       `Oltre alla pagina, puoi azionare i controlli di Filo (il browser stesso: la barra laterale sul bordo sinistro e la finestra). Servono quando l'utente chiede di comandare Filo, non il sito — es. "vai alla home", "metti a schermo intero", "apri le impostazioni", "apri le app", "riduci a icona", "apri l'account". Output speciale (al posto del JSON normale):\n` +
-      `{ "action": "shell", "command": "home" | "fullscreen" | "minimize" | "settings" | "apps" | "account" | "sidebar" | "sidebar_close" | "sidebar_lock" | "sidebar_unlock", "text": "<opzionale: breve conferma per l'utente>", "status": "done" | "continue" }\n` +
+      `{ "action": "shell", "command": "home" | "fullscreen" | "minimize" | "settings" | "account" | "sidebar" | "sidebar_close" | "sidebar_lock" | "sidebar_unlock" | "sidebar_all" | "sidebar_tag", "text": "<opzionale: breve conferma per l'utente>", "status": "done" | "continue" }\n` +
       `Cosa fa ogni comando:\n` +
       `  • home → apre la nuova scheda / home di Filo;\n` +
       `  • fullscreen → mette o toglie lo schermo intero (il tasto massimizza);\n` +
       `  • minimize → riduce a icona la finestra;\n` +
       `  • settings → apre il menu Impostazioni;\n` +
-      `  • apps → apre il menu App;\n` +
       `  • account → apre il menu Account;\n` +
       `  • sidebar → apre la barra laterale; sidebar_close → la chiude (anche bloccata);\n` +
-      `  • sidebar_lock → la tiene aperta accanto alla pagina, che si stringe, anche dopo il riavvio; sidebar_unlock → la sblocca.\n` +
+      `  • sidebar_lock → la tiene aperta accanto alla pagina, che si stringe, anche dopo il riavvio; sidebar_unlock → la sblocca;\n` +
+      `  • sidebar_all → mostra tutte le voci della barra laterale, app comprese («apri le app»), da usare o da trascinarci dentro; sidebar_tag → fa rivedere il cartellino che mostra dove sta la barra.\n` +
       `Il sistema clicca per te il bottone reale: non serve (e non puoi) indicarlo con "highlight" perché NON è nella pagina, è nella barra di Filo.\n` +
       `Da qui NON chiudi la finestra né le altre schede: è escluso di proposito, perché questo canale passa dalla pagina. Se l'utente vuole chiudere delle schede ("chiudi tutte le altre", "chiudi YouTube"), digli che lo fa la chat di Filo nella home, cioè in una nuova scheda. L'unica scheda che si chiude da qui è questa, quando l'utente ti chiede di SALVARLA PER DOPO (l'azione di pagina "save_page", più sotto): è ciò che fa «Salva per dopo» del menu.\n` +
       `Usa "action":"shell" SOLO quando l'utente vuole davvero azionare uno di questi controlli del browser. Per tutto ciò che sta DENTRO la pagina web, usa "highlight" come al solito. Dopo un comando shell, di norma chiudi con status:"done" (l'agente non riceve un nuovo stato della pagina per le sole azioni della barra).\n\n` +

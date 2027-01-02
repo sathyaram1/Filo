@@ -5,7 +5,7 @@
 // implementato una feature: niente LLM, deterministico.
 //
 // Uso:
-//   node tests/agent/shoot.mjs "nav:filo://editor/editor.html; shot:editor; click-shell:#nav-apps; shot:appsmenu"
+//   node tests/agent/shoot.mjs "nav:filo://editor/editor.html; shot:editor; click-shell:#nav-settings; shot:impostazioni"
 //   node tests/agent/shoot.mjs --file scenario.txt
 //   node tests/agent/shoot.mjs --out tests/agent/.out/mio "tab:filo://history/history.html; shot:history"
 //

@@ -70,9 +70,9 @@ test('un’etichetta chiesta a barra chiusa non compare', async ({ app, openTab,
   await expect.poll(() => etichetta(app), { timeout: 4000 }).toBe(nome);
   await comandaBarra(app, 'chiudi');
   await expect.poll(() => etichetta(app), { timeout: 4000 }).toBe('');
-  await expect.poll(async () => (await statoBarra(app)).bounds.width, { timeout: 4000 }).toBeLessThan(20);
+  await expect.poll(async () => (await statoBarra(app)).visibile, { timeout: 4000 }).toBe(false);
   await pausa(300);
-  // Un'attesa scattata a vista già stretta (il puntatore passato su un'icona mentre il pannello scivolava via):
+  // Un'attesa scattata a vista già ritirata (il puntatore passato su un'icona mentre il pannello scivolava via):
   // la richiesta arriva al main con la barra chiusa, e nessuno la toglierebbe più.
   await barra.evaluate((t) => window.barra.suggerimento({ testo: t, x: 64, y: 40 }), nome);
   await pausa(700);
@@ -134,11 +134,11 @@ test('il primo suggerimento dopo l’avvio usa il fumetto già pronto, come i su
 });
 
 // #1722 giro 1 — il fumetto nato all'avvio non si confonde col menu a comparsa: le prove dei menu cercano la finestra
-// «data:text/html», e aperto il menu App deve essercene una sola, il menu.
-test('aperto il menu App con il fumetto già pronto, l’unica finestra del menu è il menu', async ({ app, shell }) => {
+// «data:text/html», e aperto un menu deve essercene una sola, il menu.
+test('aperto un menu con il fumetto già pronto, l’unica finestra del menu è il menu', async ({ app, shell }) => {
   await expect.poll(() => fumetto(app), { timeout: 8000 }).toMatchObject({ carica: false });
   const dati = () => app.windows().filter((w) => { try { return !w.isClosed() && w.url().startsWith('data:text/html'); } catch (_) { return false; } });
-  await shell.evaluate(() => document.getElementById('nav-apps').click());
+  await shell.locator('#barra-maniglia').click({ button: 'right' });
   await expect.poll(async () => { const w = dati()[0]; return w ? w.locator('.item').count() : 0; }, { timeout: 5000 }).toBeGreaterThan(0);
   expect(dati()).toHaveLength(1);
 });

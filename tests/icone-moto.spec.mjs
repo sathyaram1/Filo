@@ -58,7 +58,7 @@ async function barraAperta(app) {
   return barra;
 }
 
-test('Ricarica gira finché la pagina carica, nella barra e nel menu, e poi si ferma', async ({ app, openTab }) => {
+test('Ricarica sta ferma mentre una pagina carica da sé; premuta gira finché carica, e poi si ferma', async ({ app, openTab }) => {
   const lento = await serverLento();
   try {
     await app.evaluate(() => globalThis.SN_LAYOUT_ICONE.posa({ id: 'reload', target: 'fila:pagina', beforeId: null }));
@@ -66,12 +66,10 @@ test('Ricarica gira finché la pagina carica, nella barra e nel menu, e poi si f
     await page.locator('#testo').click({ button: 'right' });
     const menu = menuDi(page);
     const nelMenu = menu.locator('.sn-menu-griglia [data-sn-icon-id="reload"]');
-    await expect(nelMenu).toHaveAttribute('data-moto', 'corso');
-    expect(await animazioni(nelMenu)).toBeGreaterThan(0);
-    await menu.principale.screenshot({ path: resolve(SHOTS, 'icone-moto-menu-in-corso.png') });
-
+    await expect(nelMenu).toBeVisible();
+    await expect(nelMenu).not.toHaveAttribute('data-moto', 'corso');
+    expect(await animazioni(nelMenu)).toBe(0);
     lento.arriva();
-    await expect(nelMenu, 'anche a menu aperto').not.toHaveAttribute('data-moto', 'corso');
     await menu.tastiera.press('Escape');
 
     await mettiNellaBarra(app, ['reload']);
@@ -115,14 +113,6 @@ test('il lucchetto della barra passa da uno stato all\'altro e finisce sul diseg
   await expect.poll(chiave).toBe('lockOpen');
   await expect.poll(() => animazioni(lucchetto)).toBe(0);
   expect(await disegno(lucchetto)).toBe(await atteso('lockOpen'));
-
-  // «Altro…»: il tasto si rifà per intero, la freccia si capovolge lo stesso.
-  await visti(barra);
-  await barra.locator('#nav [data-altro]').click();
-  const altro = barra.locator('#nav [data-altro]');
-  await expect.poll(async () => (await visti(barra)).some((m) => m.icona === 'collapse')).toBe(true);
-  await expect.poll(() => animazioni(altro)).toBe(0);
-  expect(await altro.evaluate((b) => getComputedStyle(b.querySelector('svg')).transform), 'una rotazione sola').toBe('none');
 });
 
 test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si muove e lo stato cambia lo stesso', async ({ app, openTab }) => {
@@ -140,6 +130,9 @@ test('col «riduci il movimento» del sistema, o spento da Preferenze, niente si
     await barra.emulateMedia({ reducedMotion: 'reduce' });
     await premi('lock');
     await openTab(lento.url);
+    // Una pagina che carica da sé non muove l'icona: gira solo premuta (#4318).
+    await expect(ricarica).not.toHaveAttribute('data-in-corso', '');
+    await ricarica.click();
     await expect(ricarica).toHaveAttribute('data-in-corso', '');
     await expect(ricarica).not.toHaveAttribute('data-moto', 'corso');
     expect(await visti(barra)).toEqual([]);
@@ -343,7 +336,7 @@ test('un\'azione che non riesce scuote l\'icona premuta', async ({ app, shell, o
   });
   const rompi = () => shell.evaluate(() => window.filoShell.message({ type: 'contatori_evento', misura: 'avviso', chiave: 'accesso_non_riuscito' }));
   await rompi();
-  await barra.locator('#nav .ico[data-id="qrCode"]').click();
+  await barra.locator('#nav .ico[data-id="screenshot"]').click();
   await rompi();
-  await expect.poll(async () => (await visti(barra)).filter((m) => m.id === 'sn-moto-errore').map((m) => m.icona)).toEqual(['qrCode']);
+  await expect.poll(async () => (await visti(barra)).filter((m) => m.id === 'sn-moto-errore').map((m) => m.icona)).toEqual(['screenshot']);
 });

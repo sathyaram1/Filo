@@ -1,24 +1,15 @@
-// Impostazioni ed Editor si raggiungono dalle icone della barra laterale (di partenza in «Altro…») e aprono le loro
+// Impostazioni ed Editor si raggiungono dall'elenco del «+» della barra laterale e aprono le loro
 // pagine. «Gestione» apre la pagina dove i feedback li legge solo chi li gestisce: per gli altri l'icona non c'è
 // (#583), e mandare un feedback resta la voce «Invia feedback» del tasto destro, per chiunque.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { elencoDellaBarra, premiNellaBarra, statoBarra } from './helpers/barra.mjs';
 
 const HTML = `<!doctype html><html><body style="padding:40px;font:16px sans-serif">
   <h1>Filo test page</h1>
   <p>Click destro qui per aprire il menu Filo.</p>
 </body></html>`;
-
-async function altroAperto(app) {
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#nav [data-altro]').click();
-  await expect(barra.locator('#nav [data-altro]')).toHaveAttribute('aria-expanded', 'true');
-  return barra;
-}
 
 async function paginaAperta(app, prefisso) {
   const deadline = Date.now() + 5_000;
@@ -31,17 +22,18 @@ async function paginaAperta(app, prefisso) {
 
 test('Impostazioni ed Editor sono presenti fra le icone della barra', async ({ openTab, testServer, app }) => {
   await testServer.openReady(openTab, HTML);
-  const barra = await altroAperto(app);
+  const barra = await elencoDellaBarra(app);
   for (const id of ['openOptions', 'editorApp']) {
-    await expect(barra.locator(`#nav .ico[data-id="${id}"]`), `icona "${id}" mancante nella barra`).toBeVisible();
+    await expect(barra.locator(`#elenco .cosa[data-id="${id}"]`), `voce "${id}" mancante nell'elenco`).toBeVisible();
   }
 });
 
 test('#583 chi non gestisce i feedback non trova l\'icona che porta alla loro posta', async ({ openTab, testServer, app }) => {
   await testServer.openReady(openTab, HTML);
-  const barra = await altroAperto(app);
+  const barra = await elencoDellaBarra(app);
+  const ico = barra.locator(':is(#nav, #elenco) [data-id="feedbackApp"]');
   await expect(
-    barra.locator('#nav .ico[data-id="feedbackApp"]'),
+    ico,
     'l\'icona apre una pagina che a chi non è amministratore non mostra niente',
   ).toHaveCount(0);
   // Nemmeno portata fra le icone in vista.
@@ -49,7 +41,7 @@ test('#583 chi non gestisce i feedback non trova l\'icona che porta alla loro po
   expect([...s.bar, ...s.secondary]).toContain('feedbackApp');
   await app.evaluate(async () => globalThis.SN_LAYOUT_ICONE.posa({ id: 'feedbackApp', target: 'bar', beforeId: 'back' }));
   await expect.poll(async () => (await statoBarra(app)).bar).toContain('feedbackApp');
-  await expect(barra.locator('#nav .ico[data-id="feedbackApp"]')).toHaveCount(0);
+  await expect(ico).toHaveCount(0);
 });
 
 test('#583 mandare un feedback resta nel menu, per chiunque', async ({ openTab, testServer }) => {

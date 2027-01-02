@@ -54,14 +54,14 @@ const dallaBarra = (fn) => Registro.con({ via: 'interfaccia', dove: 'barra' }, f
 // Dove sta rispetto alle vicine: il posto in numeri cambia se un'altra icona si sposta sopra di lei.
 const vicina = (l, id) => { const p = D.posizione(l, id); return p && { zona: p.zona, davanti: p.davanti }; };
 
-test('la frase dice quale icona e dove: nella stessa zona i posti, fra barra e «Altro…» le zone', () => {
+test('la frase dice quale icona e dove: nella stessa zona i posti, fra barra e «+» le zone', () => {
   const prima = D.migra(undefined).layout;
-  const su = D.applicaPosa(prima, { id: 'qrCode', target: 'bar', beforeId: 'back' });
-  const cambi = C.cambiIcone(prima, su, { mossa: 'qrCode' });
-  assert.deepEqual(cambi.map((c) => c.chiave), ['icona:qrCode']);
-  assert.match(C.fraseCambio(cambi[0]), /^icona «QR code della pagina» nella barra laterale: 14° posto → 2° posto$/);
+  const su = D.applicaPosa(prima, { id: 'saveForLater', target: 'bar', beforeId: 'back' });
+  const cambi = C.cambiIcone(prima, su, { mossa: 'saveForLater' });
+  assert.deepEqual(cambi.map((c) => c.chiave), ['icona:saveForLater']);
+  assert.match(C.fraseCambio(cambi[0]), /^icona «Salva per dopo» nella barra laterale: 9° posto → 2° posto$/);
   const via = D.applicaPosa(prima, { id: 'share', target: 'secondary', beforeId: null });
-  assert.equal(C.fraseCambio(C.cambiIcone(prima, via)[0]), 'icona «Condividi»: barra laterale → «Altro…» della barra laterale');
+  assert.equal(C.fraseCambio(C.cambiIcone(prima, via)[0]), 'icona «Condividi»: barra laterale → «+» della barra laterale');
   // Non chiede conferma ed è annullabile: è lo stesso gesto del trascinamento.
   assert.equal(C.livello({ cambi }), 1);
   assert.equal(C.annullabile({ cambi }), true);

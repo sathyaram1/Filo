@@ -4,7 +4,7 @@
 // si ritrovano cercando nel filo. Senza il quaderno ogni prova è rossa: la pagina non c'era e le note non avevano fonti.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 import { guardianoPassa } from './helpers/chatFinta.mjs';
 import { clickConfirm, confirmState } from './helpers/confirm.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
@@ -312,12 +312,7 @@ test('una scheda chiusa un mese fa, prima del filo, si ritrova cercandola nel fi
 
 test('ogni strada che portava alla Cronologia porta al quaderno', async ({ app, shell, openTab }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  const bottone = barra.locator('#fisse [data-comando="history"]');
-  await expect(bottone).toHaveAttribute('aria-label', 'Memorie');
-  await bottone.click();
+  await premiNellaBarra(app, 'memorie');
   await finestraCon(app, (u) => u.startsWith(QUADERNO));
 
   // Il vecchio indirizzo (una scheda ripristinata, un segnalibro) rimanda.

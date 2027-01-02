@@ -81,7 +81,8 @@ test('nessun menu ha due icone col fumetto', () => {
   assert.equal(D.VERBI.help.icona, 'filoLogo');
   assert.equal(D.VERBI.help.nome, 'Chiedi a Filo');
   assert.equal(D.ICONE.help.icona, 'filoLogo');
-  assert.equal(D.ICONE.newTab.icona, 'plus');
+  // Il «+» nudo nella barra è l'elenco di tutte le voci (#4318): «Nuova scheda» ha il suo disegno.
+  assert.equal(D.ICONE.newTab.icona, 'nuovaScheda');
   assert.equal(globalThis.SN_I18N.t('menu_help'), 'Chiedi a Filo');
   assert.equal(D.voceScritta({ label: 'Chiedi a Filo di questo sito' }).icona, 'filoLogo');
 });

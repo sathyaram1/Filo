@@ -137,6 +137,8 @@
     }, 0);
   }
   function usaAParole(id) {
+    // L'ora non prende la colonna: è il suo riquadro (il clic sull'ora della barra laterale, #4318).
+    if (id === 'ora') { global.SN_DASH_SISTEMA.apri(id); return; }
     if (!global.SN_CARTE_HOME.APP_IN_COLONNA.includes(id)) return;
     aParole = true;
     try {

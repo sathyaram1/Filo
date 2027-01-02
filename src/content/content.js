@@ -3272,11 +3272,12 @@
     if (IS_SUBFRAME || !Sidebar?.stato) return;
     const s = Sidebar.stato();
     const spento = motivoBlocco() || (aiutoAcceso() ? '' : 'aiuto');
-    const firma = `${s.pannello}|${s.voce}|${spento}|${s.daPerdere}`;
+    const detta = !!self.SN_ASCOLTO?.ascolta();
+    const firma = `${s.pannello}|${s.voce}|${spento}|${s.daPerdere}|${detta}`;
     try {
       if (firma !== aiutoRiferito) {
         aiutoRiferito = firma;
-        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento, daPerdere: s.daPerdere })).catch(() => {});
+        Promise.resolve(chrome.runtime.sendMessage({ type: MSG.AIUTO_STATO, pannello: s.pannello, voce: s.voce, spento, daPerdere: s.daPerdere, detta })).catch(() => {});
       }
       if (s.nonLetta !== rispostaRiferita) {
         rispostaRiferita = s.nonLetta;
@@ -3284,7 +3285,7 @@
       }
     } catch (_) {}
   }
-  try { Sidebar?.suCambio?.(riferisciAiuto); } catch (_) {}
+  try { Sidebar?.suCambio?.(riferisciAiuto); self.SN_ASCOLTO?.suCambio(riferisciAiuto); } catch (_) {}
   // Tornata dalla cache di navigazione: per il main è un documento nuovo, e il suo Aiuto va ridetto.
   window.addEventListener('pageshow', (e) => {
     if (!e.persisted) return;
@@ -3503,9 +3504,28 @@
       openHelpSidebar(context);
     } else if (command === 'aiuto-dalla-barra') {
       aiutoPasso();
+    } else if (command === 'detta-dalla-barra') {
+      dettaDallaBarra();
     } else if (command === 'leggi-ad-alta-voce') {
       leggiAdAltaVoce(selInfo);
     }
+  }
+
+  // «Detta» della barra laterale (#4318): nel campo col cursore; senza un campo si parla a Filo nell'Aiuto. Di nuovo, ferma.
+  const ATTESA_AIUTO_MS = 4000;
+  function dettaDallaBarra() {
+    if (TTS.dettando()) { TTS.stopDictation(); return; }
+    const el = document.activeElement;
+    if (el && isEditable(el)) { pasteContext = contestoDelCampoDi(el); TTS.startDictation(); return; }
+    const aperto = Sidebar.stato().pannello === 'aperto';
+    aiutoPasso();
+    if (aperto || !aiutoAcceso()) return;
+    const fine = Date.now() + ATTESA_AIUTO_MS;
+    const quandoApre = () => {
+      const s = Sidebar.stato();
+      if (s.pannello === 'aperto') { if (s.voce === 'pronto') Sidebar.passo(); } else if (Date.now() < fine) setTimeout(quandoApre, 80);
+    };
+    quandoApre();
   }
 
   // La L del doppio Ctrl (#2377): mentre legge la ferma; se no legge il testo selezionato, o la pagina.

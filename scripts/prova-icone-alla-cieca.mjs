@@ -44,8 +44,10 @@ function caricaDaRevisione(rev) {
   const ctx = { console };
   ctx.globalThis = ctx; ctx.self = ctx; ctx.window = ctx;
   vm.createContext(ctx);
-  for (const m of ['icons', 'disposizioneIcone']) {
+  for (const m of ['icons', 'appDiFilo', 'disposizioneIcone']) {
     const r = spawnSync('git', ['show', `${rev}:src/shared/${m}.js`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    // Alle revisioni di prima i nomi delle app stavano dentro disposizioneIcone.
+    if (r.status !== 0 && m === 'appDiFilo') continue;
     if (r.status !== 0) throw new Error(`git show ${rev}:src/shared/${m}.js: ${String(r.stderr).trim()}`);
     vm.runInContext(r.stdout, ctx, { filename: `${rev}:${m}.js` });
   }

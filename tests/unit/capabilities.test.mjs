@@ -127,10 +127,10 @@ test('#1592 — Bacheca e Deck builder in pausa non esistono per l’agente: né
     }
   }
   // Le segnalazioni mandate restano raccontate a tutti, con la strada che c'è a Bacheca chiusa.
-  assert.match(CAP.get('segnalazioni-mie').invoke, /Menu App → "Le tue segnalazioni"/);
+  assert.match(CAP.get('segnalazioni-mie').invoke, /«\+» della barra laterale «Segnalazioni»/);
   const aperte = { bacheca: true, mazzi: true };
   assert.ok(CAP.get('board', aperte) && CAP.get('deck-builder', aperte));
-  assert.match(CAP.get('segnalazioni-mie', aperte).invoke, /Menu App → "Bacheca"/);
+  assert.match(CAP.get('segnalazioni-mie', aperte).invoke, /«\+» della barra laterale «Bacheca»/);
   assert.match(CAP.get('home-cards', aperte).desc, /i Mazzi \(filo:\/\/decks\/decks\.html\)/);
   assert.match(CAP.get('home-cards', aperte).desc, /la Bacheca \(filo:\/\/board\/board\.html\)/);
 });
@@ -370,12 +370,12 @@ test('ogni icona fissa della home che apre una pagina filo:// è coperta dal man
   // «Inviti e utenti» (in Gestione dal #1414) si apre dall'allarme del conto che arriva solo all'owner (#820).
   const SOLO_OWNER = new Set(['filo://manage/manage.html']);
   // Le icone che stavano in alto a destra nella home sono nella barra laterale (#871): stessa regola.
-  const barra = readFileSync(join(ROOT, 'src', 'main', 'barraLaterale.js'), 'utf8');
-  const pagineBarra = barra.match(/const PAGINE_FISSE = \{([\s\S]*?)\};/)?.[1] || '';
-  assert.ok(pagineBarra, 'non trovo le pagine fisse della barra laterale');
+  require(join(ROOT, 'src', 'shared', 'disposizioneIcone.js'));
+  const pagineBarra = Object.values(globalThis.SN_DISPOSIZIONE_ICONE.ICONE).map((d) => d.url).filter(Boolean);
+  assert.ok(pagineBarra.length >= 5, 'non trovo le pagine che la barra laterale apre');
   const urls = [
     ...[...dash.matchAll(/url:\s*'(filo:\/\/[a-z-]+\/[a-z-]+\.html)'/g)].map((m) => m[1]),
-    ...[...pagineBarra.matchAll(/'(filo:\/\/[a-z-]+\/[a-z-]+\.html)'/g)].map((m) => m[1]),
+    ...pagineBarra,
   ].filter((u) => !SOLO_OWNER.has(u));
   assert.ok(urls.length >= 2, `mi aspetto ≥2 icone della home con url filo://, trovate ${urls.length}`);
   const manifestText = CAP.CAPABILITIES.map((c) => `${c.invoke} ${c.desc}`).join('\n');
@@ -397,7 +397,7 @@ function menuIconLabels() {
   };
   require(join(ROOT, 'src', 'shared', 'disposizioneIcone.js'));
   const D = globalThis.SN_DISPOSIZIONE_ICONE;
-  const byId = new Map(Object.entries(D.ICONE).map(([id, d]) => [id, label(d.etichetta)]).filter(([, t]) => t));
+  const byId = new Map(Object.entries(D.ICONE).map(([id, d]) => [id, d.nome || label(d.etichetta)]).filter(([, t]) => t));
   const voci = menuVoiceLabels();
   const reachable = new Set([...byId].filter(([, t]) => voci.has(t)).map(([id]) => id));
   return { byId, reachable };
@@ -416,13 +416,17 @@ test('nessuna capacità promette un\'icona del menu del tasto destro che non c\'
   // Etichette che NON sono più raggiungibili dal menu del tasto destro.
   const unreachableLabels = new Map();
   for (const [id, text] of byId) if (!reachable.has(id)) unreachableLabels.set(text, id);
+  // «Riapri scheda chiusa» sta anche nel tasto destro del «+» delle schede, che non è il menu delle pagine.
+  assert.match(readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8'), /SN_MENU_FILA\.vocePerRiaprire\(/);
+  unreachableLabels.delete(byId.get('riapri'));
 
   for (const c of CAP.CAPABILITIES) {
     const invoke = String(c.invoke || '');
     if (!/tasto destro|clic destro/i.test(invoke)) continue;
     // Le voci citate fra virgolette (dritte o tipografiche) dopo un riferimento
     // al tasto destro sono la promessa concreta fatta all'utente.
-    const quoted = [...invoke.matchAll(/["“«]([^"”»]+)["”»]/g)].map((m) => m[1].trim());
+    // Quelle dette nel «+» della barra le guarda la prova sotto.
+    const quoted = [...invoke.replace(/«[^»]+» (nel «\+»|fra le (app|carte) della home)/g, '').matchAll(/["“«]([^"”»]+)["”»]/g)].map((m) => m[1].trim());
     for (const q of quoted) {
       const id = unreachableLabels.get(q);
       assert.ok(!id,
@@ -432,35 +436,19 @@ test('nessuna capacità promette un\'icona del menu del tasto destro che non c\'
   }
 });
 
-test('ogni voce del menu «App» citata dal manifesto esiste davvero nel launcher', () => {
-  // Simmetrico al test precedente sul lato "positivo": il manifesto indica il
-  // menu App come strada per alcune pagine (Download, Aperti per dopo…).
-  // Se quella voce non è nel launcher, l'indicazione è falsa.
-  //
-  // Dal 2026-09 (#583) il registro è una FUNZIONE, perché "Feedback" e
-  // "Gestione" compaiono solo all'owner: quelle due le teniamo fuori dalle
-  // etichette che il manifesto può citare, perché per un utente qualunque non
-  // sono una strada.
-  const shell = readFileSync(join(ROOT, 'src', 'renderer', 'shell.js'), 'utf8');
-  const appsBlock = shell.match(/function buildApps\(\)\s*\{([\s\S]*?)\n  \}/)?.[1];
-  assert.ok(appsBlock, 'non trovo il registro delle App del launcher in shell.js');
-  const soloAdmin = appsBlock.slice(appsBlock.indexOf('if (isAdmin)'));
-  const perTutti = appsBlock.slice(0, appsBlock.indexOf('if (isAdmin)'));
-  const appLabels = new Set([...perTutti.matchAll(/label:\s*'([^']+)'/g)].map((m) => m[1]));
-  for (const m of soloAdmin.matchAll(/label:\s*'([^']+)'/g)) {
-    assert.ok(!appLabels.has(m[1]), `"${m[1]}" non può stare in entrambi i rami`);
-  }
-  assert.ok(appLabels.size >= 5, `mi aspetto ≥5 voci nel menu App, trovate ${appLabels.size}`);
-
-  let cited = 0;
+test('ogni voce che il manifesto dice nel «+» della barra laterale c\'è, per un utente qualunque', () => {
+  const { byId } = menuIconLabels();
+  const ICONE = globalThis.SN_DISPOSIZIONE_ICONE.ICONE;
+  const perTutti = new Set([...byId].filter(([id]) => !ICONE[id].soloOwner).map(([, t]) => t));
+  let citate = 0;
   for (const c of CAP.CAPABILITIES) {
-    for (const m of String(c.invoke || '').matchAll(/Menu\s+«App»\s*→\s*«([^»]+)»/g)) {
-      cited++;
-      assert.ok(appLabels.has(m[1].trim()),
-        `la capacità "${c.id}" manda l'utente in «App» → «${m[1]}», ma quella voce non esiste nel menu App`);
+    for (const m of String(c.invoke || '').matchAll(/«([^»]+)» nel «\+» della barra laterale/g)) {
+      citate++;
+      assert.ok(perTutti.has(m[1].trim()), `la capacità "${c.id}" promette «${m[1]}» nel «+» della barra, ma quella voce non c'è`);
     }
   }
-  assert.ok(cited >= 1, 'mi aspetto almeno una capacità che passi dal menu «App»');
+  assert.ok(citate >= 10, `mi aspetto almeno 10 capacità nel «+», trovate ${citate}`);
+  assert.doesNotMatch(CAP.CAPABILITIES.map((c) => `${c.desc} ${c.invoke}`).join('\n'), /menu «?App\b/i, 'il menu App non c\'è più');
 });
 
 test('nessuna capacità cita la barra in alto / degli indirizzi, rimossa dalla shell', () => {

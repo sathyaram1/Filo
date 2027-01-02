@@ -69,12 +69,13 @@ test('ingrandisci e rimpicciolisci: fanno, dicono quando era già così, e il qu
 test('chiesto quando è già così: la riga in chat e il testo per il modello lo dicono, e il turno non si chiude muto', () => {
   const RA = globalThis.SN_RIGHE_ATTIVITA;
   const E = globalThis.SN_ESITO;
-  const comandi = ['maximize', 'restore', ...Object.keys(COMANDI_CHAT), 'tastiera', 'tastiera_chiudi'];
+  // Il cartellino si rivede ogni volta che lo si chiede: non è mai «già così».
+  const comandi = ['maximize', 'restore', ...Object.keys(COMANDI_CHAT).filter((c) => c !== 'sidebar_tag'),'tastiera', 'tastiera_chiudi'];
   for (const c of comandi) {
     const res = { executed: true, kept: false, output: { window: c, gia: true } };
     const fatta = { ...azione(c, res.output), _executed: true };
     const detta = RA.riga(fatta).text;
-    assert.match(detta, /era già|non era/, c);
+    assert.match(detta, /era(no)? già|non era/, c);
     assert.notEqual(detta, RA.riga({ ...fatta, _output: { window: c } }).text, c);
     assert.equal(E.esitoAzione(fatta), E.FALLITO, `«${c}» non si racconta come fatta`);
     assert.equal(AL.TERMINALI.COMANDO_FINESTRA(res), false, c);

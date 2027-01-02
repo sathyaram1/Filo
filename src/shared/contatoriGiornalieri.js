@@ -634,6 +634,10 @@
     fullscreen: 'fullscreen', back: 'navigate-back-forward', forward: 'navigate-back-forward', reload: 'reload',
     closeTab: 'close-tab', newTab: 'new-tab', incognito: 'incognito', openOptions: 'options-models', home: 'home',
     editorApp: 'editor', feedbackApp: 'feedback', registra: 'record-screen', tastiera: 'on-screen-keyboard',
+    detta: 'dictate', riapri: 'reopen-closed-tab', memorie: 'filo-memory', chatPura: 'chat-pura', mazzi: 'deck-builder', scacchissimi: 'scacchissimi',
+    perDopo: 'open-for-later', scaricamenti: 'downloads-list', ricorrenti: 'compiti-ricorrenti', bacheca: 'board', novita: 'patch-notes', redteam: 'red-team',
+    impostazioni: 'preferences', profilo: 'google-account', ora: 'filo-timers', batteria: 'batteria-app', volume: 'system-control',
+    bluetooth: 'system-control', rete: 'system-control',
   });
 
   // Le pagine di Filo aperte da un gesto (una voce del menu «App», un'icona, la barra): l'azione è la pagina che si
@@ -1335,13 +1339,11 @@
   // Le zone che il server accetta. 'primary' è la fila del tasto destro: dal #1434 una per contesto, che si contano
   // tutte come lei; la disposizione si misura sulle zone della barra (sentinella negli unit).
   const ZONE_ICONE = Object.freeze(['primary', 'secondary', 'bar']);
-  // La posa: trascinata, spostata dal tasto destro su un'icona della barra (fra «Altro…» e le icone in vista), o chiesta a Filo.
+  // La posa: trascinata, spostata dal tasto destro su un'icona della barra (fra il «+» e la barra), o chiesta a Filo.
   const VIE_POSA = Object.freeze(['trascina', 'rimessa_nel_menu', 'chat']);
   const APERTURE = 'aperture';
   const MOTIVI_BARRA = Object.freeze(['spinta', 'clic', 'tasto', 'chat', 'trascina']);
   const ESITI_BARRA = Object.freeze(['azione', 'sistema', 'tasto_destro', 'a_vuoto']);
-  // Le voci fisse in fondo alla barra laterale: hanno il loro nome al passaggio, come le icone.
-  const VOCI_BARRA = Object.freeze(['history', 'apps', 'redteam', 'account', 'settings']);
   const DOVE_NOME = Object.freeze(['barra', 'menu']);
   const ESITI_NOME = Object.freeze(['clic', 'via']);
   const MOSSE_CARTA = Object.freeze(['mostra', 'aggiungi', 'togli', 'ripristina', 'ordina']);
@@ -1424,9 +1426,10 @@
   const SOLO_CONTO = Object.freeze(['']);
   // Per misura: le chiavi ammesse, le voci di ogni chiave, e come un gesto ricevuto diventa chiave e voce.
   const GESTI = Object.freeze({
-    icona_spostata: { chiavi: icone, voci: () => combina(ZONE_ICONE, ZONE_ICONE, VIE_POSA), di: (d) => [d.icona, [d.da, d.a, d.via]] },
+    // Dentro il «+» non si riordina: quella mossa non c'è, e contarla porterebbe il documento oltre il tetto del server.
+    icona_spostata: { chiavi: icone, voci: () => combina(ZONE_ICONE, ZONE_ICONE, VIE_POSA).filter((v) => !v.startsWith('secondary|secondary|')), di: (d) => [d.icona, [d.da, d.a, d.via]] },
     altro_del_menu: { chiavi: () => [APERTURE, ...icone()], voci: () => SOLO_CONTO, di: (d) => [d.aperto === true ? APERTURE : d.icona, []] },
-    suggerimento_letto: { chiavi: () => [...icone(), ...VOCI_BARRA], voci: () => combina(DOVE_NOME, ESITI_NOME), di: (d) => [d.icona, [d.dove, d.esito]] },
+    suggerimento_letto: { chiavi: icone, voci: () => combina(DOVE_NOME, ESITI_NOME), di: (d) => [d.icona, [d.dove, d.esito]] },
     carta_home: {
       chiavi: carte, voci: () => [...MOSSE_CARTA, ...combina(COLONNE_HOME, GESTI_CARTA)],
       di: (d) => [cartaDi(d.carta), d.mossa != null ? [d.mossa] : [d.colonna, d.come]],
@@ -1491,13 +1494,16 @@
   // Per zona, se la disposizione delle icone è quella di serie. L'ora tiene com'era alla sua fine.
   function disposizioneDiSerie(layout) {
     const D = global.SN_DISPOSIZIONE_ICONE;
-    if (!D || !oggetto(D.DEFAULT) || !oggetto(layout) || !Array.isArray(D.ZONE) || !D.ZONE.every((z) => ZONE_ICONE.includes(z))) return null;
+    if (!D || !oggetto(D.DEFAULT) || !oggetto(layout) || !Array.isArray(D.ZONE)) return null;
     const out = {};
     for (const z of D.ZONE) {
       const a = layout[z];
       const b = D.DEFAULT[z];
       if (!Array.isArray(a) || !Array.isArray(b)) return null;
-      out[z] = a.length === b.length && a.every((x, i) => x === b[i]) ? 'si' : 'no';
+      // La parte in basso si conta con la barra: il server non conosce altre zone.
+      const contata = ZONE_ICONE.includes(z) ? z : 'bar';
+      const serie = a.length === b.length && a.every((x, i) => x === b[i]);
+      out[contata] = serie && out[contata] !== 'no' ? 'si' : 'no';
     }
     return out;
   }
@@ -2706,7 +2712,7 @@
     ORIGINI_ECCEZIONE, NOMI_ECCEZIONE, FASCE_MB, NOMI_MB, FASCE_SCHEDE, NOMI_SCHEDE, CANALI_SINCRONI, ESITI_USCITA, ESITI_LETTURA,
     CODICI_DISCO, CODICI_RINOMINA, FASCE_MB_FILE, EVENTI_STORAGE, ESITI_SESSIONE, EVENTI_AGGIORNAMENTO, SCHEMA_SISTEMA,
     VERSIONE_GESTI, COLLEZIONE_GESTI, MISURE_GESTI, CAMPI_GESTI, GESTI_DALLE_PAGINE, ZONE_ICONE, RITIRATI_TRASCINA, VIE_POSA, APERTURE,
-    MOTIVI_BARRA, ESITI_BARRA, VOCI_BARRA, DOVE_NOME, ESITI_NOME, MOSSE_CARTA, COLONNE_HOME, GESTI_CARTA,
+    MOTIVI_BARRA, ESITI_BARRA, DOVE_NOME, ESITI_NOME, MOSSE_CARTA, COLONNE_HOME, GESTI_CARTA,
     TIPI_CARTA_SINISTRA, TUTTE_LE_CARTE, VOCI_SISTEMA, GESTI_SISTEMA, MODULI_EDITOR, EVENTI_MODULO, GRIGLIA,
     VISTA_IMPOSTAZIONI, COLONNE_GRIGLIA, RIGHE_GRIGLIA, RIPRISTINI, ESITI_RIPRISTINO, VIE_CAMBIO, FASCE_RIPENSAMENTO,
     CAMBI_NON_IMPOSTAZIONI, ORIGINI_TRASCINA, DESTINAZIONI_TRASCINA, ESITI_TRASCINA, FORME_GESTI, CHIAVI_GESTI,

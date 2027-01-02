@@ -1,8 +1,9 @@
-// #1378 — Scacchissimi, il gioco preinstallato: si apre dalla home e dal menu App, si gioca contro l'AI locale, la
-// partita resta chiusa la scheda, e la sfida a un modello passa dal cancello di Filo o si spegne col motivo.
+// #1378 — Scacchissimi, il gioco preinstallato: si apre dalla home e dal «+» della barra, si gioca contro l'AI locale,
+// la partita resta chiusa la scheda, e la sfida a un modello passa dal cancello di Filo o si spegne col motivo.
 // Le foto vanno in tests/.shots/scacchissimi-*.png.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { premiNellaBarra } from './helpers/barra.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { conLeCarteSotto } from './helpers/tastiHome.mjs';
 import { join, resolve, dirname } from 'node:path';
@@ -20,15 +21,6 @@ async function finestraCon(app, prefisso) {
   }, { message: `nessuna finestra su ${prefisso}`, timeout: 10_000, intervals: [100] }).toBe(true);
   await w.waitForLoadState('domcontentloaded');
   return w;
-}
-
-async function apriDalMenuApp(shell, app, voce) {
-  await shell.evaluate(() => document.getElementById('nav-apps')?.click());
-  const popup = await finestraCon(app, 'data:text/html');
-  const item = popup.locator('.item', { hasText: voce });
-  await expect(item).toBeVisible();
-  await expect(item.locator('.ico svg')).toHaveCount(1);
-  await item.click();
 }
 
 const mosse = (gioco) => gioco.locator('#moves-list').innerText();
@@ -61,7 +53,7 @@ async function piazzaUnPezzo(gioco) {
   throw new Error('nessuna casella ha accettato il pezzo');
 }
 
-test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo la scheda e dal menu App ritrovo la partita', async ({ app, shell }) => {
+test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo la scheda e dal «+» della barra ritrovo la partita', async ({ app }) => {
   test.setTimeout(90_000);
   const casa = await conLeCarteSotto(app, await home(app));
   // La home intera, prima di cercare la carta: su main è il «prima» del confronto.
@@ -91,7 +83,7 @@ test('dalla home apro Scacchissimi, piazzo un pezzo contro l’AI locale, chiudo
     }
   }, URL_GIOCO);
   await expect.poll(() => app.windows().some((w) => { try { return w.url().startsWith(URL_GIOCO); } catch (_) { return false; } })).toBe(false);
-  await apriDalMenuApp(shell, app, 'Scacchissimi');
+  await premiNellaBarra(app, 'scacchissimi');
   gioco = await finestraCon(app, URL_GIOCO);
   // La stessa partita: le mosse di prima ci sono tutte (l'AI, se toccava a lei, intanto continua il suo turno).
   await expect.poll(async () => (await mosse(gioco)).startsWith(partita), { timeout: 15_000 }).toBe(true);

@@ -356,10 +356,10 @@ test('a parole: Filo mette un\'icona nella fila di un contesto, come il trascina
   await page.keyboard.press('Escape');
 
   // Un'icona della barra nella fila del testo: lascia la barra.
-  r = await esegui({ type: 'SPOSTA_ICONA', icona: 'qrCode', dove: 'fila', contesto: 'testo' });
+  r = await esegui({ type: 'SPOSTA_ICONA', icona: 'screenshot', dove: 'fila', contesto: 'testo' });
   expect(r.executed).toBe(true);
-  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('qrCode');
-  expect((await salvata(app))['fila:testo']).toContain('qrCode');
+  await expect.poll(async () => (await statoBarra(app)).bar).not.toContain('screenshot');
+  expect((await salvata(app))['fila:testo']).toContain('screenshot');
 
   // Fuori dal suo contesto, senza contesto, o un posto che non c'è: niente cambia.
   const prima = await salvata(app);
