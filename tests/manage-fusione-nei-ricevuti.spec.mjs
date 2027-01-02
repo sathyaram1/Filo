@@ -47,7 +47,7 @@ async function apri(openTab, docs, pending) {
 }
 
 const scheda = (page, id) => page.locator(`.mg-item[data-id="${id}"]`);
-const tab = (page, t) => page.locator(`.mg-tab[data-tab="${t}"]`);
+const conto = (page, t) => expect.poll(() => contoScheda(page, t));
 
 test('una richiesta di fusione in attesa porta la pratica in Aspettano, anche se lo stato è ancora di lavoro', async ({ openTab }) => {
   const page = await apri(openTab, [fb('fb515')], [richiesta('fb515')]);
