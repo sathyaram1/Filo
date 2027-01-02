@@ -8,7 +8,7 @@
   // Nel main le carica il loader; negli unit test che caricano solo questo file le porta require.
   if (!global.SN_SCRIVI_OVUNQUE && typeof require === 'function') require('./scriviOvunque.js');
   const PARTI = ['Comuni', 'Elenchi', 'Aspetto', 'Autonomia', 'AvvisiCentro', 'Bluetooth', 'Bordi', 'Campi', 'Cartelle', 'Categorie', 'Chat', 'Computer',
-    'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
+    'Correttore', 'LettoreAudio', 'Modelli', 'Pagine', 'Privacy', 'Rete', 'Schede', 'Sicurezza', 'Siti', 'Suoni', 'Tasti', 'Voce'];
   for (const parte of PARTI) {
     if (!global[`SN_PREFERENZE_${parte.toUpperCase()}`] && typeof require === 'function') require(`./preferenze${parte}.js`);
   }
@@ -117,6 +117,7 @@
     ...global.SN_PREFERENZE_SCHEDE.VOCI_COLORE,
     ...global.SN_PREFERENZE_SUONI.VOCI,
     ...global.SN_PREFERENZE_AVVISICENTRO.VOCI,
+    ...global.SN_PREFERENZE_RETE.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_ANTEPRIMA,
     ...global.SN_PREFERENZE_LETTOREAUDIO.VOCI,
     ...global.SN_PREFERENZE_SCHEDE.VOCI_PARAMETRI_COLORE,

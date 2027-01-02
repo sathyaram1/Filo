@@ -204,7 +204,8 @@
         // Dimenticata, ci si ricollega solo con la password (#2096).
         if (r.dimentica) return 3;
         // #2400 — il nome nella home è solo un'etichetta di Filo: il sistema non lo vede.
-        if (r.rinomina != null) return 1;
+        if (r.rinomina != null || r.evita != null) return 1;
+        if (r.cancellaStorico) return 2;
         if (r.gia === true) return 1;
         return r.acceso === false || !!r.nome ? 2 : 1;
       },
@@ -215,8 +216,10 @@
         if (r.elenca) return 'Leggere le reti Wi-Fi conosciute e quelle in vista';
         if (r.nome && r.rinomina != null) return r.rinomina ? ['Chiamare ', cit(nome), ' ', cit(r.rinomina), ' nella home'] : ['Ridare a ', cit(nome), ' il nome scelto da Filo'];
         if (r.nome && r.dimentica) {
-          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password.'];
+          return ['Dimenticare la rete Wi-Fi ', cit(chi), '\n\nPer ricollegarsi servirà di nuovo la password. Si cancella anche lo storico di come va.'];
         }
+        if (r.cancellaStorico) return r.nome ? ['Cancellare lo storico di come va la rete ', cit(chi)] : 'Cancellare lo storico di come vanno tutte le reti Wi-Fi';
+        if (r.nome && r.evita != null) return r.evita ? ['Non passare mai da solo alla rete ', cit(chi)] : ['Poter passare da solo alla rete ', cit(chi)];
         if (r.nome) {
           return ['Collegare il computer alla rete Wi-Fi ', cit(chi), '\n\nPer qualche secondo la connessione di adesso cade: scaricamenti e chiamate in corso possono interrompersi.'];
         }
@@ -231,6 +234,8 @@
         const nome = (a && a._nomeSistema) || r.nome;
         if (r.elenca) return letturaDetta('wifi');
         if (r.nome && r.dimentica) return `Dimenticata la rete Wi-Fi «${nome}»`;
+        if (r.cancellaStorico) return r.nome ? `Cancellato lo storico di «${nome}»` : 'Cancellato lo storico delle reti Wi-Fi';
+        if (r.nome && r.evita != null) return r.evita ? `Filo non passa più da solo a «${nome}»` : `Filo può di nuovo passare da solo a «${nome}»`;
         if (r.nome && r.rinomina != null) return r.rinomina ? `«${nome}» ora si chiama «${r.rinomina}»` : `«${nome}» col nome scelto da Filo`;
         if (r.nome) return `Collegato il computer alla rete Wi-Fi «${nome}»`;
         return r.acceso === false ? 'Wi-Fi spento' : r.acceso === true ? 'Wi-Fi acceso' : 'Wi-Fi cambiato';

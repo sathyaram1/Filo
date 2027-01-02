@@ -153,6 +153,7 @@
     const s = settings || {};
     avvisi = s.avvisiCentro || {};
     zittiti = s.avvisiCentroZittiti || {};
+    global.SN_DASH_RETE.applica(s);
     if (!avvisiPossibili) {
       avvisiPossibili = {};
       send({ type: MSG.AVVISI_CENTRO_VOCI }).then((r) => { if (r && r.ok) avvisiPossibili = r.voci; }).catch(() => {});
@@ -176,12 +177,15 @@
     // sostituzione della sua riga (patterns/una-lista-che-si-rilegge-da-sola-aggiorna-le-righe-al-loro-posto.md).
     for (const q of viste()) {
       if (cosaDi(q) !== msg.cosa || !q.elenco || !q.elencoMostrato) continue;
-      if (q.firmaElenco === firmaDi(msg.r) || q.el.querySelector('.dash-sis-occupato')) continue;
+      if (q.el.querySelector('.dash-sis-occupato')) continue;
+      const wifi = msg.cosa === 'wifi';
+      if (q.firmaElenco === firmaDi(msg.r)) { if (wifi) global.SN_DASH_RETE.aggiornaHover(q, msg.r.elenco); continue; }
+      if (wifi && global.SN_DASH_RETE.spostaIlPuntato(q, msg.r.elenco)) { q.elenco.addEventListener('pointerleave', () => { if (viva(q)) elencoArrivato({ cosa: 'wifi', r: ultimiElenchi.wifi.r }); }, { once: true }); continue; }
       disegnaElenco(q, msg.cosa, msg.r, { aggiorno: !!q.leggendo });
     }
   }
   const cosaDi = (q) => (q.voce === 'rete' ? 'wifi' : 'bluetooth');
-  const firmaDi = (r) => JSON.stringify([r.elenco, r.nuove || null]);
+  const firmaDi = (r) => JSON.stringify([r.cosa === 'wifi' ? global.SN_DASH_RETE.perFirma(r.elenco) : r.elenco, r.nuove || null]);
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
   function contaGesto(campi) {
@@ -278,7 +282,7 @@
   function tasto(e) {
     if (!box) return;
     // Il campo di Rinomina usa da sé Esc e Invio.
-    if (e.target && e.target.classList && e.target.classList.contains('dash-sis-rinomina')) return;
+    if (e.target && e.target.classList && e.target.closest('.dash-sis-rinomina, .dash-rete-comeva')) return;
     if (e.key === 'Escape') { e.preventDefault(); const da = box.ancora; chiudiBox(); if (da && da.isConnected) da.focus(); return; }
     global.SN_DASH_SIS_PEZZI.frecce(e, box.el);
   }
@@ -460,6 +464,7 @@
     }
     questo.elencoMostrato = true;
     questo.firmaElenco = firmaDi(r);
+    if (cosa === 'wifi') { global.SN_DASH_RETE.dopoElenco(questo); global.SN_DASH_RETE.guardaPossibile(); }
     // #2400 — le reti nuove in vista le disegna l'app Wi-Fi, nel suo inserto.
     if (questo.conElenco) questo.conElenco(r, { aggiorno, questo });
   }
@@ -491,6 +496,7 @@
         const ora = !!questo.aperti[g];
         testa.setAttribute('aria-expanded', String(ora));
         for (const r of righe) r.hidden = !ora;
+        global.SN_DASH_RETE.rimetti();
         testa.title = ora ? 'Chiudi' : spiega(g);
       }, 'dash-sis-gruppo');
       testa.dataset.gruppo = g;
@@ -653,9 +659,9 @@
     const ok = C ? await C.confirm({
       title: bt ? 'Dimenticare il dispositivo?' : 'Dimenticare la rete?',
       parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
-        bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password.'],
+        bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password. Si cancella anche lo storico di come va.'],
       text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
-        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password.`,
+        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password. Si cancella anche lo storico di come va.`,
       okLabel: 'Dimentica',
     }) : false;
     if (!ok) return null;
@@ -676,6 +682,7 @@
       // #2400 — una rete nuova la collega l'app (la password, la pagina d'accesso).
       out.push(voceMenu('Collegati', 'wifi', () => (opt._collega ? opt._collega() : dallaRiga(opt, richiestaDi(opt, {})))));
     }
+    if (!bt) out.push(...global.SN_DASH_RETE.vociRiga(opt));
     out.push(voceMenu('Rinomina…', 'rename', () => rinomina(opt)));
     if (v.nomeDato) out.push(voceMenu('Togli il nome dato', 'undo', () => dallaRiga(opt, richiestaDi(opt, { rinomina: '' }))));
     // #2398 — cosa fa Filo quando si accende: le due scelte che non valgono adesso (solo cuffie, casse e impianti).
@@ -741,6 +748,7 @@
     if (rigaChat && rigaChat._sistema) return vociRigaChat(rigaChat);
     const q = el && vistaDi(el);
     if (!q) return [];
+    if (el.closest('.dash-rete-comeva')) return global.SN_DASH_RETE.vociPannello(el);
     const opt = el.closest('.sn-select-option');
     if (opt && opt._riga) return vociRiga(opt);
     if (q.comandi && q.comandi.contains(el)) return vociComandi(q, el);
@@ -862,13 +870,13 @@
     const Carte = global.SN_DASH_CARTE;
     const misure = (Carte ? Carte.vociMisura(v) : []).map((m) => [m.etichetta, () => { chiudiBox(); m.fai(); }]);
     const togli = [`Nascondi ${NOMI[v]}`, () => { chiudiBox(); if (Carte) Carte.togliVoce(v); else imposta(v, false); }];
-    const azioni = [...misure, voceAvvisi(v), togli].filter(Boolean);
+    const azioni = [...misure, v === 'rete' && global.SN_DASH_RETE.interruttore(chiudiBox), voceAvvisi(v), togli].filter(Boolean);
     for (const altra of nelPiu()) {
       if (altra !== v) azioni.push([`Mostra ${NOMI[altra]}`, () => { chiudiBox(); Carte.rimettiVoce(altra); }]);
     }
     const altre = document.createElement('div');
     altre.className = 'dash-sis-altre';
-    for (const [etichetta, fn] of azioni) altre.appendChild(creaOpzione(etichetta, fn));
+    for (const [etichetta, fn, spiega] of azioni) altre.appendChild(Object.assign(creaOpzione(etichetta, fn), spiega ? { title: spiega } : {}));
     el.appendChild(altre);
     document.body.appendChild(el);
     box = questo;

@@ -23,6 +23,7 @@
   const TASTIERA = global.SN_TASTIERA_SCHERMO;
   const SUONERIA = global.SN_SUONERIA_TEMPI.LIMITI;
   const CENTRO = global.SN_AVVISI_CENTRO.LIMITI;
+  const RETE = global.SN_RETE_MIGLIORE.LIMITI;
   const fra = ({ min, max }) => ({ min, max });
   const MS = 50;
   const DIFESA = 'Fa parte delle difese di chi usa Filo.';
@@ -60,6 +61,10 @@
       bluetoothSondaggio: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home aperta.', Object.values(C.SONDAGGIO_BT)),
       bluetoothSondaggioFuori: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home chiusa.', Object.values(C.SONDAGGIO_BT)),
       bluetoothAccesi: scelta('Cosa fa Filo quando un dispositivo conosciuto si accende.', Object.values(C.ACCESI_BT)),
+      'reteMigliore.attivo': siNo('Quando la rete Wi-Fi in uso va male, Filo passa da solo a una conosciuta che va meglio.'),
+      'reteMigliore.attesaS': numero('Da quanti secondi la rete va male quando Filo ne sceglie un\'altra.', limiti(RETE.attesaS), 5),
+      'reteMigliore.attesaChiamataS': numero('In chiamata, da quanti secondi non risponde più niente quando Filo cambia rete.', limiti(RETE.attesaChiamataS)),
+      'reteMigliore.storico': siNo('Filo ricorda sul computer come va ogni rete Wi-Fi: velocità, risposte e cadute, per ora del giorno.'),
       ...protette(USCITA, {
         batteriaSuggerimenti: 'Nell\'app Batteria un modello propone come farla durare, dai programmi e dai siti che consumano.',
       }),
@@ -67,6 +72,7 @@
         bluetoothPreferiti: 'I dispositivi Bluetooth messi fra i preferiti.',
         bluetoothNomi: { nome: 'nomi dei dispositivi Bluetooth', spiega: 'I nomi dati a mano ai dispositivi Bluetooth.' },
         wifiNomi: { nome: 'nomi delle reti Wi-Fi', spiega: 'I nomi dati a mano alle reti Wi-Fi.' },
+        wifiEscluse: { nome: 'reti a cui Filo non passa da solo', spiega: 'Le reti Wi-Fi conosciute che il cambio automatico non sceglie mai.' },
         bluetoothAccesiPer: { nome: 'scelta per ogni dispositivo Bluetooth', spiega: 'Cosa fa Filo quando si accende un dispositivo preciso.' },
         paroleBarra: { nome: 'parole imparate dalla barra della home', spiega: 'Le parole che la barra della home ha imparato da come si cerca.' },
       }),
@@ -502,7 +508,7 @@
     themeTokens: 'quelli di serie', scorciatoie: 'quelle di serie', combinazioni: 'nessuna', bluetoothAccesiPer: 'come per gli altri dispositivi',
     'altreApp.applicazioni': 'chiede la prima volta', models: 'i modelli predefiniti',
     contestoFilo: 'come i predefiniti', lunghezzaRisposte: 'come i predefiniti',
-    'riflessione.argomenti': 'tutti', avvisiCentroZittiti: 'nessuno',
+    'riflessione.argomenti': 'tutti', avvisiCentroZittiti: 'nessuno', wifiEscluse: 'nessuna',
   });
   const vuoto = (x) => x == null || x === '' || (typeof x === 'object' && Object.values(x).every(vuoto));
 

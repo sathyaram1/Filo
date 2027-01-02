@@ -121,6 +121,8 @@ const DURATE = {
   'avvisiCentro.restaMs': ['un secondo e mezzo', (p) => p.avvisiCentro.restaMs, 1500],
   'avvisiCentro.restaTestoMs': ['tre secondi', (p) => p.avvisiCentro.restaTestoMs, 3000],
   'avvisiCentro.svanisceMs': ['un secondo', (p) => p.avvisiCentro.svanisceMs, 1000],
+  'reteMigliore.attesaS': ['un minuto e mezzo', (p) => p.reteMigliore.attesaS, 90],
+  'reteMigliore.attesaChiamataS': ['dieci secondi', (p) => p.reteMigliore.attesaChiamataS, 10],
 };
 
 const aiutoDi = (s) => { try { return typeof s.aiuto === 'function' ? String(s.aiuto({}) || '') : String(s.aiuto || ''); } catch (_) { return ''; } };

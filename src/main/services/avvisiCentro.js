@@ -3,7 +3,6 @@
 // uso. A riposo non lancia processi: aspetta un segnale del sistema, poi legge.
 'use strict';
 
-const os = require('node:os');
 const Finestra = require('../avvisoCentro');
 const Windows = require('./avvisoBatteriaWindows');
 const { computer: computerVero } = require('./avvisiCentroSistema');
@@ -113,7 +112,10 @@ async function mostra(v, dove) {
   mio.inVista = v;
   mio.dove = dove;
   if (!v.esempio) {
-    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v), nomiDi: R().nomiDi(v) });
+    // #4309 — il perché è storico della rete: al modello arriva solo se l'utente lo chiede, e qui c'è dove leggerlo.
+    const daSola = v.tipo === 'cambiata' && reteDaSola();
+    const perche = daSola && daSola.haAppenaCambiato() ? ' (l\'ha cambiata Filo da solo: il perché si legge con computer(stato), cosa: rete)' : '';
+    mio.ultimi.push({ ora: Date.now(), testo: R().descrivi(v) + perche, nomiDi: R().nomiDi(v) });
     if (mio.ultimi.length > ULTIMI_MAX) mio.ultimi.shift();
   }
   const p = Finestra.mostra(d, dove.bounds, { altezza: (v.cfg || cfg).altezza, fermo: ferma });
@@ -186,8 +188,8 @@ function ritorno() {
 
 // ── La rete ──
 
-const firmaRete = () => Object.entries(os.networkInterfaces())
-  .flatMap(([n, l]) => (l || []).filter((a) => !a.internal && (a.family === 'IPv4' || a.family === 4)).map((a) => `${n}=${a.address}`)).sort().join(' ');
+const firmaRete = () => require('./reteSonde').schede().firma;
+const reteDaSola = () => (globalThis.SN_RETE_MIGLIORE_MAIN ? globalThis.SN_RETE_MIGLIORE_MAIN.regia() : null);
 const onlineVero = () => { try { return electron().net.isOnline(); } catch (_) { return null; } };
 
 function guardaRete() {
@@ -212,7 +214,10 @@ function passoRete(ora = Date.now()) {
   const letto = st.lettaRete > st.cambiataRete ? st.letturaRete : null;
   const sistemaGiu = !!letto && letto.online === false;
   const online = pc.online() === true && !sistemaGiu;
-  const zitto = ora - st.svegliato < RISVEGLIO_RETE_MS;
+  // #4309 — il distacco di un cambio fatto da Filo non è una caduta, e tornato indietro non c'è una rete nuova da dire.
+  const daSola = reteDaSola();
+  if (daSola && daSola.inCambio()) return;
+  const zitto = ora - st.svegliato < RISVEGLIO_RETE_MS || !!(daSola && daSola.taciSimbolo());
   if (online) {
     // Con la lettura non ancora arrivata si aspetta: un nome mancante farebbe dimenticare la rete di prima.
     if (!letto && !st.rete.mostrata) return;

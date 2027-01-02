@@ -38,6 +38,7 @@ const COMANDI_CON_PARAMETRI = {
   radio: [{ radio: 'bluetooth', acceso: false }, { radio: 'wifi', acceso: true }],
   'bt-elenco': [{}],
   'wifi-elenco': [{}],
+  'wifi-profili': [{}],
 };
 
 test('lo script di un comando è sempre lo stesso testo: i parametri stanno solo nell\'ambiente', () => {

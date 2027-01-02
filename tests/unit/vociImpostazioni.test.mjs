@@ -210,6 +210,7 @@ const FUORI_DALLA_CHAT = {
   usdToEur: 'il cambio dollaro-euro serve ai conti e nessuna pagina lo scrive',
   bluetoothNomi: 'i nomi dei dispositivi Bluetooth si danno dalla chat con l\'azione BLUETOOTH (rinomina), che trova l\'indirizzo vero dal nome detto (#2395)',
   wifiNomi: 'i nomi delle reti Wi-Fi si danno dalla chat con l\'azione WIFI (rinomina), che trova il nome vero della rete da quello detto (#2400)',
+  wifiEscluse: 'le reti a cui Filo non passa da solo si dicono dalla chat con l\'azione WIFI (evita), che trova il nome vero della rete da quello detto (#4309)',
   bluetoothAccesiPer: 'la scelta all\'accensione di un dispositivo solo si dà dalla chat con l\'azione BLUETOOTH (accensione), che trova l\'indirizzo vero dal nome detto (#2398)',
   'caroselloSfondo.immagini': 'le immagini del carosello si mettono e si tolgono dalla chat con l\'azione CAROSELLO, che conosce quelle trovate nel filo (#3498)',
   'documenti.proposteNo': 'le proposte rifiutate col tasto destro in un documento Word: si rimettono una per una in Preferenze, «Documenti Word e LibreOffice» (#3494)',

@@ -25,7 +25,9 @@ async function leggi(action) {
   const fresca = M ? await M.statoFresco() : null;
   const stato = fresca || (M ? M.stato() : null);
   const { righe, nomi } = stato ? globalThis.SN_SISTEMA.righePrompt(stato, { solo: cosa }) : { righe: [], nomi: [] };
-  return { cosa, letto: (stato && stato.letto) || null, fresco: !!fresca, righe, nomi };
+  // #4309 — com'è andata ogni rete e perché Filo ha cambiato: al modello solo con una domanda sulla rete.
+  const va = cosa === 'rete' ? await require('./reteMiglioreChat').leggi() : { righe: [], nomi: [] };
+  return { cosa, letto: (stato && stato.letto) || null, fresco: !!fresca, righe: [...righe, ...va.righe], nomi: [...nomi, ...va.nomi] };
 }
 
 // I nomi di reti e dispositivi li sceglie chi li gestisce: nella stessa busta della sezione SISTEMA.

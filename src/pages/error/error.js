@@ -67,6 +67,11 @@
     retryBtn.style.display = 'none';
   }
 
+  // La chiama il main mentre Internet manca (src/main/tabs/erroreSenzaRete.js).
+  if (msg.cambiaRete) {
+    window.filoCambiaRete = (sta) => { document.getElementById('err-hint').textContent = sta ? msg.cambiaRete : msg.hint; };
+  }
+
   // Errori "sei offline": appena la connessione torna, riprova da sola.
   if (msg.offline && target) {
     window.addEventListener('online', retry);

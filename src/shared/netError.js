@@ -133,6 +133,8 @@
     title: 'Non c’è connessione a Internet',
     hint: 'Il computer è collegato alla rete, ma Internet non arriva: controlla il router o la linea. La pagina si ricaricherà da sola appena torna.',
     offline: true,
+    // #4309 — quando Filo sta per passare a un'altra rete Wi-Fi: lo dice il main alla pagina già aperta.
+    cambiaRete: 'Questa rete è collegata, ma Internet non arriva: Filo sta passando a un’altra che conosci. La pagina si ricaricherà da sola.',
   };
 
   const DEFAULT_INFO = {

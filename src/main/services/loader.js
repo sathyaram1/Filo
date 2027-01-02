@@ -121,6 +121,7 @@ require(path.join(SHARED, 'filoMemory.js'));
 // Ora, batteria, rete e Bluetooth a parole: lo legge filoState per lo STATO, e la home per le sue voci.
 require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'avvisiCentro.js')); // #4306 — gli avvisi al centro: soglie, pesi, coda (logica pura)
+require(path.join(SHARED, 'reteMigliore.js')); // #4309 — quando e verso quale rete Wi-Fi si passa, e lo storico (logica pura)
 require(path.join(SHARED, 'batteria.js')); // #2407 — quanto dura, la curva, chi consuma (logica pura)
 require(path.join(SHARED, 'filoState.js'));
 require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
@@ -202,6 +203,7 @@ require(path.join(SHARED, 'preferenzeLettoreAudio.js'));
 require(path.join(SHARED, 'preferenzeModelli.js'));
 require(path.join(SHARED, 'preferenzePagine.js'));
 require(path.join(SHARED, 'preferenzePrivacy.js'));
+require(path.join(SHARED, 'preferenzeRete.js'));
 require(path.join(SHARED, 'preferenzeSchede.js'));
 require(path.join(SHARED, 'preferenzeSicurezza.js'));
 require(path.join(SHARED, 'preferenzeSiti.js'));

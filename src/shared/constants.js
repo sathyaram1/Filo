@@ -792,9 +792,9 @@
     // #2395 — i nomi dati dall'utente ai dispositivi nella home, per indirizzo: vincono su quello scelto dal modello.
     // La chiave è in REPLACE_KEYS: un nome tolto sparisce davvero.
     bluetoothNomi: {},
-    // #2400 — i nomi dati dall'utente alle reti Wi-Fi nella home, per nome vero della rete: vincono su quello del
-    // modello. In REPLACE_KEYS come bluetoothNomi.
-    wifiNomi: {},
+    // #2400, #4309 — lo stesso per le reti Wi-Fi, per nome vero; e quelle a cui Filo non passa mai da solo.
+    wifiNomi: {}, wifiEscluse: {},
+    reteMigliore: { attivo: true, attesaS: 30, attesaChiamataS: 6, storico: true }, // regole in reteMigliore.js
     // #757 — le pagine che Filo legge da sé si aprono senza i login dell'utente ('senza') o coi suoi ('con').
     letturaPagineAccessi: 'senza',
     // #2395 — con la home aperta Filo chiama a turno i dispositivi abbinati per sapere chi è in vista: 'normale' (uno

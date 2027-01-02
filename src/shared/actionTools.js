@@ -439,8 +439,8 @@
     },
     WIFI: {
       via: ['computer', 'wifi'],
-      description: 'reti.',
-      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), elenca: B() }, required: [],
+      description: 'reti; con rete ci si collega. evita: Filo non ci passa mai da solo. cancella_storico: di una rete o di tutte.',
+      properties: { acceso: B(), rete: S(), dimentica: B(), rinomina: S(), evita: B(), cancella_storico: B(), elenca: B() }, required: [],
     },
     BLUETOOTH: {
       via: ['computer', 'bluetooth'],
@@ -455,7 +455,7 @@
     // #3271 — il CONTESTO porta l'ultima lettura: questa la rifà, solo quando la domanda è su quel dato.
     LEGGI_COMPUTER: {
       via: ['computer', 'stato'], risultato: true,
-      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo).',
+      description: 'rilegge adesso, solo se l\'utente chiede proprio quello (settimana: uso di Filo; rete: anche Internet lento o a scatti, quale Wi-Fi conviene, perché Filo ha cambiato rete e com\'era quella di prima).',
       properties: { cosa: S({ enum: ['batteria', 'rete', 'bluetooth', 'settimana'] }) }, required: ['cosa'],
     },
     SALUTE_COMPUTER: {
