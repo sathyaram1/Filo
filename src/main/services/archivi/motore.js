@@ -123,12 +123,14 @@ function parti(file) {
   return { primo, sorgenti: prendi([...new Set([primo, ...delle.filter((a) => VECCHIE.test(a))])]), manca: '' };
 }
 
-// L'uscita di 7-Zip, riga per riga. Passa da un file e non dal terminale finto di WebAssembly: a un terminale 7-Zip scrive
-// «_» al posto dei segni di controllo, e un nome mascherato nell'elenco non è più quello che si estrae.
-function aRighe(righe) {
-  let byte = [];
-  const chiudi = () => { righe.push(Buffer.from(byte).toString('utf8')); byte = []; };
-  return { scrivi: (b) => { if (b === 10) chiudi(); else byte.push(b); }, finisci: () => { if (byte.length) chiudi(); } };
+// A un terminale 7-Zip scrive «_» al posto dei segni di controllo, e un nome mascherato nell'elenco non è più quello che si
+// estrae. L'uscita smette di dirsi un terminale, ma le righe le compone ancora lui: i nomi non UTF-8 restano gli stessi.
+function nonTerminale(uscita) {
+  const { tty } = uscita;
+  const svuota = () => tty.ops.fsync(tty);
+  uscita.tty = null;
+  uscita.stream_ops = { ...uscita.stream_ops, close: svuota, fsync: svuota,
+    write: (_s, buf, da, quanti) => { for (let i = 0; i < quanti; i++) tty.ops.put_char(tty, buf[da + i]); return quanti; } };
 }
 
 async function esegui(argomenti, { sorgenti, esce = () => { throw new Error('sola lettura'); }, limite = 0, avanza = null, elenco = null }) {
