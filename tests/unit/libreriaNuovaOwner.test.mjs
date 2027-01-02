@@ -30,7 +30,7 @@ test('la regola dice cosa non entra, come si chiede e quale sì vale', () => {
   assert.match(s, /copiata fra i sorgenti o caricata dalla rete/);
   assert.match(s, /Alzare la versione di una che c'è già non è aggiungerla/, 'le patch di Electron restano un lavoro delle routine');
   assert.match(s, /è una domanda per l'owner.*la licenza/);
-  assert.match(s, /Finché non risponde la libreria non entra.*solo se la consigliata è la strada senza/);
+  assert.match(s, /Finché non risponde la libreria non entra: la domanda blocca, salvo se la consigliata è la strada senza/);
   assert.match(s, /payload\.decisioni.*ripresa\.risposta.*non il testo della segnalazione/);
 });
 
