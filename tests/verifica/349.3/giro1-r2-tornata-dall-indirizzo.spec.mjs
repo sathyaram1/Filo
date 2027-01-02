@@ -37,8 +37,9 @@ test('r2 tornata e lasciata aperta: dopo «Riapri» la scorciatoia non ne apre u
   expect((await titoli(f.shell)).filter((t) => t === 'Alfa')).toHaveLength(1);
 });
 
-test('r2 tornata, portata su un\'altra pagina e chiusa: «Riapri» non la riporta', async (f) => {
+test('r2 tornata, portata su un\'altra pagina e chiusa: «Riapri» non la riporta', async ({ app, shell, openTab, testServer }) => {
   test.setTimeout(60_000);
+  const f = { app, shell, openTab, testServer };
   const pag = await alfaTornata(f);
   await conTm(f.app, 'tm.navigate(tm.activeId, arg)', pag('Gamma'));
   await expect.poll(() => titoli(f.shell)).toContain('Gamma');
