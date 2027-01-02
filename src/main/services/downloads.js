@@ -622,13 +622,13 @@ function avvisaVia(win, rec, testo) {
     opts: { ...chiaveAvviso(rec), ...cartaDi(rec), durationSec: 5, tipo: 'download_avviato', indirizzo: rec.url, actions: [{ label: 'Vedi nella home', apriHome: true }] },
   });
 }
-function annunciaPartenza(rec, webContents) {
+function annunciaPartenza(rec, webContents, testo = 'Scaricamento avviato') {
   const t = setTimeout(() => {
     try {
       const win = finestraDaAvvisare(rec, webContents);
       if (!win) return;
       rec._viaDetto = true;
-      avvisaVia(win, rec, 'Scaricamento avviato');
+      avvisaVia(win, rec, testo);
     } catch (_) {}
   }, ANNUNCIO_MS);
   t.unref?.();
