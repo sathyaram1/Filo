@@ -14,7 +14,7 @@ const appunti = (app) => app.evaluate(({ clipboard }) => clipboard.readText());
 const svuota = (app) => app.evaluate(({ clipboard }) => clipboard.writeText('vuoti'));
 
 async function sezione(page, nome, pannello) {
-  await page.locator(`.mg-sezione[data-sezione="${nome}"]`).click();
+  await apriScheda(page, nome);
   await expect(page.locator(pannello)).toHaveClass(/mg-panel--active/);
 }
 
