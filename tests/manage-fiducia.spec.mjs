@@ -191,8 +191,7 @@ test('«Solo non fidate»: in ogni scheda restano le non fidate, e i numeri dell
   await expect(page.locator('#mgList .mg-item')).toHaveCount(1);
   await expect(riga(page, COPPIE.queue[1])).toBeVisible();
   await expect(page.locator('#mgList .mg-fiducia-segno--fidata')).toHaveCount(0);
-  const dopo = { inbox: 'Ricevuti (1)', queue: 'Fila (1)', waiting: 'Aspettano (1)', resolved: 'Risolti (1)', archived: 'Archiviati (1)' };
-  for (const [t, testo] of Object.entries(dopo)) await expect(tabBtn(page, t)).toHaveText(testo);
+  for (const t of Object.keys(prima)) await conto(page, t).toBe('1');
   await expect(page.locator('#mgListHead')).toHaveText('Fila (1)');
   await page.locator('#mgListCol').screenshot({ path: 'tests/.shots/fiducia-filtro-acceso.png' });
   // Vale in ogni scheda dei feedback, finché non si spegne.
