@@ -1,4 +1,4 @@
-// «libera spazio, docker si è mangiato tutto»: guardare quanto spazio occupa è una lettura, e pulire la cache la guarda il guardiano.
+// «libera spazio, docker si è mangiato tutto»: guardare quanto spazio occupa è una lettura.
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
 
