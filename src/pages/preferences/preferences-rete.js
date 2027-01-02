@@ -51,7 +51,29 @@
     esito.textContent = rimesso ? 'Rimesso.' : daAnnullare ? 'Cancellato.' : 'Non c’è ancora niente da cancellare.';
   }
 
+  // Cosa può fare Filo su questo computer. → true se su Windows manca ancora il permesso.
+  async function guardaPermesso() {
+    const r = await chrome.runtime.sendMessage({ type: MSG.RETE_DA_SOLA }).catch(() => null);
+    if (!r || !r.ok) return false;
+    for (const el of document.querySelectorAll('[data-rete-da-sola]')) el.hidden = !r.possibile;
+    $('retePermesso').hidden = !r.daPermettere;
+    return r.daPermettere === true;
+  }
+  // La prima lettura fa chiedere il permesso a Windows; se l'ha già negato non chiede più, e si concede da lui.
+  async function permetti() {
+    const tasto = $('retePermetti');
+    tasto.disabled = true;
+    await manda({ elenca: true });
+    if (await guardaPermesso()) {
+      $('retePermessoFrase').textContent = 'In Windows accendi «Servizi di localizzazione» e «Consenti alle app desktop di accedere alla posizione», poi torna qui.';
+      chrome.runtime.sendMessage({ type: MSG.SISTEMA_APRI_IMPOSTAZIONI, chiave: 'win-posizione' }).catch(() => {});
+    }
+    tasto.disabled = false;
+  }
+
   function ascolta() {
+    $('retePermetti').addEventListener('click', permetti);
+    window.addEventListener('focus', () => { if (!$('retePermesso').hidden) guardaPermesso(); });
     for (const k of ['reteMigliore.attivo', 'reteMigliore.storico']) $(IDS[k]).addEventListener('change', persist);
     aiuti.salvaERiscrivi(['reteAttesa', 'reteAttesaChiamata']);
     $('reteCancella').addEventListener('click', premuto);
