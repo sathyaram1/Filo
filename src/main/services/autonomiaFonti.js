@@ -132,7 +132,7 @@ async function decisioneComandoAMano({ comando, cwd = '', shell = '', daFuori, v
   const contati = ingressiContati(ing, d, { origine: 'chat' });
   // Il perimetro torna a chi lancia: lì il cestino prima di partire e la fiducia dopo (#1313).
   const perimetro = action._perimetro;
-  if (d.risposta === 'si') return { risposta: 'si', digita: false, contati, perimetro };
+  if (d.risposta === 'si') return { risposta: 'si', digita: false, contati, perimetro, ...delCodice };
   // Chi incolla una riga da un sito non legge il comando: la domanda dice a parole cosa rischia, con lo stesso perché
   // del riquadro della chat (#2986). Senza un perché, la frase generica.
   let motivo = '';
