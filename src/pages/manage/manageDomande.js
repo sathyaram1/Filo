@@ -1596,9 +1596,9 @@
     el0.hidden = !el0.textContent;
     lista.hidden = !n;
     disegnaLista();
-    if (altre && stato.altre && CHIUSE.includes(scheda)) {
+    if (altre && stato.altre && (CHIUSE.includes(scheda) || scheda === TROVATE)) {
       altre.hidden = false;
-      altre.textContent = scheda === 'domande-archivio' ? 'In archivio ci sono altre domande, più vecchie: qui si vedono le più recenti.'
+      altre.textContent = scheda === TROVATE ? 'Fra le chiuse cerco nelle più recenti: una più vecchia si trova col suo numero.' : scheda === 'domande-archivio' ? 'In archivio ci sono altre domande, più vecchie: qui si vedono le più recenti.'
         : 'Ci sono altre risposte automatiche, più vecchie: qui si vedono le più recenti.';
     }
     disegnaTesta();
