@@ -184,7 +184,7 @@
     }
   }
   const cosaDi = (q) => (q.voce === 'rete' ? 'wifi' : 'bluetooth');
-  const firmaDi = (r) => JSON.stringify([r.elenco, r.nuove || null]);
+  const firmaDi = (r) => JSON.stringify([r.cosa === 'wifi' ? global.SN_DASH_RETE.perFirma(r.elenco) : r.elenco, r.nuove || null]);
 
   // I gesti sul riquadro (#1471): per voce, come la si apre o la si trascina, e i comandi dati da qui.
   function contaGesto(campi) {
