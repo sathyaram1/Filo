@@ -733,7 +733,7 @@ test('a finestra stretta le pastiglie col numero non coprono il nome della sched
   expect(geo.righeTitolo).toBeLessThanOrEqual(2);
   await page.screenshot({ path: 'tests/.shots/manage-domande-stretta.png' });
   for (const t of ['domande-smistamento', 'domande-automatiche']) {
-    await tab(page, t).click();
+    await apriScheda(page, t);
     await page.screenshot({ path: `tests/.shots/manage-domande-stretta-${t}.png` });
   }
 });
