@@ -222,6 +222,7 @@ async function azioneCancellaMemoria(action, { chatId, chatNelFilo } = {}) {
     await FiloMem.setMemory({ PROFILO: '', PREFERENZE: '' });
     // Anche le righe nascoste del quaderno: «tutto» comprende quello che l'utente aveva solo tolto (#872).
     await FiloMem.svuotaQuaderno();
+    await require('../inSospeso').dimenticaRicordi();
     // E le interviste di benvenuto conservate: sono quello che l'utente gli ha raccontato di sé (#1297).
     if (Onboarding) await saveOnboarding(Onboarding.dimentica(await FiloMem.getOnboarding()));
     await FiloChats.dimenticaMemoria(null, { cerano, diario }).catch((e) => console.warn('[Filo] copie della memoria cancellata:', e?.message || e));
