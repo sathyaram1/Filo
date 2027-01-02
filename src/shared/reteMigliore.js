@@ -281,7 +281,7 @@
     const mia = velocitaNota(sto.reti[attuale], ora);
     const buone = elenco.filter((c) => eUnAltra(c, attuale)
       // Senza sapere com'è protetta potrebbe essere aperta.
-      && c.sicurezza && !vietata(c, sto, { escluse, consumo }) && !(ferme[c.nome] > ora) && !(ora - lasciate[c.nome] < LASCIATA_MS)
+      && c.sicurezza && !vietata(c, sto, divieti) && !(ferme[c.nome] > ora) && !(ora - lasciate[c.nome] < LASCIATA_MS)
       && !(((v.senzaInternet && v.routerVivo === true) || v.senzaNomi) && stessoRouter(qui, c, sto)))
       .map((c) => ({ c, voto: voto(c, sto, ora) + perVelocita(velocitaNota(sto.reti[c.nome], ora), mia) })).sort((a, b) => b.voto - a.voto);
     return buone.length && buone[0].voto >= suo + MEGLIO_DI ? buone[0].c : null;
