@@ -613,12 +613,26 @@
   }
 
   global.SN_DASH_FILE = {
-    init, apri, chiudi, aperta: () => aperta, inScheda: () => scheda, messaggioParte,
+    init, apri, chiudi, aperta: () => aperta, inScheda: () => scheda,
     lente: () => !!d && Barra().lente(),
-    /** La cartella aperta e i file scelti, per il messaggio che parte adesso. */
-    perLaChat() {
+    /** La cartella aperta e i file scelti, per il messaggio che parte adesso; null se File è chiusa. */
+    parte() {
       if (!aperta) return null;
-      return A().perLaChat({ percorso: S.qui, voci: S.voci, scelti: lista.scelti() });
+      // Coi risultati davanti il primo è scelto da solo: di quelli l'utente parla solo se ci si è mosso.
+      const r = S.ricerca;
+      const scelti = !r || r.mosso ? lista.scelti() : S.voci.filter((v) => r.prima.scelti.includes(v.p));
+      const q = A().perLaChat({ percorso: S.qui, voci: S.voci, scelti });
+      messaggioParte();
+      return q;
+    },
+    /** Una cartella lasciata sulla home si apre. Più d'una, o altro: non è per File. */
+    lasciata(dt) {
+      if (!pref('attiva') || !dt || dt.files.length !== 1) return false;
+      const e = dt.items[0] && dt.items[0].webkitGetAsEntry && dt.items[0].webkitGetAsEntry();
+      const p = e && e.isDirectory ? d.percorsoDelFile(dt.files[0]) : '';
+      if (!p) return false;
+      apri({ p, tutta: true });
+      return true;
     },
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
