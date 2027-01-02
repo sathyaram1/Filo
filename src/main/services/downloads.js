@@ -1267,7 +1267,6 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     _sessione: webContents && !webContents.isDestroyed?.() ? webContents.session : sessione,
     ...paeseDaRicordare(webContents && !webContents.isDestroyed?.() ? webContents.session : sessione, { paese }),
     ...(perConto ? { _perConto: perConto } : {}),
-    ...(presentata ? { _presentata: presentata } : {}),
     _nome: nome,
     _primo: indirizzo,
     // I giri già fatti e il posto già scelto restano alla voce che riparte.
