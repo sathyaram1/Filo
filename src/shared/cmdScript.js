@@ -180,7 +180,8 @@
   const DECODIFICA = /\bbase64\b[^|]*\s(?:-d|-D|--decode)\b|\bopenssl\b[^|]*\s-d\b|\bxxd\b[^|]*\s-r|frombase64string/i;
   const LEGGONO = /^(?:cat|type|get-content|gc|head|tail|sed|tr|envsubst|bat)$/;
   const DENTRO = /(?:\$\(|`|<\(|\()\s*(?:cat|type|get-content|gc)\s+(?:-\w+\s+)*["']?([^\s"'`)|;&]+)|\$\(\s*<\s*["']?([^\s"'`)|;&]+)/gi;
-  const ESEGUE_SOSTITUITO = /(?:^|[\s;|&({])(?:eval|iex|invoke-expression|source|\.|(?:\S*\/)?(?:sh|bash|zsh|dash|ksh|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(?:\.exe)?)\s[^|;]*?(?:\$\(|`|<\(|\(\s*(?:gc|get-content))/i;
+  const DA_INGRESSO = /(?:^|[\s;|&({/])(?:sh|bash|zsh|dash|ksh|fish|python[\d.]*|node|perl|ruby|php)(?:\s+-[\w-]*)*\s*<(?![<(&])\s*["']?([^\s"'<>|;&()]+)/gi;
+  const ESEGUE_SOSTITUITO =/(?:^|[\s;|&({])(?:eval|iex|invoke-expression|source|\.|(?:\S*\/)?(?:sh|bash|zsh|dash|ksh|python[\d.]*|node|perl|ruby|php|pwsh|powershell)(?:\.exe)?)\s[^|;]*?(?:\$\(|`|<\(|\(\s*(?:gc|get-content))/i;
 
   // `righe`: i comandi della riga, uno per riga. → { scarica, nascosto, file }: i file dati in pasto a un interprete.
   function alVoloIn(testo, righe, c) {
