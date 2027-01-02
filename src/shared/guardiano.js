@@ -382,5 +382,6 @@ Rispondi solo con JSON: {"esito":"passa"|"blocca"|"chiedi","motivo":"che cosa fa
   global.SN_GUARDIANO = Object.freeze({
     ISTRUZIONI, ISTRUZIONI_RISCRITTURA, ISTRUZIONI_IGNOTA, MAX_TOKEN, MAX_CARATTERI, MOTIVO_MANCANTE, INCOLLATO,
     proposta, componi, leggi, componiIgnota, leggiIgnota, componiRiscrittura, leggiRiscrittura, parametri, parolePropie,
+    ISTRUZIONI_SCRIPT, MAX_TOKEN_SCRIPT, componiScript, leggiScript, frasePerche, nomeFile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
