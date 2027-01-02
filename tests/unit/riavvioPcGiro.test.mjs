@@ -57,7 +57,7 @@ beforeEach(async () => {
 });
 Riavvio.imposta({
   adatto: () => true, aspetta: async () => ({ aspetta: c.aspetta, quali: ['kb1'] }), stato: async () => stato(), finestre: async () => ({ finestre: c.finestre, copia: false }),
-  ritorno: async () => c.rit, esito: async () => ({ aspetta: false, male: c.male || 0 }), suona: async () => c.suona,
+  ritorno: async () => c.rit, esito: async () => ({ aspetta: false, male: c.male }), suona: async () => c.suona,
   chiudi: async (w) => { c.chiusi.push(...w.map((x) => x.nome)); return c.allaChiusura(w); }, davanti: async (w) => { c.davanti.push(w.nome); },
   riavvia: async () => { c.riavvii += 1; return true; }, riapriUnaVolta: async (si) => { c.unaVolta = si; return true; }, riapri: async (g) => { c.riaperti.push(g); c.finestre = [...c.finestre, finestra(g.nome)]; return true; },
   apriCartella: async (d) => { c.cartelle.push(d); return c.cartellaViva; }, vicino: () => [], icona: async () => '',
