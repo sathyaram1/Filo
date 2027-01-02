@@ -1,0 +1,36 @@
+/* L'ultimo minuto prima del riavvio (#4308): una frase grande e il filo del tempo che si accorcia. Chi lo vede tornando al
+   computer non deve spaventarsi: i colori di Filo, niente rosso. */
+html, body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--sn-bg);
+  color: var(--sn-fg);
+  font-family: var(--sn-font);
+  overflow: hidden;
+  user-select: none;
+}
+main {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2.4vh;
+  padding: 0 12vw;
+}
+p { margin: 0; }
+.frase { font-size: clamp(28px, 4vw, 64px); line-height: 1.2; font-variant-numeric: tabular-nums; text-wrap: balance; }
+.invito { font-size: clamp(18px, 1.8vw, 28px); color: var(--sn-fg); }
+.tempo { height: 3px; margin: 1.5vh 0; }
+.tempo i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  border-radius: 2px;
+  background: var(--sn-accent);
+  transform-origin: left;
+  transition: transform calc(1s * var(--sn-motion, 1)) linear;
+}
+.buio { font-size: clamp(14px, 1.1vw, 18px); color: var(--sn-muted); }
+main.annullato .tempo, main.annullato .buio, main.annullato .invito { visibility: hidden; }

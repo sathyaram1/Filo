@@ -12,7 +12,7 @@
     "autoArchive": { "enabled": false, "idleHours": 7, "onClose": false },
     "riassuntoSchede": { "enabled": false }, "pagineAlModello": { "enabled": false },
     "barraLaterale": { "spinta": false, "attesaMs": 300, "uscitaMs": 450, "striscia": false, "schede": false, "bloccata": true },
-    "pannelloDestro": { "spinta": false, "attesaMs": 300, "uscitaMs": 450, "striscia": false, "bloccato": true },
+    "pannelloDestro": { "spinta": false, "attesaMs": 300, "uscitaMs": 450, "striscia": false, "cartellino": false, "sporge": 12, "da": 80, "bloccato": true },
     "menuIcone": { "icona": 21, "colonne": 7, "nome": "passaggio", "chiusura": "conferma" },
     "menuNelloStrato": { "righeSelezione": 3 },
     "tastieraSchermo": { "disposizione": "it", "tasto": 45, "opacita": 95 },

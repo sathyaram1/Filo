@@ -323,6 +323,7 @@
   // ── Le caselle ──────────────────────────────────────────────────────────────
   // Una bozza sta nel browser a ogni lettera: chiudendo la scheda a metà frase la si ritrova.
   function bozza(t, chiave) {
+    t.setAttribute('data-si-conserva', '');
     try { t.value = localStorage.getItem(chiave) || ''; } catch (_) {}
     t.addEventListener('input', () => { try { if (t.value) localStorage.setItem(chiave, t.value); else localStorage.removeItem(chiave); } catch (_) {} });
     t._svuota = () => { t.value = ''; try { localStorage.removeItem(chiave); } catch (_) {} };

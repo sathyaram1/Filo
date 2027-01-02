@@ -3,7 +3,7 @@
 
 const auth = require('../../../auth/google-auth');
 const { getPrivateKey } = require('../../chiaveFeedback');
-const { emailOwner } = require('./porta');
+const { callSecurityFunction, emailOwner } = require('./porta');
 const { creaCopiaRighe, togliSeInChiaro } = require('../../copiaRighe');
 const { togliTemporanei } = require('../../scritturaAtomica');
 const { portachiaviVero } = require('../../segretiLetti');
@@ -70,6 +70,7 @@ module.exports = function creaCopie() {
         : FB.listPublic({ pageSize: FB.LIST_PAGE_SIZE, timeoutMs: 20000 });
     },
     leggiCambiate: async ({ since }) => FEEDBACK().listPublicChangedSince({ since, pageSize: FEEDBACK().LIST_PAGE_SIZE, timeoutMs: 20000 }),
+    conta: async () => FEEDBACK().countAll({ schede: true, timeoutMs: 20000 }),
     disco: discoDi('gestione-schede.json', { daVecchio: ListaGestione.daVecchio }),
   });
 
@@ -85,15 +86,27 @@ module.exports = function creaCopie() {
     });
   }
 
+  // Le versioni di tutti i feedback. Le dà il server dal suo riassunto, poche letture (#4272); un server di prima o
+  // guasto non le ha, e allora si leggono dal database, una lettura per feedback.
+  async function versioniDiTutti() {
+    try {
+      const r = await callSecurityFunction('ownerVersioni', {}, { timeoutMs: 30000 });
+      const v = r && r.ok && r.readTime && Array.isArray(r.versioni) ? r.versioni : [];
+      if (v.length && v.every((x) => Array.isArray(x) && x[0] && typeof x[0] === 'string')) {
+        return { versions: v.map(([id, ora, inviato]) => ({ _id: id, _updateTime: ora || null, createdAt: inviato || '' })), complete: true, readTime: String(r.readTime) };
+      }
+    } catch (e) { console.warn('[feedback] versioni dal server:', e?.message || e); }
+    // La data d'invio costa pochi byte e serve a chi tiene solo i più recenti (nellaFinestra).
+    const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['createdAt'] });
+    return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime, createdAt: r.createdAt })), complete, readTime };
+  }
+
   // La lista della Gestione fra un'apertura e l'altra: la copia di quell'account, i cambiati e il conto (#2470).
   const listaInMano = ListaGestione.creaLista({
     leggiTutti: async ({ fields }) => FEEDBACK().listAllPaged({ idToken: await liveToken(), fields }),
     leggiCambiati: async ({ since, fields }) => FEEDBACK().listChangedSince({ since, timeoutMs: 20000, idToken: await liveToken(), fields }),
     conta: async () => FEEDBACK().countAll({ timeoutMs: 20000, idToken: await liveToken() }),
-    leggiVersioni: async () => {
-      const { rows, complete, readTime } = await FEEDBACK().listAllPaged({ timeoutMs: 20000, idToken: await liveToken(), fields: ['__name__'] });
-      return { versions: rows.map((r) => ({ _id: r._id, _updateTime: r._updateTime })), complete, readTime };
-    },
+    leggiVersioni: versioniDiTutti,
     leggiRighe: async (ids, { fields }) => FEEDBACK().getMany(ids, { timeoutMs: 20000, idToken: await liveToken(), fields }),
     disco: discoDi(LISTA, { portachiavi }),
   });
@@ -138,6 +151,6 @@ module.exports = function creaCopie() {
   }
   const aspettaChiaroInVolo = async () => { if (chiaroInVolo) await chiaroInVolo.promessa.catch(() => {}); };
 
-  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo, risultatiApp, giudiziApp, misura };
+  return { PUBLIC_VIEW, FEEDBACK, schedeInMano, publicCards, liveToken, versioniDiTutti, listaInMano, chiaroInMano, inChiaro, listaInChiaro, aspettaChiaroInVolo, risultatiApp, giudiziApp, misura };
 };
 module.exports.copieAllAvvio = copieAllAvvio;

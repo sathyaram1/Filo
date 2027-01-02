@@ -121,14 +121,18 @@ test('chi parla con Filo nomina uno strumento a parole', () => {
 });
 
 test('le regolazioni del pannello: limiti della barra, lucchetto spento di serie', () => {
-  assert.deepEqual(C.DEFAULT_SETTINGS.pannelloDestro, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, bloccato: false });
-  assert.deepEqual(C.opzioniPannelloDestro({ attesaMs: 1, uscitaMs: 99999, bloccato: true, striscia: false }),
-    { spinta: true, attesaMs: 100, uscitaMs: 5000, striscia: false, bloccato: true });
+  assert.deepEqual(C.DEFAULT_SETTINGS.pannelloDestro, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false });
+  assert.deepEqual(C.opzioniPannelloDestro({ attesaMs: 1, uscitaMs: 99999, bloccato: true, striscia: false, sporge: 99, da: 1 }),
+    { spinta: true, attesaMs: 100, uscitaMs: 5000, striscia: false, cartellino: false, sporge: 36, da: 40, bloccato: true });
   assert.deepEqual(C.opzioniPannelloDestro('rotto'), C.DEFAULT_SETTINGS.pannelloDestro);
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   const Pref = globalThis.SN_PREF;
   assert.deepEqual(Pref.buildPreferencePartial('pannello_bloccato', 'sì').partial, { pannelloDestro: { bloccato: true } });
   assert.deepEqual(Pref.buildPreferencePartial('pannello_attesa', '0,5 secondi').partial, { pannelloDestro: { attesaMs: 500 } });
+  assert.deepEqual(Pref.buildPreferencePartial('linguetta', 'no').partial, { pannelloDestro: { striscia: false } });
+  assert.deepEqual(Pref.buildPreferencePartial('pannello_cartellino', 'sì').partial, { pannelloDestro: { cartellino: true, striscia: true } });
+  assert.deepEqual(Pref.buildPreferencePartial('pannello_sporge', '30 px').partial, { pannelloDestro: { sporge: 30 } });
+  assert.match(Pref.buildPreferencePartial('pannello_da', '20%').rifiuto, /da 40 a 95/);
 });
 
 test('Ctrl+\\ (Cmd+\\ su Mac) apre il pannello; con Shift o Alt è un altro tasto, e sui siti non è preso', () => {

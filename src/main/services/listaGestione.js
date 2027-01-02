@@ -9,6 +9,9 @@ const { senzaCopia } = require('./copiaRighe');
 // Oltre questo tempo dall'ultimo riallineamento si confrontano tutte le versioni (#3129): è il ritardo massimo con cui
 // si vede chi scrive senza firmare `updatedAt`, come il riallineamento del giro (feedbackLive RECONCILE_MS).
 const PIENO_MS = 6 * 60 * 60 * 1000;
+// Le schede pubbliche si rileggono tutte una volta al giorno (#4272): nel mezzo bastano le cambiate, perché il server
+// firma anche i voti, e ogni PIENO_MS il conto trova le cancellate.
+const SCHEDE_PIENO_MS = 24 * 60 * 60 * 1000;
 // Margine sull'ora della lettura precedente del server, per chi firma con l'orologio un po' indietro.
 const MARGINE_MS = 20 * 1000;
 // Due domande alle schede a meno di così rispondono con quello che c'è: l'apertura le chiede due volte di fila.
@@ -167,15 +170,17 @@ function creaLista({
 
 /**
  * Le schede pubbliche in mano al main: tutte alla prima lettura e ogni `pienoMs`, nel mezzo le sole cambiate
- * dal segnalibro (`publishedAt`), come la bacheca. Le scritture del main le aggiorna chi le fa (`scritta`, `tolta`).
+ * dal segnalibro (`publishedAt`), come la bacheca, e ogni `contoMs` il conto. Le scritture del main le aggiorna chi le
+ * fa (`scritta`, `tolta`).
  *   leggiTutte()                          → [scheda]
  *   leggiCambiate({ since })              → { rows, complete }
+ *   conta()                               → intero | null
  */
 function creaSchede({
-  leggiTutte, leggiCambiate, disco = senzaCopia(),
-  adesso = () => Date.now(), pienoMs = PIENO_MS, frescheMs = SCHEDE_FRESCHE_MS, pagineMax = SCHEDE_PAGINE_MAX,
+  leggiTutte, leggiCambiate, conta, disco = senzaCopia(), adesso = () => Date.now(),
+  pienoMs = SCHEDE_PIENO_MS, contoMs = PIENO_MS, frescheMs = SCHEDE_FRESCHE_MS, pagineMax = SCHEDE_PAGINE_MAX,
 } = {}) {
-  let stato;          // { perId: Map, segnalibro, pienoAt, guardateAt }
+  let stato;          // { perId: Map, segnalibro, pienoAt, contateAt, guardateAt }
   let inVolo = null;
 
   function segna(perId, righe, segnalibro) {
@@ -190,13 +195,14 @@ function creaSchede({
   }
 
   function salva(cambiate = null) {
-    disco.salva({ testa: { segnalibro: stato.segnalibro, pienoAt: stato.pienoAt }, righe: stato.perId, cambiate });
+    disco.salva({ testa: { segnalibro: stato.segnalibro, pienoAt: stato.pienoAt, contateAt: stato.contateAt }, righe: stato.perId, cambiate });
   }
 
   async function dalDisco() {
     const c = await disco.leggi();
     if (!c || !(adesso() - Number(c.testa.pienoAt) < pienoMs)) return null;
-    return { perId: c.righe, segnalibro: String(c.testa.segnalibro || ''), pienoAt: Number(c.testa.pienoAt), guardateAt: 0 };
+    const pienoAt = Number(c.testa.pienoAt);
+    return { perId: c.righe, segnalibro: String(c.testa.segnalibro || ''), pienoAt, contateAt: Number(c.testa.contateAt) || pienoAt, guardateAt: 0 };
   }
 
   async function tutte() {
@@ -204,7 +210,7 @@ function creaSchede({
     const rows = await leggiTutte();
     const perId = new Map();
     const segnalibro = segna(perId, Array.isArray(rows) ? rows : [], '');
-    stato = { perId, segnalibro, pienoAt: inizio, guardateAt: inizio };
+    stato = { perId, segnalibro, pienoAt: inizio, contateAt: inizio, guardateAt: inizio };
     salva();
   }
 
@@ -233,7 +239,14 @@ function creaSchede({
     const ora = adesso();
     if (!fresh && stato && ora - stato.guardateAt < frescheMs) return;
     if (fresh || !stato || ora - stato.pienoAt >= pienoMs || !stato.segnalibro) { await tutte(); return; }
-    if (!(await cambiate())) await tutte();
+    if (!(await cambiate())) { await tutte(); return; }
+    if (ora - stato.contateAt < contoMs) return;
+    // Un conto che non arriva non fa rileggere tutto: si riprova alla domanda dopo.
+    const n = await Promise.resolve().then(conta).catch(() => null);
+    if (!Number.isInteger(n)) return;
+    if (n !== stato.perId.size) { await tutte(); return; }
+    stato.contateAt = ora;
+    salva([]);
   }
 
   return {
@@ -257,4 +270,4 @@ function creaSchede({
   };
 }
 
-module.exports = { creaLista, creaSchede, daVecchio, firma, PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };
+module.exports = { creaLista, creaSchede, daVecchio, firma, PIENO_MS, SCHEDE_PIENO_MS, MARGINE_MS, SCHEDE_FRESCHE_MS };

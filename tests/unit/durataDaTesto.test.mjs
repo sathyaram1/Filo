@@ -115,6 +115,7 @@ const DURATE = {
   'aggiornamenti.fermoMinuti': ['mezz\'ora', (p) => p.aggiornamenti.fermoMinuti, 30],
   'riflessione.pausaMin': ['un\'ora e mezza', (p) => p.riflessione.pausaMin, 90],
   'salute.ogniGiorni': ['due settimane', (p) => p.salute.ogniGiorni, 14],
+  'riavvioPc.minuti': ['un\'ora', (p) => p.riavvioPc.minuti, 60],
   'avvisiCentro.comparsaMs': ['mezzo secondo', (p) => p.avvisiCentro.comparsaMs, 500],
   'avvisiCentro.restaMs': ['un secondo e mezzo', (p) => p.avvisiCentro.restaMs, 1500],
   'avvisiCentro.restaTestoMs': ['tre secondi', (p) => p.avvisiCentro.restaTestoMs, 3000],

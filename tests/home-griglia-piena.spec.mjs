@@ -3,6 +3,7 @@
 import { test, expect } from './fixtures/electron.mjs';
 import { home, modelloFinto } from './helpers/chatFinta.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
+import { apriDallaLinguetta } from './helpers/linguetta.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { homeConSuggerimenti } from './helpers/suggerimentiHome.mjs';
 
@@ -198,7 +199,7 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await page.keyboard.type(' e avanti');
   await expect(page.locator('#input')).toHaveValue('una frase a metà e avanti');
 
-  await page.locator('.pd-striscia').click();
+  await apriDallaLinguetta(page);
   await expect.poll(inVista).toBe(true);
   expect(await campo.boundingBox()).toEqual(dopo);
   await page.mouse.move(500, 300);
@@ -227,7 +228,7 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await page.reload();
   await expect(page.locator('#input')).toBeVisible({ timeout: 10_000 });
   await expect.poll(inVista).toBe(false);
-  await page.locator('.pd-striscia').click();
+  await apriDallaLinguetta(page);
   await expect.poll(inVista).toBe(true);
   await page.locator('#lucchettoApp').click();
   await expect.poll(() => page.evaluate(() => document.getElementById('destra').parentElement.id)).toBe('dash');

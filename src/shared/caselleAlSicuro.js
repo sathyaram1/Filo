@@ -66,6 +66,10 @@
     Promise.resolve().then(() => { rimandato = false; manda(statoPagina()); });
   }
 
+  // Il testo di questa casella torna dopo una chiusura: lo legge src/content/content.js (`siConserva`), e chi chiude Filo da
+  // solo o riavvia il computer non si ferma per lei. Chi salva per altre strade mette l'attributo da sé.
+  function conservata(el) { if (el && el.setAttribute && el !== global.document.body) el.setAttribute('data-si-conserva', ''); }
+
   // `uscita` gira all'uscita vera (scheda in secondo piano, ricarica, chiusura): lì si accendono gli avvisi in attesa.
   // `spegni(nome)` toglie la conferma di prima appena arriva una modifica: «Salvato» non resta acceso su un testo nuovo.
   // `avvisi(nome)` dice le righe scartate dopo una pausa più lunga, restando nella casella (#1275): a metà parola no.
@@ -96,6 +100,7 @@
     }
 
     function cambiato(nome, e, o) {
+      conservata(e && e.target);
       avanza(nome);
       daSpedire.add(nome);
       segnala();
@@ -166,7 +171,7 @@
     inSospeso.add(() => conferma !== null);
     const fine = () => { const f = conferma; conferma = null; alleUscite.delete(fine); if (f) f(); segnala(); };
     return {
-      scrivendo(fn) { conferma = fn; alleUscite.add(fine); accendi(); segnala(); },
+      scrivendo(fn) { conservata(global.document && global.document.activeElement); conferma = fn; alleUscite.add(fine); accendi(); segnala(); },
       confermato() { conferma = null; alleUscite.delete(fine); segnala(); },
     };
   }

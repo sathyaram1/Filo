@@ -26,6 +26,7 @@ const FILE_ESCLUSI = {
   'src/vendor/siti-piu-visitati/elenco.js': 'dati del Chrome UX Report: l’indirizzo è la fonte che scripts/aggiorna-piu-visitati.mjs scarica',
   'src/shared/sitiNoti.js': 'i siti che lo spazio accanto al «+» propone: li contatta solo la scheda che l’utente apre',
   'src/shared/sitiComuni.js':'gli indirizzi che il modello può scrivere a memoria: li contatta solo la lettura o l’apertura di una pagina (voce «pagine-lette»)',
+  'src/shared/librerie.js': 'il controllo giornaliero delle librerie: gira in GitHub e nel server, mai nell’app dell’utente (#4394)',
 };
 const DATI_DI_TERZI = { cartella: 'src/vendor/', perche: 'regole e licenze impacchettate: i loro indirizzi sono selettori di pagina' };
 
@@ -120,6 +121,7 @@ const IMMAGINI_DAI_DATI = [
   { file: 'src/pages/documento/manda.js', funzione: 'apri', testo: 'x.src = di[i].src;', perche: 'l’anteprima della prima pagina: la stessa immagine già a schermo' },
   { file: 'src/pages/documento/firma.js', funzione: 'scegli', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/documento/firma.js', funzione: 'immagine', testo: 'im.src = f.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
+  { file: 'src/pages/dashboard/dashboard-riavvio.js', funzione: 'icona', testo: 'img.src = src;', perche: 'l\'icona di un programma del computer: la riga sopra lascia passare solo un data: PNG' },
   { file: 'src/pages/preferences/preferences-documenti.js', funzione: 'riga', testo: 'im.src = v.png;', perche: 'la firma disegnata, un data: che il main controlla (salvaFirme)' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'mostra', testo: 'url("${rif}")', perche: 'lo sfondo della home, una copia di Filo (filo://icone/): la riga sopra lo passa da Tokens.validate' },
   { file: 'src/pages/preferences/preferences-sfondo.js', funzione: 'voceDelGiro', testo: 'src = i.src;', perche: 'un\'immagine del carosello: SN_SFONDO_HOME.giro lascia passare solo le copie di Filo (filo://icone/)' },

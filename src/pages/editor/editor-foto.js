@@ -298,7 +298,7 @@
       if (!scelta || e.button !== 0) return;
       const t = e.target;
       if (t === scelta || !t || !t.closest) return;
-      if (t.closest('.pd-pannello, .pd-striscia, .gp-elenco, .fc-box, .fr-piano, .ed-foto-sotto, .sn-menu, .pd-menu, .sn-sidebar, .ed-toasts')) return;
+      if (t.closest('.pd-pannello, .pd-linguetta, .gp-elenco, .fc-box, .fr-piano, .ed-foto-sotto, .sn-menu, .pd-menu, .sn-sidebar, .ed-toasts')) return;
       lascia();
     }, true);
     docEl.addEventListener('keydown', (e) => {

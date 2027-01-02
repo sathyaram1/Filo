@@ -252,6 +252,7 @@ async function retryTurn(errBubble, args, rileggiConfig = false) {
 // stesso posto offre di riprendere finché l'utente non scrive altro.
 function aggiornaTasto() {
   preparaBozza();
+  if (casellaRipresa) casellaAlSicuro.cambiato('casella');
   barra?.dillo();
   const vuoto = !inputEl.value.trim() && !pendingImages.length && !pendingFiles.length && !inArrivo.length
     && !riferimenti.length && !Rispondi.commenti();

@@ -1739,6 +1739,7 @@ function toolResultText({ action, res, rendered }, giro = null) {
   }
   if (type === 'APP_GESTIONE' && res.executed && res.output) return require('./azioni/gestione').perModello(res.output);
   if (type === 'SALUTE_COMPUTER' && res.output) return require('./azioni/salute').perModello(res.output);
+  if (type === 'RIAVVIO_PC' && res.output) return require('./azioni/riavvio').perModello(res.output);
   if (type === 'COMPITO_RICORRENTE' && res.output && !res.needsConfirm) {
     const o = res.output;
     if (o.error) return `Niente di fatto: ${o.error}.${o.nomi ? (o.nomi.length ? ` Ci sono:\n${nomiSalvati(o.nomi)}` : ' Non ce ne sono.') : ''}`;

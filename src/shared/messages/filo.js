@@ -189,6 +189,8 @@
     // La salute del computer (#4268), solo pagine filo://. `cosa` e i suoi campi: handlers/salute.js.
     SALUTE_COMPUTER: 'salute_computer_pagina',
     SALUTE_CAMBIATA: 'salute_cambiata',           // broadcast { id }: un piano è cambiato, chi lo mostra lo rilegge
+    // Il riavvio che un aggiornamento di Windows aspetta (#4308), solo pagine filo://. `cosa`: handlers/riavvioPc.js.
+    RIAVVIO_PC: 'riavvio_pc_pagina',
     // I compiti ricorrenti (#3452), solo pagine filo://. `cosa` e i suoi campi: handlers/compitiRicorrenti.js.
     COMPITI_RICORRENTI: 'compiti_ricorrenti',
     COMPITI_RICORRENTI_CAMBIATI: 'compiti_ricorrenti_cambiati', // broadcast {}

@@ -1,5 +1,5 @@
 /* La griglia di app nella barra destra (#4298): celle quadrate tutte uguali, widget su più celle, piede col nome. Il
-   guscio (bordo, striscia, lucchetto) è pannelloDestro.css; qui cambia la sua forma quando dentro c'è una griglia. */
+   guscio (bordo, linguetta, lucchetto) è pannelloDestro.css; qui cambia la sua forma quando dentro c'è una griglia. */
 
 /* A filo della finestra, come la barra di sinistra: non è una carta posata sopra. */
 html.pd-griglia .pd-pannello {

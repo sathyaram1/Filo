@@ -69,6 +69,7 @@
     MODIFICA_SVEGLIA: () => 'spostato una sveglia',
     COMPITO_RICORRENTE: () => 'lavorato sui compiti ricorrenti',
     SALUTE_COMPUTER: () => 'lavorato sulla salute del computer',
+    RIAVVIO_PC: () => 'guardato il riavvio del PC',
     EVENTO_CALENDARIO: (n) => (n > 1 ? `aggiunto ${n} eventi al calendario` : 'aggiunto un evento al calendario'),
     ESEGUI_COMANDO: (n) => (n > 1 ? `eseguito ${n} comandi` : 'eseguito un comando'),
     IMPOSTA_PREFERENZA: (n) => (n > 1 ? `cambiato ${n} impostazioni` : 'cambiato un\'impostazione'),

@@ -9,6 +9,7 @@ const URL = 'filo://manage/manage.html';
 
 let server;
 const chiamate = { fusioni: 0 };
+let versioni = null;   // null: un server di prima, senza la porta delle versioni
 test.beforeAll(async () => {
   server = createServer((req, res) => {
     let corpo = '';
@@ -19,6 +20,10 @@ test.beforeAll(async () => {
       if (req.url.startsWith('/ownerMergeApprovals') && data.op === 'list') {
         chiamate.fusioni += 1;
         res.end(JSON.stringify({ result: { ok: true, pending: [], failed: [], recent: [], preapproved: [] } }));
+        return;
+      }
+      if (req.url.startsWith('/ownerVersioni') && versioni) {
+        res.end(JSON.stringify({ result: { ok: true, readTime: new Date().toISOString(), versioni } }));
         return;
       }
       res.statusCode = 404;
@@ -114,6 +119,25 @@ test('riaperta, la Gestione chiede i cambiati e il conto; le statistiche contano
   await seconda.locator('[data-fs-range="30g"]').click();
   await expect(seconda.locator('[data-fs-id="ricevuti"] .mg-tile-n')).toHaveText('41', { timeout: 15000 });
   expect((await conta(app)).tutti, 'le statistiche non rileggono tutto').toBe(1);
+});
+
+test('#4272: una cancellata altrove esce con le versioni del server, senza rileggere tutti; un server di prima non la tiene', async ({ app, openTab }) => {
+  await fingiFirestore(app, Array.from({ length: 40 }, (_, i) => riga(i)));
+  const page = await apriGestione(openTab, 40);
+  const cancella = async (id) => {
+    await app.evaluate((_e, x) => { globalThis.__docs = globalThis.__docs.filter((d) => d._id !== x); }, id);
+    return app.evaluate(() => globalThis.__docs.map((d) => [d._id, d._updateTime, d.createdAt]));
+  };
+  try {
+    versioni = await cancella('f5');
+    await page.reload();
+    await pronta(page, 39);
+    expect((await conta(app)).tutti, 'le versioni vengono dal riassunto').toBe(1);
+  } finally { versioni = null; }
+  await cancella('f6');
+  await page.reload();
+  await pronta(page, 38);
+  expect((await conta(app)).tutti).toBeGreaterThan(1);
 });
 
 test('cambiare scheda non richiede le fusioni ogni volta; dopo una decisione sì', async ({ app, openTab }) => {

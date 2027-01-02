@@ -8,7 +8,7 @@ import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cartellaTemporanea } from '../helpers/percorsi.mjs';
-import { archivio, zipGrezzo } from '../helpers/archivi.mjs';
+import { archivio, rarGrezzo, zipGrezzo } from '../helpers/archivi.mjs';
 import { pdf, docx } from '../helpers/documentiFinti.mjs';
 
 const require = createRequire(import.meta.url);
@@ -22,6 +22,31 @@ const firmato = require('../../src/main/services/archivi/firmato.js');
 const aperto = (percorso) => ({ id: 'prova', percorso, da: null, ambito: '', provenienza: null });
 const tutti = (dir) => readdirSync(dir, { recursive: true }).map((n) => n.replace(/\\/g, '/')).filter((n) => !statSync(join(dir, n)).isDirectory()).sort();
 const estrai = (zip, o = {}) => Estrazione.estrai(aperto(zip), { confermato: true, ...o });
+
+// 7-Zip lo costruiamo noi (#4394): una ricetta che perde la parte di unRAR, o la cifratura, si vede solo usandolo.
+test('un .rar e un .7z con la password si estraggono', async () => {
+  const dir = cartellaTemporanea('filo-arc-');
+  const rar = await estrai(rarGrezzo(join(dir, 'pratica.rar'), 'perché.txt', 'dal rar'));
+  assert.equal(rar.ok && readFileSync(rar.percorso, 'utf8'), 'dal rar', rar.frase);
+  const chiuso = await archivio(join(dir, 'segreto.7z'), { 'uno.txt': 'dal 7z' }, ['-pgiusta', '-mhe=on']);
+  assert.equal((await estrai(chiuso)).ok, false);
+  const aperta = await Estrazione.estrai({ ...aperto(chiuso), password: 'giusta' }, { confermato: true });
+  assert.equal(aperta.ok && readFileSync(aperta.percorso, 'utf8'), 'dal 7z', aperta.frase);
+});
+
+// Una versione nuova di 7-Zip entra da sola a prove verdi (#4394): questi due comportamenti li dà lui.
+test('un archivio diviso in più file si estrae dal primo, e un nome con un segno di controllo esce pulito', async () => {
+  const dir = cartellaTemporanea('filo-arc-');
+  const byte = readFileSync(await archivio(join(dir, 'intero', 'a.7z'), { 'uno.txt': 'diviso in due' }));
+  const meta = Math.floor(byte.length / 2);
+  writeFileSync(join(dir, 'tesi.7z.001'), byte.subarray(0, meta));
+  writeFileSync(join(dir, 'tesi.7z.002'), byte.subarray(meta));
+  const r = await estrai(join(dir, 'tesi.7z.001'));
+  assert.equal(r.ok && readFileSync(r.percorso, 'utf8'), 'diviso in due', r.frase);
+  // Le cartelle con un'icona fatte su un Mac hanno davvero un file che si chiama «Icon» più un a capo.
+  const mac = await estrai(zipGrezzo(join(dir, 'mac.zip'), [{ nome: 'Icon\r', dati: 'icona' }, { nome: 'b.txt', dati: 'b' }]));
+  assert.equal(mac.ok && readFileSync(join(mac.percorso, 'Icon'), 'utf8'), 'icona', mac.frase);
+});
 
 test('un nome che prova a uscire dalla cartella resta dentro', async () => {
   const fuori = cartellaTemporanea('filo-arc-');
