@@ -1720,6 +1720,7 @@ function confirmDownload(id, allow, scope = '') {
     if (item) { try { item.cancel(); } catch (_) {} }
     liveItems.delete(id);
     rimuoviQuarantena(rec);
+    Riprese.dimentica(rec);
     rec.state = 'cancelled';
     rec.savePath = '';
     rec.paused = false;
