@@ -330,8 +330,6 @@
 
   function init(app) {
     f = app;
-    if (prova) return;
-    prova = true;
     Avvisi().init({ send: f.send, vai: (p) => f.vai(p) });
     global.SN_VOCI_PAGINA = Array.isArray(global.SN_VOCI_PAGINA) ? global.SN_VOCI_PAGINA : [];
     global.SN_VOCI_PAGINA.push(menu);
