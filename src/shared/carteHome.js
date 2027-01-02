@@ -750,6 +750,6 @@
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, diPartenza, normalizza, vista, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
+    chiaveTimer, chiaveDownload, nomeDiChiave, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
