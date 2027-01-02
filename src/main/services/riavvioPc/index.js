@@ -277,7 +277,7 @@ const SI_INTERROMPE = 'si interrompe';
 async function righeDi(f, programmi, rit) {
   const righe = [];
   const rischio = (testo, altro = {}) => righe.push({ id: `r${righe.length}`, testo, rischio: true, ...altro });
-  const diFilo = (passa) => { for (const p of f.perse) if (p.passa === passa) rischio(p.riga); };
+  const diFilo = (passa) => { for (const p of f.perse) if (p.passa === passa) rischio(p.riga, p.titolo ? { titolo: p.titolo } : {}); };
   diFilo(true);
   if (f.copia) rischio(`C’è una copia di file in corso: ${SI_INTERROMPE}`);
   if (f.stampa) rischio(`C’è una stampa in corso: ${SI_INTERROMPE}`);
