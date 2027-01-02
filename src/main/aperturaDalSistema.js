@@ -118,15 +118,27 @@ function sincronizza({ piattaforma = process.platform, forza = false } = {}) {
 
 // ── Linux ────────────────────────────────────────────────────────────────────────────────────────────────────────────
 
-const cartellaVoci = () => path.join(Codice.datiLinux(), 'applications');
-// La voce del pacchetto, scritta da chi integra i programmi a file solo: ha già tutti i tipi.
-const giaIntegrato = () => { try { return fs.readdirSync(cartellaVoci()).some((f) => /^(appimagekit_.*-)?filo\.desktop$/i.test(f)); } catch (_) { return false; } };
+const { cartellaVoci } = Codice;
+
+// Chi aveva il doppio clic prima che arrivasse la voce integrata: dove nessuno ha scelto Filo, il primo degli altri.
+async function primaDellaVoce(mime) {
+  const Doppio = require('./services/doppioClic');
+  const scelti = new Set();
+  for (const d of [process.env.XDG_CONFIG_HOME || path.join(os.homedir(), '.config'), cartellaVoci()]) {
+    const liste = await fs.promises.readdir(d).catch(() => []);
+    for (const f of liste.filter((x) => /(^|-)mimeapps\.list$/.test(x))) {
+      const predefiniti = (await fs.promises.readFile(path.join(d, f), 'utf8').catch(() => '')).split(/^(?=\[)/m).filter((s) => s.startsWith('[Default Applications]')).join('\n');
+      for (const [, m, chi] of predefiniti.matchAll(/^([^=#[\n]+)=(.*)$/gm)) if (chi.split(';').some((x) => Doppio.eFilo(x.trim(), 'linux'))) scelti.add(m.trim());
+    }
+  }
+  return Doppio.altriLinux(mime.filter((m) => !scelti.has(m))).then((a) => Object.fromEntries(Object.entries(a).map(([m, v]) => [m, v[0]])));
+}
 
 // Il programma è un file solo, e nessuno lo installa: la voce che il gestore dei file legge la scrive Filo, all'avvio o
-// (`forza`) quando l'utente lo sceglie per un tipo.
+// (`forza`) quando l'utente lo sceglie per un tipo. Se ce n'è già una integrata resta quella.
 async function suLinux({ forza = false } = {}) {
   const l = Codice.lanciatore();
-  if (!forza && (!process.env.APPIMAGE || giaIntegrato())) return { ok: true, fatto: false };
+  if (!forza && !process.env.APPIMAGE) return { ok: true, fatto: false };
   const codice = ((await require('./shim/storage').get([Codice.CHIAVE]))[Codice.CHIAVE]) || {};
   const altrove = (codice.acceso && codice.tipi && codice.tipi.mime) || [];
   const mime = T.perLinux().filter((m) => !altrove.includes(m));
