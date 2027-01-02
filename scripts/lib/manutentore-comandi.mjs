@@ -618,7 +618,7 @@ export const COMANDI = Object.freeze({
       if (!testo) { console.error('RIFIUTATO: il feedback vuole il testo da stdin (feedback "<titolo>" - <<\'FINE\' … FINE). Non ho scritto niente.'); return 1; }
       const p = opzione(argv, '--priorita');
       const server = vuoleServer(argv);
-      const r = await chiama(cred, 'feedback', { titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), testo, ...(p !== undefined ? { priorita: Number(p) } : {}), ...(server ? { lavoroServer: true } : {}) });
+      const r = await chiama(cred, 'feedback', { titolo: senzaOpzioni(argv.slice(1)).filter((a) => a !== '-').join(' '), testo, ...(p !== undefined ? { priorita: Number(p) } : {}), ...(server ? { lavoroServer: true } : {}), ...(argv.includes('--sicurezza') ? { sicurezza: true } : {}) });
       const fatto = esito(r, (x) => `Aperto #${x.numero}${x.fiducia ? ` (${x.fiducia})` : ''}.`);
       if (!fatto) segnoServer(server, r);
       return fatto;
