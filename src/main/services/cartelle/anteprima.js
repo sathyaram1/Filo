@@ -127,4 +127,4 @@ async function leggi(p) {
   return testo(p);
 }
 
-module.exports = { gettone, risposta, leggi, fileDi, TESTO_MAX, fs };
+module.exports = { gettone, risposta, leggi, fileDi, TESTO_MAX };
