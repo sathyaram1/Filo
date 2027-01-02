@@ -300,6 +300,8 @@
           if (action.approva) locale.localApproval = { ...segno };
         }
         Object.assign(fb, locale);
+        bozzeCommento.delete(id);
+        scartaRiapertura(id);
         updateTabCounts();
         if (action.locale) {
           const num = FB.formatNum(fb.seq, fb.subSeq);
