@@ -133,7 +133,7 @@ function crea(nome) {
     timer = null;
   }
 
-  return { init, accoda, togli, ritira, elenco, riprova, _azzera: azzera };
+  return { init, accoda, togli, ritira, trova, elenco, riprova, _azzera: azzera };
 }
 
 module.exports = {
