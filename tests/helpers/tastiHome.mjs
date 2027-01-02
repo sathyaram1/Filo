@@ -16,7 +16,10 @@ export async function grigliaDiPrima(app) {
     const chiave = globalThis.SN_CONST.STORAGE_KEYS.FILO_CARTE_HOME;
     const ora = (await chrome.storage.local.get(chiave))[chiave];
     if (ora && !ora.partenza) return false;
-    await chrome.storage.local.set({ [chiave]: { ...C.predefinitaDiPrima(), versione: C.VERSIONE } });
+    // File è arrivata dopo (#4486): qui sta nel «+», e i posti sono quelli di allora.
+    const p = C.predefinitaDiPrima();
+    const griglia = p.griglia.filter((id) => id !== 'file').concat(null).slice(0, C.CELLE);
+    await chrome.storage.local.set({ [chiave]: { ...p, griglia, riposti: [...p.riposti, 'file'], versione: C.VERSIONE } });
     return true;
   });
 }
