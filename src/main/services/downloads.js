@@ -78,6 +78,7 @@ function configureFromSettings(settings) {
   const prima = nomeDaSolo;
   nomeDaSolo = !!(settings && settings.nomiSensati && settings.nomiSensati.scaricamenti === true);
   if (nomeDaSolo && !prima) avvisatoSenzaNome = false;
+  riprendiDaSoli = !(settings && settings.scaricamenti && settings.scaricamenti.riprendiDaSoli === false);
 }
 
 // Un programma da un sito che l'utente ha dichiarato fidato scende come un PDF.
