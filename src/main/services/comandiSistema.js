@@ -1306,6 +1306,8 @@ function comanda(richiesta) {
     }
   };
   if (q.cerca) return inLettura('bt-cerca', esegui);
+  // #4309 — leggere lo storico di una rete non chiama il sistema e non è un comando da ricordare.
+  if (q.comeVa) return esegui();
   // La password di una rete nuova serve allo script e basta: nel filo non entra.
   const { password, ...detta } = q;
   return q.elenca ? inLettura(q.cosa, esegui) : inFila(esegui).then((r) => (q.intanto ? r : nelFilo(detta, r)));
