@@ -858,7 +858,7 @@
     // #906 — `#rivaluta` arriva dall'avviso dei giudici fermi: Ricevuti senza filtri, e il tasto dei non filtrati in vista.
     if (/^#rivaluta$/i.test(String(location.hash || ''))) {
       rivalutaChiesto = true;
-      if (livelliScelti.length) { livelliScelti = []; renderList(); }
+      if (livelliScelti.length || originiScelte.length) { livelliScelti = []; originiScelte = []; renderList(); }
       selectTab('inbox');
       try { history.replaceState(history.state, '', location.pathname + location.search); } catch (_) {}
       updateReevalBar();
