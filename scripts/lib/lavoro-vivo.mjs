@@ -195,7 +195,13 @@ export function chiLavoraAncora(esito, mostrati = MOSTRATI) {
     if (s.tipo === 'sotto-agente') return `sotto-agente ${s.nome}${s.descrizione ? ` «${s.descrizione}»` : ''} al lavoro (ultimo passo ${Math.round(s.etaMs / 60000)} minuti fa)`;
     return `processo ${s.pid} «${s.cmd}» in ${s.cwd}`;
   });
-  if (processi.length > MOSTRATI) righe.push(`e altri ${processi.length - MOSTRATI} processi`);
+  const altri = processi.length - mostrati;
+  if (altri > 0) righe.push(altri === 1 ? 'e un altro processo' : `e altri ${altri} processi`);
+  return rigaPerGuasto(righe.join('; '));
+}
+
+/** Il rifiuto, con chi lavora ancora e cosa fare: `azione` è ciò che non si è fatto. PURA. */
+export function testoLavoroVivo(esito, azione) {
   const c = esito && esito.commit;
   const commit = c ? ` Ultimo commit della cartella: ${c.sha} (${c.quando}) «${c.titolo}»${c.ramo ? ` sul ramo ${c.ramo}` : ''}.` : '';
   // Il testo finisce anche dentro un `--guasto "…"` copiato a mano.
