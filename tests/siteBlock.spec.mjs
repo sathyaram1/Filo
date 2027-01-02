@@ -176,6 +176,8 @@ async function modelloFinto(app, giri) {
       };
     };
   }, giri);
+  // Gli indirizzi li scrive il modello finto: senza un guardiano che risponde l'apertura aspetterebbe un OK (#4500).
+  await guardianoPassa(app);
 }
 
 // Un server che risponde 302 verso `to`: un accorciatore o un redirect aperto.
