@@ -24,7 +24,7 @@
 
   // opts: { app, elementi: { [id]: { disegna(host), icona?(size), voci?() → [{ etichetta, fa }] } }, scorrimento() → el,
   //         appartiene?(target) → bool (riquadri dell'app aperti dal pannello), riquadroAperto?() → bool, suCambio?(api),
-  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento }
+  //         mossa?(evento: 'aggiunto' | 'tolto' | 'spostato', id), tieniAperto?: bool, spento?: nasce spento, minimo?: px liberi sotto cui non resta ferma }
   // Un'app che nel catalogo ha `griglia` riempie il pannello con la griglia di grigliaPannello.js, e i suoi `elementi` sono
   // le definizioni scritte lì. In più: menu, avviso, lasciata? (com'è là), subito?() → la barra rientra senza aspettare.
   // Un'app che nel catalogo ha `ospite` (le app della home, #4310) ci mette un riquadro suo, e quando è ferma accanto alla
