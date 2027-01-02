@@ -80,7 +80,7 @@
       dettaglio: elenco.map((t) => `- ${t}`),
       ...(elenco.length ? { apri: gira } : {}),
       altreVoci: [SPEGNI],
-      filo: s.frase,
+      filo: s.frase, ...(s.mancano.length ? { esterno: 'riavvio' } : {}),
     };
   }
 
