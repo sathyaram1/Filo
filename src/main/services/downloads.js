@@ -1112,9 +1112,8 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   armWatchdog();
   item.on('updated', (_e, state) => {
     if (rec._final || Riprese.chiuso()) return;
+    if (state === 'interrupted') { caduto(); return; }
     const recv = item.getReceivedBytes() || 0;
-    // Chromium ha ricominciato: la versione nuova può pesare altro, e il terreno guadagnato si conta da capo.
-    if (recv < maxRecv) maxRecv = recv;
     rec.receivedBytes = recv;
     rec.totalBytes = item.getTotalBytes() || rec.totalBytes || 0;
     rec.paused = item.isPaused();
