@@ -1079,7 +1079,6 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
     if (!parte && arrivo) { rec.savePath = arrivo; rec.filename = path.basename(arrivo); }
 
     if (state === 'completed') {
-      if (Riprese.paginaDopoCaduta(rec, arrivo)) { Riprese.rifiutaPagina(rec, arrivo); return; }
       // I byte sono arrivati ma il programma aspetta ancora una risposta: resta
       // in quarantena, e nessun avviso dice "scaricato" per un file che non è
       // nella cartella Download (#588). Ci pensa confirm(), quando l'utente
