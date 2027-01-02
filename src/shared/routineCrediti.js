@@ -199,6 +199,6 @@
 
   global.SN_ROUTINE_CREDITI = Object.freeze({
     CHIAVI, RINNOVI, REGOLE, TARATURA_PREDEFINITA, RINNOVI_PREDEFINITI, PROVA_FINO_PREDEFINITA,
-    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, testoMisure, resetAnnullabile,
+    leggiNumeri, valida, aOraLocale, daOraLocale, rigaAccount, inBreve, testoMisure, resetAnnullabile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
