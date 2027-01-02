@@ -472,9 +472,16 @@ module.exports = function creaRiprese(D) {
           return await scarica(rec, g, x, l, { da, perche: perche || l.perche, guardia });
         } finally { guardia.chiudi(); }
       }
+      const v = provato();
+      if (rinnovato || url !== indirizzi[indirizzi.length - 1] || !(v.motivo === 'rifiuto' || v.causa === 'sparito' || v.causa === 'modulo')) continue;
+      const p = await dallaPagina(rec, uscita.ses, g.ac.signal);
+      if (g.ac.signal.aborted) return { passato: true };
+      if (p && p.nuovo) { rinnovato = p.nuovo; indirizzi.push(p.nuovo); }
+      if (p && !p.ancora && v.motivo && r.volta >= R.RIFIUTI_SENZA_PAGINA) giudizi.set(rec._primo, { causa: 'modulo' });
     }
     // Conta il collegamento cliccato: l'indirizzo finale può essere scaduto senza che il file manchi.
-    return giudizi.get(rec._primo) || [...giudizi.values()].pop() || { motivo: 'sito' };
+    const { nuovo, ...giudizio } = { nuovo: giudizi.delete(rinnovato), ...provato() };
+    return giudizio;
   }
 
   // Il nome si decide alla prima risposta buona; a un file già cominciato resta il suo.
