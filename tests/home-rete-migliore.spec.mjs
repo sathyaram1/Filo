@@ -116,6 +116,7 @@ test('#4309 la rete di casa va male: Filo passa al ripetitore e non all\'hotspot
   await torna.click();
   await expect(riga(page, 'TIM-1234')).toHaveClass(/dash-sis-attuale/, { timeout: 8_000 });
   await expect(torna).toHaveCount(0);
+  await page.mouse.move(5, 5);
   await passano(app, 120);
   expect(await collegate(app)).toEqual(['Ripetitore-G', 'TIM-1234']);
   await expect(frase(page, 'TIM-1234')).toHaveText('Lenta. Non cambio: l\'hai scelta tu', { timeout: 8_000 });
