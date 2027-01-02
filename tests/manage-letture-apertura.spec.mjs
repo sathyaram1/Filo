@@ -22,6 +22,10 @@ test.beforeAll(async () => {
         res.end(JSON.stringify({ result: { ok: true, pending: [], failed: [], recent: [], preapproved: [] } }));
         return;
       }
+      if (req.url.startsWith('/ownerVersioni') && versioni) {
+        res.end(JSON.stringify({ result: { ok: true, readTime: new Date().toISOString(), versioni } }));
+        return;
+      }
       res.statusCode = 404;
       res.end('{}');
     });
