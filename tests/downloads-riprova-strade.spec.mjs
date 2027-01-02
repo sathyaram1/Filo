@@ -6,6 +6,9 @@ import { createServer } from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { menuDi } from './helpers/menuContestuale.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
+
+test.beforeEach(({ app }) => ripresaSpenta(app));
 
 const SHOTS = join(process.cwd(), 'tests', '.shots');
 const PEZZO = Buffer.alloc(64 * 1024, 7);
