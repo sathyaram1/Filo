@@ -500,11 +500,10 @@ test('dentro i componenti della pagina, anche uno nell\'altro, i link si precari
     await page.waitForTimeout(1000);
     expect(sito.precarichi()).toEqual(['/p/a', '/p/b', '/p/c']);
 
+    // Con la spina partono da soli anche quelli dei componenti.
     await aBatteria(app, false);
-    await gesto(page);
-    await expect.poll(() => sito.precarichi(), { timeout: 15_000 }).toContain('/p/fuori');
-    const altra = await openTab(`${sito.origin}/componenti?due`);
-    await pronta(altra).catch(() => {});
+    await page.reload();
+    await expect.poll(() => sito.precarichi().slice(3).sort(), { timeout: 20_000 }).toEqual(['/p/a', '/p/b', '/p/c', '/p/fuori']);
   } finally { await sito.chiudi(); }
 });
 
