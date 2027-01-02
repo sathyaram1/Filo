@@ -182,6 +182,16 @@ test('un download lungo finito mentre l\'utente non c\'era: Filo scrive una volt
     const bolla = casa.locator('.dash-bubble-filo[data-spontaneo="1"]');
     await expect(bolla).toHaveText('È arrivato lento-archivio.pdf.', { timeout: 10_000 });
     await casa.screenshot({ path: `${SHOTS}/1654-download-lungo-altrove.png` });
+
+    // #1589.9 — alzato il livello, il messaggio dopo non rimanda al modello il nome che Filo aveva già detto.
+    await app.evaluate(async () => {
+      await globalThis.SN_STORAGE.updateSettings({ security: { privacy: { livello: 'sempre' } } });
+      await globalThis.SN_FILO_MEMORY.addNotification({ kind: 'info', text: 'Aggiornamento pronto' });
+    });
+    await expect.poll(() => chiamateHome(app), { timeout: 15_000 }).toBe(2);
+    const dopo = await app.evaluate(() => globalThis.__home[1]);
+    expect(dopo).toContain('Aggiornamento pronto');
+    expect(dopo).not.toContain('lento-archivio');
   } finally {
     await srv.close();
   }
