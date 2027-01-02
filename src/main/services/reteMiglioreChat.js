@@ -56,7 +56,7 @@ function senzaInternet() {
   const g = M && M.regia();
   const d = g && g.perLaChat([]);
   if (!d || !d.guasto || !['linea', 'muta'].includes(d.guasto.motivo)) return '';
-  const causa = d.guasto.motivo === 'linea' ? 'Internet non arriva: il Wi-Fi funziona, è ferma la linea.' : 'La rete Wi-Fi non risponde più.';
+  const causa = d.guasto.motivo === 'linea' ? 'Internet non arriva: il Wi-Fi funziona, è ferma la linea.' : 'la rete Wi-Fi non risponde più.';
   const poi = g.staPerCambiare() ? ' Sto per passare a un\'altra rete: poi riprova.'
     : d.guasto.fermo === 'scelta' ? ' Questa rete l\'hai scelta tu: se ne hai un\'altra, cambiala dall\'app Wi-Fi della home.'
       : d.attivo && d.guasto.fermo === 'nessuna' ? ' Qui non vedo un\'altra rete conosciuta che vada meglio.' : '';
