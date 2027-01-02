@@ -132,8 +132,9 @@ test.describe('da una pagina di sanità, col livello di privacy di serie', () =>
   const SANITA = 'fascicolosanitario.regione-di-prova.test';
   test.use({ hostInPiu: [SANITA] });
 
-  // #1589.9 — il messaggio non l'ha chiesto nessuno: del referto e della pagina salvata al modello va solo il sito.
-  test('il download finito si racconta senza il nome del file, e della pagina salvata parte solo il sito', async ({ app, shell, openTab, testServer }) => {
+  // #1589.9 — il messaggio non l'ha chiesto nessuno: del referto, della scheda dove un altro si è aperto e della pagina
+  // salvata al modello va solo il sito.
+  test('il download finito si racconta senza il nome del file, e di schede e pagine salvate parte solo il sito', async ({ app, shell, openTab, testServer }) => {
     test.setTimeout(120_000);
     const srv = await apriServer();
     try {
