@@ -30,9 +30,31 @@
       });
     }
 
+    // Prima la copia che sta sul PC (#4302), se arriva prima della lettura vera: i numeri e le liste ci sono subito, e
+    // restano anche se la rete non c'è. → vero se l'ha disegnata.
+    async function mostraCopia(vera) {
+      let arrivata = false;
+      vera.then(() => { arrivata = true; }, () => {});
+      const c = await Promise.resolve().then(() => liveSources.copia()).catch(() => null);
+      if (arrivata || !c || !Array.isArray(c.rows) || pagina.testDataInjected || pagina.dataLoaded) return false;
+      pagina.allFeedbacks = c.rows;
+      pagina.dataLoaded = true;
+      pagina.loadFailed = false;
+      live.segnaCopia(Date.parse(c.readTime) || 0);
+      reindexByClient();
+      domandeRileggonoLista();
+      renderList();
+      return true;
+    }
+
+    let letture = 0;
     async function loadData() {
+      letture += 1;
+      try { await leggiEDisegna(); } finally { letture -= 1; aggiornaSegnoFerma(); }
+    }
+    async function leggiEDisegna() {
       // Una ricarica (Ri-valuta, riprova) lascia lista e dettaglio dove sono finché arrivano i dati nuovi (#1332).
-      const ricarica = pagina.dataLoaded && !pagina.loadFailed;
+      let ricarica = pagina.dataLoaded && !pagina.loadFailed;
       if (!ricarica) {
         mgListLoading.textContent = 'Caricamento…';
         mgListLoading.hidden = false;
