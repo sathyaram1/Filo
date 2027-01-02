@@ -21,7 +21,6 @@ const ATTESA_SESSIONE_MS = 10 * 60 * 1000;
 const PRIMO_CONTROLLO_MS = 60 * 1000;
 const CONTROLLO_OGNI_MS = 60 * 60 * 1000;
 const SALVA_DOPO_MS = 3000;
-const ATTESA_RETE_MS = 20000;
 // Un'azione che aspetta una pagina smette di aspettare dopo un minuto: conta, senza fascia per quello che non è arrivato.
 const ATTESA_AZIONE_MS = 60 * 1000;
 // Una conferma senza risposta dopo dieci minuti è una conferma lasciata lì.
