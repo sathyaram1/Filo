@@ -208,6 +208,7 @@ function schede(n = 1200) {
       letture.documenti += Math.max(1, rows.length);
       return { rows, complete: true };
     },
+    conta: async () => carte.size,
   };
   return { deps, letture, carte, avanza: (ms) => { ora += ms; }, pubblica: (id) => { ora += 1; carte.set(id, { _id: id, votes: { u: 1 }, publishedAt: iso(ora) }); } };
 }
