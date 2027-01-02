@@ -588,7 +588,7 @@ async function dopoIlRiavvio() {
   _dip.annuncia();
 }
 const comeCartella = (d) => ({ chiave: d, nome: `la cartella ${R().nomeFile(d) || d}`, cartella: d });
-const tornato = (g) => (g.cartella ? { testo: R().nomeFile(g.cartella) || g.cartella, coda: 'cartella', titolo: g.cartella } : { testo: g.nome, coda: R().codaDi(g), titolo: g.documenti.join('\n') });
+const tornato = (g) => (g.cartella ? { testo: R().nomeFile(g.cartella) || g.cartella, coda: 'cartella', titolo: g.cartella } : { testo: g.nome, coda: R().codaDi({ ...g, browser: false }), titolo: g.documenti.join('\n') });
 // Quelli senza finestra dopo un minuto; null se non si riesce a guardare.
 async function chiManca(programmi) {
   let mancano = programmi;
