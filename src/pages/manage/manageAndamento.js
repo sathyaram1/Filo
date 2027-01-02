@@ -16,12 +16,16 @@
   const grafici = $('mgAndGrafici');
 
   const PCT_KEY = 'filo_manage_andamento_pct';
-  // I due grafici divisi in quote; la scelta di ognuno si ricorda da sola.
-  let pct = { priorita: false, arrivi: false };
+  const LETTURA_KEY = 'filo_manage_andamento_lettura';
+  // La scelta di ogni grafico si ricorda da sola. Le priorità partono dalle quote, che sono ciò che quel grafico mostra:
+  // in `quote` e non nel vecchio `priorita`, dove un «no» poteva essere solo la partenza di allora.
+  let pct = { quote: true, arrivi: false };
+  let lettura = 'aperti';
   try {
     const s = JSON.parse(localStorage.getItem(PCT_KEY) || 'null');
-    if (s && typeof s === 'object') pct = { priorita: s.priorita === true, arrivi: s.arrivi === true };
-  } catch (_) { /* senza memoria si parte dai numeri */ }
+    if (s && typeof s === 'object') pct = { quote: s.quote !== false, arrivi: s.arrivi === true };
+    if (localStorage.getItem(LETTURA_KEY) === 'arrivati') lettura = 'arrivati';
+  } catch (_) { /* senza memoria si parte da qui sopra */ }
 
   let ultimi = null;
   let foto = new Map();
