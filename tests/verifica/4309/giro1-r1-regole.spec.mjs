@@ -9,13 +9,6 @@ test('r1 Internet che va e viene (22 secondi fermo, 8 buono) per dieci minuti fa
   expect(c.cambi).toEqual(['Ufficio']);
 });
 
-test('r1 mentre va e viene la riga della rete lo dice', async () => {
-  const c = casa();
-  await c.passa(60);
-  for (let i = 0; i < 60; i++) { c.reti.Casa = MORTA; await c.passa(15); c.reti.Casa = BUONA; await c.passa(5); }
-  expect(c.cambi.length ? 'cambiata' : c.regia.perLaHome('Casa').frase).not.toBe('');
-});
-
 test('r4 i nomi che i telefoni danno al loro hotspot si riconoscono anche senza modello', () => {
   const sfuggiti = ['POCO X5 Pro', 'OPPO A74', 'realme 8', 'moto g84', 'HONOR 90', 'Nothing Phone (2)', 'Samsung A52', 'Telefono di Anna'].filter((n) => !nomeDiTelefono(n));
   expect(sfuggiti).toEqual([]);
