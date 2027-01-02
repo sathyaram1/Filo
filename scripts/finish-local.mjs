@@ -730,7 +730,7 @@ async function main() {
     const motivo = spec.rilancia && !solo ? motivoDellaScelta({ changed, soloCommenti, troppoLarghi, provati, lasciati, specs: specs.length }) : '';
     if (motivo) console.log(`\n${motivo}`);
     // Sul PC dell'owner gli spec arrivati da main li prova GitHub, come gli unit (D-185, #1737 giro 1).
-    const divisi = specDelPc({ lontane, specs, dir: albero.dir });
+    const divisi = specDelPc({ lontane: lontane && !solo, specs, dir: albero.dir });
     if (divisi.nota) console.log(`\n${divisi.nota}`);
     const qui = divisi.qui;
     const { blocking, informative } = splitKnownRed(qui, readKnownRed(albero.dir));
