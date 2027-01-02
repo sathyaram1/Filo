@@ -2,6 +2,7 @@
 // il clic apre la domanda nella sezione Domande, e il dettaglio rimanda lì invece di offrire una seconda casella di
 // risposta. Il blocco di sicurezza sta in Aspettano col suo pentagono; il worker che segna un attacco è L3, nei Ricevuti.
 import { test, expect } from './fixtures/electron.mjs';
+import { schedaAperta } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
