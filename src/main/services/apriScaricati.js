@@ -122,7 +122,7 @@ module.exports = function creaApri({ records, recordIn, scopeOf, downloadsDir, p
       try { if (require('./lettoreAudio').apriFile(p, { incognito: !!scopeOf(rec) })) return true; } catch (_) {}
       return !!(opts && opts.inScheda && opts.inScheda(p));
     };
-    const r = require('./archivi/daScaricamento').apriVoce(rec, { ...opts, inScheda }, provenienza(rec), (p) => electron().shell.openPath(p));
+    const r = require('./archivi/daScaricamento').apriVoce(rec, { ...opts, inScheda }, provenienza(rec), (p) => (opts && opts.colProgramma ? require('./doppioClic').apriFuori(p) : electron().shell.openPath(p)));
     // Se nessun programma lo apre e dentro è testo, si legge nel lettore.
     return r && typeof r.then === 'function' ? r.then(async (x) => (x.ok || !(await nelLettore(rec)) ? x : { ok: true, lettore: true })) : r;
   }
