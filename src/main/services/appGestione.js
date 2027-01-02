@@ -5,6 +5,7 @@
 
 const crypto = require('node:crypto');
 const { senzaCopia } = require('./copiaRighe');
+const { fetta } = require('./righeSuDisco');
 
 const A = () => globalThis.SN_APP_GESTIONE;
 const INSIEME = 4;             // chiamate di giudizio in corso insieme
