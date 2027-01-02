@@ -1,8 +1,6 @@
 // I lavori che il controllo delle librerie apre per le routine. Nascono fidati, quindi il testo è in forma chiusa: nomi e
 // versioni dal lock, numeri degli avvisi, lavori nostri. Mai il titolo di un avviso né il registro di una corsa.
 
-const NOSTRI = ['importanti', 'aggiornamenti', 'unit-windows'];
-
 /**
  * Cosa dice una corsa delle prove: verde, rossa (coi lavori rossi) o incerta, cioè annullata o rossa dove lo è già main.
  * `main`: le conclusioni delle ultime corse di main, dalla più nuova. PURA.
