@@ -352,7 +352,7 @@
         const A = window.SN_FEEDBACK_ANDAMENTO;
         const giorno = A.arriviIds(fsFeedbacks || [], [chiave], fsCreators)[chiave];
         if (!giorno) return null;
-        const origine = A.ORIGINI.find((o) => o.key === desc.gruppo);
+        const origine = ORIGINI.find((o) => o.key === desc.gruppo);
         const ids = origine
           ? (giorno[origine.key] || [])
           : A.ORIGINI.reduce((tutti, o) => tutti.concat(giorno[o.key] || []), []);
