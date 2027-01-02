@@ -303,7 +303,7 @@
     // modulo): finché c'è, chiede ogni clic tranne aprire un campo o un riquadro, avviare un video, andare altrove.
     if (inSospeso(x).length && !media && !(x.campo && !scelta(x.campo)) && !x.espande) {
       if (linkAltraPagina(x)) return esito('naviga', 'link diretto');
-      return esito('invio', 'dati scritti da Filo');
+      return esito('invio', DA_SCRITTI);
     }
     return !pulsante || soloVista(scritta, x) || (DICE_NO.test(scritta) && paginaDiConsenso(x.url)) ? esito('naviga', '') : esito('ignoto', 'non riconosciuto');
   }
