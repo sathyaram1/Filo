@@ -598,9 +598,10 @@
       return td;
     }
     if (v === undefined) return td;
+    if (v === null) { td.textContent = '—'; return td; }
     if (col.tipo === 'n') {
       if (sotto(v)) return scriviSotto(td);
-      td.textContent = formatInt(v.n);
+      td.textContent = col.scrivi ? col.scrivi(v) : formatInt(v.n);
       if (v.copie != null && v.copie !== v.n) td.title = `${formatInt(v.n)} da ${copieTesto(v.copie)}`;
       else if (v.copie != null) td.title = copieTesto(v.copie);
       return td;
