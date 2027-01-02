@@ -273,8 +273,25 @@
   function riempi() {
     for (const g of grandi) {
       if (g.v.sistema) riempiSistema(g);
-      else X.disegnaInCella(g.cella, g.id, g.w, g.h);
+      else { X.disegnaInCella(g.cella, g.id, g.w, g.h); segueIlResto(g.cella); }
     }
+  }
+  // Quante voci restano sotto, accanto al titolo; dove lo stato dice già quante sono in tutto non serve.
+  let misurate = null;
+  function segueIlResto(cella) {
+    const lista = cella.querySelector('.dash-carta-voci, .dash-carta-pastiglie');
+    if (!lista || lista._resto || cella.querySelector('.dash-carta-stato')) return;
+    lista._resto = X.el('span', 'dash-carta-altre');
+    lista.before(lista._resto);
+    lista.addEventListener('scroll', () => contaIlResto(lista), { passive: true });
+    misurate = misurate || new ResizeObserver((visti) => { for (const v of visti) contaIlResto(v.target); });
+    misurate.observe(lista);
+  }
+  function contaIlResto(lista) {
+    const fondo = lista.getBoundingClientRect().bottom;
+    const sotto = [...lista.children].filter((n) => n.getBoundingClientRect().bottom > fondo + 2);
+    testoIn(lista._resto, sotto.length ? `+${sotto.length}` : '');
+    lista._resto.title = sotto.map((n) => n.firstChild.firstChild ? (n.querySelector('.dash-carta-voce-testo') || n).textContent : n.textContent).join('\n');
   }
   function riempiSistema({ id, cella, w, h }) {
     const nodo = Sistema().voce(id);
