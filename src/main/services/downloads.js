@@ -1241,7 +1241,15 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     // #941.2 — Chi salva dal menu sceglie la cartella dopo la partenza: il via si dice a scelta fatta, se i byte
     // scendono ancora. `d` è la risposta del dialogo, come la dà scegliDestinazione.
     cartellaScelta(d) {
-      if (d && d.filePath && !d.cancelled && !d.error && !rec._final && !rec._trasferito) annunciaPartenza(rec, webContents);
+      if (!d || !d.filePath || d.cancelled || d.error || rec._final) return;
+      Riprese.dati(rec).posto = d.filePath;
+      if (!rec._trasferito) annunciaPartenza(rec, webContents);
+    },
+    // Dove crescono i byte e di quale versione sono: se Filo si chiude, da lì si riprende.
+    pezzo(p, { etag = '', lastModified = '', totale = 0 } = {}) {
+      Object.assign(Riprese.dati(rec), { pezzo: p, etag, lastModified, totale });
+      rec._aMano = true;
+      Riprese.sveglia();
     },
     // `testo` ('' spegne): la frase dell'attesa prima dei primi byte, se tarda (annunciaAttesa).
     attesa(testo) {
