@@ -9,6 +9,7 @@ import { chiavi, sigillatore } from '../helpers/busteFinte.mjs';
 import { modelloFinto } from '../helpers/chatFinta.mjs';
 import { stratoAperto, menuAperto } from '../helpers/menuContestuale.mjs';
 import { copiaDelModello } from './profilo.mjs';
+import { occupaICore, scriviMisurando, riassuntoLettere } from './lettere.mjs';
 
 const TETTO = 60_000;
 const pausa = (ms) => new Promise((r) => setTimeout(r, ms));
