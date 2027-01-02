@@ -218,7 +218,8 @@ test('col lucchetto aperto la barra esce di scena senza toccare la frase, torna 
   await expect.poll(inVista).toBe(false);
   await chiedi(app, page, 'apri la ricerca', 'PANNELLO_APP', { app: 'home', operazione: 'apri', elemento: 'cerca' });
   await expect(page.locator('#cercaInput')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Fatto.').last()).toBeVisible({ timeout: 15_000 });
+  // A turno finito la chat non se lo riprende.
+  await expect(page.locator('#stopBtn')).toBeHidden({ timeout: 15_000 });
   await page.waitForTimeout(500);
   await page.keyboard.type('bolletta');
   await expect(page.locator('#cercaInput')).toHaveValue('bolletta');
