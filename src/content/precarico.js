@@ -411,7 +411,7 @@
   }
 
   function pianifica(ms) {
-    if (fermo || timerPasso || attesaIdle) return;
+    if (fermo || azioneInCorso || timerPasso || attesaIdle) return;
     timerPasso = setTimeout(() => {
       timerPasso = null;
       attesaIdle = true;
