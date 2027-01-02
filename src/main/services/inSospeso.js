@@ -290,16 +290,14 @@ async function falloLoStesso(r, { confermato }, sender) {
     if (ultimo) require('./contestoFilo').ricordaEsiti(r.chat, ultimo.ts, { azioni: [eseguita] });
     riprendi(r.chat, { userMessage: RIPRESA, internal: true, dopoOk: [eseguita] });
   }
-  const cambi = (e.cambi || []).map((c) => c.id).filter(Boolean);
-  return {
-    ok: true, esito: 'fatto', detto: fatto, chat: r.chat,
-    ...(cambi.length ? { annulla: siDisfa(r.id, async () => { const x = await annullaCambi(cambi); if (x.ok) await togliSegno(r.ids); return x; }) } : {}),
-  };
+  const disfa = comeSiDisfa(o, (e.cambi || []).map((c) => c.id).filter(Boolean));
+  if (!disfa) return { ok: true, esito: 'fatto', detto: fatto };
+  return conAnnulla(r, 'fatto', async () => { const x = await disfa(); if (x.ok) await togliSegno(r.ids); return x; }, { detto: fatto });
 }
 
 async function togli(r) {
   await segna(r.ids);
-  return { ok: true, esito: 'tolta', annulla: siDisfa(r.id, async () => { await togliSegno(r.ids); return { ok: true }; }) };
+  return conAnnulla(r, 'tolta', async () => { await togliSegno(r.ids); return { ok: true }; });
 }
 
 const GESTI = {
