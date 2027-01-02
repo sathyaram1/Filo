@@ -244,7 +244,7 @@ class RicercaTest {
             scrivi(frase)
             esci()
             rientra()
-            riga(frase).assertIsDisplayed()
+            siVede(frase)
         }
         for (lettere in listOf("wh", "map")) {
             scrivi(lettere)
