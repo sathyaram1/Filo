@@ -158,7 +158,7 @@ const CONTROLLI_FUORI = {
   pzCerca: 'cerca fra le partenze, che la chat cambia con impostazioni(per_tutti): tests/unit/partenzeChat.test.mjs',
 };
 // Le schede dove i campi filtrano, cercano, rispondono o creano, e non tengono un valore di Filo.
-const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori'];
+const SCHEDE_FUORI = ['list', 'domande', 'fbstats', 'compiti', 'ricorrenti', 'log', 'contatori', 'app'];
 
 function controlliDi(html) {
   const out = new Map();
