@@ -131,14 +131,14 @@ async function azioneInviaFeedback(action, {
         };
       }
     }
-    const r = firmato.dallOwner ? await Mittente.spedisciDallOwner(payload) : await FB.submit(payload);
+    const r = await Mittente.spedisci(payload, { sua: firmato.dallOwner });
     const allegati = (payload.images || []).length + (payload.files || []).length;
     const nonSaliti = r && Array.isArray(r.failed) ? r.failed.map((f) => f && f.name).filter(Boolean) : [];
     // Il modello deve sapere quanti sono partiti davvero: l'utente può averne tolti nel riquadro.
     const esitoAllegati = conAllegati || action._allegatiIndicati === true
       ? { output: { allegati, ...(nonSaliti.length ? { allegatiNonSaliti: nonSaliti } : {}), ...(fermi.length ? { allegatiFermi: fermi } : {}) } }
       : {};
-    // In coda ad aspettare l'accesso dell'owner: nella sua lista è «in partenza», e la coda la aggiorna.
+    // In coda ad aspettare l'accesso dell'owner, o la fine della manutenzione: nella lista di chi l'ha mandata è «in partenza», e la coda la aggiorna.
     if (r && r.queued) {
       try { await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({ id: r.id, testo, titolo, daFilo: true }); } catch (_) {}
       return { executed: true, kept: false, ...esitoAllegati };
@@ -562,7 +562,7 @@ async function azioneCartaHome(action, { sender, chatId }) {
   const rimostrata = tipo === 'sposta' && CH.ID_SISTEMA.includes(voce)
     && globalThis.SN_SISTEMA.vociVisibili(await getEffectiveSettings())[voce] === false;
   if (rimostrata) await applySettingsUpdate({ homeSistema: { [voce]: true } });
-  const dove = { ...await descriviCarte(esito.layout), ...await require('../carteHome').nomiSpinte(esito.spinte, CH.risolvi(action.carta)) };
+  const dove = { ...await descriviCarte(esito.layout), ...(esito.inVista ? { inVista: true } : {}), ...await require('../carteHome').nomiSpinte(esito.spinte, CH.risolvi(action.carta)) };
   // La riga della chat nomina il collegamento toccato col nome che l'utente vede, mai col suo id.
   const coll = CH.collegamento(action.carta) ? voci.find((v) => CH.PREFISSO_COLLEGAMENTO + v.id === action.carta) : null;
   if (coll) return { executed: true, kept: true, output: { ...dove, collegamento: coll.nome } };

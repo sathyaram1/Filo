@@ -1,6 +1,6 @@
 // conta-documenti.mjs — quanti documenti ha ogni raccolta di un database Firestore, sottoraccolte comprese: il conto da
-// rifare prima dell'export e dopo l'import di un trasloco (#1763). Solo lettura, con l'account attivo di gcloud.
-// Uso: npm run db:conta -- --aiuto. Prove: tests/unit/contaDocumenti.test.mjs.
+// rifare prima dell'export e dopo l'import di un trasloco (#1763, docs/trasloco-database.md), col numero del prossimo
+// feedback. Solo lettura, con l'account attivo di gcloud. Uso: npm run db:conta -- --aiuto. Prove: tests/unit/contaDocumenti.test.mjs.
 
 import './lib/freno-letture.mjs';
 import { createRequire } from 'node:module';
@@ -9,12 +9,12 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fetchRitentato } from './lib/rete.mjs';
+import { FIRESTORE_V1, attesaVera, clienteGoogle, messaggioGoogle } from './lib/google-api.mjs';
 import { contatoreLetture } from './lib/letture.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const PROGETTO_FILO = createRequire(import.meta.url)(resolve(ROOT, 'src', 'main', 'auth', 'config.js')).firebaseProjectId;
-export const FIRESTORE_V1 = 'https://firestore.googleapis.com/v1';
+export { FIRESTORE_V1 };
 export const FORMATO = 'filo-conta-documenti/1';
 // Solo nomi: cinquemila stanno in un MB di risposta.
 export const PAGINA = 5000;
@@ -22,10 +22,9 @@ export const PAGINA = 5000;
 // raccolta e tutti i suoi discendenti, anche quelli sotto un documento che non esiste. È la domanda di firebase-tools
 // quando svuota un database: il percorso provato dal server vero.
 export const ID_MINIMO = '__id-9223372036854775808__';
-const RITENTABILI = new Set([429, 500, 502, 503, 504]);
-const ATTESE_MS = [1000, 2000, 4000, 8000, 16000];
-// Le sole due domande che lo strumento fa: tutt'e due leggono. Qualunque altra richiesta si ferma prima della rete.
-const LETTURE = /\/documents(?:\/[^:]*)?:(?:runQuery|listCollectionIds)$/;
+export const CONTATORE_FEEDBACK = 'counters/feedbackSeq';
+// Le sole domande che lo strumento fa: leggono tutte. Qualunque altra richiesta si ferma prima della rete.
+const LETTURE = /\/documents(?:\/[^:]*)?:(?:runQuery|listCollectionIds|batchGet)$/;
 
 export const USO = [
   'Uso: npm run db:conta -- [opzioni]',
@@ -96,7 +95,7 @@ export function tokenDaGcloud({ sistema = process.platform, esegui = null } = {}
   return token;
 }
 
-/** Ferma, prima della rete, tutto quello che non è una delle due letture. PURA. */
+/** Ferma, prima della rete, tutto quello che non è una lettura di `LETTURE`. PURA. */
 export function soloLettura(url, init = {}) {
   const metodo = String((init && init.method) || 'GET').toUpperCase();
   let percorso = '';
@@ -128,31 +127,6 @@ export function corpoPagina(radice, id, dopo = '', quanti = PAGINA, campi = ['__
   return { structuredQuery };
 }
 
-function messaggioGoogle(testo) {
-  try {
-    const e = JSON.parse(testo).error || {};
-    return [e.status, e.message].filter(Boolean).join(': ');
-  } catch (_) {
-    return String(testo || '').trim().slice(0, 300);
-  }
-}
-
-function erroreHttp(status, testo, progetto, database) {
-  const detto = messaggioGoogle(testo);
-  const coda = detto ? ` Risposta: ${detto}` : '';
-  if (status === 401) {
-    return new Error(`Firestore non riconosce le credenziali di gcloud (401): accedi di nuovo con «gcloud auth login» e rilancia.${coda}`);
-  }
-  if (status === 403) {
-    return new Error(`Firestore ha detto no (403) sul progetto ${progetto}: l'account attivo di gcloud non ha il permesso, `
-      + `o l'API di Firestore lì non è attiva. «gcloud auth list» dice quale account è attivo.${coda}`);
-  }
-  if (status === 404) return new Error(`il database ${database} del progetto ${progetto} non esiste (404).${coda}`);
-  return new Error(`Firestore ha risposto ${status}.${coda}`);
-}
-
-const attesaVera = (ms) => new Promise((r) => setTimeout(r, ms));
-
 /**
  * Le letture su un database, coi tentativi e il conto di quanto si paga. `token({ nuovo })` dà il bearer; `controlla`
  * ferma prima della rete le richieste che lo strumento non deve fare: di serie, tutto quello che scrive.
@@ -162,27 +136,22 @@ export function clienteFirestore({
   letture = contatoreLetture(), base = FIRESTORE_V1, controlla = soloLettura,
 }) {
   const radice = `projects/${progetto}/databases/${database}/documents`;
-  let bearer = '';
+  const chiedi = clienteGoogle({ progetto, database, token, fetchImpl, attendi });
   async function posta(percorso, corpo) {
     const url = `${base}/${percorso}`;
-    const init = { method: 'POST', body: JSON.stringify(corpo) };
-    controlla(url, init);
-    let rinnovato = false;
-    for (let tentativo = 0; ; tentativo++) {
-      if (!bearer) bearer = await token({ nuovo: rinnovato });
-      // Con le credenziali di una persona alcune API vogliono sapere a quale progetto addebitare la quota.
-      init.headers = { 'Content-Type': 'application/json', Authorization: `Bearer ${bearer}`, 'x-goog-user-project': progetto };
-      const res = await fetchRitentato(url, init, { fetchImpl });
-      if (res.ok) return res.json();
-      const testo = await res.text().catch(() => '');
-      // Un giro lungo può durare più del token (un'ora): se ne chiede uno nuovo, una volta.
-      if (res.status === 401 && !rinnovato) { rinnovato = true; bearer = ''; continue; }
-      if (RITENTABILI.has(res.status) && tentativo < ATTESE_MS.length) { await attendi(ATTESE_MS[tentativo]); continue; }
-      throw erroreHttp(res.status, testo, progetto, database);
-    }
+    controlla(url, { method: 'POST', body: JSON.stringify(corpo) });
+    return chiedi('POST', url, corpo);
   }
   return {
     progetto, database, radice, letture,
+    /** Il numero che prenderà il prossimo feedback: quello del contatore più uno. null se il contatore non c'è. */
+    async prossimoFeedback() {
+      const r = await posta(`${radice}:batchGet`, { documents: [`${radice}/${CONTATORE_FEEDBACK}`] });
+      letture.aggiungi(1, 'contatore dei feedback');
+      const trovato = (Array.isArray(r) ? r : []).map((x) => x && x.found).find(Boolean);
+      const n = Number(trovato && trovato.fields && trovato.fields.value && trovato.fields.value.integerValue);
+      return Number.isInteger(n) ? n + 1 : null;
+    },
     async raccolteRadice() {
       const ids = [];
       let pageToken = '';
@@ -287,8 +256,13 @@ export function righeElenco(conto, { dettaglio = false } = {}) {
     ? Object.entries(conto.raccolte).map(([k, n]) => [k, n, ''])
     : Object.entries(perGruppo(conto.raccolte)).map(([k, v]) => [k, v.documenti, k.includes('/') ? `  (${raccolteParola(v.raccolte)})` : '']);
   const largo = String(conto.totale).length;
-  return [...voci.map(([k, n, coda]) => `${String(n).padStart(largo)}  ${k}${coda}`), `${String(conto.totale).padStart(largo)}  totale`];
+  const righe = [...voci.map(([k, n, coda]) => `${String(n).padStart(largo)}  ${k}${coda}`), `${String(conto.totale).padStart(largo)}  totale`];
+  // Un conteggio salvato prima del #2825 il numero non ce l'ha: la riga manca, invece di dire un numero sbagliato.
+  if (conto.prossimoFeedback !== undefined) righe.push(`${numero(conto.prossimoFeedback).padStart(largo)}  numero del prossimo feedback`);
+  return righe;
 }
+
+export const numero = (n) => (Number.isInteger(n) ? `#${n}` : '–');
 
 const somma = (raccolte) => Object.values(raccolte || {}).reduce((s, n) => s + n, 0);
 
@@ -309,7 +283,12 @@ export function confronta(prima, dopo) {
     if (x > y) mancano += x - y;
     else inPiu += y - x;
   }
-  return { uguale: diverse.length === 0, diverse, raccolte: chiavi.length, mancano, inPiu, totalePrima: somma(a), totaleDopo: somma(b) };
+  const [x, y] = [prima && prima.prossimoFeedback, dopo && dopo.prossimoFeedback];
+  const prossimo = x === undefined || y === undefined ? null : { prima: x, dopo: y, uguale: x === y };
+  return {
+    uguale: diverse.length === 0 && (!prossimo || prossimo.uguale), prossimo,
+    diverse, raccolte: chiavi.length, mancano, inPiu, totalePrima: somma(a), totaleDopo: somma(b),
+  };
 }
 
 function differenza({ prima, dopo }) {
@@ -321,10 +300,13 @@ function differenza({ prima, dopo }) {
 
 /** Il verdetto del confronto: per gruppo, poi le sottoraccolte una per una. PURA. */
 export function righeConfronto(esito, { dettaglio = false, max = 30 } = {}) {
-  if (esito.uguale) return [`UGUALE: ${raccolteParola(esito.raccolte)}, ${esito.totaleDopo} documenti, nessuna differenza.`];
+  const p = esito.prossimo;
+  if (esito.uguale) return [`UGUALE: ${raccolteParola(esito.raccolte)}, ${esito.totaleDopo} documenti, nessuna differenza${p ? `; il prossimo feedback è ${numero(p.dopo)}` : ''}.`];
+  const contatore = p && !p.uguale ? [`DIVERSO: il prossimo feedback era ${numero(p.prima)}, ora è ${numero(p.dopo)}.`] : [];
+  if (!esito.diverse.length) return contatore;
   const mancano = esito.mancano === 1 ? 'manca 1 documento' : `mancano ${esito.mancano} documenti`;
   const n = esito.diverse.length;
-  const righe = [`DIVERSO: ${raccolteParola(n)} su ${esito.raccolte} non ${n === 1 ? 'torna' : 'tornano'}: ${mancano}, ${esito.inPiu} in più `
+  const righe = [...contatore, `DIVERSO: ${raccolteParola(n)} su ${esito.raccolte} non ${n === 1 ? 'torna' : 'tornano'}: ${mancano}, ${esito.inPiu} in più `
     + `(${esito.totalePrima} prima, ${esito.totaleDopo} dopo).`];
   const gruppi = new Map();
   for (const d of esito.diverse) {
@@ -348,7 +330,10 @@ export function righeConfronto(esito, { dettaglio = false, max = 30 } = {}) {
 
 /** Quello che si scrive su disco. PURA. */
 export function documentoDaSalvare(conto, { progetto, database, ora = new Date() }) {
-  return { formato: FORMATO, progetto, database, contatoIl: ora.toISOString(), totale: conto.totale, raccolte: conto.raccolte };
+  return {
+    formato: FORMATO, progetto, database, contatoIl: ora.toISOString(), totale: conto.totale,
+    prossimoFeedback: conto.prossimoFeedback, raccolte: conto.raccolte,
+  };
 }
 
 /** Un conteggio salvato, controllato. */
@@ -439,6 +424,7 @@ export async function main(argv = process.argv.slice(2), {
   let conto;
   try {
     conto = await contaRaccolte(cliente, { avanzamento: avanzamentoSu(err) });
+    conto.prossimoFeedback = await cliente.prossimoFeedback();
   } catch (e) {
     avvisa(`\nConteggio interrotto: ${String((e && e.message) || e)}\nNiente salvato: rilancia.`);
     avvisa(cliente.letture.riga());

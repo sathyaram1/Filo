@@ -15,6 +15,8 @@ const { ritiraSegnalazione, perLaPagina } = require('../ritiroSegnalazione');
 // una pagina di Filo.
 const { soloFilo } = require('./origine');
 const InPausa = require('../inPausa');
+const { avvisoNellaFinestra } = require('../avvisoFinestra');
+const Riaperture = require('../codeManutenzione').riaperture;
 const { randomUUID } = require('node:crypto');
 
 module.exports = function register(on, ctx) {
@@ -95,6 +97,9 @@ module.exports = function register(on, ctx) {
     // Un rinnovo rifiutato chiude la sessione (signOut in google-auth).
     const st = statoHttp(e);
     if (!auth.isSignedIn() || (!installazione && st === 401)) return SESSIONE_SCADUTA;
+    // La manutenzione (#2825) rifiuta con lo stesso 403 di un posto sospeso, e la frase sotto sarebbe falsa.
+    const manutenzione = await inManutenzione(e, st);
+    if (manutenzione) return manutenzione;
     // Una scheda che non c'è più non si può scrivere: le regole rifiutano la
     // creazione, e la risposta è un 403 che da solo non dice perché.
     if (id && (st === 403 || st === 404)) {
@@ -105,7 +110,13 @@ module.exports = function register(on, ctx) {
         if (installazione && st === 403) return POSTO_NON_ATTIVO;
       } catch (_) { /* la verifica non è riuscita: resta la frase generica */ }
     }
-    return { ok: false, error: generico };
+    return { ok: false, error: generico, ...(st === 429 || st >= 500 ? { riprovabile: true } : {}) };
+  }
+
+  async function inManutenzione(e, st = 404) {
+    const Man = globalThis.SN_MANUTENZIONE;
+    if (!Man || !(Man.eManutenzione(e) || ((st === 403 || st === 404) && await Man.attiva()))) return null;
+    return { ok: false, code: 'manutenzione', error: Man.FRASE };
   }
 
   function versioneRilasciata() {
@@ -229,15 +240,62 @@ module.exports = function register(on, ctx) {
   // (callable `bachecaRiapri`, #1076): crea il feedback collegato e segna la scheda in una transazione sola, quindi
   // qui niente compensazioni. Il controllo d'idoneità qui sotto serve solo a rispondere subito: decide il server.
   on(MSG.BOARD_REOPEN, soloFilo(async (msg) => {
+    const id = String(msg?.id || '').trim();
+    const testo = String(msg?.text || '').trim();
+    const r = await riapri({ id, testo });
+    if (r.code !== 'manutenzione') return r;
+    // Una seconda da un'altra scheda del browser non prende il posto della prima: la farebbe sparire.
+    if ((await Riaperture.elenco()).some((v) => v.id === id)) {
+      return { ok: false, code: 'attesa', error: 'Una tua segnalazione su questo miglioramento aspetta già la fine della manutenzione.' };
+    }
+    const voce = `riapertura:${randomUUID()}`;
+    const titolo = titoloRiapertura(msg?.nome);
+    await Riaperture.accoda(id, { id, testo, voce, titolo });
+    try { await Mie()?.registra?.({ id: voce, testo, titolo }); } catch (_) {}
+    return { ok: true, inAttesa: true };
+  }));
+
+  // Le riaperture scritte col server in manutenzione (#2825): la riga di «Le tue segnalazioni» nasce subito, e se il
+  // server poi dice no il testo resta lì, «non partita».
+  Riaperture.init({
+    manda: async (data) => {
+      const r = await riapri(data);
+      // «In pausa» letto da un database spento non è una risposta dell'owner.
+      const vuota = r.code === 'paused' && await inManutenzione();
+      return { ...r, riprovabile: Boolean(r.riprovabile || vuota || r.code === 'manutenzione' || r.code === 'offline') };
+    },
+    esito: (v, r, data) => {
+      diceAttesaFinita({ ...v, ...(r.code ? { code: r.code } : {}) });
+      if (v.ok) return;
+      Riaperture.togli(v.id).catch(() => {});
+      try { Mie()?.nonPartita?.(data.voce)?.catch?.(() => {}); } catch (_) {}
+      avvisoNellaFinestra(`«${data.titolo}» non è partita: ${v.errore} Il testo è in Bacheca, fra le tue segnalazioni.`,
+        { chiave: `riapertura-non-partita-${v.id}`, errore: 'segnalazione_non_partita' });
+    },
+    ritirata: (id) => diceAttesaFinita({ id, ritirata: true }),
+  });
+  function diceAttesaFinita(v) {
+    try { ctx.broadcastToFiloPages({ type: MSG.BOARD_REOPEN_FINITA, ...v }); } catch (_) {}
+  }
+  on(MSG.BOARD_REOPEN_IN_ATTESA, soloFilo(async (msg) => {
+    let ritirata;
+    if (msg?.ritira) {
+      const data = await Riaperture.ritira(String(msg.ritira));
+      ritirata = !!data;
+      try { if (data) await Mie()?.togli?.(data.voce); } catch (_) {}
+    }
+    const voci = (await Riaperture.elenco()).filter((v) => !v.errore);
+    return { ok: true, voci, ...(ritirata === undefined ? {} : { ritirata }) };
+  }));
+
+  async function riapri({ id, testo: text, voce = '' }) {
     const chiusa = await bachecaChiusa();
     if (chiusa) return chiusa;
-    const id = String(msg?.id || '').trim();
     let installazione = false;
     try {
       if (!auth.isSignedIn()) {
         return { ok: false, code: 'auth', error: 'Accedi per segnalare che un fix è ancora rotto.' };
       }
-      const text = String(msg?.text || '').trim();
       if (!id) return { ok: false, error: 'Feedback non valido.' };
       const owner = Mittente.dallOwner();
       if (!owner && !haPosto()) return SENZA_POSTO.riapertura;
@@ -252,23 +310,24 @@ module.exports = function register(on, ctx) {
 
       // Un guasto di rete qui non è «fix non trovato»: sale a esitoFallito.
       const original = await FB.getPublic(id);
-      if (!original) return TORNATO_IN_LAVORAZIONE;
+      // A database spento nessuna scheda c'è: dire che questa è tornata in lavorazione sarebbe falso (#2825).
+      if (!original) return (await inManutenzione()) || TORNATO_IN_LAVORAZIONE;
       if (!MR.canReopen(original, { releasedVersion: versioneRilasciata() })) {
         return MR.hasReopenRequest(original) ? GIA_SEGNALATO : TORNATO_IN_LAVORAZIONE;
       }
-      if (owner) return await riapriDaOwner(id, text, original);
+      if (owner) return await riapriDaOwner(id, text, original, voce);
 
       installazione = true;
       const chiama = WM()?.chiama;
       if (typeof chiama !== 'function') throw new Error('SN_WALLET_MAIN non caricato nel main process');
       const r = await chiama('bachecaRiapri', { id, text });
       if (!r || r.ok !== true) return rifiutoRiapertura(r);
-      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original, await Mittente.segno(r));
+      await ricordaSegnalazione(r.feedbackId, String(r.num || '').replace(/^#/, ''), text, original, await Mittente.segno(r), voce);
       return { ok: true, feedbackId: r.feedbackId };
     } catch (e) {
       return esitoFallito(e, id, RIAPERTURA_NON_PARTITA, { installazione });
     }
-  }));
+  }
 
   // Il server ha detto no: la frase giusta per la scheda.
   function rifiutoRiapertura(r) {
@@ -279,7 +338,7 @@ module.exports = function register(on, ctx) {
     if (motivo === 'not_on_board') return TORNATO_IN_LAVORAZIONE;
     if (motivo === 'empty_text') return { ok: false, error: 'Descrivi cosa non funziona ancora.' };
     if (motivo === 'text_too_long') return { ok: false, error: `Testo troppo lungo (al massimo ${r.max} caratteri).` };
-    if (motivo === 'rate_limited') return { ok: false, error: 'Troppi tentativi di fila: riprova fra un minuto.' };
+    if (motivo === 'rate_limited') return { ok: false, riprovabile: true, error: 'Troppi tentativi di fila: riprova fra un minuto.' };
     if (motivo === 'daily_limit') {
       return { ok: false, error: `Hai già segnalato ${r.max} fix ancora rotti nelle ultime 24 ore: riprova domani.` };
     }
@@ -289,7 +348,7 @@ module.exports = function register(on, ctx) {
   // L'owner riapre con la sua credenziale (admin nelle regole): è il gesto di chi i fix li chiude.
   // Il segnale per primo: le due scritture non sono atomiche, e col feedback per primo una caduta di rete lasciava
   // duplicati (#269). Se la creazione non va il segnale torna indietro, e l'id d'invio riusato evita il doppione.
-  async function riapriDaOwner(id, text, original) {
+  async function riapriDaOwner(id, text, original, voce) {
     const cr = await credenziali('riapertura');
     if (cr.esito) return cr.esito;
     if (cr.fallito) return esitoFallito(cr.fallito, id, RIAPERTURA_NON_PARTITA);
@@ -319,25 +378,26 @@ module.exports = function register(on, ctx) {
       throw e;
     }
     await ricordaSegnalazione(created?.id, FB.formatNum ? FB.formatNum(created?.seq, 0) : '', text, original,
-      await Mittente.segno(created));
+      await Mittente.segno(created), voce);
     return { ok: true, feedbackId: created.id };
   }
 
-  // #678 — la riapertura è una segnalazione di questa installazione: entra nel
-  // registro, e la prossima apertura della home va a vedere subito se c'è una
-  // risposta da mostrare.
-  async function ricordaSegnalazione(feedbackId, num, text, original, mittente) {
+  // #678 — la riapertura è una segnalazione di questa installazione: entra nel registro, e la prossima apertura della
+  // home va a vedere subito se c'è una risposta da mostrare. `voce`: la riga che aspettava la fine della manutenzione.
+  async function ricordaSegnalazione(feedbackId, num, text, original, mittente, voce) {
     try { await globalThis.SN_FEEDBACK_MINE?.ricordaId?.(feedbackId); } catch (_) {}
+    const titolo = titoloRiapertura(original.name);
     try {
-      await globalThis.SN_SEGNALAZIONI_MIE?.registra?.({
-        id: feedbackId, feedbackId, testo: text, stato: 'inviata', num, mittente,
-        titolo: original.name ? `Ancora rotto: ${original.name}` : 'Ancora rotto',
-      });
+      if (voce) await Mie()?.inviata?.(voce, { feedbackId, num, titolo, mittente });
+      else await Mie()?.registra?.({ id: feedbackId, feedbackId, testo: text, stato: 'inviata', num, titolo, mittente });
     } catch (_) {}
+  }
+  function titoloRiapertura(nome) {
+    return nome ? `Ancora rotto: ${nome}` : 'Ancora rotto';
   }
 
   // #986 — le segnalazioni mandate da qui: le legge e le toglie solo una pagina di Filo.
-  const Mie = () => globalThis.SN_SEGNALAZIONI_MIE;
+  function Mie() { return globalThis.SN_SEGNALAZIONI_MIE; }
   // Solo l'owner può rileggere i propri feedback; la pagina non aspetta, e l'elenco completato la avvisa da sé.
   async function numeriDellOwner(ids) {
     const idToken = await Mittente.tokenOwner();

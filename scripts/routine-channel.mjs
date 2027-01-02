@@ -127,9 +127,10 @@
 //         repo). Da lì ciò che scrivi nasce non fidato. Exit 0 = registrato, 4 = rifiutato, 3 = guasto.
 //
 //   node scripts/routine-channel.mjs operazione <operazione> ['<dati JSON>'] [--ticket <biglietto>]
-//   node scripts/routine-channel.mjs segnala|rapporto [--ticket <biglietto>] <<'FINE' … FINE
+//   node scripts/routine-channel.mjs segnala [--sicurezza] | rapporto [--ticket <biglietto>] <<'FINE' … FINE
 //       → un'operazione del biglietto (#1153, SPEC-DOMANDE.md §5): `segnala` per tutti, `rapporto` per i compiti,
 //         le altre se l'ambito del biglietto le ha. I dati JSON anche da stdin. Stampa la risposta del server.
+//         `--sicurezza`: il testo spiega una falla, e alla chiusura in bacheca va solo un titolo senza dettagli.
 //         Exit 0 = fatto, 1 = uso, 4 = rifiutato (fuori ambito, fuori ambiente, dati sbagliati), 3 = guasto.
 //
 //   node scripts/routine-channel.mjs git-server <clone|ls-remote|fetch|push> <cartella-del-clone> [<ramo>]
@@ -254,7 +255,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
   'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'se-ripetuta', 'parziale',
-  'nota', ...CAMPI_PERIZIA,
+  'nota', 'sicurezza', ...CAMPI_PERIZIA,
 ]);
 
 // Le consegne che scrivono il report sul feedback, le sole a cui la prova da utente si allega (#2539; il server ha lo stesso elenco).
@@ -329,7 +330,7 @@ if (isMain) {
   // posizionali, e chi lo cercava lì non lo trovava: il ruolo usciva vuoto,
   // chi guida leggeva «server vecchio» e lanciava sempre il worker generico —
   // col biglietto ormai ritirato, che è la cosa che non si annulla (#565).
-  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza', 'parziale']);
+  const CAMPI_BANDIERA = new Set(['json', 'senza-push', 'senza-rapporto', 'stop', 'forza', 'parziale', 'sicurezza']);
   const args = [];
   const flags = [];
   const data = {};
@@ -413,6 +414,15 @@ if (isMain) {
     if (inPiu) {
       const cosa = { compare: 'Dopo il biglietto vanno solo il ruolo e il numero.', heartbeat: 'Dopo il biglietto qui non va altro: il battito continuo si chiede con --loop.' }[cmd] || 'Dopo il biglietto qui non va altro.';
       console.error(`Argomento non capito: "${inPiu.slice(0, 40)}": non ho fatto niente. ${cosa}`);
+      process.exit(1);
+    }
+  }
+
+  // Il segno si scrive da solo: con un «sì» accanto il testo spedito sarebbe «sì», con `=no` si perderebbe in silenzio.
+  if (data.sicurezza !== undefined) {
+    const apre = cmd === 'segnala' || (cmd === 'deliver' && args.slice(0, 2).includes('feedback'));
+    if (!apre || data.sicurezza !== true || args.some((a) => /^(s[iì]|no|true|false)$/i.test(a))) {
+      console.error('--sicurezza vale con segnala e con deliver feedback, e si scrive da solo, senza un valore: se non è un problema di sicurezza si toglie. Non ho fatto niente.');
       process.exit(1);
     }
   }

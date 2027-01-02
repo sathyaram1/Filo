@@ -15,6 +15,9 @@ Il tuo testo di ritorno non lo legge nessuno. Esito, report e domande passano da
   FINE
   ```
 
+  Se il testo spiega una falla di sicurezza il comando è `segnala --sicurezza`: alla chiusura la bacheca pubblica riceve
+  solo un titolo senza dettagli. Senza il segno ci finisce il testo.
+
 - **un dubbio di processo** (quale strumento, quale ordine, cosa fare di un rilievo): va al manutentore, nel rilascio
   con `--processo "<la domanda>"`. Chi ha un compito, una domanda o una risposta lo scrive con `segnala`.
 

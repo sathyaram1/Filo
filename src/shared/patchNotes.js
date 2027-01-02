@@ -9,9 +9,21 @@
     // In cima il blocco della prossima versione (package.json + 1 patch, o il suo `prossimaVersione`); uscito quel
     // numero, sopra se ne apre uno nuovo. Una riga nata da una segnalazione ne porta il numero: CLAUDE.md § Consegna.
     {
+      version: '0.3.82', date: '2027-01-02',
+      features: [
+        { testo: 'Su Windows scrivi a Filo «stanotte non riavviare», o «fino a venerdì», e il PC non si riavvia da solo fino ad allora. Se invece dici «riavvia stanotte», Filo tiene sveglio il PC fino a quell\'ora e ti avvisa subito se una sveglia lo impedirebbe.', segnalazione: 4308, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
+        { testo: 'Se il Wi-Fi va male, Filo passa da solo a una rete che conosci e che va meglio, e torna indietro se non lo è. Mai all\'hotspot del telefono, a una rete aperta o nuova; in chiamata solo se non risponde più niente. Col tasto destro su una rete, «Come va» ti dice quanto è veloce di solito e quando cade. Su Mac resta solo «Come va».', segnalazione: 4309, apri: 'filo://preferences/preferences.html#sec-rete' },
+      ],
+      fixes: [
+        { testo: 'Metti un prodotto nel carrello e apri il carrello subito dopo: lo trovi aggiornato. Prima Filo poteva mostrarti la pagina preparata un attimo prima, ancora vuota.', segnalazione: 349 },
+        { testo: '«Disposizione di partenza» rimette in vista anche l\'ora, la batteria e il volume messi nel «+», e «Annulla» ridà tutto com\'era.', segnalazione: 349, apri: 'filo://newtab/' },
+        { testo: 'Se Filo ti chiede il permesso di premere un pulsante dal nome lunghissimo, ne vedi l\'inizio e la fine coi puntini in mezzo, e lo leggi intero passandoci sopra.', segnalazione: 349 },
+        { testo: 'Dove il tuo livello di privacy chiede prima, aprire il tasto destro su una parola che hai scritto non manda più niente: la correzione arriva quando premi «Controlla». E il messaggio della home, delle pagine salvate e dei file scaricati da lì, conosce solo il nome del sito.', segnalazione: 1589, apri: 'filo://security/security.html' },
+      ],
+    },
+    {
       version: '0.3.81', date: '2027-01-02',
       features: [
-        { testo: 'Se il Wi-Fi va male, Filo passa da solo a una rete che conosci e che va meglio, e torna indietro se non lo è. Mai all\'hotspot del telefono, a una rete aperta o nuova; in chiamata solo se non risponde più niente. Col tasto destro su una rete, «Come va» ti dice quanto è veloce di solito e quando cade. Su Mac resta solo «Come va».', segnalazione: 4309, apri: 'filo://preferences/preferences.html#sec-rete' },
         { testo: 'Un download interrotto riparte da solo dal punto in cui era, se cade la rete, spegni il computer o chiudi Filo. Dove il sito non permette di riprendere, ricomincia da capo senza chiederti niente. Ti avvisa solo se serve qualcosa da te, come liberare spazio o rientrare nel tuo account.', segnalazione: 4307, apri: 'filo://downloads/downloads.html' },
       ],
       fixes: [

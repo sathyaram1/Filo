@@ -848,7 +848,7 @@
   // un clic che cade mentre il conto alla rovescia avanza resta sul suo pulsante.
   function forma(c) {
     return JSON.stringify([c.tipo, c.titolo, c.suona, c.fissa, c.grande, c.lungo, c.avanza != null,
-      c.principale && c.principale.etichetta, c.principale && c.principale.forte, c.secondaria && c.secondaria.etichetta,
+      c.principale && c.principale.etichetta, c.principale && c.principale.forte, !!(c.principale && c.principale.spento), c.secondaria && c.secondaria.etichetta,
       c.nota, c.piedeSopra, (c.voci || []).map((v) => [v.testo, v.coda, v.titolo, v.rischio]), (c.pastiglie || []).map((p) => [p.etichetta, p.acceso, !!p.inVolo]), c.stato == null, !!c.inCorso]);
   }
 
@@ -914,6 +914,7 @@
         if (!a) continue;
         const b = el('button', `dash-carta-az ${cls}${a.forte ? ' forte' : ''}`, a.etichetta);
         b.type = 'button';
+        b.disabled = !!a.spento;
         if (a.titolo) b.title = a.titolo;
         b.addEventListener('click', (e) => { e.stopPropagation(); const cur = art._carta[cls]; if (cur) { contaUso(art, 'clic'); cur.fai(b); } });
         riga.appendChild(b);
@@ -1159,7 +1160,7 @@
     // Un avviso volato ha il menu che aveva nell'angolo; in più solo quello che ogni carta della home sa fare.
     if (c.menu) return [...c.menu, null, { etichetta: 'Apri nel filo', fai: () => apriNelFilo(art) }];
     const voci = [];
-    if (c.principale) voci.push({ ...c.principale, fai: () => c.principale.fai() });
+    if (c.principale && !c.principale.spento) voci.push({ ...c.principale, fai: () => c.principale.fai() });
     if (c.secondaria) voci.push({ ...c.secondaria, fai: () => c.secondaria.fai() });
     for (const v of c.altreVoci || []) voci.push(v);
     if (voci.length) voci.push(null);
@@ -1247,12 +1248,15 @@
 
   // ===== Spostare, togliere, rimettere =====
   function muovi(mossa) {
-    const prova = C.applica(layout, { ...mossa, spente: vociNelPiu() });
+    // Le voci del computer nel «+» contano nella disposizione intera; a rimetterle o nasconderle pensa il main.
+    const spente = vociNelPiu();
+    const prova = C.applica(layout, { ...mossa, spente });
     if (prova.errore) return Promise.resolve(false);
-    const prima = layout;
+    const prima = { ...layout, spente };
+    const diSinistra = mossa.chiave && C.sinistra(datiSinistra(), { ...layout, nascoste: [] }).find((v) => v.chiave === mossa.chiave);
     layout = prova.layout;
     disegna();
-    const fatta = d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa }).then((r) => {
+    const fatta = d.send({ type: MSG.CARTE_HOME_MODIFICA, mossa, ...(diSinistra ? { genere: diSinistra.tipo } : {}) }).then((r) => {
       if (r && r.layout) { layout = C.normalizza(r.layout); disegna(); }
       return !!(r && r.ok);
     });
@@ -1335,7 +1339,7 @@
   function vociDisposizione() {
     const voci = [];
     if (layout && layout.daParte) voci.push({ etichetta: 'Rimetti le mie carte', fai: () => muovi({ tipo: 'riprendi' }) });
-    if (layout && !C.diPartenza(layout)) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
+    if (layout && !C.diPartenza(layout, vociNelPiu())) voci.push({ etichetta: 'Disposizione di partenza', verbo: 'back', icona: 'apps', fai: () => muovi({ tipo: 'ripristina' }) });
     return voci;
   }
 

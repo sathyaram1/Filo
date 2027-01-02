@@ -44,6 +44,13 @@
     PAGINA_VITA_MS: 60000,
     // Ogni quanto si riguarda se la pagina pronta può restare (la spina staccata, uno scaricamento partito).
     PAGINA_RICONTROLLO_MS: 5000,
+    // Una richiesta che scrive, partita entro questo tempo da un clic o da un tasto, è un'azione dell'utente: il sito può
+    // chiedere prima un gettone, e metterci qualche secondo. Più tardi è il sito che parla per conto suo.
+    AZIONE_DOPO_GESTO_MS: 5000,
+    // Un'azione che il sito non chiude mai non tiene spento il precarico oltre questo tempo.
+    AZIONE_ATTESA_MAX_MS: 10000,
+    // Quante volte per pagina i link a schermo si rifanno dopo un'azione: in una chat ogni messaggio ne rifarebbe venti.
+    RIFATTI_DOPO_AZIONE: 3,
   });
 
   // Quando si costruisce la pagina intera del link sotto il mouse. Il primo è quello di serie.
@@ -93,6 +100,12 @@
       }
     }
     return false;
+  }
+  // Un pulsante che dice un'azione: un testo più lungo di così non è il nome di un pulsante.
+  function diceAzione(testo) {
+    const t = String(testo || '').trim();
+    const azioni = paroleAzione();
+    return !!t && !!azioni && t.length <= LIMITI.TESTO_LINK && faAzione(t, azioni);
   }
   // Un file non è una pagina: precaricarlo scaricherebbe megabyte che nessuno ha chiesto.
   const FILE = /\.(?:pdf|zip|rar|7z|gz|tgz|bz2|xz|tar|exe|msi|dmg|pkg|deb|rpm|apk|appimage|iso|img|bin|jar|torrent|mp3|m4a|wav|flac|ogg|mp4|m4v|mkv|mov|avi|webm|docx?|xlsx?|pptx?|odt|ods|odp|csv|jpe?g|png|gif|webp|avif|svg)$/i;
@@ -240,7 +253,7 @@
   }
 
   const api = Object.freeze({
-    LIMITI, motivoEscluso, apreQui, indirizzoDaPrecaricare, reteARisparmio, visibiliAcceso, motivoFermoVisibili, prossimo,
+    LIMITI, motivoEscluso, diceAzione, apreQui, indirizzoDaPrecaricare, reteARisparmio, visibiliAcceso, motivoFermoVisibili, prossimo,
     passoVisibili, giudizioPermesso, puoPartire, toccoDiventaClic, stessoSitoDi, MODI_PAGINA, modoPagina, motivoFermoPagina,
   });
   global.SN_PRECARICO = api;

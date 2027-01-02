@@ -91,6 +91,7 @@ async function preparaNellaPagina(action, { type, sender, schedeViste, confirmed
   if (!r || !r.ok) return null;
   const A = R();
   const sito = A.sitoDi(s.url);
+  // Intera com'è letta: l'accorcia chi la mostra, e l'hover la ridà tutta.
   const etichetta = String((r.tratti && r.tratti.testo) || '');
   // Quello che il guardiano deve sapere per dire quanto è grave.
   perEsecuzione.tratti = r.tratti;
@@ -165,7 +166,7 @@ const improntaDaTenere = (visto, ctx) => (visto && (ctx.confirmed || visto.costo
 function cambiata(visto, r, verbo, url) {
   const era = visto && visto.impronta;
   const ora = r.adesso;
-  const nome = (x) => globalThis.SN_ESITO.fra(x) || 'un pulsante senza scritta';
+  const nome = (x) => globalThis.SN_ESITO.fra(globalThis.SN_LIVELLI_COMUNI.breve(x)) || 'un pulsante senza scritta';
   const esito = (detto, pezzi, delSito = {}) => errore(`la pagina è cambiata: ${detto}. ${verbo}: rileggila con scheda(guarda) e, se serve ancora, richiedi`,
     { cambiata: true, perche: ['pagina cambiata: ', ...pezzi], ...delSito });
   if (!era || !ora) return esito('adesso quel comando chiede un\'altra conferma', ['adesso quel comando chiede un\'altra conferma']);

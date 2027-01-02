@@ -267,7 +267,7 @@
       const a = t.indexOf('\n');
       const pezzo = a < 0 ? t : t.slice(0, a);
       if (typeof p === 'string') out.push(pezzo);
-      else out.push({ citazione: a < 0 ? pezzo : `${pezzo}…`, ...(p.nuda === true ? { nuda: true } : {}) });
+      else out.push({ citazione: a < 0 ? pezzo : `${pezzo}…`, ...(p.nuda === true ? { nuda: true } : {}), ...(p.intero ? { intero: p.intero } : {}) });
       if (a >= 0) break;
     }
     return ripulite(out);
@@ -280,7 +280,7 @@
         if (typeof unite[unite.length - 1] === 'string') unite[unite.length - 1] += p;
         else unite.push(p);
       } else if (p && typeof p.citazione === 'string' && pulito(p.citazione)) {
-        unite.push({ citazione: pulito(p.citazione), ...(p.nuda === true ? { nuda: true } : {}) });
+        unite.push({ citazione: pulito(p.citazione), ...(p.nuda === true ? { nuda: true } : {}), ...(p.intero ? { intero: p.intero } : {}) });
       }
     }
     const out = unite.map((p) => (typeof p === 'string' ? inUnaRiga(p) : p));
@@ -325,7 +325,7 @@
   function partiDellaRiga(parti, riga) {
     if (!Array.isArray(parti) || parti.length > 60 || !riga) return null;
     const p = parti.map((x) => (typeof x === 'string' ? x
-      : x && typeof x === 'object' && typeof x.citazione === 'string' ? { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}) } : null));
+      : x && typeof x === 'object' && typeof x.citazione === 'string' ? { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(typeof x.intero === 'string' ? { intero: x.intero } : {}) } : null));
     if (p.some((x) => x == null) || !p.some(riquadro)) return null;
     return rigaDiParti(p).trim() === String(riga).trim() ? p : null;
   }
@@ -518,7 +518,7 @@
     const p = parti.map((x) => {
       if (typeof x === 'string') return x;
       if (x && typeof x === 'object' && Array.isArray(x.elenco) && x.elenco.every((v) => typeof v === 'string')) return { elenco: x.elenco.slice() };
-      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) };
+      if (x && typeof x === 'object' && typeof x.citazione === 'string') return { citazione: x.citazione, ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}), ...(typeof x.intero === 'string' ? { intero: x.intero } : {}) };
       return null;
     });
     if (p.some((x) => x == null) || !p.some(riquadro) || rigaDiParti(p) !== testo) return null;

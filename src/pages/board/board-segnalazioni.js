@@ -11,7 +11,7 @@
   const CONFERMA_MS = 3000;
   const RIMANDARLA = 'Per rimandarla: tasto destro sulla riga → «Rimanda»';
   const STATI = {
-    in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena c’è la rete: Filo riprova per un mese' },
+    in_partenza: { testo: 'in partenza', hover: 'Parte da sola appena Filo raggiunge il server: riprova per un mese' },
     inviata: { testo: 'in coda', hover: 'È arrivata. Quando sarà risolta, Filo te lo dice all’avvio' },
     non_partita: { testo: 'non partita', hover: `Non è arrivata. ${RIMANDARLA}` },
     risolta: { testo: 'risolta', hover: 'È stata sistemata' },

@@ -13,9 +13,9 @@ const FONTI = {
   ora: () => Date.now(),
   finestre: () => require('electron').BrowserWindow.getAllWindows().filter((w) => !w.isDestroyed()),
   modelli: () => serve('chiamateInCorso').alLavoro(),
-  modelliAdesso: () => serve('chiamateInCorso').inCorso(),
-  lavoro: () => serve('lavoriInCorso').qualcuno(),
-  turni: () => serve('turniInCorso').occupato(),
+  modelliAdesso: (turno) => serve('chiamateInCorso').senzaNome(turno && turno.id),
+  lavori: () => serve('lavoriInCorso').tutti(),
+  turni: (turno) => serve('turniInCorso').occupato(turno && turno.reqId),
   compiti: () => serve('compitiRicorrenti').occupato() || !!serve('altreApp/lavoroFuori').stato(),
   riflette: () => serve('riflessione').staRiflettendo(),
   microfono: () => serve('microfonoDiFilo')._aperti.size > 0,
@@ -31,8 +31,18 @@ const FONTI = {
 };
 
 const titoloDi = (t) => String(t.title || t.url || '');
-// Con `conTurno` falso chi chiede è la chat, e il turno in volo è il suo.
-const delTurno = (o) => o.conTurno !== false;
+// I lavori di Filo in corso. `o.turno` è la risposta che sta chiedendo (lavoriInCorso.mio): lei non si conta.
+const altri = (f, o, comandi) => f.lavori().filter((l) => (l.tipo === 'comando') === comandi && !(o.turno && l.id === o.turno.id));
+// Oltre, la riga prenderebbe mezza carta: l'intero sta all'hover.
+const TESTO_RIGA = 80;
+// La riga di un lavoro nell'elenco del riavvio. Ciò che succede in incognito si conta, e non si racconta.
+function rigaDi(l) {
+  if (l.ambito || !(l.testo || l.tipo === 'salute')) return {};
+  const breve = l.testo.length > TESTO_RIGA ? `${l.testo.slice(0, TESTO_RIGA - 1).trimEnd()}…` : l.testo;
+  const con = (prima, dopo) => ({ riga: `${prima} «${breve}»${dopo}: si interrompe`, ...(breve === l.testo ? {} : { titolo: l.testo }) });
+  if (l.tipo === 'salute') return { riga: 'Filo sta sistemando il computer: si interrompe' };
+  return l.tipo === 'comando' ? con('Il comando', ' gira ancora') : con('Filo sta rispondendo a', '');
+}
 
 function timerVicino(elenco, ora) {
   return (elenco || []).some((t) => {
@@ -46,7 +56,7 @@ function timerVicino(elenco, ora) {
 
 const LAVORO = { frase: 'sto facendo un lavoro che mi hai chiesto', passa: true, riga: () => 'Filo sta facendo un lavoro: si interrompe' };
 
-// `blocca` risponde per tutto Filo, `schede` per le schede di una finestra (`true`: qualcosa che non sta in una scheda).
+// `blocca` risponde per tutto Filo (sì, o le righe di ogni cosa che ferma), `schede` per le schede di una finestra (`true`: qualcosa che non sta in una scheda).
 // `riga`: cosa dice l'elenco del riavvio; chi non ce l'ha riguarda solo l'aggiornamento, o il riavvio lo chiede a modo suo.
 // `passa`: di solito finisce da sé. In fondo le domande che costano: il testo lo dicono le pagine, schermo e batteria un
 // programma del sistema.
@@ -58,17 +68,21 @@ const CASI = [
   },
   {
     codice: 'lavoro', ...LAVORO,
-    blocca: (f, o) => { const l = f.lavoro(); return (delTurno(o) && ((!!l && l.tipo !== 'comando') || f.turni())) || f.compiti(); },
+    blocca: (f, o) => {
+      const suoi = altri(f, o, false).map(rigaDi);
+      return suoi.length ? [...suoi, ...(f.compiti() ? [{}] : [])] : f.turni(o.turno) || f.compiti();
+    },
   },
   {
     codice: 'comando', frase: 'un comando che ho avviato gira ancora', passa: true, riga: () => 'Un comando avviato da Filo gira ancora: si interrompe',
-    blocca: async (f, o) => (delTurno(o) && f.lavoro()?.tipo === 'comando') || f.rimasti(),
+    // Di un comando che gira nel terminale `rimasti` ritrova i programmi: direbbe due volte la stessa cosa.
+    blocca: (f, o) => { const suoi = altri(f, o, true).map(rigaDi); return suoi.length ? suoi : f.rimasti(); },
   },
   { codice: 'riflessione', frase: 'sto rileggendo la giornata', passa: true, riga: () => 'Filo sta rileggendo la giornata: si interrompe', blocca: (f) => f.riflette() },
   { codice: 'registrazione', frase: 'c\'è una registrazione in corso', passa: true, riga: () => 'C’è una registrazione in corso: si interrompe', blocca: (f) => f.registra() },
   { codice: 'trascrizione', frase: 'sto ascoltando dal microfono', passa: true, riga: () => 'Filo sta ascoltando dal microfono: si interrompe', blocca: (f) => f.microfono() },
-  // Nell'elenco conta la chiamata aperta adesso: la pausa fra due chiamate direbbe «sta lavorando» a lavoro finito.
-  { codice: 'modelli', ...LAVORO, blocca: (f, o) => delTurno(o) && (o.elenco ? f.modelliAdesso() : f.modelli()) },
+  // A chi legge conta la chiamata aperta adesso: la pausa fra due chiamate direbbe «sta lavorando» a lavoro finito.
+  { codice: 'modelli', ...LAVORO, blocca: (f, o) => (o.elenco || o.turno ? f.modelliAdesso(o.turno) : f.modelli()) },
   { codice: 'scaricamento', frase: 'c\'è uno scaricamento non finito', passa: true, riga: () => 'C’è uno scaricamento non finito: si interrompe', blocca: (f) => f.scaricamenti() },
   { codice: 'caricamento', frase: 'una pagina sta mandando un file', passa: true, riga: () => 'Una pagina sta mandando un file: si interrompe', blocca: (f) => f.caricamenti() },
   { codice: 'suono', frase: 'una scheda sta suonando o mostrando un video', schede: (t) => t.schedeCheSuonano() },
@@ -113,7 +127,12 @@ const CASI = [
 async function* voci(c, f, o) {
   const voce = (scheda) => ({ codice: c.codice, frase: c.frase, passa: !!c.passa, scheda, riga: c.riga ? c.riga(scheda ? scheda.titolo : '') : '' });
   try {
-    if (c.blocca) { if (await c.blocca(f, o)) yield voce(null); return; }
+    if (c.blocca) {
+      const r = await c.blocca(f, o);
+      if (Array.isArray(r)) for (const v of r) yield { ...voce(null), ...v };
+      else if (r) yield voce(null);
+      return;
+    }
     for (const w of f.finestre()) {
       if (!w._filoTabs || w._filoIncognito) continue;
       for await (const t of c.schede(w._filoTabs, o)) yield voce(t === true ? null : { id: t.id, titolo: titoloDi(t) });
@@ -133,8 +152,8 @@ async function impedimento(fonti = FONTI, { ultimo = false } = {}) {
   return null;
 }
 
-// Tutto ciò che un riavvio del computer toglierebbe a Filo, nell'ordine di sopra: { codice, frase, passa, riga, scheda }. Con
-// `tornano` non conta il testo che Filo sa rimettere al suo posto. Le domande partono insieme: si aspetta la più lenta.
+// Tutto ciò che un riavvio del computer toglierebbe a Filo, nell'ordine di sopra: { codice, frase, passa, riga, titolo, scheda }.
+// Con `tornano` non conta il testo che Filo sa rimettere al suo posto. Le domande partono insieme: si aspetta la più lenta.
 async function impedimenti(fonti = FONTI, { ultimo = false, ...o } = {}) {
   const chiesti = CASI.filter((c) => c.riga && (ultimo || !c.ultimo));
   const risposte = await Promise.all(chiesti.map(async (c) => { const out = []; for await (const v of voci(c, fonti, o)) out.push(v); return out; }));

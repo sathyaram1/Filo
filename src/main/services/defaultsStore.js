@@ -14,6 +14,7 @@ require('../../shared/routineModelli.js');
 // Registra SN_SPESA_GIUDICI (#1515), che legge i numeri con SN_CAMPO_NUMERO: stesse regole della pagina.
 require('../../shared/campoNumero.js');
 require('../../shared/spesaGiudici.js');
+require('../../shared/manutenzione.js');
 
 const FsDoc = require('./firestoreDoc');
 const { FIRESTORE_BASE, API_KEY, toFsValue, fromFsValue, leggiDoc } = FsDoc;
@@ -378,6 +379,7 @@ async function patchDoc(docPath, fields, mask, idToken) {
     body: JSON.stringify({ fields }),
   });
   if (!res.ok) {
+    await globalThis.SN_MANUTENZIONE.fermaSe(res.status);
     const text = await res.text().catch(() => '');
     throw new Error(`config update fallito (${res.status}): ${text.slice(0, 300)}`);
   }

@@ -6,7 +6,7 @@
 
   if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
   const {
-    cit, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
+    cit, breve, citBreve, elenco, alPercento, RISCHIO_INVENTATO, costoIndirizzo, indirizzoCheEsce, proxyDomain, indirizzoDi,
     ricercaImmaginiDi, descrizioneImmagineDi, modoSfondo, alOriginale, destinatari,
   } = global.SN_LIVELLI_COMUNI;
   // Lo scontrino ha cinque campi fissi, riempiti dal motore (src/shared/agirePagina.js): un numero ignoto è un trattino.
@@ -19,7 +19,7 @@
   }
   function descriviClic(a) {
     const b = (a && a._bersaglio) || {};
-    const cosa = b.etichetta ? cit(b.etichetta) : null;
+    const cosa = b.etichetta ? citBreve(b.etichetta) : null;
     const dove = b.sito ? [' su ', cit(b.sito, true)] : [];
     if (b.genere === 'acquisto' || a && a._scontrino) {
       return [b.genere === 'acquisto' ? 'Comprare' : 'Pagare', ...dove, cosa ? ' premendo ' : '', ...(cosa ? [cosa] : []), '\n\nScontrino:\n', elenco(righeScontrino(a._scontrino)),
@@ -355,8 +355,7 @@
       describe: descriviClic,
       describeDone: (a) => {
         const b = (a && a._bersaglio) || {};
-        const e = String(b.etichetta || '');
-        return e ? `Cliccato «${e.length > 60 ? `${e.slice(0, 59)}…` : e}»` : 'Cliccato nella pagina';
+        return b.etichetta ? `Cliccato «${breve(b.etichetta, 60)}»` : 'Cliccato nella pagina';
       },
     },
     SCRIVI_NELLA_PAGINA: {
@@ -370,7 +369,7 @@
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
-        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
+        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [citBreve(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
           ...(a && a._scontrino ? ['\n\nScontrino:\n', elenco(righeScontrino(a._scontrino))] : []),
           ...(b.genere === 'ignoto' && !(a._effetto && a._effetto.motivo) ? ['\n\nNon so cosa cambia questa scelta.'] : []),

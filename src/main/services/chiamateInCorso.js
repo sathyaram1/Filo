@@ -3,17 +3,13 @@
 'use strict';
 
 const { AsyncLocalStorage } = require('node:async_hooks');
+const Lavori = require('./lavoriInCorso');
 
 // Fra una chiamata e la successiva dello stesso lavoro (un clic in pagina, un comando) passano secondi.
 const PAUSA_FRA_DUE_MS = 60 * 1000;
 
-let aperte = 0;
+const aperte = new Set(); // { lavoro }: l'id del lavoro che l'ha fatta, o null
 let ultimaFine = -Infinity;
-
-function fine() {
-  aperte = Math.max(0, aperte - 1);
-  ultimaFine = Date.now();
-}
 
 // Le domande che Filo fa per sapere se può chiudersi non sono un lavoro.
 const senzaConto = new AsyncLocalStorage();
@@ -22,14 +18,21 @@ const nonContare = (fn) => senzaConto.run(true, fn);
 function segui(fn) {
   return function seguita(...args) {
     if (senzaConto.getStore()) return fn.apply(this, args);
-    aperte++;
+    const di = Lavori.mio();
+    const questa = { lavoro: di ? di.id : null };
+    const fine = () => { aperte.delete(questa); ultimaFine = Date.now(); };
+    aperte.add(questa);
     let esito;
     try { esito = fn.apply(this, args); } catch (e) { fine(); throw e; }
     return Promise.resolve(esito).finally(fine);
   };
 }
 
-const alLavoro = (ora = Date.now()) => aperte > 0 || ora - ultimaFine < PAUSA_FRA_DUE_MS;
-const inCorso = () => aperte > 0;
+const alLavoro = (ora = Date.now()) => aperte.size > 0 || ora - ultimaFine < PAUSA_FRA_DUE_MS;
+// Le chiamate che nessun lavoro dell'elenco racconta già; `tranne`: quelle del lavoro che chiede.
+function senzaNome(tranne = null) {
+  const detti = new Set([tranne, ...Lavori.tutti().map((l) => l.id)]);
+  return [...aperte].some((c) => !c.lavoro || !detti.has(c.lavoro));
+}
 
-module.exports = { segui, nonContare, alLavoro, inCorso, PAUSA_FRA_DUE_MS };
+module.exports = { segui, nonContare, alLavoro, senzaNome, PAUSA_FRA_DUE_MS };

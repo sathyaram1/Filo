@@ -16,7 +16,7 @@
   const POSTO = Object.freeze(Object.fromEntries(POSTI.map((n) => [T.POSTI[n], n])));
   const TESTI = {
     emergenza: { nome: 'Emergenze', riga: 'Partono appena possibile, davanti a tutta la fila.', vuota: 'Nessuna emergenza.' },
-    fila: { nome: 'In fila', riga: 'Vengono fatti tutti, nell’ordine in cui sono entrati.', vuota: 'Nessun lavoro in fila.' },
+    fila: { nome: 'In fila', riga: 'Vengono fatti tutti: i nuovi nell’ordine in cui sono entrati, fra quelli già iniziati prima chi aspetta da più tempo.', vuota: 'Nessun lavoro in fila.' },
     fuori: { nome: 'Fuori dalla fila', riga: 'Da giudicare, o fermi su qualcosa che non è un lavoro in fila.', vuota: 'Niente da giudicare né fermo.' },
     catalogo: { nome: 'Catalogo', riga: 'Cose che possono aspettare: si pescano quando la fila è corta.', vuota: 'Il catalogo è vuoto.' },
   };

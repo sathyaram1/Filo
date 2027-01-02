@@ -24,6 +24,7 @@ async function sitoCheConta({ lente = [], csp = '', ritardoLente = 15_000, pagin
       res.end(`<!doctype html><meta charset="utf-8"><title>${req.url}</title><body style="margin:0">${body}</body>`);
     };
     if (req.url === '/favicon.ico') { res.writeHead(404); res.end(); return; }
+    if (typeof pagine[req.url] === 'function') { Promise.resolve(pagine[req.url](req)).then((b) => html(b, { 'Cache-Control': 'no-store' })); return; }
     if (pagine[req.url]) { html(pagine[req.url]); return; }
     if (req.url === '/scarico.bin') {
       res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Disposition': 'attachment; filename="scarico.bin"', 'Content-Length': 2048 });
@@ -436,6 +437,93 @@ test('un link di un menu aperto al passaggio del mouse si fa giudicare, e parte 
     await expect.poll(() => linkGiudicati(app), { timeout: 10_000 }).toContain('/p/ordini');
     expect(sito.precarichi()).toEqual([]);
     await expect.poll(() => sito.precarichi(), { timeout: 10_000 }).toEqual(['/p/ordini']);
+  } finally { await sito.chiudi(); }
+});
+
+// #349.3 — la copia di prima dell'azione mostrerebbe il carrello vuoto, e c'è chi ricompra.
+test('dopo «Metti nel carrello» il carrello già precaricato si butta e si richiede a risposta arrivata, e il clic lo apre col prodotto dentro: anche se il sito lo fa con una lettura, e se a premere è Filo', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  for (const { metodo, preme } of [{ metodo: 'POST', preme: 'mano' }, { metodo: 'GET', preme: 'mano' }, { metodo: 'GET', preme: 'Filo' }]) {
+    const caso = `${metodo}, preme ${preme}`;
+    let prodotti = 0;
+    const sito = await sitoCheConta({
+      pagine: {
+        '/negozio': `<a id="carrello" href="/p/borsa" style="display:block;height:30px">La borsa</a>
+          <button id="metti" style="height:30px" onclick="fetch('/metti', { method: '${metodo}' })">Metti nel carrello</button>`,
+        '/p/borsa': () => `<h1 id="arrivato">prodotti: ${prodotti}</h1>`,
+        '/metti': async () => { await new Promise((ok) => setTimeout(ok, 1500)); prodotti++; return 'ok'; },
+      },
+    });
+    try {
+      await modelloFinto(app);
+      await aBatteria(app);
+      const url = `${sito.origin}/negozio`;
+      const page = await openTab(url);
+      await pronta(page);
+      await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
+      await page.hover('#carrello');
+      await expect.poll(() => sito.precarichi(), { timeout: 5000 }).toEqual(['/p/borsa']);
+
+      if (preme === 'mano') await page.click('#metti');
+      else {
+        const fatta = await app.evaluate(async (_e, u) => {
+          const esegui = globalThis.SN_EXECUTE_FILO_ACTION;
+          const clic = { type: 'CLICCA', url: u, elemento: 2 };
+          await esegui({ type: 'ELEMENTI_PAGINA', url: u }, {});
+          const prima = await esegui(clic, {});
+          return prima.executed ? prima : esegui(clic, { confirmed: true });
+        }, url);
+        expect(fatta, caso).toMatchObject({ executed: true });
+      }
+      if (preme === 'mano') {
+        await page.hover('#carrello');
+        // Finché il sito non ha risposto niente si prepara: sarebbe di nuovo il carrello di prima.
+        await page.waitForTimeout(800);
+        expect(prodotti, caso).toBe(0);
+        expect(sito.precarichi(), caso).toEqual(['/p/borsa']);
+      }
+      await expect.poll(() => prodotti, { timeout: 10_000, message: caso }).toBe(1);
+      await page.hover('#metti');
+      await page.hover('#carrello');
+      await expect.poll(() => sito.precarichi(), { timeout: 10_000, message: caso }).toEqual(['/p/borsa', '/p/borsa']);
+      await page.click('#carrello');
+      await expect(page.locator('#arrivato'), caso).toHaveText('prodotti: 1');
+      expect(sito.arrivate('/p/borsa').length, caso).toBe(2);
+    } finally { await sito.chiudi(); }
+  }
+});
+
+test('dentro i componenti della pagina, anche uno nell\'altro, i link si precaricano a schermo e al passaggio, e quello d\'uscita scritto fuori dal link no', async ({ app, openTab }) => {
+  const sito = await sitoCheConta({
+    pagine: {
+      '/componenti': `<a id="fuori" href="/p/fuori" style="display:block;height:30px">Fuori</a><x-uno>Esci</x-uno>
+        <script>
+          const riga = (id, dove, testo) => '<a id="' + id + '" href="' + dove + '" style="display:block;height:30px">' + testo + '</a>';
+          customElements.define('x-due', class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: 'open' }).innerHTML = riga('c', '/p/c', 'Terzo'); } });
+          customElements.define('x-uno', class extends HTMLElement { constructor() { super();
+            this.attachShadow({ mode: 'open' }).innerHTML = riga('a', '/p/a', 'Primo') + riga('b', '/p/b', 'Secondo') + riga('via', '/p/via', '<slot></slot>') + '<x-due></x-due>'; } });
+        </script>`,
+    },
+  });
+  try {
+    await modelloFinto(app);
+    await aBatteria(app);
+    const page = await openTab(`${sito.origin}/componenti`);
+    await pronta(page);
+    await expect.poll(() => giudiziChiesti(app), { timeout: 15_000 }).toBe(1);
+    // Dal primo al secondo il mouse resta nello stesso componente.
+    for (const id of ['a', 'b', 'c']) {
+      await page.hover(`#${id}`);
+      await expect.poll(() => sito.precarichi(), { timeout: 5000 }).toContain(`/p/${id}`);
+    }
+    await page.hover('#via');
+    await page.waitForTimeout(1000);
+    expect(sito.precarichi()).toEqual(['/p/a', '/p/b', '/p/c']);
+
+    // Con la spina partono da soli anche quelli dei componenti.
+    await aBatteria(app, false);
+    await page.reload();
+    await expect.poll(() => sito.precarichi().slice(3).sort(), { timeout: 20_000 }).toEqual(['/p/a', '/p/b', '/p/c', '/p/fuori']);
   } finally { await sito.chiudi(); }
 });
 

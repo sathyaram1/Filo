@@ -5,13 +5,13 @@
 (function (global) {
   'use strict';
 
-  const SEGNAPOSTO = '[dato riservato]';
   // Le forme del guardiano che contano qui: l'IBAN no, si spiega, si copia e si chiede come un indirizzo. La password
   // nemmeno: il guardiano la cerca fra le parole vicine all'etichetta (indirizzi di campo, codice), qui conta il suo posto.
   const REGOLE_GUARDIANO = new Set(['chiave', 'codice', 'carta']);
   // Le parole che annunciano il valore («Le mot de passe est …», «Der PIN wird …») sono l'elenco del guardiano, lo stesso
   // del controllo delle uscite (#1403.33). Il «to» polacco sta accanto al nome che lo regge.
   if (!global.SN_GUARDIANO_STATICO && typeof require === 'function') require('./guardianoStatico.js');
+  const { SEGNAPOSTO } = global.SN_GUARDIANO_STATICO;
   const VERBO = `(?:${global.SN_GUARDIANO_STATICO.ANNUNCI.join('|')})`;
   // Le lunghezze di PIN e CVV sono quelle del guardiano, che le usa anche per i numeri accanto in elenco.
   const CIFRE_PIN = global.SN_GUARDIANO_STATICO.cifre('codice');

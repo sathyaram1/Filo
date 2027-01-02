@@ -1766,11 +1766,17 @@
         <button type="button" class="sn-btn sn-btn-secondary" id="apriNovita" style="margin-top:14px;">Novità</button>
         <!-- #4308 — dove non si sa se un aggiornamento aspetta un riavvio la voce non c'è. -->
         <div class="solo-windows" id="riavvioPcBlocco" style="margin-top:18px;">
-          <div class="sn-toggle-row">
-            <label>
-              <input type="checkbox" id="riavvioAcceso" />
-              <span>Riavvia il PC quando Windows lo chiede e non lo usi</span>
-            </label>
+          <div>
+            <div class="sn-toggle-row">
+              <label>
+                <input type="checkbox" id="riavvioAcceso" />
+                <span>Riavvia il PC quando Windows lo chiede e non lo usi</span>
+              </label>
+            </div>
+            <div id="riavvioFermo" style="margin-top:8px;" hidden>
+              <span id="riavvioFermoTesto" class="sn-muted" style="margin-right:10px;"></span>
+              <button type="button" class="sn-btn sn-btn-secondary" id="riavvioRiprendi">Riprendi</button>
+            </div>
           </div>
           <label for="riavvioMinuti" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Da quanto il PC è fermo quando si riavvia (minuti, da 5 a 720)</label>
           <input type="number" id="riavvioMinuti" min="5" max="720" step="1" style="width:120px;" />

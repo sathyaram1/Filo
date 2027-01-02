@@ -203,10 +203,29 @@
   const testo = (s) => (typeof s === 'string' ? s.trim() : '');
   const riuscito = (r) => oggetto(r) && r.ok !== false && !stringa(r.error);
   const erroreDi = (r) => (oggetto(r) ? [r.error, r.errore, r.frase].find(stringa) : '') || 'non riuscita';
-  // In chat la stessa mossa ha un nome suo: senza, il segno direbbe «misura» a chi rilegge. Il verso lo dice `passo`, anche
-  // quando è l'angolo a scegliere la misura.
-  const OPERAZIONE_CARTA = (x) => (x.tipo === 'misura' ? { operazione: Number(x.passo) < 0 ? 'riduci' : 'ingrandisci' }
-    : x.tipo === 'annulla' ? { operazione: 'annulla' } : {});
+  // Una mossa della home coi nomi e i campi dell'azione chiesta a parole, così le due lasciano lo stesso appunto.
+  const OPERAZIONI_CARTA = { togli: 'togli', nascondi: 'togli', aggiungi: 'rimetti', mostra: 'rimetti', sposta: 'sposta', 'ordina-sinistra': 'sposta', ripristina: 'ripristina', annulla: 'annulla' };
+  // `genere`: il tipo della carta di sinistra, che la home sa e la chiave no (un timer e una sveglia hanno la stessa).
+  function cartaMossa(x, r, genere) {
+    const C = global.SN_CARTE_HOME;
+    // «Annulla» su una disposizione rimessa riporta alla partenza: conta com'è la home adesso.
+    if (x.tipo === 'riprendi') {
+      const partenza = !!C && oggetto(r) && oggetto(r.layout) && C.diPartenza(r.layout, r.spente);
+      return { type: 'CARTA_HOME', operazione: partenza ? 'ripristina' : 'annulla_ripristino' };
+    }
+    // Il verso di una misura lo dice `passo`, anche quando è l'angolo a sceglierla.
+    const operazione = x.tipo === 'misura' ? (Number(x.passo) < 0 ? 'riduci' : 'ingrandisci')
+      : Object.hasOwn(OPERAZIONI_CARTA, String(x.tipo)) ? OPERAZIONI_CARTA[x.tipo] : '';
+    if (!operazione) return null;
+    const carta = stringa(x.chiave) ? C && C.nomeDelTipo(genere) : x.carta;
+    return {
+      type: 'CARTA_HOME', operazione,
+      ...(stringa(carta) ? { carta } : {}),
+      ...(stringa(x.verso) ? { verso: x.verso } : {}),
+      ...(stringa(x.prima) ? { prima_di: x.prima } : {}),
+      ...(Number.isInteger(x.cella) ? { posto: x.cella + 1 } : {}),
+    };
+  }
   const GESTI = {
     filo_installa_aggiornamento: {
       azione: () => ({ type: 'INSTALLA_AGGIORNAMENTO' }),
@@ -258,8 +277,14 @@
     cache_svuota: { azione: () => ({ type: 'SVUOTA_CACHE' }), riuscita: riuscito },
     // Le voci del computer che la home mette o toglie da sé (`colloca`, #2781.1) non sono un gesto: l'utente non ha mosso niente.
     carte_home_modifica: {
-      azione: (m) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' ? { ...m.mossa, type: 'CARTA_HOME', ...OPERAZIONE_CARTA(m.mossa) } : null),
+      azione: (m, r) => (oggetto(m.mossa) && m.mossa.tipo !== 'colloca' && !(oggetto(r) && r.cambiato === false) ? cartaMossa(m.mossa, r, m.genere) : null),
       riuscita: riuscito,
+      // Quello che l'appunto legge dall'esito della stessa mossa chiesta a parole.
+      output: (r, a) => ({
+        altro: oggetto(r.layout) && global.SN_CARTE_HOME ? global.SN_CARTE_HOME.descrivi(r.layout).altro : [],
+        ...(r.inVista === true ? { inVista: true } : {}),
+        ...(global.SN_CARTE_HOME && global.SN_CARTE_HOME.collegamento(a.carta) ? { collegamento: true } : {}),
+      }),
     },
     // La barra dei siti (#1803): l'icona trovata e salvata da sé non è un gesto. `cosa`: il nome della voce toccata.
     barra_siti_modifica: {
@@ -283,9 +308,10 @@
       riuscita: riuscito,
     },
     segnalazioni_mie_ritira: { azione: (m) => (stringa(m.id) ? { type: 'RITIRA_FEEDBACK', id: m.id } : null), riuscita: riuscito },
-    // I tasti della carta (#4308). «Lascia stare» annulla ciò che «riavvia» ha preparato.
+    // I tasti della carta e delle Preferenze (#4308). «Lascia stare» chiude solo l'elenco: «annulla» ferma anche il
+    // riavvio da solo, e Filo crederebbe che quella notte non riavvia.
     riavvio_pc_pagina: {
-      azione: (m) => { const op = { chiedi: 'riavvia', stasera: 'ricorda', lascia: 'annulla' }[m.cosa]; return op ? { type: 'RIAVVIO_PC', operazione: op } : null; },
+      azione: (m) => { const op = { chiedi: 'riavvia', stasera: 'ricorda', lascia: 'lascia', riprendi: 'riprendi' }[m.cosa]; return op ? { type: 'RIAVVIO_PC', operazione: op } : null; },
       riuscita: riuscito,
     },
   };
@@ -300,7 +326,7 @@
     try { action = g.azione(msg, res); } catch (_) { action = null; }
     if (!action) return null;
     const ok = g.riuscita(res);
-    return { action, res: { executed: ok, ...(ok ? {} : { error: erroreDi(res) }) } };
+    return { action, res: { executed: ok, ...(ok ? (g.output ? { output: g.output(res, action) } : {}) : { error: erroreDi(res) }) } };
   }
 
   global.SN_FILO_ACCADUTI = {

@@ -19,7 +19,7 @@ const ICONA = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcS
 // Excel con un documento non salvato e Premiere che lavora. `__pc.finestre` è ciò che Windows vede aperto.
 const windowsFinto = (app) => app.evaluate((_e, icona) => {
   const f = (nome, p, titolo) => ({ h: `h${p}`, p, exe: `C:\\Programmi\\${nome}.exe`, app: '', titolo, nome, appesa: false, chiede: false });
-  const pc = globalThis.__pc = { finestre: [f('Excel', 11, 'Conti.xlsx - Excel'), f('Premiere', 12, 'Nozze - Premiere')], chiuse: [], riaperti: [], davanti: [], riavvii: 0, letture: 0, avviato: 0, fermoS: 5, suChiudi: null };
+  const pc = globalThis.__pc = { finestre: [f('Excel', 11, 'Conti.xlsx - Excel'), f('Premiere', 12, 'Nozze - Premiere')], chiuse: [], riaperti: [], davanti: [], riavvii: 0, letture: 0, avviato: 0, fermoS: 5, pausa: 120, suChiudi: null };
   globalThis.SN_RIAVVIO_PC_MAIN.imposta({
     adatto: () => true, aspetta: async () => ({ aspetta: true, quali: ['kb1'] }),
     stato: async () => {
@@ -36,7 +36,7 @@ const windowsFinto = (app) => app.evaluate((_e, icona) => {
     davanti: async (w) => { pc.davanti.push(w.nome); }, riavvia: async () => { pc.riavvii += 1; return true; }, riapriUnaVolta: async () => true,
     riapri: async (g) => { pc.riaperti.push([g.nome, g.documenti]); pc.finestre = [...pc.finestre, f(g.nome, 20 + pc.riaperti.length, g.nome)]; return true; },
     apriCartella: async () => true, vicino: () => [], icona: async () => icona, bios: async () => false, fermoS: () => pc.fermoS, avviato: () => pc.avviato, notifica: () => {},
-    pausa: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, 120))),
+    pausa: (ms) => new Promise((r) => setTimeout(r, Math.min(ms, pc.pausa))),
   });
 }, ICONA);
 const pc = (app, k) => app.evaluate((_e, k2) => globalThis.__pc[k2], k);
@@ -75,6 +75,10 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     const editor = async () => { let ed; await expect.poll(() => { ed = app.windows().find((w) => w.url().startsWith('filo://editor')); return !!ed; }, { timeout: 15_000 }).toBe(true); return ed; };
     await (await editor()).locator('#doc').click();
     await (await editor()).keyboard.type('Nacqui a Cuneo.');
+    // Chat pura e Ricorrenti tengono la loro casella nella memoria del browser.
+    const pagina = async (nome) => { let p; await expect.poll(() => { p = app.windows().find((w) => w.url().startsWith(`filo://${nome}/`)); return !!p; }, { timeout: 20_000 }).toBe(true); return p; };
+    for (const nome of ['chatpura', 'ricorrenti']) await shell.evaluate((n) => window.filoShell.tabs.open(`filo://${n}/${n}.html`), nome);
+    await (await pagina('chatpura')).locator('#domanda').fill('quale modello costa meno');
     // La scheda silenziata e la chat accanto alla pagina tornano com'erano.
     await app.evaluate(({ BrowserWindow }, u) => {
       const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
@@ -122,6 +126,7 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await c.click({ button: 'right', position: { x: 10, y: 10 } });
     await menuDi(casa).scegli('Apri nel filo');
     await expect.poll(() => app.evaluate(async () => (await globalThis.SN_FILO_CHATS.list()).flatMap((x) => x.messages || []).filter((m) => /Excel ti chiede/.test(m.text)).map((m) => m.esterno))).toEqual(['dal nome di un programma del computer']);
+    await (await pagina('ricorrenti')).locator('#detto').fill('ogni lunedì guarda le strade chiuse');
     // L'utente salva, e Excel si chiude.
     await app.evaluate(() => { globalThis.__pc.finestre = []; });
     await expect.poll(() => pc(app, 'riavvii'), { timeout: 20_000 }).toBe(1);
@@ -135,6 +140,8 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await expect(sito.locator('#messaggio')).toHaveValue('cara zia, ti scrivo', { timeout: 15_000 });
     await expect((await editor()).locator('#doc')).toHaveText('Nacqui a Cuneo.', { timeout: 15_000 });
     await expect(casa.locator('#input')).toHaveValue('domani ricordami di', { timeout: 15_000 });
+    await expect((await pagina('chatpura')).locator('#domanda')).toHaveValue('quale modello costa meno', { timeout: 15_000 });
+    await expect((await pagina('ricorrenti')).locator('#detto')).toHaveValue('ogni lunedì guarda le strade chiuse', { timeout: 15_000 });
     expect(await app.evaluate(({ BrowserWindow }, u) => {
       const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
       return [t.tabs.find((s) => s.url === u).muted, t.chatAccanto.aperta];
@@ -194,6 +201,53 @@ test('un questionario a metà si perde anche se il testo accanto torna, e un dis
     for (let i = 0; i < 4; i++) await R.giro();
   });
   expect(await pc(app, 'riavvii')).toBe(0);
+});
+
+test('l’elenco compare subito e il sì aspetta di sapere chi lavora; dopo «stanotte non riavviare» le Preferenze dicono fino a quando, e «Riprendi» lo toglie', async ({ app, openTab }) => {
+  test.setTimeout(90_000);
+  await homeIntera(app);
+  const casa = await home(app);
+  await windowsFinto(app);
+  await app.evaluate(() => { globalThis.__pc.pausa = 6000; globalThis.SN_RIAVVIO_PC_MAIN.chiedi(); });
+  const c = carta(casa);
+  const si = c.getByRole('button', { name: 'Chiudi e riavvia' });
+  await expect(c).toContainText('Guardo chi sta lavorando…');
+  await expect(si).toBeDisabled();
+  await expect(c.locator('.dash-carta-voce')).toHaveText([/^Excel/, /^Premiere/]);
+  await expect(c.locator('.dash-carta-voce', { hasText: 'Excel' })).toHaveAttribute('title', 'Excel\nC:\\Lavoro\\Conti.xlsx');
+  const prima = await si.boundingBox();
+  await dueTemi(casa, 'guardo');
+  await expect(si).toBeEnabled({ timeout: 10_000 });
+  await expect(c.locator('.dash-carta-voce').first()).toContainText('Premiere sta lavorando: chiudendolo si interrompe');
+  expect(Math.round((await si.boundingBox()).y), 'il tasto resta dov’era').toBe(Math.round(prima.y));
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+  await expect(si).toHaveCount(0);
+
+  // Un browser perde le finestre in incognito: l'avviso che le riguarda si legge intero, nella riga o all'hover.
+  await app.evaluate(() => {
+    const b = (nome, exe, p) => ({ h: `h${p}`, p, exe: `C:\\Programmi\\${exe}.exe`, app: '', titolo: `Posta - ${nome}`, nome, appesa: false, chiede: false });
+    Object.assign(globalThis.__pc, { pausa: 100, finestre: [b('Google Chrome', 'chrome', 14), b('Microsoft Edge', 'msedge', 15), b('Brave', 'brave', 16)] });
+    globalThis.SN_RIAVVIO_PC_MAIN.chiedi();
+  });
+  await expect(si).toBeEnabled({ timeout: 10_000 });
+  await expect(c.locator('.dash-carta-voce')).toHaveCount(3);
+  for (const v of await c.locator('.dash-carta-voce').all()) await expect(v).toHaveAttribute('title', /l’incognito non torna/);
+  expect(await c.locator('.dash-carta-voce-coda').evaluateAll((l) => l.filter((x) => x.scrollWidth > x.clientWidth).map((x) => x.textContent)), 'code tagliate').toEqual([]);
+  await dueTemi(casa, 'browser');
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+
+  const pref = await openTab('filo://preferences/preferences.html');
+  const ferma = pref.locator('#riavvioFermo');
+  await expect(ferma.locator('#riavvioFermoTesto')).toHaveText(/^Fermo fino a.*0?8:00$/);
+  await pref.evaluate(() => { document.getElementById('riavvioPcBlocco').hidden = false; });
+  await ferma.scrollIntoViewIfNeeded();
+  await dueTemi(pref, 'preferenze');
+  await ferma.getByRole('button', { name: 'Riprendi' }).click();
+  await expect(ferma).toBeHidden();
+  expect((await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.fermo())).fino).toBe(null);
+  // Fermato mentre la pagina è aperta, la riga compare.
+  await app.evaluate(() => globalThis.SN_RIAVVIO_PC_MAIN.disdici());
+  await expect(ferma).toBeVisible();
 });
 
 test('l’avviso dell’ultimo minuto: un gesto annulla, e il PC non si riavvia', async ({ app }) => {

@@ -135,6 +135,8 @@ async function filtro(settingsIn, { incognito = false, tipo = 'testo', wc = null
   };
   const f = (url) => decidi(url);
   f.regola = regola;
+  // Le scelte dell'utente in una riga: se cambia, ciò che Filo aveva scritto da solo nasceva da una regola diversa.
+  f.impronta = JSON.stringify([regola, opzioni.sitiUtente, opzioni.nonDelicati]);
   // Una scheda archiviata porta ciò che la pagina era quando si è chiusa; si decide coi livelli di adesso. Un sito tolto
   // dopo dai segnati per il campo ne è fuori.
   f.voce = (it) => {
@@ -171,13 +173,17 @@ async function diCasa(url) {
   return Boolean(N.isHomeNetworkUrl(url));
 }
 
+// Gli indirizzi da cui viene una cosa, tenuti quelli che contano. Un file che la pagina si fa da sé (blob:https://banca…)
+// vale quanto la pagina. Solo pagine web: «filo://newtab», un nome senza punto, passerebbe per la rete di casa.
+function soloWeb(urls) {
+  return (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string' && u)
+    .map((u) => u.replace(/^blob:/i, '')).filter((u) => /^https?:\/\//i.test(u));
+}
+
 // «Queste pagine possono andare a un modello senza una richiesta?» per i lavori che partono da soli (#1545, #1274.1):
 // null se sì, { casa: true } o { motivo, guasto } se una sola non può.
 async function versoIlModello(urls, settings) {
-  // Un file che la pagina si fa da sé (blob:https://banca…) vale quanto la pagina. Solo pagine web: «filo://newtab»,
-  // un nome senza punto, passerebbe per la rete di casa.
-  const lista = (Array.isArray(urls) ? urls : [urls]).filter((u) => typeof u === 'string' && u)
-    .map((u) => u.replace(/^blob:/i, '')).filter((u) => /^https?:\/\//i.test(u));
+  const lista = soloWeb(urls);
   for (const u of lista) if (await diCasa(u)) return { casa: true };
   const f = await filtroSicuro(settings);
   for (const u of lista) {
@@ -208,7 +214,7 @@ function rileggi() {
 }
 
 globalThis.SN_DELICATE = {
-  segnaCampi, haCampi, mostraCampi, classe, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, versoIlModello,
+  segnaCampi, haCampi, mostraCampi, classe, filtro, filtroSicuro, chiede, carica, rileggi, dimentica, elencoCampi, diCasa, soloWeb, versoIlModello,
 };
 
 module.exports = globalThis.SN_DELICATE;

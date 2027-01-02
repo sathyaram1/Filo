@@ -423,7 +423,7 @@
     for (const x of parti) {
       if (typeof x === 'string') out.push(x);
       else if (riquadro(x) && Array.isArray(x.elenco)) out.push({ elenco: x.elenco.map((v) => String(v ?? '')) });
-      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}) });
+      else if (riquadro(x)) out.push({ citazione: String(x.citazione), ...(x.nuda === true ? { nuda: true } : {}), ...(x.riga === true ? { riga: true } : {}), ...(typeof x.intero === 'string' ? { intero: x.intero } : {}) });
     }
     return out.length ? out : null;
   }
@@ -471,6 +471,8 @@
           r.classList.add('sn-confirm-quote-riga');
           r.title = r.textContent;
         }
+        // Accorciato da chi scrive la domanda: l'intero si legge all'hover.
+        if (typeof x.intero === 'string') r.title = x.intero;
         q.appendChild(r);
       }
       el.appendChild(q);
@@ -807,7 +809,7 @@
           r.selectNodeContents(c);
           const cime = new Set(Array.from(r.getClientRects()).filter((x) => x.width > 0).map((x) => Math.round(x.top)));
           const b = c.getBoundingClientRect();
-          return { testo: c.textContent, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
+          return { testo: c.textContent, hover: c.title, righe: cime.size, tagliata: c.scrollWidth > c.clientWidth + 1, centro: { x: b.left + b.width / 2, y: b.top + b.height / 2 } };
         }),
         fuori: pezzi.filter((n) => !(n.nodeType === 1 && n.classList.contains('sn-confirm-quote'))).map((n) => n.textContent).join('\n'),
         riquadro: primo ? {

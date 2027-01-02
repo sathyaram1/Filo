@@ -231,6 +231,8 @@ test.describe('utente già accolto', () => {
       C.imposta({ chiama: async () => JSON.stringify({ ore: ['Luca lavora in uno studio tecnico'], memorie: [] }) });
       const r = await C.compatta({ incognito: false, forza: true, grezzo: { ore: 0, turni: 0 } });
       await globalThis.SN_FILO_MEMORY.setDashboardCache({ message: 'Ciao', suggestions: [{ icon: '·', text: 'Riapri il preventivo Rossi', importance: 3 }] });
+      // Il saluto della giornata si scrive intanto per conto suo, e coi suoi suggerimenti vuoti coprirebbe questi.
+      globalThis.SN_FILO_MEMORY.setDashboardCache = async () => {};
       return r.fatto;
     });
     expect(compattato).toBe(true);

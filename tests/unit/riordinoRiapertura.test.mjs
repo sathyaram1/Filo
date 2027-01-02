@@ -8,6 +8,7 @@ import Module, { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { EventEmitter } from 'node:events';
 
 const require = createRequire(import.meta.url);
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -124,6 +125,7 @@ test('il doppione si decide alla risposta: chiusa a mano la copia da tenere, l�
 
 test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», una volta e senza doppioni', async () => {
   const tm = gestore();
+  tm._pilaChiuse().dimentica(null);
   const aperte = [];
   tm.openTab = (url, opts) => { aperte.push({ url, opts }); tm.tabs.push({ id: `r${aperte.length}`, url, view: {} }); return `r${aperte.length}`; };
   await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive' })) }),
@@ -138,7 +140,38 @@ test('l’avviso di una pulizia che ha chiuso schede le riapre con «Riapri», u
   assert.deepEqual(aperte.map((a) => a.url), ['https://verde.example/']);
   assert.equal(aperte[0].opts.activate, false);
   assert.deepEqual(await tm.riapriPulizia(azione.riapriPulizia), { ok: false, error: 'scaduta' });
+  assert.notEqual(tm._pilaChiuse().prendi()?.url, 'https://rosso.example/', 'la scorciatoia ne aprirebbe una seconda copia');
 });
+
+// #349.3 — tornata e richiusa dall'utente, la scheda non è più della pulizia: «Riapri» e poi la scorciatoia ne farebbero due.
+const indirizzo = (tm, chiesto, arrivo) => {
+  const wc = new EventEmitter();
+  tm._tornataDallaPulizia(chiesto, wc);
+  wc.emit('did-navigate', {}, arrivo);
+};
+for (const [strada, torna] of [
+  ['dal filo della home', (tm, voce) => { tm._pilaChiuse().archiviata(voce, { id: 'arch-rosso' }); tm.tornata({ id: 'arch-rosso' }); }],
+  ['scrivendo il suo indirizzo', (tm) => indirizzo(tm, 'https://rosso.example/', 'https://rosso.example/')],
+  ['scrivendo un indirizzo che rimanda al suo', (tm) => indirizzo(tm, 'http://rosso.example/', 'https://rosso.example/')],
+]) {
+  test(`«Riapri» non riporta la scheda già tornata ${strada} e richiusa; la scorciatoia la ridà una volta`, async () => {
+    const tm = gestore();
+    // La pila è una per tutte le finestre: le prove di prima ci hanno lasciato le loro chiuse.
+    tm._pilaChiuse().dimentica(null);
+    const aperte = [];
+    tm.openTab = (url) => { aperte.push(url); tm.tabs.push({ id: `r${aperte.length}`, url, view: {} }); return `r${aperte.length}`; };
+    await conDecisione(async ({ tabs }) => ({ decisions: tabs.map((t, i) => ({ i, action: 'archive' })) }),
+      () => tm.runAutoTriage({ trigger: 'reopen' }));
+    torna(tm, tm._ultimaPulizia.schede.find((x) => /rosso/.test(x.riserva.url)).voce);
+    tm._ricordaChiusa({ id: 'richiusa', url: 'https://rosso.example/', _salvataPer: 'https://rosso.example/', title: 'rosso', view: {} });
+
+    assert.deepEqual(await tm.riapriPulizia(tm.azioni[0][0].riapriPulizia), { ok: true, riaperte: 1 });
+    assert.deepEqual(aperte, ['https://verde.example/']);
+    const pila = tm._pilaChiuse();
+    assert.equal(pila.prendi().url, 'https://rosso.example/');
+    assert.notEqual(pila.prendi()?.url, 'https://rosso.example/');
+  });
+}
 
 test('un giro che non chiude niente non offre «Riapri»', async () => {
   const tm = gestore();

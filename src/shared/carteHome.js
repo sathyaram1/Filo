@@ -220,7 +220,9 @@
     const sinistra = unici(lista(r.sinistra).filter(chiaveValida)).slice(0, TETTO_ORDINE);
     const nascoste = unici(lista(r.nascoste).filter(chiaveValida)).slice(-TETTO_NASCOSTE);
     // La disposizione dell'utente messa da parte da «ripristina» (#2556.1): una sola, l'ultima, senza la sua di prima.
-    const daParte = r.daParte && typeof r.daParte === 'object' ? { daParte: senzaDaParte(normalizza({ ...r.daParte, daParte: null })) } : {};
+    // Con lei le voci del computer che erano nascoste (`spente`): le tiene un'impostazione, non la griglia.
+    const daParte = r.daParte && typeof r.daParte === 'object'
+      ? { daParte: { ...senzaDaParte(normalizza({ ...r.daParte, daParte: null })), ...conSpente(r.daParte) } } : {};
     return {
       // Una disposizione più vecchia tiene la sua versione finché la mossa `rinnova` non l'ha guardata.
       versione: unica || r.versione === VERSIONE ? VERSIONE : 2,
@@ -258,6 +260,7 @@
     const riposti = [...ID_TASTI, ...IDS, ...suoi].filter((id) => !griglia.includes(id));
     return { griglia, misure, riposti };
   }
+  const conSpente = (l) => (l && Array.isArray(l.spente) ? { spente: ID_SISTEMA.filter((id) => l.spente.includes(id)) } : {});
   function senzaDaParte(l) {
     const { daParte, ...resto } = l;
     return resto;
@@ -484,6 +487,9 @@
   // Per chi parla, un avviso volato nella colonna è un avviso come gli altri.
   const STESSO_NOME = { avviso: ['avviso', 'cornice'] };
   const diTipo = (tipo) => (v) => (STESSO_NOME[tipo] || [tipo]).includes(v.tipo);
+  // Di una carta di sinistra spostata o tolta a mano l'appunto di Filo dice il tipo: il nome di un file o di una mail
+  // l'ha scelto un altro.
+  const nomeDelTipo = (tipo) => (Object.entries(TIPI_SINISTRA).find(([t]) => diTipo(t)({ tipo })) || ['', ['']])[1][0];
   // Le carte di sinistra che l'utente intende con un nome («l'avviso del backup», «gli avvisi», la chiave della
   // carta). `perTipo`: il nome era solo il tipo, quindi valgono tutte quelle di quel tipo. `tipo`: il nome ne
   // nomina uno, quindi la carta cercata è di sinistra anche se non si trova.
@@ -645,8 +651,10 @@
   }
   // Anche le carte di sinistra solo nascoste tornano a vedersi: «come all'inizio» vale per tutta la home.
   const diSerie = (l) => normalizza({ partenza: true, assenti: l.assenti, griglia: l.griglia.filter(collegamento), riposti: l.riposti.filter(collegamento) });
-  // La disposizione è già quella di partenza?
-  function diPartenza(raw) {
+  // La disposizione è già quella di partenza? `spente`: le voci del computer che l'utente ha messo nel «+» (`vociNelPiu`),
+  // che alla partenza si vedono.
+  function diPartenza(raw, spente) {
+    if (lista(spente).length) return false;
     const l = normalizza(raw);
     return !!l.partenza && !l.sinistra.length && !l.nascoste.length;
   }
@@ -783,10 +791,14 @@
       const spinte = daDire ? n.riposti.filter((x) => x !== chiestaNelPiu && !prima.riposti.includes(x) && (tipo !== 'ripristina' || collegamento(x))) : [];
       return { layout: n, cambiato: !uguali(n, prima), ...(spinte.length ? { spinte } : {}) };
     };
+    // Le due mosse su tutta la disposizione dicono anche quali voci del computer vanno nascoste (`spente`), partendo da
+    // quelle che lo sono adesso: le applica chi tiene l'impostazione. Senza quel dato l'impostazione non si tocca.
+    const adesso = conSpente(m);
+    const conVoci = (esito, vanno) => (adesso.spente && vanno && !uguali(adesso.spente, vanno) ? { ...esito, cambiato: true, spente: vanno } : esito);
     // La disposizione di partenza mette da parte quella dell'utente, che «riprendi» rimette (#2556.1).
     if (tipo === 'ripristina') {
       daDire = true;
-      return fine({ ...diSerie(prima), daParte: diPartenza(prima) ? prima.daParte : prima });
+      return conVoci(fine({ ...diSerie(prima), daParte: diPartenza(prima, adesso.spente) ? prima.daParte : { ...prima, ...adesso } }), []);
     }
     // Una volta, alla prima home con la griglia unica (#4310): chi non aveva mai toccato niente riceve la partenza nuova, e
     // la sua torna con «Annulla». Una voce del computer nascosta (`spente`) è una cosa toccata. Nel dubbio non cambia.
@@ -803,10 +815,10 @@
       const ci = restano(prima);
       const via = (id) => collegamento(id) && !ci.includes(id);
       const l = {
-        ...torna, versione: VERSIONE, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima) ? null : prima,
+        ...torna, versione: VERSIONE, assenti: prima.assenti, daParte: m.layout ? torna.daParte : diPartenza(prima, adesso.spente) ? null : { ...prima, ...adesso },
         griglia: torna.griglia.map((id) => (via(id) ? null : id)), riposti: torna.riposti.filter((id) => !via(id)),
       };
-      return fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]);
+      return conVoci(fine(inVista(l, (v) => [posaMancanti(v, ci)])[0]), conSpente(m.layout || prima.daParte).spente);
     }
     // Dal main, a ogni cambio dei collegamenti (#2711): `ids` sono quelli che esistono. Un nuovo prende il primo posto
     // libero, o il «+» se la griglia è piena; uno che non esiste più lascia il suo posto vuoto.
@@ -936,6 +948,6 @@
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, predefinitaDiPrima, diPartenza, normalizza, vista, posti, misureDi, GRIGLIA_PIENA, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
+    chiaveTimer, chiaveDownload, nomeDelTipo, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

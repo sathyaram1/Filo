@@ -133,10 +133,13 @@ function crea({ tetto = TETTO } = {}) {
     return guardaGruppo().map(() => prendi());
   }
 
+  // Dalla pila lo dice la voce; dall'archivio (il filo della home, un collegamento in chat) il suo id fra le riaperte.
+  const eTornata = (voce) => voce.riaperta || (!!voce.archivio && riaperte.has(voce.archivio));
+
   // Come `prendi`, ma per una voce precisa (il «Riapri» dell'avviso della pulizia): esce dalla pila e conta fra le
   // riaperte. Null se un'altra porta l'ha già riaperta.
   function riprendi(voce) {
-    if (!voce || voce.riaperta) return null;
+    if (!voce || eTornata(voce)) return null;
     togliDove((v) => v === voce);
     voce.riaperta = true;
     if (voce.archivio) riaperte.add(voce.archivio);

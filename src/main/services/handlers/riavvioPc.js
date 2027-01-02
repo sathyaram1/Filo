@@ -17,6 +17,8 @@ module.exports = function register(on, ctx) {
     vai: (m) => Riavvio.vai(m.id),
     resta: (m) => Riavvio.resta(m.id),
     riprova: () => Riavvio.riprova(),
+    fermo: () => Riavvio.fermo(),
+    riprendi: () => Riavvio.riprendi(),
     spegni: async () => {
       await ctx.applySettingsUpdate({ riavvioPc: { acceso: false } }, { scelta: true });
       await Riavvio.piuTardi();

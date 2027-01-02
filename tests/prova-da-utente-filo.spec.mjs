@@ -44,12 +44,12 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
       const P = globalThis.SN_PROVIDERS;
       const risposta = (attempts, text) => ({ model: attempts[0].model, provider: attempts[0].provider, usage: {}, text, toolCalls: [], reasoningDetails: [], finishReason: 'stop' });
       P.streamCompleteWithFallback = async ({ attempts, messages, onDelta }) => {
-        globalThis.__provaChiamate.push({ via: 'stream', messaggi: JSON.parse(JSON.stringify(messages)) });
+        globalThis.__provaChiamate.push({ via: 'stream', modelli: attempts.map((a) => `${a.model} ${a.reasoning}`), messaggi:JSON.parse(JSON.stringify(messages)) });
         onDelta && onDelta('Eccomi, sono Filo.');
         return risposta(attempts, 'Eccomi, sono Filo.');
       };
       P.completeWithFallback = async ({ attempts, messages }) => {
-        globalThis.__provaChiamate.push({ via: 'complete', messaggi: JSON.parse(JSON.stringify(messages || [])) });
+        globalThis.__provaChiamate.push({ via: 'complete', modelli: attempts.map((a) => `${a.model} ${a.reasoning}`), messaggi:JSON.parse(JSON.stringify(messages || [])) });
         return risposta(attempts, '{}');
       };
     });
@@ -58,10 +58,14 @@ test('la prova parte da un Filo già accolto e acceso: la richiesta arriva alla 
     const page = await home(app);
     await chiedi(page, 'ciao Filo');
     await expect(page.getByText('Eccomi, sono Filo.').first()).toBeVisible({ timeout: 15_000 });
-    const chat = (await app.evaluate(() => globalThis.__provaChiamate)).filter((c) => c.via === 'stream');
+    const chiamate = await app.evaluate(() => globalThis.__provaChiamate);
+    const chat = chiamate.filter((c) => c.via === 'stream');
     expect(chat.length).toBeGreaterThan(0);
     expect(JSON.stringify(chat[0].messaggi)).toContain('ciao Filo');
-    const uscite = await app.evaluate(() => globalThis.__provaUscite);    expect(uscite.filter((u) => /^https?:\/\/([^/]+\.)?openrouter\.ai(\/|:|$)/.test(u))).toEqual([]);
+    // Un altro modello di testo, anche solo come ripiego, lo pagherebbe il saldo prepagato dell'owner (#4470).
+    expect([...new Set(chiamate.flatMap((c) => c.modelli))]).toEqual(['anthropic/claude-haiku-5.5 medium']);
+    const uscite = await app.evaluate(() => globalThis.__provaUscite);
+    expect(uscite.filter((u) => /^https?:\/\/([^/]+\.)?openrouter\.ai(\/|:|$)/.test(u))).toEqual([]);
   } finally {
     await closeFilo(app);
   }

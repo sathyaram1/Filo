@@ -37,6 +37,7 @@ const { stessoPercorso } = require('./stessoPercorso');
 const { safeName, shortName } = require('./nomiScaricamento');
 const { fileExists, forgetExists, isMissing } = require('./presenzaFile');
 const { marcaOrigine, testoZoneIdentifier, valoreQuarantena } = require('./marcaOrigine');
+const Provenienza = require('./provenienzaScaricati');
 const schedaDellaPagina = require('../schedaDellaPagina');
 
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
@@ -398,7 +399,9 @@ function importa(lista) {
 function persist() {
   try {
     // Le voci incognito non toccano mai il disco.
-    const arr = listRecords('').slice(0, HISTORY_LIMIT).map(({ velocita, restano, rev, ...r }) => r);
+    // `da` solo qui: la provenienza serve a decidere cosa va ai modelli, le superfici non la mostrano.
+    const arr = listRecords('').slice(0, HISTORY_LIMIT).map(({ velocita, restano, rev, ...r }) => r)
+      .map((r) => { const da = records.get(r.id)?.da; return da?.length ? { ...r, da } : r; });
     chrome.storage.local.set({ [storageKey()]: arr });
   } catch (_) { /* best-effort */ }
 }
@@ -779,7 +782,7 @@ function completa(rec) {
 }
 
 function annunciaArrivato(rec) {
-  if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) { try { globalThis.SN_FILO_PARLA?.segnala({ tipo: 'download', testo: rec.filename }); } catch (_) {} }
+  if (!scopeOf(rec)) Provenienza.ricorda(rec, daRaccontare(rec, utenteDavanti()) ? rec.filename : '', persist);
   // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
   require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
     if (!aperto) avvisaArrivato(rec);
@@ -814,7 +817,7 @@ async function nominaDaSolo(rec) {
   if (!NF.tipoDi(rec.filename) || !NF.nomeSenzaSenso(rec.filename)) return;
   const letto = rec.savePath;
   // Una scelta, non un guasto: il file tiene il suo nome, senza avviso.
-  if (await restaFuoriDalModello(rec, letto, NF.tipoDi(rec.filename))) return;
+  if (await Provenienza.restaFuoriDalModello(rec, letto, NF.tipoDi(rec.filename))) return;
   const Nomi = require('./nomiFile');
   // Un nome dato dall'utente mentre il modello leggeva vince sempre su quello automatico.
   const superata = () => !records.has(rec.id) || rec.state !== 'completed' || rec.savePath !== letto;
@@ -846,18 +849,8 @@ async function nominaDaSolo(rec) {
   }, '');
 }
 
-// #1274.1 — un file nato su una pagina delicata o della rete di casa non va al modello dei nomi senza una richiesta per
-// lui: conta la pagina della scheda, quella che l'ha aperta e il primo indirizzo, non solo quello del file; un'immagine anche dalla sua impronta,
-// che uno screenshot fatto lì si porta dietro (immaginiDelicate.js). Nel dubbio resta fuori.
-async function restaFuoriDalModello(rec, percorso, tipo) {
-  const D = globalThis.SN_DELICATE;
-  if (!D) return true;
-  try {
-    if (await D.versoIlModello([rec._pagina, rec._apertaDa, rec._primo, rec.url])) return true;
-    if (tipo !== 'immagine') return false;
-    return await require('./immaginiDelicate').perFilo().restaFuori(await fs.promises.readFile(percorso), await D.filtroSicuro());
-  } catch (_) { return true; }
-}
+// Mai i file dell'incognito.
+const fileConProvenienza = () => [...records.values()].filter((r) => !scopeOf(r)).map(Provenienza.perLaHome);
 
 // Senza modello l'avviso arriva una volta per serie di fallimenti: ogni scaricamento ripeterebbe la stessa frase.
 function senzaNome(rec, esito) {
@@ -1717,11 +1710,9 @@ const nonFiniti = () => [...records.values()].some((r) => r && nonFinito(r) && r
 
 // Ciò che l'utente ha chiesto e deve ancora arrivare resta: in corso, in attesa, fermo per lo spazio o per un accesso.
 function clearCompleted(scope = '') {
-  for (const [id, rec] of records) {
-    if (scopeOf(rec) !== scope || !svuotabile(rec)) continue;
-    Riprese.dimentica(rec);
-    records.delete(id);
-  }
+  const via = [...records.values()].filter((rec) => scopeOf(rec) === scope && svuotabile(rec));
+  for (const rec of via) { Riprese.dimentica(rec); records.delete(rec.id); }
+  if (!scope) Provenienza.togli(via);
   // Tolte senza evento: la lista che lo dice è più nuova di ogni altra già partita.
   revisione++;
   persist();
@@ -1743,6 +1734,7 @@ function remove(id, scope = '') {
   const rec = records.get(id);
   if (rec) { Riprese.dimentica(rec); rimuoviQuarantena(rec); }
   records.delete(id);
+  if (rec && !scopeOf(rec)) Provenienza.togli([rec]);
   liveItems.delete(id);
   liveManual.delete(id);
   persist();
@@ -1856,6 +1848,7 @@ module.exports = {
   rinominato,
   percorsoDi,
   provenienzaDi,
+  fileConProvenienza,
   chiedeConferma,
   scaricamentoDi,
   rimettiNome,

@@ -235,7 +235,7 @@ Parte 'corrente' {
   Add-Type -AssemblyName System.Windows.Forms
   $c = Corrente ([Windows.Forms.SystemInformation]::PowerStatus)
   if ($null -eq $c) { throw 'non si sa' }
-  @{ si = ((-not $c.batteria) -or $c.collegata) }
+  @{ si = ((-not $c.batteria) -or $c.collegata); portatile = [bool]$c.batteria }
 }
 Parte 'password' { @{ si = ([string](Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue).AutoAdminLogon -ne '1') } }
 Parte 'processi' {
@@ -347,7 +347,7 @@ function daStato(u, io = process.execPath) {
     aspetta: campo(u, 'aspetta', 'si'), quali: String(campo(u, 'aspetta', 'quali') || '').split(' ').filter(Boolean),
     installa: campo(u, 'installa', 'si'), scade: campo(u, 'scade', 'ms'), ...dividi(lista(u, 'finestre'), io),
     utenti: altri === null ? null : altri > 0, stampa: campo(u, 'stampa', 'si'), ascolta: quanti === null ? null : quanti > 0,
-    corrente: campo(u, 'corrente', 'si'), password: campo(u, 'password', 'si'),
+    corrente: campo(u, 'corrente', 'si'), portatile: campo(u, 'corrente', 'portatile'), password: campo(u, 'password', 'si'),
     misura: m && { ora: m.ora, rete: m.rete, processi: (elencoPs(m.processi) || []).filter((x) => !pari(x.e, io) && !NON_CONTANO.has(String(x.n).toLowerCase())) },
   };
 }

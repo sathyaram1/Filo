@@ -22,13 +22,15 @@
   const descriviAltraAppFatto = (a) => riquadroAltraApp().descriviFatto(a);
 
   // L'ora la sceglie il modello: il sì si dà vedendola.
-  const nonPrimaDelle = (a) => {
+  const fraMinuti = (a, dici, altrimenti) => {
     const minuti = Math.round(Number(a && a.minuti)) || 0;
-    if (!(minuti > 0)) return 'più tardi';
+    if (!(minuti > 0)) return altrimenti;
     if (!global.SN_RIAVVIO_PC && typeof require === 'function') require('./riavvioPc.js');
     const ora = Date.now();
-    return `${global.SN_RIAVVIO_PC.quandoDetto(ora + minuti * 60000, ora)} o dopo`;
+    return dici(global.SN_RIAVVIO_PC, ora + minuti * 60000, ora);
   };
+  const nonPrimaDelle = (a) => fraMinuti(a, (R, ms, ora) => `${R.quandoDetto(ms, ora)} o dopo`, 'più tardi');
+  const fermoFinoA = (a) => fraMinuti(a, (R, ms, ora) => ` ${R.finoA(ms, ora)}`, '');
 
   const REGISTRY = {
     VEDI_SCHERMO: {
@@ -130,10 +132,10 @@
     RIAVVIO_PC: {
       costo: (a) => ({ perche: 0, quando: 2 }[String((a && a.operazione) || '')] ?? 1),
       describe: (a) => ({
-        riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: 'Non riavviare il PC', perche: 'Guardare se il PC aspetta un riavvio',
+        riavvia: 'Preparare il riavvio del PC', quando: `Riavviare il PC ${nonPrimaDelle(a)}, quando è libero`, ricorda: 'Riproporti più tardi il riavvio del PC', annulla: `Non riavviare il PC${fermoFinoA(a)}`, riprendi: 'Tornare a riavviare il PC da solo', perche: 'Guardare se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
       describeDone: (a) => ({
-        riavvia: 'Riavvio pronto nella home', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: 'Non riavvio il PC', perche: 'Guardato se il PC aspetta un riavvio',
+        riavvia: 'Riavvio pronto nella home', lascia: 'Elenco del riavvio chiuso, il riavvio da solo resta com\'era', quando: 'Riavvio il PC quando è libero', ricorda: 'Te lo ripropongo più tardi', annulla: `Non riavvio il PC${fermoFinoA(a)}`, riprendi: 'Torno a riavviare il PC quando serve', perche: 'Guardato se il PC aspetta un riavvio',
       }[String((a && a.operazione) || '')] || 'Il riavvio del PC'),
     },
     BLUETOOTH: {

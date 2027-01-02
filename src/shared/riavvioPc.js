@@ -4,7 +4,7 @@
 (function (global) {
   'use strict';
 
-  const PREDEFINITA = Object.freeze({ acceso: true, minuti: 30, soloAvviso: false });
+  const diPartenza = () => global.SN_CONST.DEFAULT_SETTINGS.riavvioPc;
   // Sotto i 5 minuti chi legge una pagina lunga sembra già andato via.
   const LIMITI = Object.freeze({ minuti: [5, 720] });
   const MINUTO = 60 * 1000;
@@ -27,7 +27,9 @@
     const s = v && typeof v === 'object' ? v : {};
     const [min, max] = LIMITI.minuti;
     const m = Math.round(Number(s.minuti));
-    return { acceso: s.acceso !== false, soloAvviso: s.soloAvviso === true, minuti: Number.isFinite(m) && m >= min && m <= max ? m : PREDEFINITA.minuti };
+    const d = diPartenza();
+    const siNo = (k) => (typeof s[k] === 'boolean' ? s[k] : d[k]);
+    return { acceso: siNo('acceso'), soloAvviso: siNo('soloAvviso'), minuti: Number.isFinite(m) && m >= min && m <= max ? m : d.minuti };
   }
 
   // Ogni cosa che ferma il riavvio automatico. `passa`: di solito finisce da sé, e non vale una carta.
@@ -44,13 +46,17 @@
     incognito: { passa: false, perche: 'c’è una finestra in incognito, che non tornerebbe' },
     testi: { passa: false, perche: 'in Filo c’è qualcosa che non tornerebbe' },
     lavora: { passa: true, perche: 'un programma vicino all’orologio sta lavorando' },
-    sveglia: { passa: true, perche: 'una sveglia o un timer suona fra poco' },
+    sveglia: { passa: true, perche: 'c’è una sveglia o un timer che dopo il riavvio potrebbe non suonare' },
     batteria: { passa: true, perche: 'il computer non è alla corrente' },
     bios: { passa: false, perche: 'il riavvio aggiorna il BIOS, e quello lo decidi tu' },
     ripetuto: { passa: false, perche: 'l’ho già riavviato per questo aggiornamento' },
     rimandato: { passa: true, perche: 'mi hai detto di aspettare' },
     solo_avviso: { passa: false, perche: 'nelle Preferenze hai scelto che te lo dica soltanto' },
     usato: { passa: true, perche: 'stai usando il computer' },
+    // Solo raccontando un'ora passata.
+    dormiva: { passa: true, perche: 'il PC era addormentato o Filo era chiuso' },
+    windows: { passa: true, perche: 'Windows non ha fatto partire il riavvio' },
+    salvataggio: { passa: true, perche: 'non riesco a salvare le tue schede' },
   };
 
   const noto = (v) => v !== null && v !== undefined;
@@ -78,8 +84,11 @@
   }
 
   // Manca solo il tempo: il computer resta sveglio fino ai minuti scelti, o la sospensione arriverebbe prima. Oltre no: un
-  // programma che lavora sempre lo terrebbe acceso ogni notte.
-  const mancaSoloTempo = (m) => m.includes('usato') && m.every((k) => k === 'usato' || k === 'lavora');
+  // programma che lavora sempre lo terrebbe acceso ogni notte. `aOra`: l'utente ha detto un'ora, e si aspetta anche quella.
+  const mancaSoloTempo = (m, aOra = false) => {
+    const tempo = aOra ? ['usato', 'rimandato'] : ['usato'];
+    return m.some((k) => tempo.includes(k)) && m.every((k) => tempo.includes(k) || k === 'lavora');
+  };
 
   // Cosa succede dopo «Più tardi». Con questi motivi non riavvia mai da solo: prometterlo sarebbe falso.
   const MAI = ['bios', 'ripetuto', 'solo_avviso'];
@@ -87,24 +96,30 @@
 
   const giornoDi = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
   function domani(ms) { const d = new Date(ms); d.setDate(d.getDate() + 1); d.setHours(0, 0, 0, 0); return d.getTime(); }
-  // Fin quando vale un riavvio annullato: a mezzanotte e mezza chi l'ha fermato alle 23:50 è ancora lì.
-  function finoADomani(ms) { const d = new Date(ms); if (d.getHours() >= 8) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return Math.max(d.getTime(), domani(ms)); }
+  // Fin quando vale un riavvio annullato: le 8 del mattino dopo. Prima delle 5 la notte è ancora quella di ieri.
+  function finoADomani(ms) { const d = new Date(ms); if (d.getHours() >= 5) d.setDate(d.getDate() + 1); d.setHours(8, 0, 0, 0); return d.getTime(); }
+  // Un promemoria dopo l'ora di Windows non servirebbe: torna un'ora prima, o a metà del tempo che resta.
+  function oraDelPromemoria(quando, scade, ora = Date.now()) {
+    return noto(scade) && scade > ora && quando >= scade ? Math.max(scade - AVVISO_ORA_MS, ora + (scade - ora) / 2) : quando;
+  }
 
   /**
    * Va detto adesso con la carta? '' no, 'carta' la volta al giorno, 'ora' l'ora fissata da Windows (che non aspetta il
-   * giorno dopo: lì si perde lavoro). `detti`: { giorno, scade, vicino, rimandaA } di ciò che è già stato detto.
+   * giorno dopo: lì si perde lavoro). `detti`: { giorno, scade, vicino, rimandaA } di ciò che è già stato detto. `f.saltato`:
+   * un riavvio chiesto a un'ora non è partito, e si dice anche se nessun aggiornamento aspetta. Un promemoria l'ha chiesto
+   * l'utente: vale anche a funzione spenta.
    */
   function daDire(f, m, cfg, detti = {}, ora = Date.now()) {
     const c = normalizza(cfg);
-    if (!f.aspetta) return '';
+    if (!f.aspetta) return f.saltato && f.fermoS < PRESENTE_S ? 'carta' : '';
     if (noto(f.scade) && f.scade > ora) {
       if (detti.scade !== f.scade) return 'ora';
       if (f.scade - ora <= AVVISO_ORA_MS && detti.vicino !== f.scade) return 'ora';
     }
-    if (!c.acceso || !(f.fermoS < PRESENTE_S)) return '';
+    if (!(f.fermoS < PRESENTE_S)) return '';
     if (detti.rimandaA) return ora >= detti.rimandaA ? 'carta' : '';
-    if (detti.giorno === giornoDi(ora)) return '';
-    return m.some((k) => !MOTIVI[k].passa) || ora - (f.aspettaDa || ora) > TROPPA_ATTESA_MS ? 'carta' : '';
+    if (!(c.acceso || f.saltato) || detti.giorno === giornoDi(ora)) return '';
+    return f.saltato || m.some((k) => !MOTIVI[k].passa) || ora - (f.aspettaDa || ora) > TROPPA_ATTESA_MS ? 'carta' : '';
   }
 
   // ── Chi lavora ─────────────────────────────────────────────────────────────
@@ -128,9 +143,12 @@
   }
 
   // ── Sveglie ────────────────────────────────────────────────────────────────
-  // In pausa un timer non suona finché l'utente non lo riprende.
+  // In pausa un timer non suona finché l'utente non lo riprende. `ora` può essere più avanti di adesso: una sveglia che si
+  // ripete e prima di allora suona già conta per la volta dopo.
   function prossimaSveglia(timers, ora = Date.now()) {
-    const quando = (Array.isArray(timers) ? timers : []).filter((t) => t && !t.paused).map((t) => Date.parse(t.endsAt)).filter((x) => x > ora);
+    const M = global.SN_FILO_MEMORY;
+    const quando = (Array.isArray(timers) ? timers : []).filter((t) => t && !t.paused)
+      .map((t) => { const x = Date.parse(t.endsAt); return x > ora || !(M && M.isRecurring(t)) ? x : M.nextAlarmOccurrence(t, ora); }).filter((x) => x > ora);
     return quando.length ? Math.min(...quando) : null;
   }
 
@@ -181,8 +199,17 @@
     return [...per.values()].map((g) => ({ ...g, senza: g.finestre.length - g.documenti.length }))
       .sort((a, b) => Number(b.lavora) - Number(a.lavora) || a.nome.localeCompare(b.nome, 'it'));
   }
+  // Il titolo di una finestra in incognito non si mostra e non si salva. Chrome nel titolo non sempre lo dice.
+  const IN_INCOGNITO = /\((?:in )?incognito\)\s*$|[[(\s]InPrivate[\])\s]|\(private\)\s*$|^(?:nuova scheda in incognito|new incognito tab)\b/i;
+  /** Un browser che riapre da sé le finestre di prima: quelle in incognito no. */
+  function comeBrowser(g) {
+    const titoli = g.titoli.filter((t) => !IN_INCOGNITO.test(t));
+    return { ...g, browser: true, senza: 0, titoli, incognito: g.titoli.length - titoli.length };
+  }
   /** «Conti.xlsx e 1 senza documento»: cosa torna di un programma. */
   function codaDi(g) {
+    if (g.incognito) return g.incognito > 1 ? `${g.incognito} finestre in incognito non tornano` : 'la finestra in incognito non torna';
+    if (g.browser && !g.documenti.length) return 'l’incognito non torna';
     if (!g.documenti.length) return g.senza ? 'senza documento' : '';
     return g.documenti.map(nomeFile).join(', ') + (g.senza ? ` e ${g.senza} senza documento` : '');
   }
@@ -220,36 +247,49 @@
     const d = new Date(ms);
     return `il ${d.getDate()}/${d.getMonth() + 1} alle ${oraDi(ms)}`;
   }
+  const finoA = (ms, ora = Date.now()) => `fino a ${quandoDetto(ms, ora)}`.replace('fino a alle', 'fino alle').replace('fino a il', 'fino al');
   function inFila(nomi, max = 4) {
     const l = (nomi || []).filter(Boolean);
     if (l.length > max) return `${l.slice(0, max).join(', ')} e altri ${l.length - max}`;
     return l.length > 1 ? `${l.slice(0, -1).join(', ')} e ${l[l.length - 1]}` : l[0] || '';
   }
   // `nomi`: i programmi aperti. `perse`: le voci di Filo dietro a «filo» e «testi», { passa, frase }. Ciò che l'utente può
-  // cambiare viene prima di ciò che passa da sé.
-  function perche(m, nomi = [], perse = []) {
+  // cambiare viene prima di ciò che passa da sé. `sveglia`: quando suona quella che ferma.
+  function perche(m, nomi = [], perse = [], sveglia = null, ora = Date.now()) {
     const ordine = [...m].sort((a, b) => Number(MOTIVI[a].passa) - Number(MOTIVI[b].passa));
     const sue = (k) => (k === 'filo' || k === 'testi' ? [...new Set(perse.filter((p) => p.passa === MOTIVI[k].passa).map((p) => p.frase))] : []);
     return ordine.flatMap((k) => {
       if (k === 'finestre' && nomi.length) return `${nomi.length > 1 ? 'sono aperti' : 'è aperto'} ${inFila(nomi)}`;
+      if (k === 'sveglia' && sveglia) return `c’è una sveglia o un timer ${quandoDetto(sveglia, ora)}, che dopo il riavvio potrebbe non suonare`;
       return sue(k).length ? sue(k) : MOTIVI[k].perche;
     });
   }
+  // Le stesse frasi raccontate dopo. Cambia solo il primo verbo: ciò che viene dopo può essere il nome di un programma.
+  const IERI = [['c’è', 'c’era'], ["c'è", 'c’era'], ['ci sono', 'c’erano'], ['sono aperti', 'erano aperti'], ['è aperto', 'era aperto'], ['stai', 'stavi'], ['sta', 'stava'], ['sto', 'stavo'], ['non è', 'non era'], ['non riesco', 'non riuscivo'], ['gira', 'girava']];
+  function alPassato(frase) {
+    const trovati = IERI.map(([a, b]) => ({ a, b, i: ` ${frase} `.indexOf(` ${a} `) })).filter((x) => x.i >= 0).sort((x, y) => x.i - y.i);
+    return trovati.length ? frase.slice(0, trovati[0].i) + trovati[0].b + frase.slice(trovati[0].i + trovati[0].a.length) : frase;
+  }
+  /** Un riavvio chiesto a un'ora che non è partito: { quando, motivi, aperti, perse, sveglia }. */
+  const percheSaltato = (s, ora = Date.now()) => inFila(perche(s.motivi, s.aperti, s.perse, s.sveglia, ora).map(alPassato));
+  const testoSaltato = (s, ora = Date.now()) => { const q = quandoDetto(s.quando, ora); return `${q[0].toUpperCase()}${q.slice(1)} non ho riavviato: ${percheSaltato(s, ora)}.`; };
   const TITOLO = 'Windows vuole riavviarsi per finire un aggiornamento';
   const titoloCarta = (scade, ora = Date.now()) => (noto(scade) && scade > ora ? `Windows si riavvia ${quandoDetto(scade, ora)}` : TITOLO);
 
-  // La riga dopo il riavvio. «È tutto come prima» solo dopo aver controllato.
-  function testoFatto({ quando, fallito = false, aggiornamento = true, mancano = [], controllato = false }, ora = Date.now()) {
+  // La riga dopo il riavvio. «È tutto come prima» solo dopo aver controllato. `meno`: i browser tornati con meno finestre di
+  // prima, { nome, tornate, prima, incognito }.
+  function testoFatto({ quando, fallito = false, aggiornamento = true, mancano = [], meno = [], controllato = false }, ora = Date.now()) {
     const inizio = `Il PC si è riavviato ${quandoDetto(quando, ora)}${aggiornamento ? ' per un aggiornamento di Windows' : ''}.`;
     return [
       inizio, fallito ? 'L’aggiornamento però non è riuscito.' : '', mancano.length ? `Non ho potuto riaprire ${inFila(mancano)}.` : '',
-      controllato && !fallito && !mancano.length ? 'È tutto come prima.' : '',
+      ...meno.map((b) => `${b.nome} è tornato con ${b.tornate} finestr${b.tornate > 1 ? 'e' : 'a'} su ${b.prima}${b.incognito ? ': quelle in incognito non tornano' : ''}.`),
+      controllato && !fallito && !mancano.length && !meno.length ? 'È tutto come prima.' : '',
     ].filter(Boolean).join(' ');
   }
 
   global.SN_RIAVVIO_PC = {
-    PREDEFINITA, LIMITI, MOTIVI, CONTO_S, ATTESA_RISPOSTA_MS, AVVISO_ORA_MS, TITOLO,
-    normalizza, motivi, mancaSoloTempo, dopoPiuTardi, daDire, alLavoro, prossimaSveglia, documentoDi, siRiapre, programmi, codaDi, conSalvati, daRiaprire, nomeFile,
-    giornoDi, domani, finoADomani, oraDi, quandoDetto, inFila, perche, titoloCarta, testoFatto,
+    LIMITI, MOTIVI, CONTO_S, ATTESA_RISPOSTA_MS, AVVISO_ORA_MS, TITOLO,
+    normalizza, motivi, mancaSoloTempo, dopoPiuTardi, daDire, alLavoro, prossimaSveglia, documentoDi, siRiapre, programmi, comeBrowser, codaDi, conSalvati, daRiaprire, nomeFile,
+    giornoDi, domani, finoADomani, oraDelPromemoria, oraDi, quandoDetto, finoA, inFila, perche, percheSaltato, testoSaltato, titoloCarta, testoFatto,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
