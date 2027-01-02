@@ -15,8 +15,9 @@ test('bordi', async ({ app, openTab }) => {
   test.setTimeout(120_000);
   await mainFinto(app, { feedbacks: FBS, riferimenti: { 'fb-813': { num: '#813', priorita: 1 } }, domande: DOM, trattieni: true });
   const page = await openTab(MANAGE);
-  await aspettaAvvio(page);
-  const ap = (id) => page.locator(`.gp-app[data-id="${id}"]`).click({ position: { x: 20, y: 12 } });
+  await page.waitForFunction(() => window.__mgTest && window.filo);
+  await expect(page.locator('.gp-app[data-id="domande"]')).toBeVisible();
+  const ap =(id) => page.locator(`.gp-app[data-id="${id}"]`).click({ position: { x: 20, y: 12 } });
   const inp = page.locator('#mgSearchInput');
   // Domande non ancora arrivate.
   await ap('domande');
