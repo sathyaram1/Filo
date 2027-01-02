@@ -225,8 +225,7 @@ export async function prepara(voce, { pkg, lock, ferme, adesso, semver, urlSette
     chiesto.pkg.dependencies[nome] = urlSetteZip;
   } else if (tipo === 'avviso') {
     const s = await scheda(nome);
-    const tutti = Object.keys(s.versions).filter((v) => semver.valid(v));
-    const note = ((await leggi(`${L.REGISTRO}-/npm/v1/security/advisories/bulk`, { [nome]: tutti }))[nome] || []).filter((a) => !accettati.includes(L.idAvviso(a)));
+    const note = await avvisiDi(s);
     const rotte = base.prima.filter((v) => note.some((a) => semver.satisfies(v, a.vulnerable_versions)));
     if (!rotte.length) return { ...base, esito: 'niente' };
     base.avvisi = note.filter((a) => rotte.some((v) => semver.satisfies(v, a.vulnerable_versions))).map(L.idAvviso);
