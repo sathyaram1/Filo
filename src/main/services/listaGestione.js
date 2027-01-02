@@ -188,7 +188,7 @@ function creaSchede({
   }
 
   function salva(cambiate = null) {
-    disco.salva({ testa: { segnalibro: stato.segnalibro, pienoAt: stato.pienoAt }, righe: stato.perId, cambiate });
+    disco.salva({ testa: { segnalibro: stato.segnalibro, pienoAt: stato.pienoAt, contateAt: stato.contateAt }, righe: stato.perId, cambiate });
   }
 
   async function dalDisco() {
