@@ -753,7 +753,7 @@ function avviaInSottofondo() {
 }
 
 module.exports = {
-  configura, radici, aggiorna, cerca, stato, avviaInSottofondo, ascoltaGiro, voceCartella, cartellaChiesta, fileDaAprire, nomeDellaVoce, cartelleMancanti,
+  configura, radici, aggiorna, cerca, giaLetti, inSottofondo: giroInSottofondo, stato, avviaInSottofondo, ascoltaGiro, voceCartella, cartellaChiesta, fileDaAprire, nomeDellaVoce, cartelleMancanti,
   cartellaDiSerie, elimina, dimentica, occasionaliFra, comeDarePermesso, doveSta, DI_SERIE, elenca, soloNelCloud,
   // per gli unit test
   _giroInSottofondo: giroInSottofondo,
