@@ -73,7 +73,7 @@ function perModello(o) {
   const righe = [
     o.aspetta === null ? 'Non riesco a leggere se un aggiornamento di Windows aspetta un riavvio.' : o.aspetta ? 'Un aggiornamento di Windows aspetta un riavvio.' : 'Nessun aggiornamento di Windows aspetta un riavvio.',
     o.scade ? `Windows si riavvia da sé ${quando(o.scade)}.` : '',
-    o.acceso ? `Filo riavvia da solo dopo ${o.minuti} minuti senza nessuno al computer.` : 'Il riavvio da solo è spento nelle Preferenze.',
+    o.daSolo ? `Filo riavvia da solo dopo ${o.minuti} minuti senza nessuno al computer.` : `${spento}, quindi Filo da solo non riavvia.`,
     o.programmato ? `L'utente ha chiesto di farlo ${quando(o.programmato)} o dopo.` : '',
     o.fermo ? `L'utente l'ha fermato, a parole o con un gesto nell'ultimo minuto: ${R().finoA(o.fermo)} Filo non riavvia da solo.` : '',
     o.saltato ? `Chiesto per ${quando(o.saltato.quando).replace(/^alle/, 'le')}, non è partito: ${R().percheSaltato({ ...o.saltato, aperti: [] })}.` : '',
