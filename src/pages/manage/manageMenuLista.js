@@ -96,7 +96,7 @@
 
     // Tasto destro su una scheda: quello che si fa su una pratica senza aprirla (#908).
     // `altre(fb)`: le voci in più di un'altra lista della colonna.
-    mgList.addEventListener('contextmenu', (e) => menuRiga(e));
+    mgList.addEventListener('contextmenu', (e) => menuRiga(e, (pagina.elenco && pagina.elenco.voci) || undefined));
     function menuRiga(e, altre) {
       const item = e.target.closest('.mg-item[data-id]');
       const fb = item && pagina.allFeedbacks.find((f) => f._id === item.dataset.id);
