@@ -21,12 +21,9 @@
 // " (2)", " (3)"…) e mostriamo il file a fine scaricamento con "Apri file" /
 // "Apri cartella". L'utente non deve decidere dove mettere ogni cosa.
 //
-// Persistenza: la cronologia (nome, dimensione, stato, data, percorso) vive in
-// chrome.storage.local sotto STORAGE_KEYS.DOWNLOADS e sopravvive al riavvio: la
-// pagina elenco (#410.3) la leggerà da lì. Schema di una voce (`publicRecord`):
-//   { id, filename, url, mime, totalBytes, receivedBytes, state, savePath,
-//     startedAt, endedAt, paused, canResume, canPause, velocita, restano }
-//   state ∈ 'progressing' | 'paused' | 'completed' | 'interrupted' | 'cancelled'
+// Persistenza: la cronologia vive in chrome.storage.local sotto STORAGE_KEYS.DOWNLOADS; ciò che serve a riprendere i
+// non finiti sta in un file suo (ripresaDeposito.js, #4307). La forma di una voce è `publicRecord`;
+//   state ∈ 'progressing' | 'waiting' | 'paused' | 'pending' | 'completed' | 'interrupted' | 'cancelled'
 //
 // Incognito (#588.2): stesso controllo, ma la voce ha l'ambito della sua
 // finestra (`_scope`): non va su disco, la vede solo quella finestra e sparisce
