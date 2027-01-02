@@ -402,7 +402,8 @@ module.exports = function creaRiprese(D) {
           guardia.chiudi();
           if (g.ac.signal.aborted) return { passato: true };
           if (!/^(blocked-|bad-url|too-many)/.test(String(e && e.message))) return { ...daErrore(rec, e), nota: '' };
-          giudizi.set(url, { motivo: 'rifiuto' });
+          // Il rimando porta dove una pagina di un sito non arriva (la rete di casa): riprovare non cambia niente.
+          giudizi.set(url, { causa: '' });
           break;
         }
         if (x.status === 416 && da) { await chiudiCorpo(x); guardia.chiudi(); perche = 'nonRiprende'; buttaPezzo(rec); da = 0; continue; }
