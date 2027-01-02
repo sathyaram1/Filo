@@ -55,7 +55,7 @@
   }
 
   const STATI = {
-    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma',
+    completed: 'Completato', cancelled: 'Annullato', interrupted: 'Interrotto', paused: 'In pausa', pending: 'In attesa di conferma', waiting: 'In attesa',
   };
   function statoAParole(r) {
     return (r && Object.hasOwn(STATI, r.state)) ? STATI[r.state] : 'In corso';
