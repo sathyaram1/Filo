@@ -225,7 +225,7 @@ test('banco delle prestazioni', async () => {
       const doppie = { ...quante, min: 2 * quante.min, max: Math.max(2 * quante.min, quante.max) };
       for (const s of scelti.scenari) {
         for (let k = 0; ; k += 1) {
-          const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? [...g.A, ...g.B].map((x) => x.tempoMs) : []; });
+          const tempi = alberi.map((a) => { const g = grezzi[a.nome][s.nome]; return g ? tempiDi(s, [...g.A, ...g.B]) : []; });
           if (tempi.every((t) => bastano(t, doppie)) || fuoriTempo(tempi[0].length, doppie.min)) break;
           const ordine = k % 2 ? [...alberi].reverse() : alberi;
           let ok = true;
