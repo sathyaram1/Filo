@@ -106,7 +106,7 @@ test('un file finto di 2.001 righe è rosso, uno di 2.000 no', () => {
   const dir = cartellaTemporanea('dimensione-file-');
   try {
     mkdirSync(join(dir, 'src', 'shared'), { recursive: true });
-    const vuoti = { nati: [], scesi: [], dati: {}, improntaNati: impronta([]) };
+    const vuoti = { nati: [], dati: {}, improntaNati: impronta([]) };
     writeFileSync(join(dir, 'src', 'shared', 'finto.js'), '// x\n'.repeat(2001));
     assert.deepEqual(rilievi({ righe: misura(dir), ...vuoti }),
       ['src/shared/finto.js: 2001 righe, sopra le 2000: dividilo, spostando fuori un pezzo coeso in un file suo (CLAUDE.md, «Dimensione dei file»)']);
@@ -125,7 +125,7 @@ test('un .kt di android/ di 2.001 righe è rosso, uno generato in build/ no', ()
       mkdirSync(join(app, d), { recursive: true });
       writeFileSync(join(app, d, 'Finto.kt'), '// x\n'.repeat(2001));
     }
-    const vuoti = { nati: [], scesi: [], dati: {}, improntaNati: impronta([]) };
+    const vuoti = { nati: [], dati: {}, improntaNati: impronta([]) };
     const fuori = rilievi({ righe: misura(dir), ...vuoti });
     assert.equal(fuori.length, 1);
     assert.match(fuori[0], /^android\/app\/src\/Finto\.kt: 2001 righe/);
