@@ -2488,6 +2488,11 @@
     const items = Array.isArray(lista) ? lista : [];
     return soloNonFidate ? items.filter((x) => !isFidato(x)) : items.slice();
   }
+  /** I due filtri che valgono in ogni scheda delle pratiche, fiducia e origine (#4389): lista, numeri e azioni in blocco. PURA. */
+  function filtraVista(lista, opts) {
+    const o = opts || {};
+    return filtraFiducia(MT().filtraOrigini(lista, o.origini), o.soloNonFidate);
+  }
   function contaNonFidate(lista) {
     return filtraFiducia(lista, true).length;
   }
