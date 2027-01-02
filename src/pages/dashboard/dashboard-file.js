@@ -217,7 +217,7 @@
     n.trovati.hidden = !r;
     if (r) {
       const q = r.voci.length + r.altri;
-      const t = r.cerco ? `${q === 1 ? 'Un risultato' : `${q.toLocaleString('it')} risultati`}, sto ancora cercando` : `${q === 1 ? 'Un risultato' : `${q.toLocaleString('it')} risultati`} in tutto il computer`;
+      const t = `${q === 1 ? 'Un risultato' : `${global.SN_NUMERI.cifra(q)} risultati`}${r.cerco ? ', sto ancora cercando' : ' in tutto il computer'}`;
       const piu = r.altri ? `. Qui i primi ${r.voci.length}` : '';
       if (n.trovati.textContent !== t + piu) n.trovati.textContent = t + piu;
     }
