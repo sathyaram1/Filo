@@ -476,10 +476,11 @@ async function rispondi({ giorno, voce: id, si, confermato = false }, sender) {
     return { ok: true };
   } finally { rispondendo.delete(id); }
 }
-// Uno scarto ripensato (#4505): la proposta torna ad aspettare.
-async function ripensa({ giorno, voce: id }) {
+// Uno scarto ripensato (#4505), o con `da: 'fatta'` un sì disfatto: la proposta torna ad aspettare.
+async function ripensa({ giorno, voce: id, da = 'no' }) {
   let tornata = null;
-  await cambiaRiga(giorno, null, (r) => ({ ...r, voci: r.voci.map((v) => (v.id === id && v.k === 'proposta' && v.stato === 'no' ? (tornata = { ...v, stato: 'attesa' }) : v)) }));
+  const torna = ({ cambi, ...v }) => (tornata = { ...v, stato: 'attesa' });
+  await cambiaRiga(giorno, null, (r) => ({ ...r, voci: r.voci.map((v) => (v.id === id && v.k === 'proposta' && v.stato === da ? torna(v) : v)) }));
   if (!tornata) return { ok: false, error: 'questa proposta non c\'è più' };
   annuncia([tornata]);
   return { ok: true };
