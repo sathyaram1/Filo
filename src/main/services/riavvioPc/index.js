@@ -373,6 +373,7 @@ async function chiedi({ da = 'carta', conferma: semprePrima = false, turno = nul
 
 /** «Chiudi e riavvia», e «Continua» dopo una sosta. Il sì vale per ciò che l'elenco mostrava: se c'è altro, lo si rivede. */
 async function conferma() {
+  if (vivo.guardo) return no('Sto ancora guardando chi sta lavorando.');
   if (vivo.fase !== 'elenco' && vivo.fase !== 'ferma') return no(vivo.fase ? GIA : 'Non c’è più niente da confermare.');
   corsa += 1;
   const mia = corsa;
