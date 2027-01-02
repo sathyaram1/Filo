@@ -72,12 +72,13 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
   ].join('\n');
 }
 
-// Toglie Filo da mimeapps.list: le righe che restano vuote se ne vanno, quelle degli altri programmi restano.
-function pulisciMimeapps(testo) {
+// Toglie una voce di Filo da mimeapps.list, per tutti i tipi o solo per `mime`: le righe che restano vuote se ne vanno,
+// quelle degli altri programmi restano.
+function pulisciMimeapps(testo, { voce = DESKTOP, mime = null } = {}) {
   return String(testo || '').split('\n').map((riga) => {
     const m = /^([^=#[]+)=(.*)$/.exec(riga);
-    if (!m || !m[2].includes(DESKTOP)) return riga;
-    const resto = m[2].split(';').filter((x) => x && x !== DESKTOP);
+    if (!m || !m[2].includes(voce) || (mime && !mime.includes(m[1].trim()))) return riga;
+    const resto = m[2].split(';').filter((x) => x && x !== voce);
     return resto.length ? `${m[1]}=${resto.join(';')};` : null;
   }).filter((r) => r !== null).join('\n');
 }
