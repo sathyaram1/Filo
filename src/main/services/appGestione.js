@@ -216,7 +216,7 @@ function crea({
       }
       if (daSalvare.length >= SALVA_OGNI) { salvaVoti(daSalvare); daSalvare = []; }
       cambiata({ avanza: true });
-      if (adesso() - ultimo > RICALCOLO_MS) { ultimo = adesso(); ricalcola(vive().filter((a) => { const v = versioneDi(a); return v && v.giudizio && v.giudizio.id === g.id; }).map((a) => a.id)).catch(() => {}); }
+      if (adesso() - ultimo > RICALCOLO_MS) { ultimo = adesso(); ricalcola(vive().filter((a) => { const v = versioneDi(a); return v && v.giudizio && v.giudizio.id === g.id && !lentaDal(a); }).map((a) => a.id)).catch(() => {}); }
     };
     const corsia = async (n) => { while (coda.length && attivo() && !inciampo && (n < insieme)) { await uno(); } }; // eslint-disable-line no-await-in-loop
     await Promise.all(Array.from({ length: INSIEME }, (_, n) => corsia(n)));
