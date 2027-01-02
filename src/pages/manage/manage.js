@@ -675,8 +675,11 @@
     // mittenti auto-approvati, lavori server — usato dai test.
     loadAutoMode: AUTOMAZIONI.loadAutoMode,
     setTab(tab) { selectTab(tab); },
-    setSezione(sezione) { if (schedaPerSezione[sezione]) selectTab(schedaPerSezione[sezione]); },
-    sezioneAttiva() { return sezioneAttiva; },
+    scheda: () => SCHEDA.attiva(),
+    conto: (id) => SCHEDA.conto(id),
+    get barra() { return pagina.appBarra; },
+    scritte: () => pagina.scritte,
+    rileggiScritte: () => pagina.leggiScritte(),
     apriSegnalazione(id) { fsApriSegnalazione(id); },
     // Domande finte, o { errore } per un guasto finto: il main non le rimpiazza più.
     setDomande(lista, opts) { if (DOMANDE) DOMANDE.imposta(lista, opts); },
