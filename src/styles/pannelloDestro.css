@@ -40,7 +40,7 @@
   animation: pd-oscilla calc(1.9s * var(--sn-motion, 1)) ease-in-out infinite alternate, pd-strappo calc(4.94s * var(--sn-motion, 1)) ease-in-out infinite;
   animation-composition: add;
 }
-.pd-invita .pd-tag-carta { animation: pd-penzola calc(var(--t) * 0.77) ease-in-out infinite alternate; }
+.pd-invita .pd-tag-carta { animation: pd-penzola calc(1.463s * var(--sn-motion, 1)) ease-in-out infinite alternate; }
 .pd-invita .pd-corda { animation: pd-onda calc(var(--t) * 0.77) ease-in-out infinite alternate; }
 html.pd-ferma .pd-linguetta * { animation: none; }
 @media (prefers-reduced-motion: reduce) { .pd-linguetta * { animation: none !important; } }
