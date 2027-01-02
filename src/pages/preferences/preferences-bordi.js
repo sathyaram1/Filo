@@ -41,6 +41,9 @@
       case 'barraLaterale.uscitaMs': return opzioniBarraLaterale(s.barraLaterale).uscitaMs;
       case 'pannelloDestro.spinta': return opzioniPannelloDestro(s.pannelloDestro).spinta;
       case 'pannelloDestro.striscia': return opzioniPannelloDestro(s.pannelloDestro).striscia;
+      case 'pannelloDestro.cartellino': return cartellinoScelto(s.pannelloDestro);
+      case 'pannelloDestro.sporge': return opzioniPannelloDestro(s.pannelloDestro).sporge;
+      case 'pannelloDestro.da': return opzioniPannelloDestro(s.pannelloDestro).da;
       case 'pannelloDestro.bloccato': return opzioniPannelloDestro(s.pannelloDestro).bloccato;
       case 'pannelloDestro.attesaMs': return opzioniPannelloDestro(s.pannelloDestro).attesaMs;
       case 'pannelloDestro.uscitaMs': return opzioniPannelloDestro(s.pannelloDestro).uscitaMs;
