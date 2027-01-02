@@ -103,6 +103,7 @@ test('chi ha aperto un feedback lavorando dice su cosa stava, e il numero apre q
   const ruolo = (await hover('vec')).replace('Scritto da: ', '');
   expect(await hover('ver')).toMatch(new RegExp(`^Scritto da: ${ruolo}, mentre lavorava a #4101\\n«${titolo}» \\(.+\\)$`));
   expect(await hover('res')).toContain('residuo della verifica di #4101\n');
+  expect(await hover('orf')).toContain('residuo della verifica di #4000, che non c’è più');
   expect(await hover('dom')).toMatch(/, mentre gestiva la domanda D-12\n«Bordo caldo o freddo\?»$/);
   expect(await hover('via')).toBe(`Scritto da: ${ruolo}, mentre lavorava a #4000, che non c’è più`);
   expect(await hover('ute')).toBe('Scritto da: utente');
