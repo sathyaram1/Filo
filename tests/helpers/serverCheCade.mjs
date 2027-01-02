@@ -58,6 +58,8 @@ export async function serverCheCade(file, { pagina = '', host = '127.0.0.1' } = 
     richieste,
     cadi() { giu = true; for (const s of prese) s.destroy(); },
     torna() { giu = false; },
+    // La connessione cade e il sito risponde di nuovo subito.
+    singhiozza() { this.cadi(); this.torna(); },
     async close() {
       for (const s of prese) s.destroy();
       await new Promise((r) => srv.close(r));
