@@ -174,7 +174,7 @@
       lasciata: (id, x, y) => !!(lettore.proposte && lettore.proposte.accogli(global.SN_PANNELLI_APP.nome('foto', id), x, y)),
     });
     // Il pannello è uno per pagina: chi ne ha già uno lo presta (`opts.pannello`), e lo riprende quando la foto si chiude.
-    const opzioni = { ...app.extra, suCambio: () => stringi(), pronto: () => !!corrente && img.complete && img.naturalWidth > 0, scorrevole: null };
+    const opzioni = { ...app.extra, suCambio: () => stringi(), pronto: () => !!corrente && !daPresentare, scorrevole: null };
     let pannello = null;
     pannello = opts.pannello || global.SN_PANNELLO_DESTRO.crea({
       app: global.SN_FOTO_APP.APP, elementi: app.definizioni, ...opzioni, spento: true,
