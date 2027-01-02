@@ -184,7 +184,30 @@ test('«Non mi convince» che non parte: lo dice, e il testo resta per riprovare
   await expect(riquadro.locator('.dash-thanks-item-body')).toHaveText('Inviata, collegata alla #2649.', { timeout: 15_000 });
 });
 
-test('archiviata: nessun riquadro, e «Le tue segnalazioni» la dice chiusa col motivo', async ({ app, openTab }) => {
+test('«Non mi convince» a server in manutenzione: dice che aspetta il server, non che è partita', async ({ app }) => {
+  const page = await laHome(app);
+  await semina(app, [FATTA]);
+  await app.evaluate(() => {
+    const M = process.getBuiltinModule('module');
+    const auth = M._cache[Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x))].exports;
+    Object.assign(auth, { isAdmin: () => false, isSignedIn: () => true });
+    globalThis.SN_MANAGE_REVIEW.canReopen = () => true;
+    globalThis.SN_FEEDBACK.getPublic = async () => ({ _id: 'fbFatta', status: 'done' });
+    globalThis.SN_WALLET_MAIN.haPortafoglio = () => true;
+    globalThis.SN_WALLET_MAIN.chiama = async () => { throw globalThis.SN_MANUTENZIONE.errore(); };
+  });
+  await riapri(page);
+
+  const riquadro = page.locator('#thanksOverlay');
+  await riquadro.getByRole('button', { name: 'Non mi convince' }).click();
+  await riquadro.locator('textarea').fill('Non va ancora.');
+  await riquadro.getByRole('button', { name: 'Invia' }).click();
+  await expect(riquadro.locator('.dash-thanks-item-body'))
+    .toHaveText('Il server è in manutenzione: parte da sola appena torna, collegata alla #2649.', { timeout: 15_000 });
+  await page.screenshot({ path: 'tests/.shots/risolta-manutenzione.png' });
+});
+
+test('archiviata: nessun riquadro, e«Le tue segnalazioni» la dice chiusa col motivo', async ({ app, openTab }) => {
   const page = await laHome(app);
   await semina(app, [{ _id: 'fbArchiviata', status: 'archived', name: 'Un doppione', seq: 804, userNote: '' }]);
   await riapri(page);
