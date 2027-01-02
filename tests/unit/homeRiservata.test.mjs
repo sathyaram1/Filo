@@ -28,6 +28,19 @@ test('un referto scaricato da una pagina di sanità si racconta col solo sito, a
   assert.equal(await raccontato({ testo: 'Referto_Mario_Rossi.pdf', da }), 'un file da fascicolosanitario.gov.it');
   const altro = await H.provenienza(['https://www.wikipedia.org/wiki/Gatto', 'https://www.wikipedia.org/gatto.pdf']);
   assert.equal(await raccontato({ testo: 'gatto.pdf', da: altro }), 'gatto.pdf');
+  const casa = await H.provenienza(['http://192.168.1.5/foto/Mario_in_ospedale.pdf']);
+  assert.equal(await raccontato({ testo: 'Mario_in_ospedale.pdf', da: casa }), 'un file', 'della rete di casa nemmeno il sito');
+});
+
+// Il nome lo sceglie il sito: cercato alla lettera, «2027.zip» toglieva l'anno da ogni frase.
+test('un file fermo che si chiama come un anno o una parola qualunque non storpia i testi', async () => {
+  livello('anticipo');
+  const noti = [{ nomi: ['2027.zip', '2027-01-02.csv', 'esami', 'non', 'scan 3.pdf'], da: await H.provenienza([SANITA]) }];
+  const { nascondi } = await H.riserbo(await D.filtroSicuro(), { noti });
+  const frase = 'Gli esami di guida del 2027-01-02 non sono nel 2027, chiedi a scan 35';
+  assert.equal(nascondi(frase), frase);
+  const sito = 'un file da fascicolosanitario.gov.it';
+  assert.equal(nascondi('Aperti 2027.zip e (scan 3)'), `Aperti ${sito} e (${sito})`);
 });
 
 test('un livello cambiato dopo lo scaricamento vale dal messaggio seguente; senza provenienza «Chiedi sempre» tace il nome', async () => {
