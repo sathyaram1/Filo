@@ -120,6 +120,6 @@ test('un sito senza icona mostra la sua iniziale, mai uno che ce l’ha; spenta 
   await expect.poll(async () => dentro(await di('Senza icona')), { timeout: 20_000 }).toContain('>S</text>');
   await expect.poll(async () => dentro(await di('Con icona')), { timeout: 20_000 }).toContain(VERDE);
 
-  await app.evaluate(() => globalThis.SN_STORAGE.updateSettings({ themeTokens: { 'schede.iniziale': 'spento' } }));
+  await imposta(app, { themeTokens: { 'schede.iniziale': 'spento' } });
   await expect.poll(async () => (await di('Senza icona')).icona, { timeout: 10_000 }).toBe('');
 });
