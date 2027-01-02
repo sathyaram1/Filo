@@ -206,7 +206,11 @@ Se la domanda è ambigua scegli tu l'interpretazione più utile e dilla in capit
     const parti = [`Esempi inventati di feedback: ${JSON.stringify(ESEMPI)}`];
     if (prima) {
       parti.push(`L'app di adesso:\n${JSON.stringify({ nome: prima.nome, capito: prima.capito, giudizio: prima.giudizio ? { domanda: prima.giudizio.domanda, categorie: prima.giudizio.categorie } : null, codice: prima.codice })}`);
-      if (frase) parti.push(`Cambiala così: ${frase}\nSe il giudizio non deve cambiare, ripetilo identico: ogni sua modifica fa rileggere tutti i feedback.`);
+      if (frase) {
+        parti.push(`Cambiala così: ${frase}\nSe il giudizio non deve cambiare, ripetilo identico: ogni sua modifica fa rileggere tutti i feedback.`);
+        parti.push(prima.suo ? 'Il nome l’ha scelto il proprietario: ripetilo identico, a meno che in questa richiesta non ne chieda un altro.'
+          : 'In nome metti quello di adesso se dice ancora il vero, uno nuovo se l’app conta un’altra cosa o se ti viene chiesto.');
+      }
     } else {
       parti.push(`Le app che ci sono già: ${JSON.stringify(esistenti)}`);
       parti.push(nuova ? `Il proprietario vuole un'app nuova anche se una risponde già. La domanda: ${frase}` : `La domanda del proprietario: ${frase}`);
