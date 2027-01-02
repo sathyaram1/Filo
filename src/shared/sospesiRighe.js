@@ -54,10 +54,12 @@
   const viste = new Set();
 
   // `filtro`: quali righe (in chat ciò che è stato chiesto). `vuota(si)`: la pagina nasconde o mostra la sezione.
-  function monta(box, { filtro = () => true, vuota = () => {}, tutte: senzaTaglio = false } = {}) {
+  // `decise`: anche quelle già scartate o tolte che si possono ancora annullare.
+  function monta(box, { filtro = () => true, vuota = () => {}, decise = false } = {}) {
     box.classList.add('sosp-elenco');
     let righe = [];
-    let tutteAperte = senzaTaglio;
+    const fisse = [];
+    let tutteAperte = false;
     let primaVolta = true;
     const aperte = new Set();
     // Ciò che l'utente ha appena deciso qui resta al suo posto col suo esito, finché non lascia la pagina.
