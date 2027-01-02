@@ -947,6 +947,6 @@
     carta, tasto, voceSistema, collegamento, titoloDi, fraseNelPiu, partiNelPiu, conLettera, prendeLettera, predefinita, predefinitaDiPrima, diPartenza, normalizza, vista, posti, misureDi, GRIGLIA_PIENA, vociNelPiu, risolvi, risolviRiferimento, applica, leggiVerso, versoDi, rifiutoVerso,
     ordinaSinistra, descrivi,
     downloadVisibile, lavoriAltrove, sinistra, nascosteSinistra, trovaSinistra, paginaDiAvviso, primoIncontro, homeRidotta,
-    chiaveTimer, chiaveDownload, nomeDiChiave, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
+    chiaveTimer, chiaveDownload, nomeDelTipo, cartaDiAvviso, FRASI_DI_ALTRI, cartePosta,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);
