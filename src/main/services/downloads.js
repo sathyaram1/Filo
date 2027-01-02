@@ -783,7 +783,7 @@ function completa(rec) {
 }
 
 function annunciaArrivato(rec) {
-  if (!scopeOf(rec) && daRaccontare(rec, utenteDavanti())) require('./homeRiservata').raccontaIlFile(rec.filename, pagineDelFile(rec));
+  if (!scopeOf(rec)) ricordaProvenienza(rec, daRaccontare(rec, utenteDavanti()) ? rec.filename : '');
   // Un documento chiesto da chi è ancora lì si apre in Filo, e la scheda fa da avviso (#3494).
   require('./documentiScaricati').arrivato(rec, scopeOf(rec)).catch(() => false).then((aperto) => {
     if (!aperto) avvisaArrivato(rec);
