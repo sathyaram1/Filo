@@ -244,6 +244,7 @@
     const d = new Date(ms);
     return `il ${d.getDate()}/${d.getMonth() + 1} alle ${oraDi(ms)}`;
   }
+  const finoA = (ms, ora = Date.now()) => `fino a ${quandoDetto(ms, ora)}`.replace('fino a alle', 'fino alle').replace('fino a il', 'fino al');
   function inFila(nomi, max = 4) {
     const l = (nomi || []).filter(Boolean);
     if (l.length > max) return `${l.slice(0, max).join(', ')} e altri ${l.length - max}`;
