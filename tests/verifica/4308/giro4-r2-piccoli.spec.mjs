@@ -69,6 +69,34 @@ test('r5 se Windows rifiuta il riavvio, ciò che scrivo dopo si salva ancora', a
   expect(await app.evaluate(({ webContents }) => webContents.getAllWebContents().filter((w) => w.isAudioMuted()).length)).toBe(0);
 });
 
+test('r7 esplora: cosa torna davvero di un modulo dopo il riavvio', async ({ testServer }) => {
+  test.setTimeout(120_000);
+  const userData = cartellaTemporanea('filo-riavvio-');
+  const lancia = () => electron.launch({ args: [...argomentiScala, '.'], env: { ...process.env, FILO_USER_DATA: userData, NODE_ENV: 'test' } });
+  const url = testServer.html('<title>Modulo</title><form><input type="date" id="d"><select id="s"><option>Scegli<option>Roma</select><button>Invia</button></form><div id="e" contenteditable style="width:400px;height:60px"><p>Ieri.</p></div>');
+  const apri = async (a) => { let p; await expect.poll(() => { p = a.windows().find((w) => w.url() === url); return !!p; }, { timeout: 20000 }).toBe(true); await p.waitForLoadState(); await p.waitForTimeout(2500); return p; };
+  const leggi = (p) => p.evaluate(() => [d.value, s.value, e.innerText]);
+  let a = await lancia();
+  try {
+    await homeIntera(a);
+    await home(a);
+    await windowsFinto(a);
+    await (await primaFinestra(a)).evaluate((u) => window.filoShell.tabs.open(u), url);
+    const p = await apri(a);
+    await p.locator('#d').focus(); await p.keyboard.type('02031990');
+    await p.locator('#s').focus(); await p.keyboard.press('ArrowDown');
+    await p.locator('#e').click(); await p.keyboard.press('ControlOrMeta+End'); await p.keyboard.type(' E una frase nuova.');
+    await p.waitForTimeout(2000);
+    console.log('prima', await leggi(p));
+    await a.evaluate(async () => { const R = globalThis.SN_RIAVVIO_PC_MAIN; await R.chiedi({ conferma: true }); console.log('righe', JSON.stringify(R.vista().righe)); await R.conferma(); });
+    await expect.poll(() => pc(a, 'riavvii')).toBe(1);
+    process.kill(a.process().pid, 'SIGKILL');
+    await chiudiApp(a, { tetto: 1000 });
+    a = await lancia();
+    console.log('dopo', await leggi(await apri(a)));
+  } finally { await chiudiApp(a); }
+});
+
 test('r6 due clic in fretta su «Riavvia adesso» e «Chiudi e riavvia»: un riavvio solo', async ({ app }) => {
   await app.evaluate(async () => { const g = globalThis.__pc; g.finestre = [g.f('Excel', 11, '<img src=x onerror=alert(1)> ' + 'A'.repeat(400))]; await globalThis.SN_RIAVVIO_PC_MAIN.giro(); });
   await carta(casa).getByRole('button', { name: 'Riavvia adesso' }).dblclick();
