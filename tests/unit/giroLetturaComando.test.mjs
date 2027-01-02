@@ -265,10 +265,12 @@ test('il manutentore lancia il compito con istruzioni fisse, ne vede l\'esito a 
     corpi.push(b);
     return { status: 200, ok: true, text: async () => JSON.stringify(risposte[b.op]) };
   };
-  t.after(() => { globalThis.fetch = prima; });
+  // Nel repo, in una sessione del manutentore, dispatch lascia biglietto e ruolo, che vincono sulla chiave (#4636).
+  const root = cartellaTemporanea('giro-manutentore-');
+  t.after(() => { globalThis.fetch = prima; togliCartella(root); });
   const { main } = await import('../../scripts/manutentore.mjs');
   const env = { FILO_MANUTENTORE_KEY: 'chiave-di-prova' };
-  const lancia = await cattura(() => main(['giro', 'lancia'], { env, root: ROOT }));
+  const lancia = await cattura(() => main(['giro', 'lancia'], { env, root }));
   assert.equal(lancia.codice, 0, lancia.testo);
   assert.equal(corpi[0].op, 'compito');
   assert.equal(corpi[0].dati.ambito, 'giro_lettura', 'il compito legge col biglietto suo, non con la chiave del manutentore');
