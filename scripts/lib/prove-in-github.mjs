@@ -97,8 +97,7 @@ export function rossiDalRegistro(testo, max = 120) {
   const fine = righe.findIndex((r) => r.startsWith('##[error]Process completed'));
   const delPasso = fine < 0 ? righe : righe.slice(0, fine);
   const primo = delPasso.findIndex((r) => /^\s+1\) tests\//.test(r));
-  const scelte = primo < 0 ? delPasso.filter((r) => /^\s*not ok\b|\[test:unit\].*(?:ROSSO|✖)|^\s+✖/.test(r)) : delPasso.slice(primo);
-  const buone = scelte.length ? scelte : delPasso.slice(-40);
+  const buone = primo < 0 ? delPasso.slice(-40) : delPasso.slice(primo);
   return buone.length > max ? [...buone.slice(0, max), `… altre ${buone.length - max} righe nel registro`] : buone;
 }
 
