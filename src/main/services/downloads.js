@@ -213,7 +213,9 @@ function downloadsDir() {
 // Il percorso di uno scaricamento ancora vivo è preso anche se sul disco non c'è ancora: tre copie dello stesso file
 // avviate insieme si scrivevano una sull'altra e ne restava una (#440).
 // Si chiede al DownloadItem e non alla voce: quella di un incognito chiuso sparisce mentre il file scende ancora.
-function percorsoPreso(p) {
+// Il nome definitivo di uno non ancora intero è preso anche lui: sul disco per ora c'è solo il pezzo.
+function percorsoPreso(p, tranne = null) {
+  for (const r of Riprese.tutte()) if (r !== tranne && r.savePath && nonFinito(r) && stessoPercorso(r.savePath, p)) return true;
   for (const item of liveItems.values()) {
     let preso = '';
     try { preso = item.getSavePath(); } catch (_) {}
