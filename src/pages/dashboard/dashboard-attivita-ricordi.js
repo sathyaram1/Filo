@@ -265,7 +265,12 @@
     const r = rigaDi(target);
     if (!r) return [];
     const voce = (label, nome, onClick) => ({ type: 'item', icon: icona(nome), label, elemento: r.el, onClick });
-    if (r.azione) return [voce('Copia il testo', 'copy', () => copia(testoTrascinato(r)))];
+    if (r.azione) {
+      return [
+        voce('Copia il testo', 'copy', () => copia(testoTrascinato(r))),
+        ...(fileDi(r) ? [voce('Mostra nella cartella', 'openTab', () => global.SN_DASH_ATT_FILE.mostraNellaCartella(r.el, { percorso: fileDi(r) }))] : []),
+      ];
+    }
     if (r.fermati) {
       const uno = r.fermati.length === 1;
       return [
