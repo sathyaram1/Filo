@@ -1028,10 +1028,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
       // 'cancelled' (annullato dall'utente) o 'interrupted' (rete caduta, 4xx/5xx,
       // spazio finito): niente silenzio.
       rec.state = state === 'cancelled' ? 'cancelled' : 'interrupted';
-      // Rifiutato, il nome arrivato è della pagina d'errore («listino.txt»): vale quello del collegamento.
-      if (rec._nomeDelLink && rifiuto()) { rec._nome = rec._nomeDelLink; rec.filename = rec._nomeDelLink; }
-      if (rec.state === 'interrupted' && ripiegaSullaPagina(rec)) return;
-      if (rec.state === 'interrupted' && !rec.receivedBytes) rec.nota = rifiuto();
+      Riprese.dimentica(rec);
       persist();
       broadcast('error', rec);
       contaFine(rec);
