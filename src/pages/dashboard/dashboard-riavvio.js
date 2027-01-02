@@ -75,7 +75,7 @@
     const riprova = s.mancano.length ? { etichetta: 'Riprova', forte: true, titolo: 'Riapro ciò che manca', fai: fai('riprova') } : null;
     return {
       ...base, icona: 'reload', titolo: 'Windows', stato: s.frase, hover: elenco.length ? `È tornato: ${elenco.join(', ')}` : '',
-      principale, secondaria: null, etichettaTogli: 'Togli',
+      principale: riprova || perche, secondaria: riprova && perche, etichettaTogli: 'Togli',
       voci: aperta ? (s.tornati || []).map((t) => ({ testo: t.testo, coda: t.coda, codaLunga: true, titolo: t.titolo || t.testo })) : [],
       dettaglio: elenco.map((t) => `- ${t}`),
       ...(elenco.length ? { apri: gira } : {}),
