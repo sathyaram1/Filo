@@ -438,7 +438,7 @@ async function riavvia(mia, { f, rit, programmi, ancora = () => true }) {
   st.permesso = null;
   const indietro = async (causa) => {
     Object.assign(st, { ricordo: null, ...prima });
-    if (solo) st.nonPrimaDi = R().domani(_dip.adesso());
+    if (solo) st.nonPrimaDi = R().finoADomani(_dip.adesso());
     await salva();
     if (!st.aspettaDa || !(await config()).acceso) await unaVolta(false);
     if (mia !== corsa) return;
