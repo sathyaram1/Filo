@@ -378,14 +378,7 @@
     };
     const y = n.elenco.scrollTop;
     if (si && !S.qui) { const doc = posti.posti.find((x) => x.id === 'documenti') || posti.posti[0]; if (doc) { const r = pronte.get(doc.p) || await leggi(doc.p); if (r.ok && aperta && !S.qui) { metti(r); send({ type: MSG().CARTELLE_GUARDA, p: r.p }).catch(() => {}); ricorda(); } } }
-    const fermo = matchMedia('(prefers-reduced-motion: reduce)').matches || !document.startViewTransition || document.visibilityState !== 'visible';
-    if (fermo) fai();
-    else {
-      document.documentElement.classList.add('file-passa');
-      const t = document.startViewTransition(fai);
-      t.finished.finally(() => document.documentElement.classList.remove('file-passa')).catch(() => {});
-      await t.updateCallbackDone.catch(() => {});
-    }
+    scivola(si, fai);
     n.elenco.scrollTop = y;
     const s = lista.scelti();
     if (s.length) lista.vedi(s[0].p);
