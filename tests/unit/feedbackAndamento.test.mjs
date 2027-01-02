@@ -37,7 +37,7 @@ test('la finestra: senza inizio parte dal primo dato, non va oltre oggi, oltre i
   assert.ok(lunga.troppi > A.GIORNI_MAX && lunga.giorni.length === 0);
 });
 
-test('arrivi per giorno e origine: le sei classi chieste, il resto in «altro», il filtro per mittente vale', () => {
+test('arrivi per giorno e origine: le tre origini, il filtro per origine vale', () => {
   const g = '2026-12-09T10:00:00';
   const fbs = [
     { createdAt: g, mittenteClasse: 'utente' },
