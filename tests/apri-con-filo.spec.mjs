@@ -147,9 +147,14 @@ test('Preferenze su Linux: il clic cambia subito, e «Annulla» rimette il progr
 });
 
 test('Preferenze su Linux: se «Annulla» non riesce lo dice, e le frasi si leggono bene', async ({ app, openTab }) => {
-  await sistema(app, 'linux', { jpg: 'foto', jpeg: 'foto', gif: 'foto', webp: 'foto', png: 'filo' });
+  await sistema(app, 'linux', { jpg: 'filo', png: 'filo' });
   const prefs = await openTab('filo://preferences/preferences.html#sec-doppio-clic');
   const foto = prefs.locator('.dc-riga[data-tipo="foto"]');
+  await expect(foto).toContainText('Filo');
+  await foto.click();
+  await conAvviso(app, 'Le foto: su questo computer non c\'è un altro programma che le apra.');
+  await sistema(app, 'linux', { jpg: 'foto', jpeg: 'foto', gif: 'foto', webp: 'foto', png: 'filo' });
+  await prefs.reload();
   await expect(foto).toContainText('Visore per .jpg, .jpeg, .gif e .webp, Filo per .png');
   await foto.click();
   const avviso = await conAvviso(app, 'Le foto si aprono con Filo.');
