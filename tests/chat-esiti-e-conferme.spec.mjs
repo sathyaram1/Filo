@@ -313,6 +313,9 @@ test('#1685 comando confermato al bottone: riaperta dopo un riavvio, la riga dic
     await turnoFinito(page);
     await okAlBottone(page, bottoneCartella(page, 'nuova'));
     await expect.poll(() => esitiDi(app, 'crea la cartella nuova'), { timeout: 8_000 }).toEqual(['fatto']);
+    // L'esito si scrive prima che Filo riprenda: finita dopo il riavvio finto, la ripresa rimetterebbe il turno in memoria.
+    await expect.poll(() => quanteChiamate(app), { timeout: 8_000 }).toBe(2);
+    await turnoFinito(page);
     await riapri(app, page, 'crea la cartella nuova');
     const bolla = page.locator('.dash-bubble-filo', { hasText: 'Creo la cartella.' });
     await expect(bolla.locator('.dash-activity-row')).toHaveText(/Comando eseguito.*mkdir.*nuova/, { timeout: 8_000 });
