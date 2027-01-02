@@ -972,7 +972,7 @@ function crea(dip = {}) {
     const c = aperta || ripiego;
     if (!c || !['approvata', 'rifiutata'].includes(esito)) return false;
     seguitoDeciso(c, esito);
-    return confermaDecisa(c.tipo, c.info, esito);
+    return !giaContata(c) && confermaDecisa(c.tipo, c.info, esito);
   }
   function scaduteLeConferme() {
     const ora = adesso();
