@@ -173,8 +173,8 @@ feedback è un array di oggetti in sola lettura:
 - id (stringa), numero ("4302" o "4302.1"), titolo, testo
 - arrivato, aggiornato, risolto, fuso: millisecondi, o null se non c'è la data. fuso è quando il suo lavoro è stato fuso.
 - fusione: l'identificativo della fusione, '' se non c'è. Più feedback possono avere la stessa fusione: per contare le fusioni conta gli identificativi diversi, ognuno nel giorno della prima data.
-- stato: unlabeled, suspicious_file, attack, spam, design, aligned (ricevuti); todo, working, revision_capability, revision_security (fila); done (risolto); archived, attack_confirmed, spam_confirmed (archiviati)
-- gruppo: ricevuti, fila, risolti, archiviati
+- gruppo: la lista di Gestione in cui il proprietario lo vede: ricevuti (da giudicare), aspettano (lavori fermi su una sua decisione), fila (approvati, e risolti non ancora usciti in una versione), risolti (usciti), archiviati; '' se è unito a un altro feedback, che si conta al suo posto. Per contare una lista usa gruppo, mai stato, o il numero non è quello che lui vede.
+- stato: a che punto è il lavoro: unlabeled, suspicious_file, attack, spam, design, aligned (da giudicare); todo, working, revision_capability, revision_security (in lavorazione); done (risolto); archived, attack_confirmed, spam_confirmed (archiviato)
 - priorita: 3 (emergenza), 2, 1, 0
 - origine: utenti, tu (il proprietario), routine (gli agenti)
 - categoria: solo se chiedi un giudizio, vedi sotto
