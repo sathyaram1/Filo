@@ -169,6 +169,7 @@
     const menu = suoi ? [...suoi.prima] : [];
     if (!suoi && v.tasto) menu.push({ etichetta: X.etichettaUso(v), fai: () => usaDalMenu(v, b, dove) });
     else if (!suoi && (v.url || v.sistema)) menu.push({ etichetta: `Apri ${v.titolo}`, fai: () => usaDalMenu(v, b, dove) });
+    if (v.id === 'file') menu.push({ etichetta: 'Apri a tutta scheda', fai: () => { X.apriFile({ tutta: true }); if (dove === 'fuori') apri(false); } });
     if (dove === 'vista') menu.push(...vociGriglia(v));
     menu.push(...vociPresenza(v));
     const lettera = X.vociLettera(v.id, v.titolo);
