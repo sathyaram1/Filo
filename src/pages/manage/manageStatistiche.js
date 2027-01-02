@@ -802,7 +802,7 @@
       }
     }
 
-    // Finestra, mittenti e riquadri: un solo ascoltatore per la scheda.
+    // Finestra, origini e riquadri: un solo ascoltatore per la scheda.
     if (mgFsBody) {
       document.getElementById('mgFsRoot').addEventListener('click', (e) => {
         const chipR = e.target.closest('[data-fs-range]');
