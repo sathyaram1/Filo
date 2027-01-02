@@ -140,7 +140,7 @@ test('il filtro per origine tiene solo le origini scelte', () => {
   });
   assert.equal(soloProber.ricevuti.totale, 2);
   assert.deepEqual(soloProber.ricevuti.creatori.map((c) => [c.kind, c.n]), [['routine', 2]]);
-  // …ma il conto di OGNI mittente resta quello vero: è il numero scritto nella
+  // …ma il conto di OGNI origine resta quello vero: è il numero scritto nella
   // pasticca, e serve a decidere quale accendere dopo. Col filtro acceso le
   // pasticche spente andavano tutte a zero.
   assert.deepEqual(
