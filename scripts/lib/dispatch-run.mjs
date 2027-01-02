@@ -872,6 +872,15 @@ export function emit(bucket, ctx) {
   // Un guasto (`halt`) non è un ruolo: si cancella il marcatore, altrimenti
   // quello del giro precedente sopravviverebbe a un giro che non ha lavorato e
   // finirebbe nella provenienza di un feedback altrui.
+  // `assente`: il ramo sul server non c'è, il lavoro sta tutto nell'app. Senza saperlo la parte del server si dà per esistente.
+  const parteServer = ctx?.lavoroServer && bucket.serverPronto?.stato?.partenza !== 'assente'
+    ? { clone: cartellaCloneServer().split('\\').join('/') } : null;
+  const chiusura = bucket.role === 'verifier' && ctx?.scope === 'chiusura';
+  const confronto = chiusura ? confrontoDellaChiusura(ctx.perimetro, parteServer) : null;
+  if (chiusura && !confronto) {
+    process.stderr.write('[dispatch] il commit approvato prima della bocciatura non fa da confronto: consegno la verifica piena\n');
+    ctx = { ...ctx, scope: 'pieno', perimetro: null };
+  }
   const ambito = bucket.role === 'verifier' ? verifierScope(ctx && ctx.scope) : { scope: '', sconosciuto: false };
   // `dal`: per chi verifica un riallineamento il commit verificato; per chi riallinea la base del confronto alla consegna
   // (SPEC-RIDISEGNO-LAVORO.md §3, regola 3): lo sha verificato se il server lo manda, sennò la punta che riceve.
