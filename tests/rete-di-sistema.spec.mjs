@@ -57,8 +57,10 @@ test('un certificato che conosce solo il computer: la chiamata arriva, una volta
       const r = await fetch(scrivi, { method: 'POST', headers: { Authorization: 'Bearer chiave', 'Content-Type': 'application/json' }, body: '{"a":1}' });
       const testo = await r.text();
       const scaduta = await fetch(appesa, { signal: AbortSignal.timeout(1500) }).then((x) => x.text()).then(() => 'finita', (e) => e.name);
-      return { stato: r.status, testo, scaduta };
-    }, { scrivi: rete.url('/scrivi'), appesa: rete.url('/appesa') });
+      const caduta = await fetch(rotta).then((x) => x.text())
+        .then(() => 'finita', (e) => (globalThis.SN_CHAT_ERRORS.isTransientNetwork(e) ? 'rete' : String(e && e.message)));
+      return { stato: r.status, testo, scaduta, caduta };
+    }, { scrivi: rete.url('/scrivi'), appesa: rete.url('/appesa'), rotta: rete.url('/rotta') });
     expect(esito).toMatchObject({ stato: 200, testo: expect.stringContaining('alfa/uno') });
     expect(rete.richieste.filter((r) => r.via === '/scrivi')).toEqual([
       expect.objectContaining({ metodo: 'POST', corpo: '{"a":1}', auth: 'Bearer chiave', cookie: '' }),
