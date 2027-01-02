@@ -133,4 +133,4 @@ function crea({
   return { cercaIconaSito };
 }
 
-module.exports = { crea, sitoDi, copieDi, copiaInScheda, ...crea(), MAX_COPIE, RIPROVA_MS };
+module.exports = { crea, sitoDi, copieDi, copiaInScheda, senzaIcona, ...crea(), MAX_COPIE, RIPROVA_MS };
