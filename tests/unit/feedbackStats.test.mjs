@@ -445,7 +445,7 @@ test('un lavoro senza nessuna verifica non entra nella torta', () => {
   assert.equal(r.giri.media, null);
 });
 
-test('il filtro per creatore vale anche sui numeri che arrivano dal registro', () => {
+test('il filtro per origine vale anche sui numeri che arrivano dal registro', () => {
   const lista = [
     fb({ seq: 1, clientId: 'routine:prober', status: 'done' }),
     fb({ seq: 2, clientId: 'utente-abc', status: 'done' }),
