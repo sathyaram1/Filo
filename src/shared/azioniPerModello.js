@@ -30,6 +30,7 @@
     RIMETTI_CHAT: ['_titolo'],
     VAI_ALLA_CHAT: ['_titolo'],
     RITIRA_FEEDBACK: ['_titolo'],
+    IN_SOSPESO: ['_titolo'],
     CARTA_HOME: ['_nelPiu'],
     BARRA_SITI: ['_nelPiu'],
   };
