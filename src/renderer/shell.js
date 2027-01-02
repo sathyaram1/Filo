@@ -2101,6 +2101,8 @@
         ).then(() => { if (panelOpen) renderPanel(); }),
         mostraNellaPagina: () => { api.tabs.open(`filo://downloads/downloads.html?mostra=${encodeURIComponent(r.id)}`); closePanel(); },
         riprova: () => riprovaDownload(r.id),
+        riprovaAdesso: () => riprovaDownload(r.id),
+        rimedia: () => rimediaDownload(r.id),
         riscarica: () => api.downloads.riscarica(r.id).then(dopo).catch(() => {}),
         rimuovi: () => api.downloads.remove(r.id).then((res) => syncFromList(res)).catch(() => {}),
       };
