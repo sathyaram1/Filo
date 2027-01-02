@@ -2382,47 +2382,10 @@
       <button type="button" class="sn-btn" id="mgSignIn">Accedi</button>
     </div>
 
-    <!-- Sezioni (SPEC-DOMANDE §2.1): la tabella sezione → schede sta in manageReview.js (SEZIONI). -->
-    <nav class="mg-sezioni" id="mgSezioni" role="tablist" aria-label="Sezioni di Gestione">
-      <button type="button" class="mg-sezione" data-sezione="domande" role="tab">Domande<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione mg-sezione--active" data-sezione="feedback" role="tab">Feedback<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="routine" role="tab">Routine<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="utenti" role="tab">Utenti<span class="mg-sezione-count"></span></button>
-      <button type="button" class="mg-sezione" data-sezione="predefinite" role="tab">Impostazioni predefinite<span class="mg-sezione-count"></span></button>
-      <!-- Lente di ricerca "a senso": cerca un feedback per SIGNIFICATO fra TUTTE le schede. -->
-      <button type="button" class="mg-search-toggle" id="mgSearchToggle"
-        title="Cerca un feedback a senso" aria-label="Cerca un feedback" aria-expanded="false"></button>
-    </nav>
+    <!-- Le viste (#4302) sono app della griglia a destra: il catalogo sta in pannelliApp.js, la griglia in manageApp.js. -->
 
-    <nav class="mg-tabs" id="mgTabs" role="tablist">
-      <button type="button" class="mg-tab" data-tab="domande" role="tab" hidden>Da rispondere</button>
-      <button type="button" class="mg-tab" data-tab="domande-smistamento" role="tab" hidden>In smistamento</button>
-      <button type="button" class="mg-tab" data-tab="domande-lavoro" role="tab" hidden>In lavorazione</button>
-      <button type="button" class="mg-tab" data-tab="domande-automatiche" role="tab" hidden>Risposte automatiche</button>
-      <button type="button" class="mg-tab" data-tab="domande-archivio" role="tab" hidden>Archivio</button>
-      <button type="button" class="mg-tab mg-tab--active" data-tab="inbox" role="tab">Ricevuti</button>
-      <button type="button" class="mg-tab" data-tab="waiting" role="tab">Aspettano</button>
-      <button type="button" class="mg-tab" data-tab="queue" role="tab">Fila</button>
-      <button type="button" class="mg-tab" data-tab="resolved" role="tab">Risolti</button>
-      <button type="button" class="mg-tab" data-tab="archived" role="tab">Archiviati</button>
-      <button type="button" class="mg-tab" data-tab="fbstats" role="tab">Statistiche feedback</button>
-      <button type="button" class="mg-tab" data-tab="stats" role="tab"
-        title="Red Team, Bacheca e Deck builder: chi li vede oltre a te">In pausa</button>
-      <button type="button" class="mg-tab" data-tab="automation" role="tab" hidden>Automazioni</button>
-      <button type="button" class="mg-tab" data-tab="compiti" role="tab" hidden>Compiti</button>
-      <button type="button" class="mg-tab" data-tab="ricorrenti" role="tab" hidden
-        title="I compiti che il server crea da solo, alla loro ora">Compiti ricorrenti</button>
-      <button type="button" class="mg-tab" data-tab="crediti" role="tab" hidden>Crediti</button>
-      <button type="button" class="mg-tab" data-tab="log" role="tab" hidden>Log</button>
-      <button type="button" class="mg-tab" data-tab="utenti" role="tab" hidden>Inviti e utenti</button>
-      <button type="button" class="mg-tab" data-tab="contatori" role="tab" hidden
-        title="Come si usa Filo: le somme dei contatori anonimi, mai una copia sola">Contatori</button>
-      <button type="button" class="mg-tab" data-tab="predefiniti" role="tab" hidden>Modelli predefiniti</button>
-      <button type="button" class="mg-tab" data-tab="partenze" role="tab" hidden>Altre impostazioni</button>
-    </nav>
-
-    <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le quattro sezioni non si
-       disegnano. Questa riga dice perché. -->
+    <!-- Lo stato viaggia cifrato: senza la chiave dell'owner non si legge, e allora le liste non si dividono. Questa riga
+       dice perché. -->
     <p class="mg-no-sections" id="mgNoSections" hidden></p>
 
     <div class="mg-searchbar" id="mgSearchBar" hidden>
