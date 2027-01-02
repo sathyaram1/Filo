@@ -241,8 +241,8 @@ test('una domanda assorbita per sbaglio si riapre, e quella che la assorbiva non
   await k.locator('button[data-fai="riapri"]').click();
   await expect(k.locator('.mg-dq-msg')).toHaveText('Riaperta: ora è fra quelle da rispondere.');
   expect(await app.evaluate(() => globalThis.__mandati.at(-1))).toEqual({ type: 'domanda_riapri', id: 'D-41' });
-  await expect(page.locator('.mg-tab[data-tab="domande"]')).toHaveText('Da rispondere (2)');
-  await page.locator('.mg-tab[data-tab="domande"]').click();
+  await expect.poll(() => contoScheda(page, 'domande')).toBe('2');
+  await apriScheda(page, 'domande');
   await riga('D-40').click();
   await expect(scheda('D-40').locator('.mg-dq-assorbite-sez .mg-dq-legame')).toHaveText(['D-42']);
 });
