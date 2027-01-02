@@ -236,11 +236,6 @@ export const PASSI = {
     const libera = await occupaICore();
     let carico;
     try { carico = riassuntoLettere(await scriviMisurando(p, a.selettore, testo)); } finally { libera(); }
-    console.log('[provvisorio] priorità', await ctx.app.evaluate(({ app, webContents, BrowserWindow }) => {
-      const os = process.getBuiltinModule('node:os');
-      const di = new Map(webContents.getAllWebContents().map((w) => [w.getOSProcessId(), w.getURL().slice(0, 40)]));
-      return JSON.stringify({ fuoco: !!BrowserWindow.getFocusedWindow(), p: app.getAppMetrics().map((m) => { let v; try { v = os.getPriority(m.pid); } catch (e) { v = e.code; } return `${m.type}:${di.get(m.pid) || ''}=${v}`; }) });
-    }));
     ctx.lettere = {
       letteraMs: scarico.mediana, letteraPeggioreMs: scarico.peggiore,
       letteraCaricoMs: carico.mediana, letteraCaricoPeggioreMs: carico.peggiore,
