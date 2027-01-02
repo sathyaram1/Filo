@@ -43,7 +43,7 @@ const CONTI = /m\.values\(\)\.join\('#'\)\.matches\('([^']+)'\)/.exec(corpo('con
 // Le regole applicate a un documento come le applica il server: chiavi e valori uniti in una stringa ciascuno.
 function passa(doc) {
   for (const [campo, r] of Object.entries(MAPPE)) {
-    const v = doc[campo];
+    const v = doc[campo] ?? (RITIRATE.includes(campo) ? {} : undefined);
     if (!v || typeof v !== 'object' || Array.isArray(v)) return `${campo} non è una mappa`;
     const k = Object.keys(v).join('#');
     const valori = Object.values(v);
