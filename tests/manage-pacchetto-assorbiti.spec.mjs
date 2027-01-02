@@ -40,9 +40,9 @@ const conto = (page, name) => expect.poll(() => contoScheda(page, name));
 
 test('gli assorbiti non stanno nelle liste né nei conteggi; il pacchetto sì', async ({ openTab }) => {
   const page = await apriPagina(openTab);
-  await expect(tab(page, 'queue')).toHaveText('Fila (2)');
-  await expect(tab(page, 'archived')).toHaveText('Archiviati (1)');
-  await expect(tab(page, 'resolved')).toContainText('(1)');
+  await conto(page, 'queue').toBe('2');
+  await conto(page, 'archived').toBe('1');
+  await conto(page, 'resolved').toBe('1');
   await apriScheda(page, 'archived');
   await expect(page.locator('.mg-item[data-id="z1"]')).toBeVisible();
   for (const id of ['a1', 'a2']) await expect(page.locator(`.mg-item[data-id="${id}"]`)).toHaveCount(0);
