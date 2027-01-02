@@ -394,6 +394,117 @@ test('in chat «riavvia» mostra l’elenco e basta, anche col PC libero', async
   assert.equal(c.riavvii, 1);
 });
 
+const alle = (giorno, ore, minuti = 0) => new Date(2027, 0, giorno, ore, minuti).getTime();
+const sveglieAlle = (...ms) => Disco.set({ [globalThis.SN_CONST.STORAGE_KEYS.FILO_TIMERS]: ms.map((x, i) => ({ id: `s${i}`, kind: 'alarm', label: 'Sveglia', endsAt: new Date(x).toISOString() })) });
+const aParole = async (operazione, minuti) => Azione.perModello((await Azione.RIAVVIO_PC({ operazione, ...(minuti ? { minuti } : {}) })).output);
+
+test('«stanotte non riavviare» ferma anche il riavvio da solo fino al mattino dopo; «riprendi» e «riavvia stanotte», detti dopo, vincono', async () => {
+  c.adesso = alle(5, 23);
+  await aParole('annulla');
+  assert.equal((await Riavvio.fermo()).fino, alle(6, 8));
+  await giri(60);
+  Riavvio._azzera();
+  await giri(60);
+  assert.deepEqual([c.riavvii, c.avvisi], [0, 0], 'né quella notte, né dopo che Filo si è riaperto');
+  c.adesso = alle(6, 8, 1);
+  await giri();
+  assert.equal(c.riavvii, 1);
+  await St.setRaw(Riavvio.CHIAVE, null);
+  Riavvio._azzera();
+  await aParole('annulla', 3 * 24 * 60);
+  await aParole('riprendi');
+  await giri();
+  assert.equal(c.riavvii, 2);
+});
+
+test('«riavvia stanotte» tiene sveglio il PC da subito fino al tentativo, e mai a batteria', async () => {
+  c.adesso = alle(5, 22);
+  c.fermoS = 5;
+  await aParole('quando', 120);
+  assert.equal(c.svegli, 1);
+  c.fermoS = 40 * 60;
+  await giri(3);
+  assert.deepEqual([c.svegli, c.riavvii], [1, 0]);
+  c.stato = { corrente: false };
+  await giri(1);
+  assert.equal(c.svegli, 0);
+  c.stato = {};
+  await giri(1);
+  assert.equal(c.svegli, 1);
+  c.adesso = alle(6, 0, 1);
+  await giri();
+  assert.deepEqual([c.svegli, c.riavvii], [0, 1]);
+});
+
+test('«riavvia stanotte» conta le sveglie dall’ora del riavvio: quella delle 7 lo fermerebbe, quella di mezzanotte no', async () => {
+  c.adesso = alle(5, 15);
+  c.fermoS = 5;
+  c.stato = { password: true };
+  await sveglieAlle(alle(6, 0));
+  assert.deepEqual((await Riavvio.programma(12 * ORA)).impedisce, []);
+  await sveglieAlle(alle(6, 0), alle(6, 7));
+  const r = await Riavvio.programma(12 * ORA);
+  assert.deepEqual([r.impedisce, r.sveglia], [['sveglia'], alle(6, 7)]);
+});
+
+test('il riavvio chiesto e non fatto lo dice la carta quando l’utente torna, col motivo', async () => {
+  c.adesso = alle(5, 22);
+  c.finestre = [finestra('Excel')];
+  await aParole('quando', 300);
+  c.adesso = alle(6, 3, 1);
+  await giri(3);
+  c.adesso = alle(6, 8);
+  c.fermoS = 5;
+  await giri(1);
+  assert.equal((await carta()).saltato, 'Alle 03:00 non ho riavviato: era aperto Excel.');
+});
+
+test('«Ricordamelo stasera» torna anche col riavvio da solo spento, resta finché non si risponde, e prima dell’ora di Windows', async () => {
+  await St.updateSettings({ riavvioPc: { acceso: false } });
+  Object.assign(c, { adesso: alle(5, 11), fermoS: 5 });
+  await giri(1);
+  assert.equal((await Riavvio.ricorda()).quando, alle(5, 20));
+  await giri(2);
+  assert.equal(await carta(), null);
+  c.adesso = alle(5, 20, 1);
+  await giri(5);
+  assert.ok(await carta());
+  await Riavvio.piuTardi();
+  await giri(2);
+  assert.equal(await carta(), null);
+  c.stato = { scade: alle(5, 23) };
+  await giri(1);
+  assert.equal((await Riavvio.ricorda(4 * ORA)).quando, alle(5, 22));
+});
+
+test('chi lavora si vede già nel primo elenco, e il sì aspetta la seconda lettura', async () => {
+  c.finestre = [finestra('Premiere')];
+  c.processi = [{ p: 'Premiere'.length, a: 1, e: 'C:\\Programmi\\Premiere.exe', c: 0, b: 60 * 1024 * 1024 }];
+  let intanto;
+  c.passa = () => { intanto = Riavvio.conferma(); assert.deepEqual([Riavvio.vista().fase, Riavvio.vista().guardo], ['elenco', true]); };
+  await Riavvio.chiedi();
+  assert.deepEqual([(await intanto).ok, Riavvio.vista().guardo, c.chiusi], [false, false, []]);
+  assert.match(Riavvio.vista().righe[0].testo, /Premiere sta lavorando/);
+});
+
+test('senza niente di aperto «Riavvia adesso» guarda lo stesso chi lavora vicino all’orologio', async () => {
+  c.processi = [{ p: 7, a: 1, e: 'C:\\Nuvola\\nuvola.exe', c: 0, b: 60 * 1024 * 1024 }];
+  await Riavvio.chiedi();
+  assert.deepEqual([c.riavvii, Riavvio.vista().righe.map((r) => r.testo)], [0, ['nuvola sta lavorando: si interrompe']]);
+});
+
+test('una finestra in incognito di Chrome si dice prima del sì, senza il suo titolo, e dopo la riga conta quelle tornate', async () => {
+  c.finestre = [finestra('chrome', { nome: 'Chrome', titolo: 'Posta - Google Chrome' }), finestra('chrome', { nome: 'Chrome', h: 'h2', titolo: 'Regalo per Anna - Google Chrome (Incognito)' })];
+  c.allaChiusura = () => { c.finestre = []; return {}; };
+  await Riavvio.chiedi();
+  const [r] = Riavvio.vista().righe;
+  assert.deepEqual([r.coda, r.rischio, r.titolo], ['la finestra in incognito non torna', true, 'Chrome\nPosta - Google Chrome']);
+  await Riavvio.conferma();
+  await finoA(() => c.riavvii);
+  await dopoIlRiavvio();
+  assert.match((await rigaDopo()).frase, /Chrome è tornato con 1 finestra su 2: quelle in incognito non tornano\.$/);
+});
+
 test('dalle finestre di Windows: Filo ed Esplora file non contano, la copia sì', () => {
   const io = 'C:\\Filo\\Filo.exe';
   const w = (exe, altro = {}) => ({ h: 1, p: 1, exe, titolo: 't', ...altro });
