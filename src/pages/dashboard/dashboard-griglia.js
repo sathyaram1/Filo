@@ -349,7 +349,8 @@
         mostraOmbra(null);
         X.ferma(false);
         if (ev && ev.type === 'pointerup' && scelta && (scelta.posto.w !== da.w || scelta.posto.h !== da.h)) {
-          X.muovi({ tipo: 'misura', carta: id, misura: [scelta.posto.w, scelta.posto.h] });
+          const { w, h } = scelta.posto;
+          X.muovi({ tipo: 'misura', carta: id, misura: [w, h], passo: w * h < da.w * da.h ? -1 : 1 });
         }
       };
       const esc = (ev) => { if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); fine(null); } };
