@@ -853,6 +853,7 @@ async function nominaDaSolo(rec) {
 // #1274.1 — un file nato su una pagina delicata o della rete di casa non va al modello dei nomi senza una richiesta per
 // lui: conta la pagina della scheda, quella che l'ha aperta e il primo indirizzo, non solo quello del file; un'immagine anche dalla sua impronta,
 // che uno screenshot fatto lì si porta dietro (immaginiDelicate.js). Nel dubbio resta fuori.
+const pagineDelFile = (rec) => [rec._pagina, rec._apertaDa, rec._primo, rec.url];
 async function restaFuoriDalModello(rec, percorso, tipo) {
   const D = globalThis.SN_DELICATE;
   if (!D) return true;
