@@ -79,7 +79,7 @@
 
   // Le righe di Preferenze, nell'ordine: prima ciò che si guarda, poi ciò che di solito si modifica altrove.
   const RIGHE = Object.freeze(FAMIGLIE.filter((f) => f.riga === f.id)
-    .map((f) => Object.freeze({ id: f.id, nome: f.nome, plurale: f.plurale, propone: !!f.propone, ext: Object.freeze(FAMIGLIE.filter((x) => x.riga === f.id).flatMap((x) => Object.keys(x.ext))) })));
+    .map((f) => Object.freeze({ id: f.id, nome: f.nome, plurale: f.plurale, genere: f.genere, propone: !!f.propone, ext: Object.freeze(FAMIGLIE.filter((x) => x.riga === f.id).flatMap((x) => Object.keys(x.ext))) })));
   const riga = (id) => RIGHE.find((r) => r.id === id) || null;
 
   // `mimeTypes` della voce di menu di Linux.
