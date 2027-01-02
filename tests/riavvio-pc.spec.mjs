@@ -133,6 +133,10 @@ test('«Riavvia adesso» dice cosa si chiude, si ferma alla domanda di Excel, e 
     await expect(sito.locator('#messaggio')).toHaveValue('cara zia, ti scrivo', { timeout: 15_000 });
     await expect((await editor()).locator('#doc')).toHaveText('Nacqui a Cuneo.', { timeout: 15_000 });
     await expect(casa.locator('#input')).toHaveValue('domani ricordami di', { timeout: 15_000 });
+    expect(await app.evaluate(({ BrowserWindow }, u) => {
+      const t = BrowserWindow.getAllWindows().find((w) => w._filoTabs)._filoTabs;
+      return [t.tabs.find((s) => s.url === u).muted, t.chatAccanto.aperta];
+    }, url), 'silenziata, e la chat accanto').toEqual([true, true]);
     await davanti(app, casa);
     await windowsFinto(app);
     await app.evaluate(async () => {
