@@ -8,6 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const Lettura = require('./contatoriLettura');
 
+const { ATTESA_RETE_MS, PAGINA_LETTURA, TETTO_PAGINE } = Lettura;
+
 const CHIAVE = 'contatoriGiornalieri';
 // Il segno dell'uscita (#1466): «aperta» all'avvio, «chiusa» con la durata della chiusura all'ultimo istante, letto
 // dall'avvio dopo. Un file suo e sincrono: a quel punto lo storage ha già scritto, e un crash non lascia altro.
