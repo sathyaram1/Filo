@@ -571,7 +571,8 @@ async function dopoIlRiavvio() {
     const aperte = new Set((await _dip.ritorno()).cartelle.map((d) => d.toLowerCase()));
     for (const d of r.cartelle) cartelle[aperte.has(d.toLowerCase()) || await _dip.apriCartella(d) ? 'tornate' : 'mancano'].push(comeCartella(d));
   }
-  const mancano = await chiManca(programmi);
+  const contati = await chiManca(programmi);
+  const mancano = contati && contati.mancano;
   const nonCi = new Set((mancano || programmi).map((g) => g.chiave));
   st.riga.tornati = [
     ...(r.schede ? [{ testo: r.schede > 1 ? `${r.schede} schede di Filo` : 'La scheda di Filo' }] : []),
