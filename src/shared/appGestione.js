@@ -9,7 +9,7 @@
   const NON_CLASSIFICATO = 'non classificato';
 
   // Larghi: fermano un codice impazzito, non un'app vera (tre anni di giorni stanno in 1.100 voci).
-  const TETTI = Object.freeze({ voci: 2000, righe: 5000, colonne: 12, nome: 160, nota: 600, codice: 60000, frase: 4000, categorie: 20 });
+  const TETTI = Object.freeze({ voci: 2000, righe: 5000, colonne: 12, nome: 160, nomeApp: 60, nota: 600, codice: 60000, frase: 4000, categorie: 20 });
 
   const ms = (v) => {
     if (v == null || v === '') return null;
