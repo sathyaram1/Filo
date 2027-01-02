@@ -56,7 +56,8 @@
     return [
       b.sito ? `Il sito è ${JSON.stringify(b.sito)}.` : '',
       b.genere ? (b.etichetta ? `L'elemento della pagina porta la scritta ${JSON.stringify(b.etichetta)}.` : 'L\'elemento della pagina non ha una scritta.') : '',
-      b.modulo ? (b.ricerca ? 'Sta in un modulo di ricerca.' : 'Sta in un modulo che non è una ricerca.') : '',
+      b.link ? 'È un link che apre un\'altra pagina.' : '',
+      b.modulo ? (b.ricerca ? 'Sta in un modulo di ricerca.' : 'Sta in un modulo che non si dichiara di ricerca.') : '',
       b.prezzi && b.prezzi.length ? `Prezzi nella pagina: ${b.prezzi.map((p) => JSON.stringify(p)).join(', ')}.` : '',
       b.carta ? 'La pagina ha i campi di una carta o un riquadro di pagamento.' : '',
       b.cartaSalvata ? 'La pagina mostra una carta di pagamento già salvata.' : '',
