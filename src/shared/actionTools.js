@@ -281,8 +281,8 @@
     },
     COMANDO_FINESTRA: {
       via: ['scheda', 'finestra'],
-      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo) o di uno scaricamento (cerca: il suo nome; download_status: a che punto è, e cosa aspetta).',
-      properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link', 'download_status', 'home', 'settings', 'apps', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
+      description: 'un controllo della finestra di Filo (account apre solo il menu; tastiera: quella su schermo; sidebar_all: tutte le voci della barra, app comprese; sidebar_tag: rivedere il suo cartellino) o di uno scaricamento (cerca: il suo nome; download_status: a che punto è, e cosa aspetta).',
+      properties: { cerca: S(), comando: S({ enum: ['fullscreen', 'maximize', 'restore', 'minimize', 'normal_window', 'close', 'quit', 'download_pause', 'download_resume', 'download_cancel', 'download_link', 'download_status', 'home', 'settings', 'account', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'sidebar_all', 'sidebar_tag', 'aiuto', 'tastiera', 'tastiera_chiudi'] }) },
       required: ['comando'],
     },
 
@@ -308,7 +308,7 @@
       description: () => {
         const D = global.SN_DISPOSIZIONE_ICONE;
         const contesti = D && D.CONTESTI ? Object.keys(D.CONTESTI).join(', ') : '';
-        return 'sposta un\'icona (nome del menu o id; se sconosciuta torna l\'elenco degli id): dove barra|altro della barra laterale, fila|altro_fila del tasto destro col contesto'
+        return 'sposta un\'icona (nome del menu o id; se sconosciuta torna l\'elenco degli id): dove barra (in alto)|barra_basso|altro (fuori: solo nell\'elenco) della barra laterale, fila|altro_fila del tasto destro col contesto'
           + (contesti ? ` (${contesti})` : '') + '; blocca|sblocca: l\'uso non la sposta, o di nuovo sì.';
       },
       properties: { icona: S(), dove: S(), contesto: S(), prima_di: S() },

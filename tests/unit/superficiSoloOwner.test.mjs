@@ -5,7 +5,7 @@
 // non ha niente da mostrare e un invito ad accedere come amministratore che non
 // porta da nessuna parte: amministratori non si diventa accedendo, l'elenco lo
 // tiene la console. Prima del giro di verifica erano annunciate a tutti da tre
-// strade — il menu App della home, l'icona del menu del tasto destro, il
+// strade — la barra laterale, l'icona del menu del tasto destro, il
 // comando /feedback in chat — e tutte e tre finivano lì.
 //
 // Questa è una sentinella sul CODICE, come quella del manifesto delle capacità
@@ -24,39 +24,21 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..', '..');
 const leggi = (...p) => readFileSync(join(ROOT, ...p), 'utf8');
 
-test('il menu App mostra Feedback e Gestione solo all\'owner', () => {
-  const shell = leggi('src', 'renderer', 'shell.js');
-  const corpo = shell.match(/function buildApps\(\)\s*\{([\s\S]*?)\n  \}/)?.[1];
-  assert.ok(corpo, 'non trovo buildApps() in shell.js: il menu App è tornato una lista fissa?');
-
-  const taglio = corpo.indexOf('if (isAdmin)');
-  assert.ok(taglio > 0, 'buildApps() non distingue più l\'owner: le voci riservate sarebbero visibili a tutti');
-  const perTutti = corpo.slice(0, taglio);
-
-  for (const riservata of ['Feedback', 'Gestione']) {
-    assert.ok(!new RegExp(`label: '${riservata}'`).test(perTutti),
-      `«${riservata}» apre una pagina che solo l'owner può leggere: non va nel ramo visibile a tutti`);
-  }
-  // La Bacheca segue il suo interruttore (#1592); in pausa, al suo posto, le segnalazioni che l'utente ha mandato.
-  assert.match(perTutti, /inPausaVisibili\.bacheca\s*\?\s*\{ label: 'Bacheca'[^}]*\}\s*:\s*\{ label: 'Le tue segnalazioni'[^}]*#segnalazioni/,
-    'con la Bacheca in pausa le segnalazioni mandate devono restare raggiungibili dal menu App');
-  assert.match(perTutti, /inPausaVisibili\.mazzi\s*\?\s*\[\{ label: 'Deck builder MTG'/,
-    'il Deck builder segue il suo interruttore');
-});
-
 test('l\'icona «Gestione» della barra laterale, e della fila del tasto destro, esiste solo per l\'owner', () => {
   // Le icone stanno nella barra (#1246): la disegna e la esegue il main, che sa chi è l'owner. Portate nella fila del
   // tasto destro (#1434) le descrive ed esegue lo stesso main, con la stessa regola: la pagina non la riscrive.
   const disp = leggi('src', 'shared', 'disposizioneIcone.js');
   assert.match(disp, /feedbackApp: \{[^}]*soloOwner: true/, 'feedbackApp deve dichiararsi del solo owner');
   const barra = leggi('src', 'main', 'barraLaterale.js');
-  assert.match(barra, /_descrivi\(id, \{[^\n]*\{\n[\s\S]{0,300}?if \(!d \|\| \(d\.soloOwner && !owner\)\) return null;/,
+  const voci = leggi('src', 'main', 'barra', 'voci.js');
+  assert.match(voci, /_descrivi\(id, \{[^\n]*\{\n[\s\S]{0,700}?d\.soloOwner && !owner\) return null;/,
     'la barra non deve disegnare un\'icona del solo owner a chi non lo è');
-  assert.match(barra, /_icone\(\) \{[\s\S]{0,700}?this\._descrivi\(id,/, 'la barra disegna con _descrivi');
-  assert.match(barra, /iconeFila\(\) \{[\s\S]{0,500}?this\._descrivi\(id,/, 'la fila del tasto destro riceve le icone da _descrivi');
+  assert.match(voci, /_icone\(\) \{[\s\S]{0,700}?this\._descrivi\(id,/, 'la barra disegna con _descrivi');
+  assert.match(voci, /_gruppi\(\) \{[\s\S]{0,700}?this\._descrivi\(id,/, 'e così l\'elenco del «+»');
+  assert.match(voci, /iconeFila\(\) \{[\s\S]{0,500}?this\._descrivi\(id,/, 'la fila del tasto destro riceve le icone da _descrivi');
   const fila = leggi('src', 'content', 'menuIcons.js');
   assert.doesNotMatch(fila, /feedbackApp|isAdmin|AUTH_STATUS/, 'la fila non decide da sé chi vede «Gestione»');
-  assert.match(barra, /esegui\(id[^\n]*\{\n[\s\S]{0,400}?if \(d\.soloOwner && !this\._owner\(\)\) return false;/,
+  assert.match(barra, /esegui\(id[^\n]*\{\n[\s\S]{0,700}?const it = this\._trovaIcona\(id\);\s*if \(!it \|\|[^\n]*return false;/,
     'né eseguirla: un clic arrivato lo stesso non apre Gestione');
   assert.match(barra, /_owner\(\) \{\s*try \{ return !!require\('\.\/auth\/google-auth'\)\.isAdmin\(\); \} catch \(_\) \{ return false; \}/,
     'lo stato di owner lo dice l\'accesso, e nel dubbio è «non owner»');
@@ -119,11 +101,9 @@ test('nessuna strada nomina la vecchia posta dei feedback', async () => {
 
 // #1051.1: tolta la posta, ogni strada che apre Gestione la chiama come la scheda che apre: due nomi per una pagina
 // fanno cercare una seconda pagina che non c'è.
-test('l\'icona, il menu App, la scheda e /help chiamano Gestione con un nome solo', () => {
+test('l\'icona, la scheda e /help chiamano Gestione con un nome solo', () => {
   const nome = / — (.+)<\/title>/.exec(leggi('src', 'pages', 'manage', 'manage.html'))?.[1];
   assert.equal(nome, 'Gestione');
-  const shell = leggi('src', 'renderer', 'shell.js');
-  assert.match(shell, new RegExp(`label: '${nome}', url: 'filo://manage/manage\\.html'`), 'il menu App');
   const disp = leggi('src', 'shared', 'disposizioneIcone.js');
   const chiave = /feedbackApp: \{[^}]*etichetta: '([^']+)'/.exec(disp)?.[1];
   assert.ok(chiave, 'non trovo l\'etichetta dell\'icona');

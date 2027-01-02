@@ -1,11 +1,11 @@
 // #1246, #867.1 — le azioni sulla pagina stanno nella barra laterale, non nel menu del tasto destro: agiscono sulla
-// scheda davanti, si riordinano trascinandole, si mettono da parte in «Altro…», e ogni spostamento è un cambio
+// scheda davanti, si riordinano trascinandole, escono e rientrano dal «+», e ogni spostamento è un cambio
 // del filo che «rimetti come prima» annulla senza toccare gli altri.
 
 import { test, expect } from './fixtures/electron.mjs';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { barraPage, statoBarra, comandaBarra, pannelloFermo, premiNellaBarra, voceDellaBarra, menuAperto, scegliNelMenu } from './helpers/barra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { home, modelloFinto, ripristina, chiedi } from './helpers/chatFinta.mjs';
 
@@ -50,14 +50,11 @@ test('le azioni della fila sono nella barra e agiscono sulla scheda davanti; il 
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  for (const id of PAGINA_DI_PRIMA) {
-    await expect(barra.locator(`#nav .ico[data-id="${id}"]:not(.riserva)`), id).toBeVisible();
-  }
-  // Il resto aspetta in «Altro…»: chiuso non si vede, la freccia lo apre.
-  await expect(barra.locator('#nav .ico[data-id="screenshotCrop"]')).toHaveCount(0);
-  await barra.locator('#nav [data-altro]').click();
-  await expect(barra.locator('#nav .ico.riserva[data-id="screenshotCrop"]')).toBeVisible();
-  await expect(barra.locator('#nav [data-altro]')).toHaveAttribute('aria-expanded', 'true');
+  // Nell'elenco del «+» ci sono tutte; quattro stanno già in vista.
+  for (const id of ['translate', 'screenshot', 'share', 'saveForLater']) await expect(barra.locator(`#nav .ico[data-id="${id}"]`), id).toBeVisible();
+  await barra.locator('.piu').click();
+  for (const id of [...PAGINA_DI_PRIMA, 'screenshotCrop']) await expect(barra.locator(`#elenco .cosa[data-id="${id}"]`), id).toHaveCount(1);
+  await expect(barra.locator('.piu')).toHaveAttribute('aria-expanded', 'true');
 
   await barra.locator('#nav .ico[data-id="saveForLater"]').click();
   await expect.poll(() => salvate(app), { timeout: 10_000 }).toContain(davanti.url());
@@ -72,42 +69,33 @@ test('Screenshot dalla barra arriva agli appunti: la pagina non ha avuto il clic
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.has('image/png')), { timeout: 15_000 }).toBe(true);
 });
 
-test('trascinandole si riordinano, sul cassetto vanno in «Altro…», e col tasto destro tornano in vista', async ({ app, openTab, testServer }) => {
+test('trascinandole si riordinano, lasciate sul «+» escono, e col tasto destro tornano in vista', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, PAGINA('Riordino'));
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
 
-  // Il QR sopra Indietro.
+  // Screenshot sopra Indietro.
   const back = await barra.locator('#nav .ico[data-id="back"]').boundingBox();
-  await trascina(barra, 'qrCode', back.y + 4);
-  await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 3)).toEqual(['help', 'qrCode', 'back']);
-  await expect.poll(async () => (await ordine(barra)).slice(0, 3)).toEqual(['help', 'qrCode', 'back']);
+  await trascina(barra, 'screenshot', back.y + 4);
+  await expect.poll(async () => (await statoBarra(app)).bar.slice(0, 3)).toEqual(['help', 'screenshot', 'back']);
+  await expect.poll(async () => (await ordine(barra)).slice(0, 3)).toEqual(['help', 'screenshot', 'back']);
 
-  // «Condividi» sulla freccia di «Altro…»: esce dalle icone in vista e sta fra quelle da parte.
-  const cassetto = await barra.locator('#nav [data-altro]').boundingBox();
-  await trascina(barra, 'share', cassetto.y + cassetto.height - 3);
+  // «Condividi» lasciata sul «+»: esce dalla barra.
+  const piu = await barra.locator('.piu').boundingBox();
+  await trascina(barra, 'share', piu.y + piu.height / 2);
   await expect.poll(async () => (await statoBarra(app)).secondary).toContain('share');
   expect((await statoBarra(app)).bar).not.toContain('share');
   await expect(barra.locator('#nav .ico[data-id="share"]')).toHaveCount(0);
 
-  // Riaperto «Altro…», il tasto destro la riporta in vista, in fondo. Il menu a comparsa è una finestra sua: la
-  // scelta si fa dal main, con le voci che quel menu mostrerebbe.
-  await barra.locator('#nav [data-altro]').click();
-  await app.evaluate(({ BrowserWindow }) => {
-    const b = BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra;
-    const vero = b._apriMenu.bind(b);
-    globalThis.__vociBarra = new Promise((res) => {
-      b._apriMenu = (voci, x, y, scegli) => { b._apriMenu = vero; res(voci.map((v) => v.label)); scegli('barra:in-vista'); };
-    });
-  });
-  await barra.locator('#nav .ico.riserva[data-id="share"]').click({ button: 'right' });
-  expect(await app.evaluate(() => globalThis.__vociBarra)).toContain('Porta fra le icone in vista');
+  // Dall'elenco il tasto destro la riporta in vista.
+  await (await voceDellaBarra(barra, 'share')).click({ button: 'right' });
+  await scegliNelMenu(await menuAperto(app), 'Metti nella barra');
   await expect.poll(async () => (await statoBarra(app)).bar.at(-1)).toBe('share');
 
   // Sul disco c'è quello che si vede, senza più la riga del tasto destro.
   const salvato = await app.evaluate(async () => (await globalThis.chrome.storage.local.get('sn_icon_layout')).sn_icon_layout);
-  expect(salvato.bar.slice(0, 3)).toEqual(['help', 'qrCode', 'back']);
+  expect(salvato.bar.slice(0, 3)).toEqual(['help', 'screenshot', 'back']);
   expect(salvato.bar.at(-1)).toBe('share');
   expect(salvato.primary).toBeUndefined();
 });
@@ -168,9 +156,7 @@ async function iconaInVista(app, id) {
   const barra = await barraPage(app);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  const ico = barra.locator(`#nav .ico[data-id="${id}"]`);
-  if (!(await ico.count())) await barra.locator('#nav [data-altro]').click();
-  return ico;
+  return voceDellaBarra(barra, id);
 }
 async function condivisa(app, voluto, timeout = 6000) {
   await app.evaluate(({ clipboard }) => clipboard.writeText('niente'));
@@ -238,14 +224,4 @@ test('Condividi premuto su una pagina che sta ancora arrivando aspetta la pagina
   } finally {
     lento.close();
   }
-});
-
-test('con «Altro…» aperto Opzioni Filo e Impostazioni hanno disegni diversi: fanno cose diverse a poche icone di distanza', async ({ app }) => {
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#nav [data-altro]').click();
-  const opzioni = barra.locator('#nav .ico[data-id="openOptions"] svg');
-  await expect(opzioni).toBeVisible();
-  expect(await opzioni.innerHTML()).not.toBe(await barra.locator('[data-comando="settings"] svg').innerHTML());
 });

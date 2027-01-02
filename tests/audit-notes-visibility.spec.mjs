@@ -1,17 +1,14 @@
 // #379.3, #379.12 — gli appunti di Filo stanno DENTRO l'editor: «prendi nota che…» scrive testo in un file (stesso
 // argomento, stesso file), un editor aperto lo mostra da solo, nessun'altra porta agli appunti nella home, e l'Editor
-// porta l'icona degli appunti ovunque compaia (menu App, barra laterale) e da lì si apre.
+// porta l'icona degli appunti nell'elenco del «+» della barra laterale.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { elencoDellaBarra, premiNellaBarra } from './helpers/barra.mjs';
 import { homeIntera } from './helpers/tastiHome.mjs';
 
 const EDITOR = 'filo://editor/editor.html';
 
-// Tratto distintivo dell'SVG "appunti" (foglio con l'angolo piegato) — vive in
-// src/shared/icons.js (`note`) e, in copia, nel registro del popup del menu App
-// (src/main/popup-menu.js). Se questo path non compare, l'icona disegnata è
-// un'altra.
+// Tratto distintivo del disegno "appunti" (foglio con l'angolo piegato, `note` in src/shared/icons.js).
 const NOTE_PATH = 'M6 3.5h8l4 4v13H6z';
 
 // Scrive un appunto passando dal VERO percorso di runtime: l'azione SALVA_APPUNTO
@@ -132,21 +129,6 @@ async function newtabPage(app) {
   return win;
 }
 
-// Il menu App del launcher è una BrowserWindow a parte (data:text/html).
-async function openLauncherPopup(shell, app) {
-  await shell.evaluate(() => document.getElementById('nav-apps')?.click());
-  const deadline = Date.now() + 5_000;
-  while (Date.now() < deadline) {
-    const win = app.windows().find((w) => w.url().startsWith('data:text/html'));
-    if (win) {
-      await win.waitForSelector('.item, .row', { timeout: 2_000 }).catch(() => {});
-      return win;
-    }
-    await new Promise((r) => setTimeout(r, 100));
-  }
-  throw new Error('popup del menu App non aperto');
-}
-
 test('nella home i controlli sono solo quelli del browser: nessuna porta agli appunti', async ({ app, shell }) => {
   await expect(shell.locator('.tab')).toHaveCount(1, { timeout: 8_000 });
   const page = await newtabPage(app);
@@ -177,30 +159,12 @@ test('nella home i controlli sono solo quelli del browser: nessuna porta agli ap
   await page.screenshot({ path: 'tests/.shots/379-12-home-controlli.png' }).catch(() => {});
 });
 
-test('l’Editor porta l’icona degli appunti nel menu App e nella barra laterale', async ({ shell, app, openTab, testServer }) => {
-  // 1) Menu App (launcher della shell) — registro icone di popup-menu.js.
-  const popup = await openLauncherPopup(shell, app);
-  const item = popup.locator('.item', { hasText: 'Editor' }).first();
-  await expect(item).toBeVisible();
-  const launcherSvg = await item.locator('.ico svg').first().innerHTML();
-  expect(launcherSvg, 'la voce Editor del menu App non disegna il foglio appunti').toContain(NOTE_PATH);
-  await popup.keyboard.press('Escape').catch(() => {});
-
-  // 2) Barra laterale, in «Altro…» — registro src/shared/icons.js.
+test('l’Editor porta l’icona degli appunti nell’elenco del «+» della barra laterale', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, PAGE_HTML);
-  const barra = await barraPage(app);
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  await barra.locator('#nav [data-altro]').click();
-  const btn = barra.locator('#nav .ico[data-id="editorApp"]');
+  const barra = await elencoDellaBarra(app);
+  const btn = barra.locator('#elenco .cosa[data-id="editorApp"]');
   await expect(btn).toBeVisible();
-  const menuSvg = await btn.locator('svg').first().innerHTML();
-  expect(menuSvg, 'l’icona Editor della barra laterale non disegna il foglio appunti').toContain(NOTE_PATH);
-
-  // Le due superfici devono disegnare la STESSA icona (registri diversi, un
-  // solo significato): niente editor "penna" da una parte e "foglio" dall'altra.
-  const norm = (s) => s.replace(/\s+/g, ' ').trim();
-  expect(norm(launcherSvg)).toBe(norm(menuSvg));
+  expect(await btn.locator('svg').first().innerHTML(), 'l’icona Editor non disegna il foglio appunti').toContain(NOTE_PATH);
 });
 
 test('la conferma «Salvato» porta all’editor, non è un vicolo cieco', async ({ app, openTab }) => {
@@ -231,9 +195,8 @@ test('la conferma «Salvato» porta all’editor, non è un vicolo cieco', async
   await win.waitForSelector('#doc', { timeout: 10_000 });
 });
 
-test('dal menu App l’Editor si apre normalmente', async ({ shell, app }) => {
-  const popup = await openLauncherPopup(shell, app);
-  await popup.locator('.item', { hasText: 'Editor' }).first().click();
+test('dal «+» della barra l’Editor si apre normalmente', async ({ app }) => {
+  await premiNellaBarra(app, 'editorApp');
 
   const deadline = Date.now() + 8_000;
   let win = null;
@@ -242,6 +205,6 @@ test('dal menu App l’Editor si apre normalmente', async ({ shell, app }) => {
     if (win) break;
     await new Promise((r) => setTimeout(r, 100));
   }
-  expect(win, 'l’Editor non si è aperto dal menu App').toBeTruthy();
+  expect(win, 'l’Editor non si è aperto dalla barra').toBeTruthy();
   await win.waitForSelector('#doc', { timeout: 10_000 });
 });

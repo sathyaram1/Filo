@@ -1718,7 +1718,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       // Output speciale: comando della shell di Filo (icone della barra in alto).
       // Eseguito in autonomia, senza coinvolgere l'utente. "close" è escluso.
       if (obj.action === 'shell' && typeof obj.command === 'string') {
-        const allowed = ['home', 'settings', 'apps', 'account', 'fullscreen', 'minimize', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock'];
+        const allowed = ['home', 'settings', 'account', 'fullscreen', 'minimize', 'sidebar', 'sidebar_close', 'sidebar_lock', 'sidebar_unlock', 'sidebar_all', 'sidebar_tag'];
         const cmd = obj.command.trim().toLowerCase();
         if (allowed.includes(cmd)) {
           return {
@@ -2730,7 +2730,7 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       if (parsed.kind === 'shell') {
         attesa?.fine();
         const human = {
-          home: 'home', settings: 'impostazioni', apps: 'app',
+          home: 'home', settings: 'impostazioni',
           account: 'account', fullscreen: 'schermo intero', minimize: 'riduci a icona',
         }[parsed.command] || parsed.command;
         let okShell = false;

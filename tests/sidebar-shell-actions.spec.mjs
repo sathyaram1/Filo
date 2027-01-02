@@ -58,8 +58,8 @@ test('comando shell "close" è rifiutato e non chiude la finestra', async ({ she
   expect(app.windows().length).toBeGreaterThanOrEqual(windowsBefore);
 });
 
-test('comandi shell consentiti (fullscreen/minimize/settings/apps/account) sono accettati', async ({ shell }) => {
-  for (const cmd of ['settings', 'apps', 'fullscreen']) {
+test('comandi shell consentiti (fullscreen/settings/sidebar_all) sono accettati', async ({ shell }) => {
+  for (const cmd of ['settings', 'sidebar_all', 'fullscreen']) {
     const res = await sendShellAction(shell, cmd);
     expect(res?.ok, `comando "${cmd}" dovrebbe essere accettato`).toBe(true);
   }

@@ -3,7 +3,7 @@
 // riquadri sono di famiglie diverse (content script, pagine di Filo, icone della barra) e nessuno si iscrive a niente.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, pannelloFermo, premiNellaBarra, mettiNellaBarra } from './helpers/barra.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
 const PAGINA = '<html><body style="margin:0;height:1200px"><p id="t">parola dentro una frase</p></body></html>';
@@ -136,6 +136,7 @@ test('la barra aperta mentre lo schermo intero si spegne da un\'altra strada: l\
   await testServer.openReady(openTab, PAGINA);
   await entra(app);
   const barra = await barraPage(app);
+  await mettiNellaBarra(app, ['fullscreen']);
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
   const icona = barra.locator('#nav .ico[data-id="fullscreen"]');

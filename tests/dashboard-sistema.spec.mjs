@@ -207,7 +207,7 @@ test('tasto destro: dettagli, nascondi; la voce torna dallo stesso riquadro e da
   await expect(box.locator('.dash-sis-info')).toContainText('Collegato al Wi-Fi «Casa di Anna»');
   await expect(box.getByText('Copia', { exact: true })).toHaveCount(0);
   // Prima di Nascondi ci sono i comandi della voce (#874): le frecce li attraversano.
-  const nascondi = box.getByText('Nascondi la rete', { exact: true });
+  const nascondi = box.getByText('Nascondi il Wi-Fi', { exact: true });
   for (let i = 0; i < 10 && !(await nascondi.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('ArrowDown');
   await expect(nascondi).toBeFocused();
   await page.keyboard.press('Escape');
@@ -291,7 +291,8 @@ test('il lettore vero di Linux: quello che il contenitore non ha non compare', a
 test('staccando il caricatore a batteria piena, o ferma al limite di carica, la voce cambia icona', async ({ app }) => {
   await finto(app, { ...PIENO, batteria: { livello: 100, inCarica: false, collegata: true } });
   const page = await newtab(app);
-  const svg = () => voce(page, 'batteria').locator('.dash-sis-icona').innerHTML();
+  // Senza il riempimento, che segue il livello: qui conta la spina.
+  const svg = async () => (await voce(page, 'batteria').locator('.dash-sis-icona').innerHTML()).replace(/<rect x="3\.25"[^>]*>/, '');
   await expect(voce(page, 'batteria')).toHaveAttribute('title', 'Collegata', { timeout: 8_000 });
   const collegata = await svg();
   await cambia(app, { ...PIENO, batteria: { livello: 100, inCarica: false, collegata: false } });

@@ -38,9 +38,9 @@ function leggi({ incognito = false } = {}) {
 }
 
 // Dove arriva un'icona trascinata, nei nomi dei contatori (#1471): la fila del tasto destro è la «riga» di prima.
-const DESTINAZIONE = Object.freeze({ bar: 'barra', secondary: 'altro_menu', fila: 'riga_menu', altro: 'altro_menu' });
+const DESTINAZIONE = Object.freeze({ bar: 'barra', basso: 'barra', secondary: 'altro_menu', fila: 'riga_menu', altro: 'altro_menu' });
 // Le zone nei contatori di uno spostamento: quelle che esistevano quando sono nati (#1471).
-const ZONA_CONTATA = (z) => (z === 'bar' || z === 'secondary' ? z : /^(fila|altro):/.test(String(z)) ? 'primary' : '');
+const ZONA_CONTATA = (z) => (z === 'basso' ? 'bar' : z === 'bar' || z === 'secondary' ? z : /^(fila|altro):/.test(String(z)) ? 'primary' : '');
 
 // `cambia(prima)` → la disposizione nuova, o null. `mossa` dice al registro dei cambi quale icona si è spostata.
 async function riscrivi(cambia, { incognito = false, mossa = null } = {}) {
@@ -72,6 +72,34 @@ async function posa(drop, { incognito = false, via = 'trascina', origine = '' } 
     // Trascinata o chiesta alla chat, è la stessa azione nel filo (#1561).
     const parametri = { icona: d.id, ...D().doveDaZona(d.target), ...(d.beforeId ? { prima_di: d.beforeId } : {}) };
     try { require('./accaduti').azioneFatta('SPOSTA_ICONA', parametri, { eseguita: true }, { incognito }); } catch (_) {}
+  }
+  return layout;
+}
+
+// «Disposizione di partenza» e «Rimetti la mia» (#4318): prima di tornare a quella di partenza, la barra dell'utente si
+// tiene da parte, anche per domani.
+const CHIAVE_MIA = 'sn_icon_layout_mia';
+const diPartenza = (l) => D().ZONE.every((z) => String(l[z]) === String(D().DEFAULT[z]));
+async function laMia({ incognito = false } = {}) {
+  const v = await nelContesto(incognito, () => storage.get(CHIAVE_MIA));
+  return (v && v[CHIAVE_MIA]) || null;
+}
+// Torna { partenza, mia }: se la barra è quella di partenza, e se ce n'è una da rimettere.
+async function sceltaBarra({ incognito = false } = {}) {
+  const l = await leggi({ incognito });
+  return { partenza: diPartenza(l), mia: !!(await laMia({ incognito })) };
+}
+async function ripristina({ incognito = false, mia = false } = {}) {
+  const tenuta = mia ? await laMia({ incognito }) : null;
+  if (mia && !tenuta) return null;
+  let prima = null;
+  const layout = await riscrivi((l) => {
+    prima = l;
+    return D().conBarra(l, tenuta || D().DEFAULT);
+  }, { incognito });
+  if (layout && !diPartenza(prima)) {
+    const zone = Object.fromEntries(D().ZONE.map((z) => [z, prima[z]]));
+    await nelContesto(incognito, () => storage.set({ [CHIAVE_MIA]: zone }));
   }
   return layout;
 }
@@ -191,5 +219,5 @@ function annuncia(layout, { incognito = false, ordine = false } = {}) {
   }
 }
 
-module.exports = { leggi, posa, riscrivi, annuncia, usata, seguiImpostazioni, azzeraUsi, rimettiUsi, blocca, CHIAVE, CHIAVE_USI };
+module.exports = { leggi, posa, sceltaBarra, ripristina, riscrivi, annuncia, usata, seguiImpostazioni, azzeraUsi, rimettiUsi, blocca, CHIAVE, CHIAVE_USI };
 globalThis.SN_LAYOUT_ICONE = module.exports;

@@ -294,7 +294,7 @@ test('una griglia salvata con un posto per ogni voce, su un computer fisso: nien
   expect(p.slice(8, 12)).toEqual(['ora', 'rete', 'volume', null]);
   expect(p.filter(Boolean)).toEqual(p.slice(0, p.filter(Boolean).length));
   const dove = await dovePerFilo(app, page);
-  expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Rete', 'Volume', null]);
+  expect(dove.griglia.slice(8, 12)).toEqual(['Ora', 'Wi-Fi', 'Volume', null]);
   expect(dove.griglia).not.toContain('Bluetooth');
   expect(dove.altro).toEqual([]);
   // Riaperta, la home non si muove: quello che il computer non dice è già nella disposizione.
@@ -458,7 +458,7 @@ test('il Bluetooth nascosto nel «+», staccato l\'adattatore a home aperta, esc
 });
 
 // #2781.3 — il riquadro di una voce offre di rimettere solo le voci nascoste che il computer dice.
-test('su un computer fisso con la batteria nascosta il riquadro di una voce offre «Mostra la rete», non «Mostra la batteria»', async ({ app }) => {
+test('su un computer fisso con la batteria nascosta il riquadro di una voce offre «Mostra il Wi-Fi», non «Mostra la batteria»', async ({ app }) => {
   test.setTimeout(60_000);
   await app.evaluate(async (_, l) => {
     globalThis.__sistemaFinto = l;
@@ -473,7 +473,7 @@ test('su un computer fisso con la batteria nascosta il riquadro di una voce offr
   await page.locator('#altro .dash-sis-voce[data-voce="volume"]').click({ button: 'right' });
   const box = page.locator('.dash-sis-box');
   await expect(box).toBeVisible();
-  await expect(box.getByText('Mostra la rete', { exact: true })).toHaveCount(1);
+  await expect(box.getByText('Mostra il Wi-Fi', { exact: true })).toHaveCount(1);
   await expect(box.getByText('Mostra la batteria', { exact: true })).toHaveCount(0);
   await page.screenshot({ path: join(SHOTS, '2781-3-riquadro.png') });
 });

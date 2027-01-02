@@ -151,7 +151,9 @@
       x = punto.x;
       y = punto.y + h > global.innerHeight - 4 ? punto.y - h : punto.y;
     } else {
-      const r = ancora.getBoundingClientRect();
+      // Una voce che non si vede (tolta dalla griglia, o la sua colonna è nascosta) lascia il riquadro nell'angolo.
+      const siVede = ancora.checkVisibility({ visibilityProperty: true });
+      const r = siVede ? ancora.getBoundingClientRect() : { right: global.innerWidth - 12, top: 0, bottom: 6 };
       x = r.right - w;
       y = r.top - h - 6 >= 4 ? r.top - h - 6 : r.bottom + 6;
     }

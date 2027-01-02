@@ -165,7 +165,7 @@ async function azioneComandoFinestra(action, { sender }) {
   const { COMANDI_CHAT } = require('../../barraLaterale');
   const Finestra = require('../comandiFinestra');
   const Scaricamenti = require('../scaricamentiAParole');
-  const allowed = ['home', 'settings', 'apps', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi',
+  const allowed = ['home', 'settings', 'account', 'minimize', 'fullscreen', 'aiuto', 'tastiera', 'tastiera_chiudi',
     ...Object.keys(COMANDI_CHAT), ...Finestra.COMANDI, ...Object.keys(Scaricamenti.COMANDI)];
   const cmd = String(action.comando ?? action.command ?? action.cmd ?? '').trim().toLowerCase();
   if (!allowed.includes(cmd)) {
@@ -226,7 +226,7 @@ async function azioneComandoFinestra(action, { sender }) {
     require('../../shortcuts').dispatch('guida-sulla-pagina', win, dallaChat() ? 'chat' : '');
     return { executed: true, kept: false, output: { window: 'aiuto' } };
   }
-  // home / minimize / settings / apps / account: clicca il bottone REALE
+  // home / minimize / settings / account: clicca il bottone REALE
   // della shell, riusando il canale dei comandi rapidi della barra (stessa
   // via dell'assistente di pagina, MSG.SHELL_ACTION) così si riusa tutto il
   // comportamento esistente (menu ancorati, toggle finestra…).

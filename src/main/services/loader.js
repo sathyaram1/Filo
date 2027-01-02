@@ -45,8 +45,11 @@ require(path.join(SHARED, 'formeAppunti.js')); // #2557 — le forme di una copi
 // Come si CHIAMA una scorciatoia sulla macchina di chi legge (Ctrl o Cmd):
 // serve a chiunque disegni un'etichetta, quindi sta in alto.
 require(path.join(SHARED, 'tasti.js'));
+// Nomi, disegni e indirizzi delle app che stanno sia nella home sia nella barra: prima di chi li legge.
+require(path.join(SHARED, 'appDiFilo.js'));
 // Dove sta ogni icona globale (riga, «Altro…», barra laterale): la legge la barra, la scrive il main.
 require(path.join(SHARED, 'disposizioneIcone.js'));
+require(path.join(SHARED, 'postoInBarra.js'));
 require(path.join(SHARED, 'ordineIcone.js')); // #2556 — l'ordine dall'uso del tasto destro
 require(path.join(SHARED, 'combinazioni.js')); // #2556 — i tasti dati alle icone: DOPO tasti e disposizioneIcone
 require(path.join(SHARED, 'appEsterne.js')); // #482.1 — le app che una pagina può aprire dopo un sì
@@ -124,6 +127,7 @@ require(path.join(SHARED, 'sistema.js'));
 require(path.join(SHARED, 'avvisiCentro.js')); // #4306 — gli avvisi al centro: soglie, pesi, coda (logica pura)
 require(path.join(SHARED, 'reteMigliore.js')); // #4309 — quando e verso quale rete Wi-Fi si passa, e lo storico (logica pura)
 require(path.join(SHARED, 'batteria.js')); // #2407 — quanto dura, la curva, chi consuma (logica pura)
+require(path.join(SHARED, 'pila.js')); // #4318 — la pila disegnata, il colore e la frase
 require(path.join(SHARED, 'filoState.js'));
 require(path.join(SHARED, 'azioniScaricamento.js')); // #2817 — azioni e stati di un file scaricato: li legge carteHome
 require(path.join(SHARED, 'carteHome.js')); // #870 — carte della home: catalogo e mosse (logica pura)

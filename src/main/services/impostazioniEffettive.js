@@ -600,6 +600,7 @@ async function applySettingsUpdate(partial, { mentreScrive = false, ripristino =
   if (partial?.pannelloDestro?.cartellino === true) {
     try { await require('./pannelliApp').dimenticaConosciute(); } catch (e) { console.warn('[Filo] cartellino della barra destra:', e?.message || e); }
   }
+  if (partial?.barraLaterale?.cartellino === true) require('../barra/cartellino').rivedi();
   try { require('../confermeSopraPagina').seguiTema(merged); } catch (_) {}
   try { require('../schedaPortaPassword').seguiTema(merged); } catch (_) {}
   try { require('../strisciaLavoro').seguiTema(merged); } catch (_) {}

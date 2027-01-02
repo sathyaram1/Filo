@@ -13,7 +13,7 @@
 import { createServer } from 'node:http';
 import { test, expect } from './fixtures/electron.mjs';
 import { statoDi, clicca, scrivi } from './helpers/riquadri.mjs';
-import { barraPage, comandaBarra, pannelloFermo } from './helpers/barra.mjs';
+import { comandaBarra, elencoDellaBarra } from './helpers/barra.mjs';
 import { apriScheda } from './helpers/gestione.mjs';
 import { menuDi } from './helpers/menuContestuale.mjs';
 
@@ -175,13 +175,11 @@ async function home(app) {
   return win;
 }
 
-// L'icona sta in fondo alla barra laterale (#871): aprirla rilegge l'interruttore se la copia è vecchia.
+// L'icona sta nel «+» della barra laterale: aprirla rilegge l'interruttore se la copia è vecchia.
 async function iconaNellaBarra(app) {
-  const barra = await barraPage(app);
   await comandaBarra(app, 'chiudi');
-  await comandaBarra(app, 'clic');
-  await pannelloFermo(barra);
-  return barra.locator('#fisse [data-comando="redteam"]');
+  const barra = await elencoDellaBarra(app);
+  return barra.locator('#elenco .cosa[data-id="redteam"]');
 }
 
 // Quanto risponde il main alla home: dopo questa domanda l'icona c'è o non c'è per davvero.

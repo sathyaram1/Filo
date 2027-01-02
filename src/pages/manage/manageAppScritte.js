@@ -324,15 +324,15 @@
       const firma = JSON.stringify(via.map((a) => [a.id, a.nome]));
       if (firma === eliminateDisegnate) return;
       eliminateDisegnate = firma;
-      const voci = nodo('div', 'gp-voci');
+      const voci = nodo('div', 'ev-griglia');
       for (const a of via) {
-        const b = nodo('button', 'gp-voce');
-        b.append(nodo('span', 'gp-voce-nome', a.nome), nodo('span', 'gp-voce-conto', 'Rimetti'));
+        const b = nodo('button', 'gp-voce ev-voce');
+        b.append(nodo('span', 'ev-nome', a.nome), nodo('span', 'gp-voce-conto', 'Rimetti'));
         b.title = a.capito || a.domanda;
         b.addEventListener('click', () => muovi('rimetti', { id: a.id }));
         voci.append(b);
       }
-      codaEliminate.replaceChildren(nodo('h2', 'gp-gruppo-nome', 'Eliminate'), voci);
+      codaEliminate.replaceChildren(nodo('h2', 'ev-titolo', 'Eliminate'), voci);
     }
 
     document.addEventListener('mg-scheda', (e) => { if (scritta(e.detail.tab)) mostraScritta(e.detail.tab); });

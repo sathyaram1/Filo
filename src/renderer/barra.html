@@ -3,21 +3,22 @@
 <head>
   <meta charset="utf-8" />
   <title>Barra laterale</title>
+  <link rel="stylesheet" href="filo://style/pannelloDestro.css" />
+  <link rel="stylesheet" href="filo://style/elencoVoci.css" />
   <link rel="stylesheet" href="filo://shell/barra.css" />
 </head>
 <body>
-  <div class="striscia" id="striscia"></div>
+  <div class="elenco" id="elenco" role="group" aria-label="Tutte le voci" hidden></div>
+  <div class="riquadro" id="riquadro" role="group" hidden></div>
   <aside class="pannello" id="pannello" aria-label="Barra laterale">
-    <div class="testa" id="testa"></div>
-    <div class="gruppo nav" id="nav" role="toolbar" aria-orientation="vertical"></div>
-    <div class="gruppo carte" id="carte"></div>
-    <div class="gruppo sistema" id="sistema">
-      <div class="ora" id="ora"></div>
-      <div class="fisse" id="fisse" role="toolbar" aria-orientation="vertical"></div>
-    </div>
+    <div class="voci" id="nav" role="toolbar" aria-orientation="vertical"></div>
+    <div class="fondo" id="fondo"></div>
   </aside>
   <script src="filo://shared/icons.js"></script>
   <script src="filo://shared/iconeMoto.js"></script>
+  <script src="filo://shared/pila.js"></script>
+  <script src="filo://shared/postoInBarra.js"></script>
+  <script src="filo://shared/linguettaDestra.js"></script>
   <script src="filo://shell/vuoto.js"></script>
   <script src="filo://shared/tipiImmagine.js"></script>
   <script src="filo://shared/lettoreVideo.js"></script>
@@ -25,6 +26,8 @@
   <script src="filo://shell/rilascio.js"></script>
   <script src="filo://shared/contatoriTempi.js"></script>
   <script src="filo://shared/tempiRisposta.js"></script>
+  <script src="filo://shell/cartaSinistra.js"></script>
+  <script src="filo://shell/barraRiquadro.js"></script>
   <script src="filo://shell/barra.js"></script>
 </body>
 </html>

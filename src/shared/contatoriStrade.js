@@ -12,12 +12,14 @@
 
   // ── Gli elenchi chiusi: copie di quelli del codice, tests/unit/contatoriStrade.test.mjs li confronta ──────────
   // Le icone di SN_DISPOSIZIONE_ICONE.ICONE, tranne la finestra in incognito (da quale strada parte non esce) e Registra
-  // schermo (#2373) e la Tastiera su schermo (#1982): le regole pubblicate non le ammettono, e contarle vuole prima le
-  // regole nuove.
+  // schermo (#2373), la Tastiera su schermo (#1982) e le voci arrivate col «+» (#4318): le regole pubblicate non le
+  // ammettono, e contarle vuole prima le regole nuove.
   const ICONE = Object.freeze(['help', 'translate', 'screenshot', 'screenshotCrop', 'transcribe', 'share', 'saveForLater',
     'qrCode', 'colorPicker', 'fullscreen', 'back', 'forward', 'reload', 'closeTab', 'newTab', 'openOptions', 'home',
     'editorApp', 'feedbackApp']);
-  const NON_CONTATE = Object.freeze(['incognito', 'registra', 'tastiera']);
+  const NON_CONTATE = Object.freeze(['incognito', 'registra', 'tastiera', 'detta', 'riapri', 'memorie', 'chatPura', 'mazzi',
+    'scacchissimi', 'perDopo', 'scaricamenti', 'ricorrenti', 'bacheca', 'novita', 'redteam', 'impostazioni', 'profilo', 'ora', 'batteria',
+    'volume', 'bluetooth', 'rete']);
   // Le quattro di SN_TASTI.AZIONI_FILO: Salva per dopo e Aiuto hanno anche un'icona, e una cosa sola ha un nome solo.
   const AZIONI_FILO = Object.freeze(['explain-selection', 'translate-selection', 'save-for-later', 'open-help-sidebar']);
   const STESSA_DI = Object.freeze({ 'save-for-later': 'saveForLater', 'open-help-sidebar': 'help' });

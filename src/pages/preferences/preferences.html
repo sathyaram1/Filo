@@ -29,6 +29,7 @@
   <script src="filo://shared/nomiSito.js"></script>
   <script src="filo://shared/scriviOvunque.js"></script>
   <script src="filo://shared/tasti.js"></script>
+  <script src="filo://shared/appDiFilo.js"></script>
   <script src="filo://shared/disposizioneIcone.js"></script>
   <script src="filo://shared/combinazioni.js"></script>
   <script src="filo://shared/ascoltoTasti.js"></script>
@@ -140,7 +141,7 @@
     </section>
 
     <section>
-      <h2>Ora, batteria, rete, Bluetooth e volume nella home</h2>
+      <h2>Ora, batteria, Wi-Fi, Bluetooth e volume nella home</h2>
       <div class="sn-toggle-row">
         <label>
           <input type="checkbox" id="homeSisOra" />
@@ -163,7 +164,7 @@
       <div class="sn-toggle-row">
         <label>
           <input type="checkbox" id="homeSisRete" />
-          <span>Rete</span>
+          <span>Wi-Fi</span>
         </label>
       </div>
       <div class="sn-toggle-row">
@@ -1119,8 +1120,20 @@
         <div class="sn-toggle-row">
           <label>
             <input type="checkbox" id="barraStriscia" />
-            <span>Mostra la striscia sottile sul bordo sinistro</span>
+            <span>Bordo di carta che esce quando il mouse si avvicina</span>
           </label>
+        </div>
+        <div id="barraCartaRighe">
+          <div class="sn-toggle-row">
+            <label>
+              <input type="checkbox" id="barraCartellino" />
+              <span>Cartellino la prima volta che apri un sito</span>
+            </label>
+          </div>
+          <label for="barraSporge" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto sporge la carta (pixel, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="barraSporge" step="1" style="width:120px;" />
+          <label for="barraDa" class="sn-muted" style="display:block;margin-top:12px;margin-bottom:4px;">Quanto vicino al bordo compare (percento della larghezza della finestra, da <span data-limite="min"></span> a <span data-limite="max"></span>)</label>
+          <input type="number" id="barraDa" step="1" style="width:120px;" />
         </div>
         <div class="sn-toggle-row">
           <label>

@@ -1,8 +1,8 @@
-// #871 — il tasto destro sulla barra laterale: le voci in fondo, l'ora, la striscia e la linguetta nella fila
+// #871 — il tasto destro sulla barra laterale: le voci in fondo, l'ora e la linguetta nella fila
 // delle schede hanno le loro scelte; e un'azione della pagina nella barra ha il nome che ha sulla pagina.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { barraPage, statoBarra, comandaBarra, pannelloFermo, menuAperto, vociDelMenu, scegliNelMenu } from './helpers/barra.mjs';
+import { barraPage, statoBarra, comandaBarra, pannelloFermo, puntatoreCheSegue, voceDellaBarra, menuAperto, vociDelMenu, scegliNelMenu } from './helpers/barra.mjs';
 
 const SITO = `<!doctype html><html lang="en"><body style="margin:0;padding:40px;font:16px sans-serif">
   <h1 id="t">The end of an era in European football</h1>
@@ -24,63 +24,65 @@ test('tasto destro su Memorie, sull\'ora e su Impostazioni: le loro scelte, e fa
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
 
-  await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
+  await (await voceDellaBarra(barra, 'memorie')).click({ button: 'right' });
   let menu = await menuAperto(app);
   expect(menu, 'il menu di Memorie non si è aperto').toBeTruthy();
-  expect(await vociDelMenu(menu)).toEqual(['Apri il quaderno delle memorie', 'Cronologia AI']);
+  expect(await vociDelMenu(menu)).toEqual(['Memorie', 'Cronologia AI', 'Metti nella barra']);
   await scegliNelMenu(menu, 'Cronologia AI');
   await expect.poll(() => urlDelleSchede(app)).toContain('filo://history/history.html');
 
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#ora').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="ora"]').click({ button: 'right' });
   menu = await menuAperto(app);
   expect(menu, 'il menu dell\'ora non si è aperto').toBeTruthy();
   const voci = await vociDelMenu(menu);
   const anno = String(new Date().getFullYear());
-  // A icone (#2555.2): l'icona Copia in cima, la data scritta sotto.
-  expect(voci[1]).toContain(anno);
+  expect(voci.some((v) => v.includes(anno))).toBe(true);
   expect(voci).toContain('Copia data e ora');
+  expect(voci).toContain('Togli dalla barra');
   await scegliNelMenu(menu, 'Copia data e ora');
   await expect.poll(() => app.evaluate(({ clipboard }) => clipboard.readText())).toContain(anno);
 
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#fisse .ico[data-comando="settings"]').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="impostazioni"]').click({ button: 'right' });
   menu = await menuAperto(app);
-  expect(await vociDelMenu(menu)).toEqual(['Apri il menu Impostazioni', 'Preferenze', 'Regola la barra laterale…']);
+  expect(await vociDelMenu(menu)).toEqual(['Impostazioni', 'Preferenze','Regola la barra laterale…', 'Togli dalla barra']);
   await scegliNelMenu(menu, 'Regola la barra laterale…');
   await expect.poll(async () => (await urlDelleSchede(app)).some((u) => u.startsWith('filo://preferences/preferences.html'))).toBe(true);
 });
 
-test('tasto destro sulla striscia e sulla linguetta: nascondere la striscia e spegnere l\'apertura dal bordo', async ({ app, shell, openTab, testServer }) => {
-  await testServer.openReady(openTab, SITO);
-  const barra = await barraPage(app);
+// Il tasto destro sulla carta stessa: barra-laterale-bordo.spec.mjs, col puntatore vero.
+test('tasto destro sulla linguetta: nascondere la carta e spegnere l\'apertura dal bordo', async ({ app, shell, openTab, testServer }) => {
+  const page = await testServer.openReady(openTab, SITO);
+  await barraPage(app);
 
-  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } });
+  await shell.locator('#barra-maniglia').click({ button: 'right' });
   let menu = await menuAperto(app);
-  expect(menu, 'il menu della striscia non si è aperto').toBeTruthy();
-  expect(await vociDelMenu(menu)).toEqual(['Apri la barra laterale', 'Tieni aperta la barra laterale', 'Nascondi la striscia sul bordo', 'Non aprirla spingendo sul bordo', 'Regola la barra laterale…']);
-  await scegliNelMenu(menu, 'Nascondi la striscia sul bordo');
+  expect(menu, 'il menu della linguetta non si è aperto').toBeTruthy();
+  expect(await vociDelMenu(menu)).toEqual(['Apri la barra laterale', 'Tieni aperta la barra laterale', 'Nascondi la carta sul bordo', 'Non aprirla spingendo sul bordo', 'Regola la barra laterale…']);
+  await scegliNelMenu(menu, 'Nascondi la carta sul bordo');
   await expect.poll(async () => (await opzioni(app)).striscia).toBe(false);
-  await expect(barra.locator('html.senza-striscia')).toHaveCount(1);
-  await expect.poll(() => barra.evaluate(() => getComputedStyle(document.getElementById('striscia'), '::before').opacity)).toBe('0');
+  await page.mouse.move(60, 300);
+  await page.mouse.move(40, 300);
+  await page.waitForTimeout(500);
+  expect((await statoBarra(app)).visibile).toBe(false);
   // Resta salvata: la pagina Preferenze la legge uguale.
   expect((await app.evaluate(async () => (await globalThis.SN_STORAGE.getSettings()).barraLaterale)).striscia).toBe(false);
 
   await shell.locator('#barra-maniglia').click({ button: 'right' });
   menu = await menuAperto(app);
   expect(menu, 'il menu della linguetta non si è aperto').toBeTruthy();
-  expect(await vociDelMenu(menu)).toContain('Mostra la striscia sul bordo');
+  expect(await vociDelMenu(menu)).toContain('Mostra la carta sul bordo');
   await scegliNelMenu(menu, 'Non aprirla spingendo sul bordo');
   await expect.poll(async () => (await opzioni(app)).spinta).toBe(false);
 
-  // Spenta, la spinta sul bordo non apre più; il clic sulla striscia sì.
-  await barra.mouse.move(1, 300);
-  await barra.waitForTimeout(700);
+  // Spenta, la spinta sul bordo non apre più.
+  await puntatoreCheSegue(app);
+  await page.mouse.move(1, 300);
+  await page.waitForTimeout(1000);
   expect((await statoBarra(app)).aperta).toBe(false);
-  await barra.mouse.click(1, 300);
-  await expect.poll(async () => (await statoBarra(app)).aperta).toBe(true);
 });
 
 // Finta traduzione nel main (come tests/translate-page.spec.mjs): "IT " davanti a ogni blocco.
@@ -151,8 +153,8 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await barra.locator('#nav .ico[data-id="back"]').click({ button: 'right' });
   let menu = await menuAperto(app);
   expect(menu, 'il menu di Indietro non si è aperto').toBeTruthy();
-  // A icone (#2555.2): l'icona Sposta in cima, le pagine scritte sotto, dalla più vicina.
-  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Alfa']);
+  // A icone (#2555.2): l'icona «Togli» in cima, le pagine scritte sotto, dalla più vicina.
+  expect(await vociDelMenu(menu)).toEqual(['Togli dalla barra', 'Pagina Beta', 'Pagina Alfa']);
   await scegliNelMenu(menu, 'Pagina Alfa');
   await page.waitForURL(a);
 
@@ -160,7 +162,7 @@ test('tasto destro su Indietro e Avanti: le pagine della scheda dalla più vicin
   await pannelloFermo(barra);
   await barra.locator('#nav .ico[data-id="forward"]').click({ button: 'right' });
   menu = await menuAperto(app);
-  expect(await vociDelMenu(menu)).toEqual(['Sposta in «Altro…»', 'Pagina Beta', 'Pagina Gamma']);
+  expect(await vociDelMenu(menu)).toEqual(['Togli dalla barra', 'Pagina Beta', 'Pagina Gamma']);
   await scegliNelMenu(menu, 'Pagina Gamma');
   await page.waitForURL(c);
 });

@@ -14,6 +14,9 @@
   --dash-accent-2: #e8a06a;     /* sabbia calda */
   --dash-blue: #2f5d7a;
   --dash-green: #4a7a3a;
+  /* Il numero della batteria da ambra in giù, gli stessi della barra laterale (barra.css). */
+  --dash-ambra: #8f5a00;
+  --dash-rosso: #c23a1a;
   --dash-radius: 18px;
   --dash-radius-pill: 28px;
   /* Il filo dell'attesa: quanto dura il cappio che si stringe, quanto l'avvolgimento, quanto si vede la trama. */
@@ -41,6 +44,8 @@
   --dash-ink-mute: #7e7567;
   --dash-line: rgba(236, 230, 218, 0.10);
   --dash-line-strong: rgba(236, 230, 218, 0.20);
+  --dash-ambra: #f3bd5f;
+  --dash-rosso: #ff8f6c;
 }
 
 html, body {
@@ -1583,7 +1588,8 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-sis-icona:empty { display: none; }
 .dash-sis-icona svg { display: block; }
 .dash-sis-voce[data-voce="ora"] .dash-sis-icona { font-size: calc(var(--dash-app-icona) * 0.85); font-weight: 600; letter-spacing: -0.01em; color: var(--dash-ink); }
-.dash-sis-voce[data-stato="bassa"],
+.dash-sis-voce[data-stato="ambra"] { color: var(--dash-ambra); }
+.dash-sis-voce[data-stato="rosso"] { color: var(--dash-rosso); }
 .dash-sis-voce[data-stato="offline"] { color: var(--dash-accent); }
 .dash-sis-voce[data-stato="spento"] .dash-sis-icona { opacity: 0.55; }
 /* #2394 — lo stato di prima di una pausa del lettore: la radio non si dice accesa né spenta finché non la rilegge. */

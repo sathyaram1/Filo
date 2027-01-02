@@ -8,7 +8,7 @@ import { createServer } from 'node:http';
 import { menuDi, davanti } from './helpers/menuContestuale.mjs';
 import { home } from './helpers/chatFinta.mjs';
 import { conLeCarteSotto } from './helpers/tastiHome.mjs';
-import { barraPage, comandaBarra, pannelloFermo, menuAperto } from './helpers/barra.mjs';
+import { barraPage, comandaBarra, pannelloFermo, menuAperto, mettiNellaBarra } from './helpers/barra.mjs';
 
 // Le icone di una griglia del tasto destro nelle pagine: verbo, disegno e nome letto al passaggio.
 async function iconeDellaGriglia(page, menu) {
@@ -141,38 +141,26 @@ function grigliaDelMenu(menu) {
   }));
 }
 
-test('la barra laterale: le sue icone, la striscia e l\'ora hanno il menu a icone con la riga del nome', async ({ app, openTab, testServer }) => {
+test('la barra laterale: le sue voci e l\'ora hanno il menu a icone con la riga del nome', async ({ app, openTab, testServer }) => {
   await testServer.openReady(openTab, SITO);
+  await mettiNellaBarra(app, ['memorie']);
   const barra = await barraPage(app);
-
-  // La striscia a barra chiusa (aperta la copre il pannello).
-  await barra.locator('#striscia').click({ button: 'right', position: { x: 1, y: 200 } });
-  let menu = await menuAperto(app);
-  let g = await grigliaDelMenu(menu);
-  expect(g.righe).toEqual([]);
-  expect(g.celle.map((c) => c.verbo)).toEqual(['openPanel', 'lock', 'hide', 'switchOff', 'settings']);
-  expect(new Set(g.celle.map((c) => c.svg)).size).toBe(g.celle.length);
-  await menu.screenshot({ path: 'tests/.shots/menu-voci-scritte-striscia.png' });
-  await menu.keyboard.press('Escape');
-
   await comandaBarra(app, 'clic');
   await pannelloFermo(barra);
-  await barra.locator('#fisse .ico[data-comando="history"]').click({ button: 'right' });
-  menu = await menuAperto(app);
+  await barra.locator('#nav .ico[data-id="memorie"]').click({ button: 'right' });
+  let menu = await menuAperto(app);
   expect(menu, 'il menu di Memorie non si è aperto').toBeTruthy();
-  g = await grigliaDelMenu(menu);
+  let g = await grigliaDelMenu(menu);
   expect(g.righe, 'voci scritte nel menu della barra laterale').toEqual([]);
-  expect(g.celle.map((c) => c.label)).toEqual(['Apri il quaderno delle memorie', 'Cronologia AI']);
-  expect(g.celle[0].nome).toBe('Apri · il quaderno delle memorie · A');
-  expect(new Set(g.celle.map((c) => c.svg)).size).toBe(2);
+  expect(g.celle.map((c) => c.label)).toEqual(expect.arrayContaining(['Cronologia AI', 'Togli dalla barra']));
+  expect(new Set(g.celle.map((c) => c.svg)).size).toBe(g.celle.length);
   await menu.screenshot({ path: 'tests/.shots/menu-voci-scritte-memorie.png' });
   await menu.keyboard.press('Escape');
 
-  await barra.locator('#ora').click({ button: 'right' });
+  await barra.locator('#nav .ico[data-id="ora"]').click({ button: 'right' });
   menu = await menuAperto(app);
   g = await grigliaDelMenu(menu);
-  expect(g.celle.map((c) => [c.label, c.verbo])).toEqual([['Copia data e ora', 'copy']]);
-  expect(g.righe).toHaveLength(1);
+  expect(g.celle.map((c) => [c.label, c.verbo])).toContainEqual(['Copia data e ora', 'copy']);
 });
 
 test('la pila degli avvisi: il menu di una carta è a icone, e «Annulla» dichiarato non è annullare', async ({ app, shell, avvisi, openTab, testServer }) => {

@@ -26,7 +26,6 @@
   // Le celle delle app grandi, da riempire a ogni disegno: [{ id, w, h, cella }].
   let grandi = [];
 
-  const svg = (nome, px) => { const f = (global.SN_ICONS || {})[nome]; return typeof f === 'function' ? f(px) : ''; };
   const maiuscola = (t) => String(t).charAt(0).toUpperCase() + String(t).slice(1);
   const testoIn = (n, t) => { if (n.textContent !== t) n.textContent = t; };
   const layout = () => X.layout() || C.predefinita();
@@ -435,17 +434,19 @@
   function tutte() {
     const l = layout();
     const mie = (ids) => ids.map(X.appDi).filter(Boolean);
-    const voci = C.ID_SISTEMA.filter((id) => Sistema() && Sistema().dice(id)).map((id) => ({ ...C.voceSistema(id), sistema: true }));
-    const siti = [...l.griglia, ...l.riposti].filter((id) => C.collegamento(id));
+    const diSistema = (id) => { const d = Sistema().descritto(id) || {}; return { ...C.voceSistema(id), ...(d.icona ? { icona: d.icona } : {}), pila: d.pila, sistema: true }; };
+    const voci = [
+      ...C.ID_SISTEMA.filter((id) => Sistema() && Sistema().dice(id)).map(diSistema),
+      ...mie([...C.IDS, ...C.ID_TASTI, ...[...l.griglia, ...l.riposti].filter((id) => C.collegamento(id))]),
+    ];
     return [
-      ['', [...voci, ...mie([...C.IDS, ...C.ID_TASTI])]],
-      ['Siti e programmi', mie(siti)],
+      // I gruppi della barra laterale; una carta e un collegamento dell'utente sono app.
+      ...Object.entries(global.SN_GRUPPI_DI_FILO).map(([g, nome]) => [nome, voci.filter((v) => (v.gruppo || 'app') === g)]),
       ['Nascoste a sinistra', X.nascosteSinistra().map((v) => ({
         id: v.chiave, titolo: v.tipo === 'crediti' ? 'Uso di Filo' : v.titolo, icona: ICONA_SINISTRA[v.tipo] || 'bell', url: X.urlSinistra(v), sinistra: true,
       }))],
     ].filter(([, v]) => v.length);
   }
-  const iconaVoce = (v) => (v.sistema ? (Sistema().descritto(v.id) || {}).icona || v.icona : v.icona);
 
   function disegnaElenco() {
     if (!elenco) {
@@ -460,16 +461,16 @@
     const gruppi = tutte();
     const dentro = nellaGriglia();
     for (const id of layout().destra) dentro.add(id);
-    const f = JSON.stringify([X.lettere(), gruppi.map(([n, v]) => [n, v.map((x) => [x.id, x.titolo, iconaVoce(x), dentro.has(x.id)])])]);
+    const f = JSON.stringify([X.lettere(), gruppi.map(([n, v]) => [n, v.map((x) => [x.id, x.titolo, x.icona, x.pila, dentro.has(x.id)])])]);
     if (f === firmaElenco) return;
     firmaElenco = f;
     const fuoco = elenco.contains(document.activeElement) ? document.activeElement.dataset.id : null;
     const su = elenco.scrollTop;
     elenco.replaceChildren(...gruppi.map(([nome, voci]) => {
       const gruppo = X.el('div', 'dash-tutte-gruppo');
-      if (nome) gruppo.appendChild(X.el('h2', 'dash-tutte-nome', nome));
-      const righe = X.el('div', 'dash-tutte-voci');
-      for (const v of voci) righe.appendChild(voceElenco({ ...v, icona: iconaVoce(v) }, dentro.has(v.id)));
+      gruppo.appendChild(X.el('h2', 'ev-titolo', nome));
+      const righe = X.el('div', 'ev-griglia');
+      for (const v of voci) righe.appendChild(voceElenco(v, dentro.has(v.id)));
       gruppo.appendChild(righe);
       return gruppo;
     }));
@@ -478,12 +479,11 @@
     if (fuoco) elenco.querySelector(`[data-id="${CSS.escape(fuoco)}"]`)?.focus({ preventScroll: true });
   }
   function voceElenco(v, dentro) {
-    const b = X.el('button', 'dash-altro-app dash-voce-app');
+    const b = X.el('button', 'dash-altro-app ev-voce');
     const ic = iconaApp(v, b);
-    b.append(ic, X.el('span', 'dash-voce-nome', v.titolo));
-    const segno = X.el('span', 'dash-voce-segno');
-    if (dentro) { b.classList.add('dentro'); segno.innerHTML = svg('check', 16); }
-    b.appendChild(segno);
+    if (v.pila) ic.innerHTML = global.SN_PILA.svg(v.pila);
+    b.classList.toggle('ev-dentro', dentro);
+    b.append(ic, X.el('span', 'ev-nome', v.titolo));
     if (v.id === 'profilo' && X.decoraProfilo) X.decoraProfilo(b, ic);
     const l = v.tasto || v.carta ? X.letteraDi(v.id) : null;
     const fa = v.collegamento ? indirizzoDi(v.collegamento) : v.sinistra ? 'Rimetti nella home' : C.cosaFa(v);

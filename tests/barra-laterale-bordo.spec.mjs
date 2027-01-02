@@ -91,9 +91,9 @@ test('fermo sul bordo sinistro la barra si apre anche dove il sistema ridimensio
     puntatore(`move:${x0 + px(14)}:${y};wait:40;move:${x0 + px(12)}:${y + 3};wait:800`);
     expect(await aperta(app)).toBe(false);
 
-    // Fermo contro il bordo: la striscia si accende mentre aspetta, poi la barra si apre.
-    puntatore(`move:${x0 + px(400)}:${y};wait:150;move:${x0 + 2}:${y};wait:40;move:${x0 + 1}:${y + 2};wait:120`);
-    await expect(barra.locator('#striscia.bordo')).toHaveCount(1);
+    // Fermo contro il bordo: la carta è fuori mentre aspetta, poi la barra si apre.
+    puntatore(`move:${x0 + px(400)}:${y};wait:150;move:${x0 + 2}:${y};wait:40;move:${x0 + 1}:${y + 2};wait:220`);
+    expect((await statoBarra(app)).carta || await aperta(app)).toBe(true);
     puntatore('wait:500');
     await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
     expect((await statoBarra(app)).motivo).toBe('spinta');
@@ -101,10 +101,7 @@ test('fermo sul bordo sinistro la barra si apre anche dove il sistema ridimensio
     // Il puntatore esce dalla finestra a sinistra senza passare dal pannello: la barra si chiude.
     puntatore(`move:${x0 - px(40)}:${y};wait:1200`);
     await expect.poll(() => aperta(app), { timeout: 3000 }).toBe(false);
-
-    // Il clic sulla striscia (che sta nella stessa fascia) la apre.
-    puntatore(`move:${x0 + px(400)}:${y};wait:900;move:${x0 + 1}:${y + 60};wait:60;down;wait:40;up;wait:500`);
-    await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
+    await expect(barra.locator('#pannello')).toBeHidden();
   } finally {
     await chiudi();
   }
@@ -215,24 +212,31 @@ test('una scheda trascinata o una selezione portate sul bordo non la aprono, nem
   }
 });
 
-test('la striscia si tocca oltre la fascia del sistema: il clic la apre anche a spinta spenta, il tasto destro dà il suo menu, fermarsi lì non la apre', async () => {
+test('la carta esce solo vicino al bordo, e si tocca: clic, tirata, tasto destro', async () => {
   test.skip(!xtestDisponibile(), 'serve uno schermo X con XTest (contenitore Linux sotto xvfb-run)');
   test.setTimeout(90_000);
-  const { app, max, x0, y, px, chiudi } = await avvia();
+  const { app, max, cb, x0, px, chiudi } = await avvia();
   try {
     expect(max, 'Filo si apre non massimizzato: è il caso da provare').toBe(false);
-    const s = await statoBarra(app);
-    expect(s.bounds.width, 'la striscia chiusa va oltre i 5 px del sistema').toBe(9);
-    const oltre = x0 + 7;
+    const carta = async () => (await statoBarra(app)).carta;
+    const { alto } = await statoBarra(app);
+    const y = px(cb.y + alto + (cb.height - alto) * 0.42 + 22);
+    // Il cartellino di un profilo nuovo è già in scena: qui si prova la carta.
+    await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { barraLaterale: { cartellino: false } } }, { url: 'filo://preferences/preferences.html' }));
+    puntatore(`move:${x0 + px(600)}:${y};wait:900`);
+    expect(await carta(), 'lontano dal bordo').toBe(false);
+    // Oltre il 12% della finestra (132 px su 1100) non c'è.
+    puntatore(`move:${x0 + px(180)}:${y + 120};wait:60;move:${x0 + px(170)}:${y + 120};wait:600`);
+    expect(await carta(), 'a 170 px').toBe(false);
+    puntatore(`move:${x0 + px(50)}:${y + 120};wait:60;move:${x0 + px(40)}:${y + 120};wait:600`);
+    expect(await carta(), 'a 40 px').toBe(true);
 
-    // Fermo sulla parte che si clicca, a due passi dal bordo: è già pagina, non si apre da sola.
-    puntatore(`move:${x0 + px(300)}:${y};wait:150;move:${oltre}:${y};wait:40;move:${oltre}:${y + 2};wait:900`);
-    expect(await aperta(app), 'fermo oltre la fascia').toBe(false);
-
-    // Il tasto destro apre il menu della striscia.
-    puntatore(`move:${oltre}:${y + 30};wait:60;rdown;wait:40;rup;wait:500`);
+    const oltre = x0 + px(11);
+    const vicino = `move:${x0 + px(400)}:${y};wait:500;move:${x0 + px(60)}:${y};wait:80;move:${x0 + px(30)}:${y};wait:200;move:${oltre}:${y};wait:40`;
+    // Il tasto destro apre il menu della carta.
+    puntatore(`${vicino};rdown;wait:40;rup;wait:500`);
     const menu = await menuAperto(app, { tetto: 3000 });
-    expect(menu, 'il menu della striscia non si è aperto').toBeTruthy();
+    expect(menu, 'il menu della carta non si è aperto').toBeTruthy();
     expect(await vociDelMenu(menu)).toContain('Apri la barra laterale');
     await scegliNelMenu(menu, 'Apri la barra laterale');
     await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
@@ -243,7 +247,13 @@ test('la striscia si tocca oltre la fascia del sistema: il clic la apre anche a 
     // Con l'apertura dal bordo spenta il clic la apre lo stesso.
     await app.evaluate(async () => globalThis.SN_HANDLE_MESSAGE({ type: 'update_settings', settings: { barraLaterale: { spinta: false } } }, { url: 'filo://preferences/preferences.html' }));
     await expect.poll(async () => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows().find((x) => x._filoTabs && !x._filoIncognito)._filoTabs.barra.opzioni.spinta)).toBe(false);
-    puntatore(`move:${oltre}:${y};wait:100;down;wait:50;up;wait:600`);
+    puntatore(`${vicino};wait:900`);
+    expect(await aperta(app), 'spenta la spinta, fermarsi sulla carta non la apre').toBe(false);
+    puntatore('down;wait:50;up;wait:600');
+    await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
+    await comandaBarra(app, 'chiudi');
+    // Tirata verso la pagina.
+    puntatore(`${vicino};down;wait:60;move:${oltre + px(8)}:${y};wait:40;move:${oltre + px(30)}:${y};wait:60;up;wait:400`);
     await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
   } finally {
     await chiudi();
@@ -252,7 +262,7 @@ test('la striscia si tocca oltre la fascia del sistema: il clic la apre anche a 
 
 // La barra sente il puntatore su quello che l'utente vede: sopra l'avviso del sito pericoloso è l'avviso, e
 // chi lo guarda cerca proprio Indietro (giro 6 di #871).
-test('sopra l\'avviso del sito pericoloso, fermo sul bordo la barra si apre, e il clic sulla striscia pure', async () => {
+test('sopra l\'avviso del sito pericoloso, fermo sul bordo la barra si apre', async () => {
   test.skip(!xtestDisponibile(), 'serve uno schermo X con XTest (contenitore Linux sotto xvfb-run)');
   test.setTimeout(90_000);
   const { app, x0, y, px, chiudi } = await avvia();
@@ -270,9 +280,6 @@ test('sopra l\'avviso del sito pericoloso, fermo sul bordo la barra si apre, e i
     await pausa(600);
 
     puntatore(`move:${x0 + px(400)}:${y};wait:150;move:${x0 + 2}:${y};wait:40;move:${x0 + 1}:${y + 2};wait:1200`);
-    await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
-    await comandaBarra(app, 'chiudi');
-    puntatore(`move:${x0 + px(400)}:${y};wait:900;move:${x0 + 1}:${y + 60};wait:60;down;wait:40;up;wait:600`);
     await expect.poll(() => aperta(app), { timeout: 2000 }).toBe(true);
     expect(await coperta()).toBe(true);
   } finally {

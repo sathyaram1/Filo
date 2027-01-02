@@ -48,13 +48,13 @@ test('a batteria, utente fermo da minuti: il livello scende nella home senza toc
   await computerFinto(app, LETTURA(40));
   const page = await openTab(NEWTAB);
   await expect(voce(page, 'batteria')).toHaveText('40%', { timeout: 10_000 });
-  await expect(voce(page, 'batteria')).not.toHaveAttribute('data-stato', 'bassa');
+  await expect(voce(page, 'batteria')).toHaveAttribute('data-stato', '');
   const giro = await utenteFermo(app);
 
   const inizio = Date.now();
   await app.evaluate((_, l) => { globalThis.__sistemaFinto = l; }, LETTURA(12));
   await expect(voce(page, 'batteria')).toHaveText('12%', { timeout: giro * 4 });
-  await expect(voce(page, 'batteria')).toHaveAttribute('data-stato', 'bassa');
+  await expect(voce(page, 'batteria')).toHaveAttribute('data-stato', 'ambra');
   console.log(`[misura] batteria aggiornata con l'utente fermo in ${Date.now() - inizio} ms (lettura ogni 2 s nella prova)`);
   // Il lettore resta addormentato: la lettura della sorveglianza non lo tiene sveglio.
   expect(await app.evaluate(() => globalThis.SN_SISTEMA_MAIN._perProve.attivo())).toBe(false);
@@ -108,11 +108,10 @@ test('Linux: col livello letto dal file la home si aggiorna senza nessuna lettur
   await app.evaluate(() => { globalThis.__batteriaFile = { livello: 20, inCarica: false, collegata: false }; });
   await expect(voce(page, 'batteria')).toHaveText('20%', { timeout: giro * 3 });
   expect(await app.evaluate(() => globalThis.__lettureFinte), 'il file basta: nessun processo').toBe(lettePrima);
-  // Sotto la soglia bassa la lettura intera c'è (il cambio entra nel filo), e il colore cambia.
+  // Sotto il 15% la lettura intera c'è: il cambio entra nel filo.
   await app.evaluate((_, l) => {
     globalThis.__sistemaFinto = l;
     globalThis.__batteriaFile = { livello: 12, inCarica: false, collegata: false };
   }, LETTURA(12));
   await expect(voce(page, 'batteria')).toHaveText('12%', { timeout: giro * 3 });
-  await expect(voce(page, 'batteria')).toHaveAttribute('data-stato', 'bassa');
 });

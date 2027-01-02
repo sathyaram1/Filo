@@ -1,4 +1,4 @@
-// Verifica l'app Editor: launcher nella shell, editor di testo contenteditable, conteggio parole live e cerca e
+// Verifica l'app Editor: editor di testo contenteditable, conteggio parole live e cerca e
 // sostituisci, che stanno nel pannello di destra (#1433).
 
 import { test, expect } from './fixtures/electron.mjs';
@@ -11,12 +11,7 @@ async function apriEditor(openTab) {
   return page;
 }
 
-test('il launcher app apre l\'editor', async ({ shell, openTab }) => {
-  // Il bottone app è presente nella barra indirizzi.
-  await expect(shell.locator('#nav-apps')).toHaveCount(1);
-
-  // Il menu App è ora un popup nativo (Menu.popup) quindi non ha DOM nella
-  // shell. Verifichiamo direttamente che l'editor si apra.
+test('l\'editor si apre pronto per scrivere', async ({ openTab }) => {
   const page = await openTab('filo://editor/editor.html');
   await page.waitForSelector('#doc');
   await expect(page.locator('#doc')).toHaveAttribute('contenteditable', 'true');

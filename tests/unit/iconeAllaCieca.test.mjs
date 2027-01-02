@@ -44,8 +44,8 @@ test('i menu del secondo giro: fila e «+» di ogni contesto, la barra e il suo 
   const per = Object.fromEntries(menu.map((m) => [m.id, m]));
   assert.ok(per.testo.icone.includes('readAloud') && per.testo.icone.includes('stopReading'));
   assert.ok(per['media+'].icone.includes('pip'));
-  assert.ok(per.barra.icone.includes('incognito'));
-  assert.ok(per['barra+'].icone.includes('colorPicker'));
+  assert.ok(per.barra.icone.includes('filoLogo') && per.barra.icone.includes('options'));
+  assert.ok(per['barra+'].icone.includes('colorPicker') && per['barra+'].icone.includes('incognito'));
   for (const m of menu) assert.equal(new Set(m.icone).size, m.icone.length, `${m.id}: icona ripetuta`);
 });
 

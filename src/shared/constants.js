@@ -735,11 +735,11 @@
     // Una pagina può far partire un download al secondo mentre l'utente non c'è (#2294): Filo ne scrive al più ogni
     // `downloadOgniMin` minuti (valori in FILO_PARLA_DOWNLOAD_MIN). Preferenze → Avanzate e IMPOSTA_PREFERENZA.
     filoParla: { downloadOgniMin: 10 },
-    // Barra laterale (#871): apertura spingendo sul bordo, attesa sul bordo, quanto resta aperta dopo
-    // che il mouse esce, striscia d'indizio. Preferenze → Avanzate, IMPOSTA_PREFERENZA, tasto destro sulla striscia.
+    // Barra laterale (#871): apertura spingendo sul bordo, attesa, quanto resta aperta dopo che il mouse esce.
+    // `striscia`: la carta del bordo (#4318), con `sporge`, `da` e `cartellino` come nel pannello di destra.
     // `schede`: a schermo intero la fila delle schede scende col mouse sul bordo alto, con le stesse attese (#1246).
     // `bloccata`: resta aperta e spinge la pagina invece di coprirla (#1431); a tutto schermo vale da sbloccata.
-    barraLaterale: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, schede: true, bloccata: false },
+    barraLaterale: { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 12, schede: true, bloccata: false },
     // Il pannello di destra delle app di Filo (#1433): lo stesso meccanismo della barra laterale, sul bordo destro delle
     // pagine filo:// che ne hanno uno. `bloccato`: resta aperto e spinge il contenuto invece di coprirlo.
     // `striscia`: il bordo di carta che ha preso il posto della striscia (#4300), con quanto `sporge` (px) e `da` che
@@ -1223,7 +1223,7 @@
 
   // Le regolazioni della barra laterale come le usa chi le legge: un valore fuori dai limiti torna
   // dentro, uno mancante o illeggibile prende il predefinito. Preferenze e chat rifiutano prima.
-  const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000] });
+  const BARRA_LATERALE_LIMITI = Object.freeze({ attesaMs: [100, 3000], uscitaMs: [100, 5000], sporge: [8, 36], da: [4, 50] });
   // Le velocità di un audio o di un video, uguali nei lettori di Filo e nel tasto destro sui media di un sito.
   const VELOCITA_MEDIA = Object.freeze([0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]);
   // Quella accanto a `v`, più svelta o più lenta (undefined in fondo alla fila), e come si legge.
@@ -1267,18 +1267,23 @@
     const n = Math.round(Number(v));
     return Number.isFinite(n) && v !== null && v !== '' ? Math.max(min, Math.min(max, n)) : diSerie;
   }
-  function opzioniBarraLaterale(v) {
-    const d = DEFAULT_SETTINGS.barraLaterale;
-    const o = v && typeof v === 'object' ? v : {};
-    const ms = (k) => interoDentro(o[k], BARRA_LATERALE_LIMITI[k], d[k]);
+  // Ciò che le due barre hanno uguale: apertura dal bordo, attese, carta.
+  function opzioniBordo(o, limiti, d) {
+    const num = (k) => interoDentro(o[k], limiti[k], d[k]);
     return {
       spinta: o.spinta !== false,
-      attesaMs: ms('attesaMs'),
-      uscitaMs: ms('uscitaMs'),
+      attesaMs: num('attesaMs'),
+      uscitaMs: num('uscitaMs'),
       striscia: o.striscia !== false,
-      schede: o.schede !== false,
-      bloccata: o.bloccata === true,
+      // Chi ha tolto la carta non vuole segni sul bordo: nemmeno il cartellino.
+      cartellino: o.cartellino !== false && o.striscia !== false,
+      sporge: num('sporge'),
+      da: num('da'),
     };
+  }
+  function opzioniBarraLaterale(v) {
+    const o = v && typeof v === 'object' ? v : {};
+    return { ...opzioniBordo(o, BARRA_LATERALE_LIMITI, DEFAULT_SETTINGS.barraLaterale), schede: o.schede !== false, bloccata: o.bloccata === true };
   }
 
   // Il tasto destro a icone (#2555): grandezza delle icone in px e colonne della griglia, dentro i limiti.
@@ -1307,19 +1312,7 @@
   const PANNELLO_DESTRO_LIMITI = Object.freeze({ attesaMs: BARRA_LATERALE_LIMITI.attesaMs, uscitaMs: BARRA_LATERALE_LIMITI.uscitaMs, sporge: [8, 36], da: [40, 95] });
   function opzioniPannelloDestro(v) {
     const o = v && typeof v === 'object' ? v : {};
-    const d = DEFAULT_SETTINGS.pannelloDestro;
-    const num = (k) => interoDentro(o[k], PANNELLO_DESTRO_LIMITI[k], d[k]);
-    return {
-      spinta: o.spinta !== false,
-      attesaMs: num('attesaMs'),
-      uscitaMs: num('uscitaMs'),
-      striscia: o.striscia !== false,
-      // Chi ha tolto la carta non vuole segni sul bordo: nemmeno l'invito.
-      cartellino: o.cartellino !== false && o.striscia !== false,
-      sporge: num('sporge'),
-      da: num('da'),
-      bloccato: o.bloccato === true,
-    };
+    return { ...opzioniBordo(o, PANNELLO_DESTRO_LIMITI, DEFAULT_SETTINGS.pannelloDestro), bloccato: o.bloccato === true };
   }
 
   // Le sezioni chiuse di una pagina da tradurre (#1290): i due valori di `traduzionePagina.nascoste`, scritti solo qui.

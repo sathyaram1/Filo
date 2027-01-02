@@ -7,6 +7,7 @@ import { mkdirSync } from 'node:fs';
 import { test, expect } from './fixtures/electron.mjs';
 import { paginaDellaScheda } from './helpers/schede.mjs';
 import { GESTIONE, apriScheda, ricaricaSu } from './helpers/gestione.mjs';
+import { vociDellElenco } from './helpers/barra.mjs';
 
 const SHOTS = 'tests/.shots';
 const IMPOSTAZIONI_DI_TUTTI = ['Modelli', 'Altro', 'Sicurezza', 'Password', 'Trasparenza', 'Novità', 'Preferenze'];
@@ -28,9 +29,12 @@ async function vociDelMenu(app, shell, bottone) {
   return popup.locator('.item .lbl').allInnerTexts();
 }
 
-// Solo la shell crede di avere davanti l'owner: basta a decidere le voci dei menu, che è quello che si guarda qui.
-async function shellDaOwner(app, owner) {
+// La shell e la barra credono di avere davanti l'owner: basta a decidere le voci, che è quello che si guarda qui.
+async function daOwner(app, owner) {
   await app.evaluate(({ BrowserWindow }, o) => {
+    const M = process.getBuiltinModule('module');
+    const k = Object.keys(M._cache).find((x) => /auth[\\/]google-auth\.js$/.test(x));
+    M._cache[k].exports.isAdmin = () => o;
     for (const w of BrowserWindow.getAllWindows()) {
       w.webContents.send('filo:broadcast', { type: 'auth_changed', profile: o ? { name: 'Owner', email: 'owner@prova.test' } : null, isAdmin: o });
     }
@@ -47,22 +51,22 @@ async function apriIndirizzo(app, shell, url) {
   return page;
 }
 
-test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu App porta a Gestione; per gli altri i menu sono quelli di prima', async ({ app, shell }) => {
+test('da owner il menu Impostazioni non ha più Modelli predefiniti e il «+» della barra porta a Gestione; per gli altri niente di tutto questo', async ({ app, shell }) => {
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  // Le app di tutti le decide la shell (ne arrivano di nuove): qui si prova che l'owner ha in più solo Gestione.
-  const appDiTutti = await vociDelMenu(app, shell, 'nav-apps');
-  expect(appDiTutti).toContain('Editor');
-  for (const fuori of SOLO_OWNER) expect(appDiTutti).not.toContain(fuori);
+  const diTutti = await vociDellElenco(app);
+  expect(diTutti).toContain('Editor');
+  for (const fuori of SOLO_OWNER) expect(diTutti).not.toContain(fuori);
 
-  await shellDaOwner(app, true);
+  await daOwner(app, true);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
   // «Feedback» era la vecchia posta, tolta (#1051): Gestione la sostituisce.
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual([...appDiTutti, 'Gestione']);
+  await expect.poll(async () => (await vociDellElenco(app)).filter((v) => !diTutti.includes(v))).toContain('Gestione');
+  for (const fuori of SOLO_OWNER.filter((v) => v !== 'Gestione')) expect(await vociDellElenco(app)).not.toContain(fuori);
 
   // Tornato utente comune, tutto come prima.
-  await shellDaOwner(app, false);
+  await daOwner(app, false);
   expect(await vociDelMenu(app, shell, 'nav-settings')).toEqual(IMPOSTAZIONI_DI_TUTTI);
-  expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(appDiTutti);
+  await expect.poll(() => vociDellElenco(app)).toEqual(diTutti);
 });
 
 const aspettaAperta = (page, tab) => page.waitForFunction((t) => window.__mgTest && window.__mgTest.scheda() === t, tab, { timeout: 10_000 });
