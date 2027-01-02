@@ -1,35 +1,64 @@
-/* Il pannello di destra delle app di Filo (#1433): la striscia sul bordo, a sinistra della barra di scorrimento, e il
-   pannello che scivola da lì. Gemello della barra laterale (src/renderer/barra.css), dal lato opposto. */
+/* Il pannello di destra delle app di Filo (#1433), che scivola dal bordo destro, e i due pezzi di carta che lo fanno
+   trovare (#4300). Gemello della barra laterale (src/renderer/barra.css), dal lato opposto. */
 
-.pd-striscia {
+/* Dove stanno e di quanto escono lo scrive il motore in linguettaDestra.js: qui nessuna transizione, che si
+   sostituirebbe a metà. Il taglio a destra tiene i pezzi rientrati fuori dalla barra di scorrimento. */
+.pd-linguetta {
+  --pd-carta: #efe8d8;
+  --t: calc(1.9s * var(--sn-motion, 1));
+  --a: 1;
+  --x: -7px;
   position: fixed;
-  top: 0;
-  bottom: 0;
-  right: var(--pd-barra, 0px);
-  width: 8px;
+  top: 42%;
+  right: var(--pd-destra, 0px);
+  width: 90px;
+  height: 64px;
   z-index: 2147482000;
-  cursor: pointer;
+  pointer-events: none;
+  clip-path: inset(-40px 0 -40px -60px);
 }
-.pd-striscia::before {
-  content: "";
+.pd-cartellino, .pd-carta {
   position: absolute;
   right: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(rgba(var(--sn-accent-rgb), 0.5), var(--sn-accent));
-  opacity: 0.45;
-  transition: opacity calc(200ms * var(--sn-motion, 1)), width calc(200ms * var(--sn-motion, 1));
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  line-height: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: hidden;
+  outline: none;
 }
-.pd-striscia:hover::before, .pd-striscia.pd-bordo::before { opacity: 1; width: 4px; }
-/* Filo ha risposto nel pannello mentre era chiuso: accesa e ferma, finché non lo si apre (#1432). */
-.pd-striscia.pd-risposta::before { opacity: 1; width: 4px; background: var(--sn-accent); }
-html.pd-senza-striscia .pd-striscia:not(.pd-bordo):not(.pd-risposta)::before { opacity: 0; }
-/* Con l'Aiuto aperto accanto, la striscia sta dove si apre il pannello, alla sua sinistra: sotto non si vedrebbe. */
-html.pd-accanto .pd-striscia { right: var(--pd-destra, 0px); }
-html.pd-aperto .pd-striscia::before { opacity: 0; }
-/* Nessuna app sotto (la home senza una foto ingrandita, #2347): niente striscia né pannello. */
-html.pd-spento .pd-striscia, html.pd-spento .pd-pannello { display: none; }
+.pd-cartellino { top: 22px; transform: translateX(78px); }
+.pd-carta { top: 0; transform: translateX(40px); }
+/* L'ombra stacca la carta dallo sfondo anche nel tema chiaro. */
+.pd-linguetta svg { display: block; overflow: visible; filter: drop-shadow(-2px 3px 5px rgba(0, 0, 0, calc(0.35 * var(--sn-ombra, 1)))); }
+.pd-cartellino:focus-visible svg, .pd-carta:focus-visible svg { outline: 2px solid var(--sn-accent); outline-offset: 2px; border-radius: 10px; }
+.pd-tag { transform-origin: 100% 20%; }
+.pd-tag-carta { transform-origin: 54px 20px; }
+.pd-invita .pd-tag {
+  animation: pd-oscilla var(--t) ease-in-out infinite alternate, pd-strappo calc(var(--t) * 2.6) ease-in-out infinite;
+  animation-composition: add;
+}
+.pd-invita .pd-tag-carta { animation: pd-penzola calc(var(--t) * 0.77) ease-in-out infinite alternate; }
+.pd-invita .pd-corda { animation: pd-onda calc(var(--t) * 0.77) ease-in-out infinite alternate; }
+html.pd-ferma .pd-linguetta * { animation: none; }
+@media (prefers-reduced-motion: reduce) { .pd-linguetta * { animation: none !important; } }
+@keyframes pd-oscilla { from { transform: rotate(calc(-3deg * var(--a))); } to { transform: rotate(calc(3deg * var(--a))); } }
+@keyframes pd-penzola { from { transform: rotate(calc(-9deg * var(--a))); } to { transform: rotate(calc(4deg * var(--a))); } }
+@keyframes pd-strappo {
+  0%, 70%, 100% { transform: translateX(0); }
+  78% { transform: translateX(var(--x)); }
+  85% { transform: translateX(0); }
+  91% { transform: translateX(calc(var(--x) * 0.6)); }
+}
+@keyframes pd-onda {
+  from { d: path("M54 20C64 12 70 27 84 20S104 17 124 17"); }
+  to { d: path("M54 20C64 26 72 13 84 18S104 17 124 17"); }
+}
+/* Nessuna app sotto (la home senza una foto ingrandita, #2347): niente linguetta né pannello. */
+html.pd-spento .pd-linguetta, html.pd-spento .pd-pannello { display: none; }
 
 .pd-pannello {
   position: fixed;
