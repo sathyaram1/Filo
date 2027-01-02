@@ -81,7 +81,7 @@ const gesto = (u) => (u.waitsAggiungi !== undefined ? u.waitsAggiungi : u.waitsT
 test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno, e si toglie', async ({ openTab }) => {
   const page = await openTab(MANAGE);
   await apri(page);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
   await page.evaluate(() => window.__mgTest.openDetail('f903'));
 
   const toggle = page.locator('#mgAtteseToggle');
@@ -105,7 +105,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
 
   // Resta nella Fila al suo posto (#3114), col numero ancora aperto sulla scheda; Aspettano è dei fermi sull'owner.
   await expect(tabBtn(page, 'waiting')).toHaveText('Aspettano (0)');
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
   await tabBtn(page, 'queue').click();
   const riga = page.locator('.mg-item[data-id="f903"]');
   await expect(riga).toBeVisible();
@@ -127,7 +127,7 @@ test('dal dettaglio: «aspetta #12, #13» si scrive, mostra lo stato di ciascuno
   await expect(page.locator('#mgAttese')).toBeHidden();
   await expect(toggle).toHaveText('⏳ Aspetta');
   expect((await page.evaluate(() => window.__updates))[2]).toEqual({ type: 'feedback_update', id: 'f903', waitsTogli: ['f13'] });
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });
 
 test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', async ({ openTab }) => {
@@ -145,7 +145,7 @@ test('un rifiuto del main si legge col suo motivo, e la pratica non cambia', asy
   await page.locator('#mgAtteseAggiungi').click();
   await expect(page.locator('#mgManageMsg')).toContainText('«abc» non è un numero di feedback');
   expect((await page.evaluate(() => window.__updates)).length).toBe(1);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });
 
 test('tasto destro sulla scheda: «Aspetta un altro feedback…» apre la casella, «Non aspettare più» toglie tutto', async ({ openTab }) => {
@@ -314,5 +314,5 @@ test('un’attesa su un compito si legge aperta, non «cancellata», e si sciogl
   });
   await expect.poll(() => page.evaluate(() => window.__elenchiCompiti)).toBe(2);
   await expect(badge).toHaveCount(0);
-  await expect(tabBtn(page, 'queue')).toHaveText('Fila (2)');
+  await conto(page, 'queue').toBe('2');
 });
