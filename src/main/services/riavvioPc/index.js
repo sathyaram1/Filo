@@ -366,7 +366,8 @@ async function chiedi({ da = 'carta', conferma: semprePrima = false, turno = nul
   await mostraCarta();
   const g = await guarda(mia, { mostra: true });
   if (!g.ok) return g;
-  if (g.righe.length || semprePrima) return elenco(g);
+  // Un elenco già mostrato aspetta il suo sì anche se intanto si è svuotato.
+  if (g.righe.length || semprePrima || vivo.fase === 'elenco') return elenco(g);
   lancia(mia);
   return { ok: true, parte: true };
 }
