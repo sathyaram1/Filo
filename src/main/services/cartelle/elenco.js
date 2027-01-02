@@ -179,4 +179,4 @@ const sulDisco = (disco) => [...guardie].filter(([, g]) => g.p && dentro(disco, 
 
 const eDentroOUguale = (a, b) => stessoPercorso(a, b) || dentro(a, b);
 
-module.exports = { elenca, voce, pezzi, guarda, risolvi, nascosto, FRASI, no, eDentroOUguale, radiceDelDisco };
+module.exports = { elenca, voce, pezzi, guarda, sulDisco, risolvi, nascosto, FRASI, no, eDentroOUguale, radiceDelDisco };
