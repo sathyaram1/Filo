@@ -551,8 +551,7 @@ async function chiamaIlModello({ action, payload, origin, sender = null, onReaso
     throw Object.assign(new Error(`modello sconosciuto: ${String(modelloScelto).slice(0, 120)}`), { code: 'MODELLO_SCONOSCIUTO', action });
   }
   if (scelta) settings = { ...settings, modelRegistry: scelta.registro };
-  const ripiega = action === ACTIONS.GUARDIANO_SCRIPT || SN_CONST.CON_RIPIEGO_IMMAGINI.includes(action);
-  const configurata = modelloDi || (ripiega ? SN_CONST.funzioneDelModello(settings, action) : action);
+  const configurata = modelloDi || (action === ACTIONS.GUARDIANO_SCRIPT || SN_CONST.CON_RIPIEGO_IMMAGINI.includes(action) ?SN_CONST.funzioneDelModello(settings, action) : action);
   const model = scelta ? scelta.ref : modelForAction(settings, configurata);
   // Nome CONCRETO del modello primario, non il nickname: l'assistente deve poter dire che
   // modello è (#158). Un problema di configurazione invece ferma tutto subito.
