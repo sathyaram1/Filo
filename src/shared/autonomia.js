@@ -27,7 +27,7 @@
   // Il livello mai acceso di prima, in un backup o scritto a mano: il più largo che resta.
   const CONVERTITI = Object.freeze({ yolo: 'automatico' });
 
-  const FRASE_COMUNE = 'A ogni livello pagare, cancellare per sempre, dare accesso a un account o togliere una protezione vuole una frase scritta da te. Leggere e ricordare non chiedono mai.';
+  const FRASE_COMUNE = 'A ogni livello pagare, cancellare per sempre, dare accesso a un account, togliere una protezione o far uscire una password vuole una frase scritta da te. Leggere e ricordare non chiedono mai.';
   const GUARDIANO_SPIEGATO = 'Un secondo modello che vede le tue parole e ciò che Filo sta per fare, ma non le pagine lette.';
   const GUARDIANO_SPENTO = 'Il guardiano è spento: Filo ti chiederà più spesso.';
   // Cosa chiede un comando nel terminale (costi in actionLevelsTerminale.js): una volta sola per Preferenze e manifesto.
