@@ -2714,7 +2714,8 @@
     let res = null;
     try {
       // Le date relative cambiano a mezzanotte: il giorno è parte della domanda.
-      res = await chiediERipeti(ACTIONS.SPELLCHECK_CONTEXT, payload, { giorno: new Date().toDateString(), suRichiesta });
+      viaggio.risposta = chiediERipeti(ACTIONS.SPELLCHECK_CONTEXT, payload, { giorno: new Date().toDateString(), suRichiesta });
+      res = await viaggio.risposta;
     } catch (err) {
       console.warn('[SN] correttore, controllo ragionato:', err);
     } finally {
