@@ -651,7 +651,7 @@ test('#2091.1 fuori dalla fila una copia della linguetta segue il puntatore, e a
   await shell.mouse.up();
 });
 
-test('#2091.1 con l\'anteprima delle schede spenta la copia c\'è lo stesso, coi colori della linguetta e il globo di chi non ha icona', async ({ app, shell, openTab, testServer }) => {
+test('#2091.1 con l\'anteprima delle schede spenta la copia c\'è lo stesso, coi colori della linguetta e l\'iniziale di chi non ha icona', async ({ app, shell, openTab, testServer }) => {
   await shell.evaluate(() => window.filoShell.message({ type: 'update_settings', settings: { tabPreview: { enabled: false } } }));
   await openTab(testServer.html('<title>Senza icona</title><p>uno'));
   const url = testServer.html('<meta name="theme-color" content="#2a6f4e"><title>Verde</title><body style="background:#2a6f4e">due');
