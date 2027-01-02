@@ -12,6 +12,7 @@ async function serverFinto(app, acceso) {
         if (u.includes('config/manutenzione')) return j(200, { fields: { attivo: { booleanValue: s.acceso } } });
         if (u.includes(':commit')) return j(403, { error: { status: 'PERMISSION_DENIED', message: 'Missing or insufficient permissions.' } });
         if (u.includes('/config/models')) return j(200, { fields: {} });
+        if (u.includes('/config/versioniRitirate')) return j(200, { fields: { versioni: { arrayValue: { values: [{ stringValue: '0.3.9' }] } } } });
         if (u.includes('/ancoreRilascio')) return j(200, { documents: ['0.3.9', '0.3.10', '0.3.11'].map((v) => ({ name: `x/ancoreRilascio/v${v}` })) });
         return j(404, { error: { status: 'NOT_FOUND', message: 'Document not found.' } });
       }
