@@ -121,6 +121,67 @@
     return out;
   }
 
+  function MR() {
+    var m = global.SN_MANAGE_REVIEW;
+    if (!m) throw new Error('feedbackAndamento: manca SN_MANAGE_REVIEW (va caricato prima)');
+    return m;
+  }
+
+  function voceDiPriorita(f) { return MR().prioritaMaiScritta(f) ? 'senza' : 'p' + MR().priorityOf(f); }
+
+  // Il giorno di chiusura, null se è aperta. Le archiviate di una volta non hanno la data: vale l'ultima modifica.
+  // `updatedAt` può essere più vecchio dell'arrivo solo per un dato rotto: mai prima dell'arrivo.
+  function giornoChiusura(f, nata) {
+    if (!MR().praticaChiusa(f)) return null;
+    var t = msDi(f.resolvedAt);
+    if (t == null) t = msDi(f.fusoIl);
+    if (t == null) t = msDi(f.updatedAt);
+    return t == null || t < nata ? giornoDi(nata) : giornoDi(t);
+  }
+
+  /**
+   * Le segnalazioni per giorno e priorità di adesso, con gli `_id`: il clic su una fascia apre proprio quelle. `lettura`:
+   * 'arrivati' quel giorno, oppure 'aperti' a fine giornata (arrivate entro quel giorno e non ancora chiuse).
+   * → { giorno: { p3: [id], …, senza: [id] } }; un giorno senza segnalazioni ha {}. PURA.
+   */
+  function prioritaIds(feedbacks, giorni, lettura, creatori) {
+    var elenco = giorni || [];
+    var out = Object.create(null);
+    elenco.forEach(function (g) { out[g] = Object.create(null); });
+    if (!elenco.length) return out;
+    var filtro = Array.isArray(creatori) && creatori.length ? creatori : null;
+    var aperti = lettura !== 'arrivati';
+    var posto = Object.create(null);
+    elenco.forEach(function (g, i) { posto[g] = i; });
+    (Array.isArray(feedbacks) ? feedbacks : []).forEach(function (f) {
+      var t = msDi(f && f.createdAt);
+      if (t == null) return;
+      if (filtro && filtro.indexOf(MT().origineDi(f)) < 0) return;
+      var nata = giornoDi(t);
+      var chiusa = aperti ? giornoChiusura(f, t) : null;
+      var voce = voceDiPriorita(f);
+      var id = f._id != null ? String(f._id) : '';
+      var metti = function (g) { (out[g][voce] = out[g][voce] || []).push(id); };
+      if (!aperti) { if (out[nata]) metti(nata); return; }
+      for (var i = nata < elenco[0] ? 0 : posto[nata]; i < elenco.length && (chiusa == null || elenco[i] < chiusa); i++) metti(elenco[i]);
+    });
+    return out;
+  }
+
+  /**
+   * Gli aperti di una fotografia per la barra divisa: { fila, fuori } a fila accesa, { interi } negli altri giorni; null
+   * senza conto. Se le parti non tornano col totale la barra resta intera: un numero non si aggiusta. PURA.
+   */
+  function apertiDi(foto) {
+    if (!foto || !foto.aperti) return null;
+    var totale = 0;
+    PRIORITA.forEach(function (p) { totale += foto.aperti.perPriorita[p.key]; });
+    totale += foto.aperti.illeggibili;
+    var n = foto.fila.inFila;
+    if (!foto.fila.accesa || n == null || n > totale) return { interi: totale };
+    return { fila: n, fuori: totale - n };
+  }
+
   /** 'AAAA-MM-GG' → '17/12/2026', come le altre date della scheda. PURA. */
   function etichettaGiorno(g) {
     var p = String(g).split('-');
