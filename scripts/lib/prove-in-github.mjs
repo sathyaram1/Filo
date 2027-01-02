@@ -91,7 +91,7 @@ export function leggiEsiti({ corsa, jobs, parti, sha }) {
   };
 }
 
-/** Le righe di una parte rossa che dicono cosa è rosso, dal registro del lavoro; il resto sta nel file. PURA. */
+/** Le righe di una parte rossa di spec che dicono cosa è rosso, dal registro del lavoro; il resto sta nel file. PURA. */
 export function rossiDalRegistro(testo, max = 120) {
   const righe = String(testo || '').split('\n').map((r) => r.replace(/^\uFEFF?\d{4}-\d\d-\d\dT[\d:.]+Z /, '').replace(/\u001b\[[\d;]*m/g, ''));
   const fine = righe.findIndex((r) => r.startsWith('##[error]Process completed'));
