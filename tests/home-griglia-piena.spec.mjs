@@ -60,7 +60,13 @@ for (const [nome, computer] of [['un portatile', PORTATILE], ['un computer senza
   });
 }
 
-test('l’ora si ingrandisce dall’angolo e dal menu, e l’app tolta, rimessa o ridimensionata si annulla', async ({ app }) => {
+async function chiedi(app, page, frase, nome, argomenti) {
+  await modelloFinto(app, [{ toolCalls: [{ id: 't1', name: nome, arguments: JSON.stringify(argomenti) }] }, { text: 'Fatto.' }]);
+  await page.locator('#input').fill(frase);
+  await page.keyboard.press('Enter');
+}
+
+test('l’ora si ingrandisce dall’angolo e dal menu, e Ctrl+Z la riporta com’era', async ({ app }) => {
   const page = await casa(app);
   expect((await posti(page)).ora).toBe('0 2x2');
   await cella(page, 'ora').locator('.dash-sis-voce').click({ button: 'right' });
