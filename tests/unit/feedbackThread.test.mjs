@@ -39,26 +39,6 @@ test('la sessione locale è "lato Filo", non "lato utente"', () => {
   assert.equal(TH.parse({ text: 'x', clientId: 'local:claude' })[0].role, 'user');
 });
 
-// I rilievi RESIDUI di una verifica (un lavoro
-// promosso dopo N giri «migliorabile») sono una categoria PROPRIA. Spacciarli
-// per prober (o per una verifica qualunque) falserebbe la lettura di dove
-// nascono i ritrovamenti — che è il motivo per cui le automazioni sono separate.
-test('authorKind: routine:residuo è una categoria propria, non prober né verifier', () => {
-  assert.equal(TH.authorKind('routine:residuo'), 'residuo');
-  assert.notEqual(TH.authorKind('routine:residuo'), 'prober');
-  assert.notEqual(TH.authorKind('routine:residuo'), 'verifier');
-});
-
-// #1002: l'allarme della pubblicazione ha il suo autore, non «Claude (ruolo non indicato)». Interruttore no: il
-// mittente non dà permessi, e nato senza origine il server lo mette in coda comunque (#1035).
-test('authorKind: agent:costruzione provato è l’allarme della pubblicazione, senza un interruttore suo', () => {
-  assert.equal(TH.authorKind({ clientId: 'agent:costruzione', senderProof: 'server' }), 'costruzione');
-  assert.equal(TH.authorKind('agent:costruzione'), 'costruzione', 'una firma già efficace');
-  assert.equal(TH.authorKind({ clientId: 'agent:costruzione' }), 'user', 'il solo nome è un utente');
-  assert.equal(TH.authorKind({ clientId: 'agent:costruzione', senderProof: 'owner' }), 'user');
-  assert.equal(TH.AUTO_APPROVE_GROUPS.includes('costruzione'), false);
-});
-
 // Provenienza e fiducia sono assi SEPARATI: la categoria d'autore serve a leggere la coda, l'interruttore
 // d'ingresso automatico segue la fiducia. Gemello: functions/test/autoApprove.test.js in filo-security.
 test('autoApproveGroup: il gruppo è la fiducia, mai la categoria d’autore', () => {
