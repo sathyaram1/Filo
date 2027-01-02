@@ -61,4 +61,4 @@ async function restaFuoriDalModello(rec, percorso, tipo) {
   } catch (_) { return true; }
 }
 
-module.exports = { ricorda, perLaHome, restaFuoriDalModello };
+module.exports = { ricorda, perLaHome, togli, tolti, restaFuoriDalModello };
