@@ -135,7 +135,6 @@ async function leggi({ conTurno = true, ultimo = false, perElenco = false } = {}
   } else if (!f.misura) quietoDa = null;
   if (f.misura) misura = f.misura;
   const filo = _dip.filo();
-  const lavori = _dip.lavori({ conTurno });
   const fermoS = _dip.fermoS();
   const permesso = !!(st.permesso && ora < st.permesso.fino);
   const auto = st.auto;
