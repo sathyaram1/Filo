@@ -29,7 +29,7 @@ export async function comandoVeglia({ args, data, canale }) {
     return { ok, motivo, ripresa: ok && /rilasciato per la ripresa/.test(String(r.stdout || '')) };
   };
   const esito = await veglia({
-    fetta: Number.isFinite(fetta) && fetta >= 0 ? Math.min(fetta, FETTA_MS) : FETTA_MS,
+    fetta: fettaDa(process.env.FILO_VEGLIA_FETTA_MS),
     leggi: () => segniDiVita({ root: ROOT, ticket }),
     autopsia: (s) => autopsiaDelWorker(ROOT, s),
     // Il quadro del fermo va al rilascio per ambiente, non come opzione: finisce nelle note del rapporto (#2182).
