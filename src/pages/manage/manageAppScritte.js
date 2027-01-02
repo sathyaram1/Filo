@@ -337,7 +337,7 @@
     document.addEventListener('mg-scheda', (e) => { if (scritta(e.detail.tab)) mostraScritta(e.detail.tab); });
     window.filo?.onBroadcast?.((m) => { if (m && m.type === window.SN_MSG.MSG.GESTIONE_APP_CAMBIATA && pagina.isAdmin) leggiScritte(); });
 
-    function dimenticaScritte() { app = []; letture += 1; if (GENERATA.test(S.attiva())) pannello.replaceChildren(); }
+    function dimenticaScritte() { app = []; letture += 1; if (scritta(S.attiva())) pannello.replaceChildren(); }
 
     return {
       leggiScritte, annullaScritta, vociScritta, spiegaScritta, righeDi, dellaScheda, disegnaEliminate, testaNuova, codaEliminate, dimenticaScritte,
