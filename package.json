@@ -137,22 +137,40 @@
       "extendInfo": {
         "CFBundleDocumentTypes": [
           {
+            "CFBundleTypeName": "Foto",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.jpeg", "public.png", "com.compuserve.gif", "org.webmproject.webp", "public.avif", "com.microsoft.bmp", "public.svg-image", "com.microsoft.ico"]
+          },
+          {
+            "CFBundleTypeName": "Foto (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "ico", "apng"]
+          },
+          {
+            "CFBundleTypeName": "Documento PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.adobe.pdf"]
+          },
+          {
+            "CFBundleTypeName": "Documento PDF (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["pdf"]
+          },
+          {
             "CFBundleTypeName": "Video",
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
             "LSItemContentTypes": ["public.movie"]
           },
           {
-            "CFBundleTypeName": "Codice",
-            "CFBundleTypeRole": "Editor",
+            "CFBundleTypeName": "Video (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml", "public.comma-separated-values-text", "public.tab-separated-values-text", "com.apple.log", "public.plain-text"]
-          },
-          {
-            "CFBundleTypeName": "Codice (altre estensioni)",
-            "CFBundleTypeRole": "Editor",
-            "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart", "csv", "tsv", "log", "txt", "text"]
+            "CFBundleTypeExtensions": ["mp4", "m4v", "webm", "ogv", "mov", "mkv", "avi", "wmv", "mpg", "mpeg", "m2ts", "3gp", "flv"]
           },
           {
             "CFBundleTypeName": "Audio",
@@ -167,10 +185,70 @@
             "CFBundleTypeExtensions": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "weba"]
           },
           {
+            "CFBundleTypeName": "Pagina web",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.html", "public.xhtml"]
+          },
+          {
+            "CFBundleTypeName": "Pagina web (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["html", "htm", "xhtml"]
+          },
+          {
+            "CFBundleTypeName": "Documento",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["org.openxmlformats.wordprocessingml.document", "org.oasis-open.opendocument.text"]
+          },
+          {
+            "CFBundleTypeName": "Documento (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["docx", "odt", "docm", "dotx", "ott"]
+          },
+          {
+            "CFBundleTypeName": "Documento firmato",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["p7m"]
+          },
+          {
+            "CFBundleTypeName": "Foglio di calcolo",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["org.openxmlformats.spreadsheetml.sheet", "org.openxmlformats.spreadsheetml.sheet.macroenabled", "com.microsoft.excel.xls", "org.oasis-open.opendocument.spreadsheet", "public.comma-separated-values-text", "public.tab-separated-values-text"]
+          },
+          {
+            "CFBundleTypeName": "Foglio di calcolo (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["xlsx", "xlsm", "xls", "ods", "csv", "tsv"]
+          },
+          {
             "CFBundleTypeName": "Archivio",
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["zip", "7z", "rar", "p7m"]
+            "LSItemContentTypes": ["public.zip-archive", "org.7-zip.7-zip-archive", "com.rarlab.rar-archive"]
+          },
+          {
+            "CFBundleTypeName": "Archivio (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["zip", "7z", "rar"]
+          },
+          {
+            "CFBundleTypeName": "Testo o codice",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml", "com.apple.log", "public.plain-text"]
+          },
+          {
+            "CFBundleTypeName": "Testo o codice (altre estensioni)",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "vue", "svelte", "xml", "xsl", "xslt", "xsd", "plist", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "editorconfig", "gitignore", "gitattributes", "npmrc", "env", "r", "dart", "txt", "text", "log"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
