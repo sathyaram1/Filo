@@ -257,6 +257,15 @@
       return sue(k).length ? sue(k) : MOTIVI[k].perche;
     });
   }
+  // Le stesse frasi raccontate dopo. Cambia solo il primo verbo: ciò che viene dopo può essere il nome di un programma.
+  const IERI = [['c’è', 'c’era'], ["c'è", 'c’era'], ['ci sono', 'c’erano'], ['sono aperti', 'erano aperti'], ['è aperto', 'era aperto'], ['stai', 'stavi'], ['sta', 'stava'], ['sto', 'stavo'], ['non è', 'non era'], ['non riesco', 'non riuscivo'], ['gira', 'girava']];
+  function alPassato(frase) {
+    const trovati = IERI.map(([a, b]) => ({ a, b, i: ` ${frase} `.indexOf(` ${a} `) })).filter((x) => x.i >= 0).sort((x, y) => x.i - y.i);
+    return trovati.length ? frase.slice(0, trovati[0].i) + trovati[0].b + frase.slice(trovati[0].i + trovati[0].a.length) : frase;
+  }
+  /** Un riavvio chiesto a un'ora che non è partito: { quando, motivi, aperti, perse }. */
+  const percheSaltato = (s) => inFila(perche(s.motivi, s.aperti, s.perse).map(alPassato));
+  const testoSaltato = (s, ora = Date.now()) => { const q = quandoDetto(s.quando, ora); return `${q[0].toUpperCase()}${q.slice(1)} non ho riavviato: ${percheSaltato(s)}.`; };
   const TITOLO = 'Windows vuole riavviarsi per finire un aggiornamento';
   const titoloCarta = (scade, ora = Date.now()) => (noto(scade) && scade > ora ? `Windows si riavvia ${quandoDetto(scade, ora)}` : TITOLO);
 
