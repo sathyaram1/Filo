@@ -29,7 +29,8 @@ function exif(b) {
         if (e + 12 > fine) break;
         if (u16(e) === 0x0112) return { dopo, dove: e + 8, grande };
       }
-      return { dopo, rotto: true };
+      const righe = ifd + 2 + u16(ifd) * 12;
+      return righe + 4 > fine || lungo > 65000 ? { dopo, rotto: true } : { dopo, grande, senza: { segmento: i, t, ifd, righe, fine } };
     }
     i += 2 + lungo;
   }
