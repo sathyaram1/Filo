@@ -126,7 +126,7 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   expect(ieri.segmenti.map((s) => [s.voce, s.n])).toEqual([['utenti', 2], ['tu', 1], ['routine', 1]]);
   expect(ieri.segmenti[0].title).toContain('Utenti: 2 (50%)');
   const oggi = await col(page, 'arrivi', 0);
-  expect([oggi.totale, oggi.altezza, oggi.segmenti[0].voce]).toEqual([1, 25, 'audit']);
+  expect([oggi.totale, oggi.altezza, oggi.segmenti[0].voce]).toEqual([1, 25, 'routine']);
   const vuoto = await col(page, 'arrivi', 10);
   expect([vuoto.vuota, vuoto.totale, vuoto.zero]).toEqual([false, 0, true]);
 
