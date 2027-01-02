@@ -249,6 +249,36 @@ test('un altro clic sullo stesso link mentre quel download aspetta riprende quel
   } finally { await srv.close(); }
 });
 
+test('un file chiesto da un altro paese, riaperto Filo senza quella connessione, la aspetta: niente esce da quella normale', async ({ filo }) => {
+  test.setTimeout(150_000);
+  const corpo = corpoACaso(6);
+  const srv = await serverCheCade({ 'fr.bin': { corpo, riprese: true, etag: '"fr"', pezzo: 32 * 1024 } });
+  const proxy = await fornitoreConPassword();
+  const chieste = () => srv.richieste.filter((r) => r.nome === 'fr.bin').length;
+  const apriScheda = async (u) => {
+    await filo.shell.evaluate((x) => window.filoShell.tabs.open(x), u);
+    let p = null;
+    await expect.poll(() => Boolean(p = filo.app.windows().filter((w) => w.url() === u).pop())).toBe(true);
+    return p;
+  };
+  try {
+    await impostaFornitore(filo.app, proxy.port);
+    const { page } = await apriDallaFrancia(filo.app, apriScheda, `${srv.base}/`, 'a');
+    await page.locator('a').first().click();
+    await filo.oltre('fr.bin', 2 * MB);
+    await impostaFornitore(filo.app, 0);
+    await filo.ammazza();
+    await filo.apri();
+    await expect.poll(async () => (await filo.voce('fr.bin')).attesa?.motivo, { timeout: 40_000 }).toBe('paese');
+    await new Promise((r) => setTimeout(r, 6000));
+    expect(chieste()).toBe(proxy.dalPaese('fr.bin').length);
+    await impostaFornitore(filo.app, proxy.port);
+    await filo.diventa('fr.bin', 'completed', 60_000);
+    expect(chieste()).toBe(proxy.dalPaese('fr.bin').length);
+    expect(arrivato(filo, 'fr.bin')).toBe(impronta(corpo));
+  } finally { await srv.close(); await proxy.close(); }
+});
+
 test('in incognito, chiusa la finestra, non restano né la voce né il pezzo', async ({ filo }) => {
   test.setTimeout(150_000);
   const srv = await serverCheCade({ 'segreto.bin': { corpo: corpoACaso(), riprese: true, etag: '"uno"', pezzo: 32 * 1024 } });
