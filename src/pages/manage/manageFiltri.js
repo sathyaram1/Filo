@@ -94,7 +94,7 @@
       const show = pagina.currentTab === 'inbox' && !pagina.searchMode && sezioniAttendibili();
       mgLivelliFiltro.hidden = !show;
       if (!show) return;
-      const n = pagina.dataLoaded ? MR.contaLivelliRicevuti(pagina.allFeedbacks, opzSezioni({ soloNonFidate: pagina.soloNonFidate })) : null;
+      const n = pagina.dataLoaded ? MR.contaLivelliRicevuti(pagina.allFeedbacks, opzSezioni(pagina.filtriVista)) : null;
       mgLivelliFiltro.querySelectorAll('.mg-livello-btn').forEach((b) => {
         const l = b.dataset.livello;
         b.setAttribute('aria-pressed', pagina.livelliScelti.includes(l) ? 'true' : 'false');
