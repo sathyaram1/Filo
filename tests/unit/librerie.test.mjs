@@ -41,9 +41,13 @@ test('un\'indiretta troppo giovane ferma anche chi la porta con sé', () => {
 
 test('con un avviso si va subito alla versione corretta, non all\'ultima', () => {
   const scheda = { versions: Object.fromEntries(['1.0.0', '1.0.1', '1.0.2', '1.0.3-beta.1', '1.1.0', '3.0.0'].map((v) => [v, { dist: { tarball: voce('due', v).resolved, integrity: voce('due', v).integrity } }])) };
-  const avvisi = [{ vulnerable_versions: '<=1.0.1' }];
-  assert.equal(versioneCorretta('1.0.0', scheda, avvisi, semver), '1.0.2');
-  assert.equal(versioneCorretta('1.0.0', scheda, [{ vulnerable_versions: '*' }], semver), null);
+  scheda.time = Object.fromEntries(Object.keys(scheda.versions).map((v) => [v, giorniFa(0)]));
+  const scelta = (vulnerabili, corrette, time = scheda.time) => versioneCorretta('1.0.0', { ...scheda, time }, [{ vulnerable_versions: vulnerabili }], { corrette, adesso: ADESSO, semver });
+  assert.equal(scelta('<=1.0.1', ['1.0.2']).versione, '1.0.2');
+  assert.equal(scelta('<=1.0.1', ['1.1.0']).versione, '1.1.0', 'la 1.0.2 di oggi non la dichiara nessuno');
+  assert.match(scelta('<=1.0.1', []).attesa, /dal 2027-01-17/);
+  assert.equal(scelta('<=1.0.1', [], { ...scheda.time, '1.1.0': giorniFa(8) }).versione, '1.1.0');
+  assert.equal(scelta('*', []), null);
 
   // `uno` chiede `due` a un intervallo che la corretta non soddisfa: la riceve con una deroga.
   const prima = progetto('^1.0.0', { uno: voce('uno', '1.0.0', { dependencies: { due: '~1.0.0' } }), due: voce('due', '1.0.0') });
