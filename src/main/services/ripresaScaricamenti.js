@@ -444,7 +444,7 @@ module.exports = function creaRiprese(D) {
           giudizi.set(url, { causa: '' });
           break;
         }
-        if (x.status === 416 && da) { await chiudiCorpo(x); guardia.chiudi(); perche = 'nonRiprende'; buttaPezzo(rec); da = 0; continue; }
+        if (x.status === 416 && da && url !== rinnovato) { await chiudiCorpo(x); guardia.chiudi(); perche = 'nonRiprende'; buttaPezzo(rec); da = 0; continue; }
         if (!x.ok || !x.body) {
           const fraMs = R.retryAfterMs(x.headers.get('retry-after'));
           giudizi.set(url, { ...R.verdettoStato(x.status), fraMs, nota: PrimoClic.percheRifiutato(x.status) });
