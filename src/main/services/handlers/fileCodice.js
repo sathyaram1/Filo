@@ -114,7 +114,7 @@ module.exports = function registra(on) {
   on(MSG.CODICE_ELENCO, async (_m, _s, origin) => (dallEditor(origin) ? { ok: true, file: await FileCodice.elenco() } : vietato));
   on(MSG.CODICE_TOGLI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.togli(msg && msg.id) : vietato));
   on(MSG.CODICE_RIMETTI, async (msg, _s, origin) => (dallEditor(origin) ? FileCodice.rimetti(msg && msg.voce) : vietato));
-  on(MSG.CODICE_MOSTRA_NELLA_CARTELLA, async (msg, _s, origin) => {
+  on(MSG.CODICE_MOSTRA_NELLA_CARTELLA, async (msg, s, origin) => {
     if (!dallEditor(origin)) return vietato;
     const p = await FileCodice.percorsoDi(msg && msg.id);
     if (!p) return { ok: false, motivo: 'ignoto' };
