@@ -533,6 +533,8 @@
         arrivati: Array.isArray(x.arrivati) ? x.arrivati.filter((a) => a && typeof a.percorso === 'string' && typeof a.autore === 'string') : [],
         fidati: Array.isArray(x.fidati) ? x.fidati.filter((a) => typeof a === 'string') : [],
         scaricati: typeof x.scaricati === 'string' ? x.scaricati : '',
+        // #4503 — i file lanciati che il main ha guardato: percorso → true se li ha letti per intero (scriptLetti.js).
+        esaminati: x.esaminati instanceof Map ? x.esaminati : new Map(),
       },
     };
     const h = dove(String(x.home || ''), c);
