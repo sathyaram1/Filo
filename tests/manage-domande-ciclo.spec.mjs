@@ -104,7 +104,7 @@ test('una domanda in smistamento si risponde: l’opzione parte, la domanda esce
   await s.screenshot({ path: 'tests/.shots/manage-domande-smistamento-rispondibile.png' });
   await s.locator('.mg-dq-opzione[data-indice="0"] .mg-dq-azione').click();
   await expect.poll(() => app.evaluate(() => globalThis.__mandati.filter((m) => m.type === 'domanda_rispondi').map((m) => [m.id, m.scelta]))).toEqual([['D-54', 0]]);
-  await expect(tab(page, 'domande-smistamento')).toHaveText('In smistamento (1)');
+  await conto(page, 'domande-smistamento').toBe('1');
   await expect(riga(page, 'D-54')).toHaveCount(0);
 });
 
