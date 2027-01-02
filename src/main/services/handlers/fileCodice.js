@@ -91,9 +91,19 @@ module.exports = function registra(on) {
     const win = finestra(sender);
     if (!sender || !sender.isShell || !win || !win._filoTabs) return vietato;
     const tab = win._filoTabs.tabs.find((t) => t.id === (msg && msg.tabId));
-    let id = '';
-    try { const u = new URL(tab.url); if (u.protocol === 'filo:' && u.host === 'editor') id = u.searchParams.get('f') || ''; } catch (_) {}
-    const p = !tab ? '' : id ? await FileCodice.percorsoDi(id) : require('../fileDelComputer').percorsoDi(tab.url);
+    let u = null;
+    try { u = new URL(tab.url); } catch (_) {}
+    const id = (u && u.protocol === 'filo:' && (u.searchParams.get('f') || u.searchParams.get('id'))) || '';
+    const ambito = require('../downloads').scopeOfWindow(win);
+    const doveSta = (v) => (v ? require('../archivi/colProgramma').doveSta(v.percorso) : '');
+    const LETTORI = {
+      editor: () => FileCodice.percorsoDi(id),
+      documento: async () => doveSta(await require('../documentiAperti').voceDi(id, !!win._filoIncognito)),
+      foglio: async () => doveSta(await require('../fogli').voceDi(id, ambito)),
+      foto: () => require('../fotoFile').percorsoDaMostrare(id),
+      contenuto: async () => { const R = require('../archivi/registro'); const v = await R.voce(id, ambito); return v ? R.radice(v).percorso : ''; },
+    };
+    const p = !u ? '' : id && LETTORI[u.host] ? await LETTORI[u.host]() : u.protocol === 'file:' ? require('../fileDelComputer').percorsoDi(tab.url) : '';
     if (!p) return { ok: false, motivo: 'ignoto' };
     if (msg.cosa === 'cartella') await require('../cartelle/apri').mostra(p, win);
     else if (msg.cosa === 'percorso') require('electron').clipboard.writeText(p);
