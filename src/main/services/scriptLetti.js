@@ -1,6 +1,6 @@
 // Il codice che un comando sta per far partire, raccolto dal disco per il secondo guardiano (#4503): i file lanciati, quelli
 // che richiamano, cosa non si può leggere e un'impronta che dice se fra lettura e lancio è cambiato qualcosa.
-// Quali file lancia un comando lo dice src/shared/cmdScript.js. Prove: tests/unit/scriptLetti.test.mjs.
+// Quali file lancia un comando lo dice src/shared/cmdScript.js. Prove: tests/unit/scriptGuardati.test.mjs.
 
 const fs = require('node:fs');
 const os = require('node:os');
