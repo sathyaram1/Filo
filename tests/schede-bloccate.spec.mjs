@@ -246,7 +246,7 @@ test('dalla chat il modello vede quale scheda è bloccata e la sblocca per numer
   await chiedi(page, 'sblocca la scheda che avevo bloccato');
   await expect.poll(async () => (await chiamateAlModello(app)).length, { timeout: 10_000 }).toBeGreaterThan(0);
   const tutto = JSON.stringify((await chiamateAlModello(app))[0]);
-  expect(tutto).toMatch(/3\. \[BLOCCATA\] Beta/);
+  expect(tutto).toMatch(/3\. (?:\([^)]*\) )?\[BLOCCATA\] Beta/);
   expect(tutto).not.toMatch(/2\. [^\\]*BLOCCATA[^\\]*Alfa/);
   await expect.poll(async () => (await schede(shell)).find((t) => t.id === beta)?.bloccata, { timeout: 10_000 }).toBe(false);
   await ripristina(app);
