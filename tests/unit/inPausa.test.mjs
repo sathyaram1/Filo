@@ -157,8 +157,8 @@ test('#1592 — le regole aprono in lettura e lasciano scrivere all’owner i so
   for (const doc of ['bacheca', 'mazzi']) {
     const blocco = regole.match(new RegExp(`match /config/${doc} \\{([\\s\\S]*?)\\n    \\}`))?.[1] || '';
     assert.match(blocco, /allow read: if true;/, `config/${doc} non si legge da chi non è owner`);
-    assert.match(blocco, /allow create, update: if isAdmin\(\) && interruttoreValido\(request\.resource\.data\);/);
-    assert.match(blocco, /allow delete: if isAdmin\(\);/);
+    assert.match(blocco, /allow create, update: if isAdmin\(\) && interruttoreValido\(request\.resource\.data\) && aperto\(\);/);
+    assert.match(blocco, /allow delete: if isAdmin\(\) && aperto\(\);/);
   }
   assert.match(regole, /function interruttoreValido\(d\) \{\s*return d\.keys\(\)\.hasOnly\(\['openToAll', 'updatedAt'\]\)/);
 });

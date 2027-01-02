@@ -115,6 +115,17 @@
     return Promise.reject(new Error('canale main non disponibile'));
   }
 
+  const attesaServer = window.SN_BOARD_ATTESE.crea({
+    send: sendToMain,
+    torna: (id, testo) => bozzeRiapertura.set(id, { testo }),
+    partita: segnaRiaperta,
+    rifiutata: (id, r, testo) => {
+      ricordaRifiuto(id, r, 'La segnalazione non è partita: riprova.');
+      if (r.code !== 'gone') bozzeRiapertura.set(id, { testo });
+    },
+    ridisegna: () => { if (dataLoaded) renderList(); },
+  });
+
   // ── Auth (anonimi leggono; per votare serve login) ──────────────────────
   // `uid` è il claim Firebase REALE (request.auth.uid nelle Firestore rules),
   // non l'email: è la chiave con cui i voti sono salvati in `votes.<uid>` (DB4).
@@ -477,6 +488,7 @@
       ok.textContent = 'Grazie! Segnalazione inviata: il miglioramento torna in lavorazione.';
       return ok;
     }
+    if (attesaServer.ha(fb._id)) return attesaServer.riga(fb._id);
     if (MR.hasReopenRequest(fb)) {
       const done = document.createElement('div');
       done.className = 'bd-reopen-done';
@@ -578,6 +590,15 @@
     return wrap;
   }
 
+  function segnaRiaperta(id) {
+    const fb = allFeedbacks.find((x) => x && x._id === id);
+    if (fb) fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
+    bozzeRiapertura.delete(id);
+    avvisi.delete(id);
+    riaperteOra.set(id, {});
+    salvaCache(); // la riapertura appena chiesta non torna indietro
+  }
+
   // Invio della riapertura: crea il feedback collegato lato main. Errore
   // inline, e a successo il form scompare — niente duplicati senza ricaricare.
   function onReopen(fb, textarea, sendBtn, errEl) {
@@ -593,14 +614,15 @@
     pending.add(`reopen:${id}`);
     sendBtn.disabled = true;
 
-    sendToMain({ type: 'board_reopen', id, text })
+    sendToMain({ type: 'board_reopen', id, text, nome: fb.name || '' })
       .then((r) => {
-        if (r && r.ok) {
-          fb.reopenRequests = { ...(fb.reopenRequests || {}), [uid]: { at: new Date().toISOString() } };
+        if (r && r.ok && r.inAttesa) {
           bozzeRiapertura.delete(id);
           avvisi.delete(id);
-          riaperteOra.set(id, {});
-          salvaCache(); // la riapertura appena chiesta non torna indietro
+          attesaServer.aspetta(id, text);
+          renderList();
+        } else if (r && r.ok) {
+          segnaRiaperta(id);
           renderList();
         } else if (r && (r.code === 'gone' || r.code === 'auth')) {
           // Il form qui non serve più (fix ritirato) o va rifatto l'accesso:
@@ -1023,6 +1045,7 @@
     delete document.body.dataset.bachecaPausa;
     document.title = 'Filo — Bacheca';
     try { window.SN_BOARD_SEGNALAZIONI?.rinfresca(); } catch (_) {}
+    attesaServer.leggi();
     await refreshAuth();
     await loadData();
   }

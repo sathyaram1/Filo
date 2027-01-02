@@ -34,5 +34,5 @@ test('il registro delle partenze: solo l\'owner lo legge e aggiunge, con l\'ora 
 });
 
 test('il documento con le partenze lo scrive solo l\'owner', () => {
-  assert.deepEqual(regole('config/models').find((x) => x.verbi.includes('write')).cond, 'isAdmin()');
+  assert.deepEqual(regole('config/models').find((x) => x.verbi.includes('write')).cond, 'isAdmin() && aperto()');
 });

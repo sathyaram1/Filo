@@ -477,8 +477,8 @@ test('la regola: la leggono tutti, la scrive solo l\'owner, a parte dall\'àncor
   assert.ok(blocco, 'nessuna regola per il documento che Filo legge');
   assert.deepEqual([...blocco[1].matchAll(/allow ([^;]+);/g)].map((m) => m[1]), [
     'read: if true',
-    'create, update: if isAdmin() && versioniRitirateValide(request.resource.data)',
-    'delete: if isAdmin()',
+    'create, update: if isAdmin() && versioniRitirateValide(request.resource.data) && aperto()',
+    'delete: if isAdmin() && aperto()',
   ]);
   const forma = new RegExp(/versioni\.join\(' '\)\.matches\('([^']+)'\)/.exec(regole)[1]);
   for (const v of ['0.3.12', '0.3.12 0.3.9']) assert.match(v, forma);

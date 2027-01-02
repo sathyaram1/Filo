@@ -5,6 +5,7 @@ const { BrowserWindow } = require('electron');
 const PageRead = require('./pageRead');
 const VerdettiUscite = require('./verdettiUscite');
 const ContestoFilo = require('./contestoFilo');
+const HomeRiservata = require('./homeRiservata');
 const { SN_CONST, SN_MSG } = globalThis;
 const { ACTIONS } = SN_CONST;
 const { MSG } = SN_MSG;
@@ -25,10 +26,19 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
   const settings = await getEffectiveSettings();
   const canServe = SN_CONST.canServeAction(settings, ACTIONS.FILO_DASHBOARD);
   const memory = await FiloMem.getMemory();
-  const { profilo, preferenze, espansioni } = FiloMem.renderMemoryForPrompt(memory);
+  const filtro = await globalThis.SN_DELICATE.filtroSicuro();
+  const riserbo = await HomeRiservata.riserbo(filtro, { cache: await FiloMem.getDashboardCache() });
+  // Un file fermo può essere nominato in ogni testo, e ognuno ci passa prima della sua busta: in un avviso come nella
+  // memoria. Ciò che scrive Filo (la data) no.
+  const { nascondi } = riserbo;
+  const { profilo, preferenze, espansioni } = Object.fromEntries(Object.entries(FiloMem.renderMemoryForPrompt(memory)).map(([k, v]) => [k, nascondi(v)]));
   // La home non ha il filo davanti come la chat: le servono gli ultimi messaggi, per i lavori da riprendere (#868).
-  const conversazioni = await ContestoFilo.messaggiDelFilo().catch(() => []);
-  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni });
+  const RACCONTO = globalThis.SN_FILO_CONTESTO.ESTERNO_RACCONTO;
+  const conversazioni = (await ContestoFilo.messaggiDelFilo().catch(() => []))
+    .filter((m) => m.esterno !== RACCONTO || riserbo.vale(m.ts))
+    // Prima del taglio delle righe lunghe: un nome tagliato a metà non si riconosce più.
+    .map((m) => ({ ...m, text: nascondi(m.text) }));
+  const { stateText } = await FiloState.assemble({ sistema: false, conversazioni, titolo: riserbo.titolo, nascondi, dashboard: riserbo.cache });
   // #379.5 — i "file" dell'editor (appunti inclusi: sono file come gli altri)
   // entrano nel contesto come riassunti, non come testo integrale. Sostituisce
   // la vecchia iniezione degli appunti dall'archivio (silo ormai vuoto dopo la
@@ -66,10 +76,10 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
       ? globalThis.SN_ESTERNO.imbusta({
         tipo: 'TESTO_SALVATO',
         conIntestazione: true,
-        testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${n.text}`, { unaRiga: true })).join('\n'),
+        testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${nascondi(n.text)}`, { unaRiga: true })).join('\n'),
       })
       : '(nessuna)',
-    appunti: globalThis.SN_EDITOR_SUMMARY.renderForPrompt(filesList) || '(nessuno)',
+    appunti: globalThis.SN_EDITOR_SUMMARY.renderForPrompt(filesList.map((f) => ({ ...f, title: nascondi(f.title), summary: nascondi(f.summary) }))) || '(nessuno)',
     // #593 (secondo giro di verifica) — il titolo di una pagina salvata lo
     // scrive il sito, non l'utente e non Filo: da qui escono il messaggio al
     // centro della nuova scheda e dei bottoni che aprono un indirizzo, quindi
@@ -80,9 +90,11 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
       ? globalThis.SN_ESTERNO.imbusta({
         tipo: 'DATI_PAGINA',
         conIntestazione: true,
-        testo: saved.slice(0, 20)
-          .map((p) => `- ${globalThis.SN_ESTERNO.neutralizza(p.title || p.url, { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(p.url, { unaRiga: true })})`)
-          .join('\n'),
+        testo: (await HomeRiservata.pagineSalvate(saved.slice(0, 20), filtro))
+          .map((p) => (p.sito
+            ? `- [pagina riservata: solo il sito] ${globalThis.SN_ESTERNO.neutralizza(p.sito, { unaRiga: true })}`
+            : `- ${globalThis.SN_ESTERNO.neutralizza(nascondi(p.titolo), { unaRiga: true })} (${globalThis.SN_ESTERNO.neutralizza(nascondi(p.url), { unaRiga: true })})`))
+          .join('\n') || '(nessuno)',
       })
       : '(nessuno)',
     tabAperte: openTabsCount,
@@ -103,7 +115,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
 
   // Le parole dell'utente che la home ha davanti: un suggerimento che le porta fuori chiede l'OK al clic (#868.6).
   const parole = conversazioni.filter((m) => m && m.role !== 'filo' && !m.daModello).map((m) => String(m.text || '')).join('\n');
-  return { settings, canServe, payload, signature, saved, parole };
+  return { settings, canServe, payload, signature, saved, parole, riserbo };
 }
 
 // Messaggio "senza chiave API": istantaneo, dalle pagine salvate. Niente LLM.
@@ -296,10 +308,10 @@ function buildNoKeyDashboard(settings, saved) {
 // quando è successo qualcosa (src/main/services/filoParla.js) o quando l'utente chiede suggerimenti nuovi, mai
 // all'apertura di una scheda (#869). `precedente`: il messaggio di Filo che questo sostituisce, se si fondono.
 async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
-  const cached = await FiloMem.getDashboardCache();
+  const { nascondi, cache: daPrima, privacy } = inputs.riserbo;
   const r = await handleAIRequest({
     action: ACTIONS.FILO_DASHBOARD,
-    payload: { ...inputs.payload, ultimoMessaggio: precedente != null ? precedente : (cached?.message || '') },
+    payload: { ...inputs.payload, ultimoMessaggio: nascondi(precedente != null ? precedente : (daPrima?.message || '')) },
     origin: 'filo:dashboard',
     intera: true,
   });
@@ -345,7 +357,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   if (message) {
     try { linkDaConfermare = await linkCheChiedonoOk(message, { ...casa, sempre: true }); } catch (_) { senzaVerdetto = true; }
   }
-  await FiloMem.setDashboardCache({ message: message || cached?.message || '', suggestions, signature: inputs.signature });
+  // `privacy` timbra anche la frase conservata: una nata con altre scelte non si conserva, o tornerebbe al modello.
+  await FiloMem.setDashboardCache({ message: message || daPrima?.message || '',suggestions, signature: inputs.signature, privacy });
   return { message, suggestions, ts: new Date().toISOString(), ...(linkDaConfermare.length ? { linkDaConfermare } : {}), ...(senzaVerdetto ? { senzaVerdetto } : {}) };
 }
 
@@ -385,20 +398,23 @@ const COSA_E_SUCCESSO = {
   giornata: 'è l\'inizio della giornata: l\'utente apre Filo per la prima volta oggi',
   accoglienza: 'l\'utente ha appena finito di presentarsi a te: da qui comincia la vostra conversazione di tutti i giorni',
 };
-function testoEventi(eventi) {
+async function testoEventi(eventi, { nascondi }) {
   const E = globalThis.SN_ESTERNO;
+  const filtro = await globalThis.SN_DELICATE.filtroSicuro();
+  const testo = (e) => nascondi(e.tipo === 'download' ? HomeRiservata.testoDelDownload(e, filtro) : e.testo);
   const righe = (Array.isArray(eventi) ? eventi : []).filter((e) => e && COSA_E_SUCCESSO[e.tipo])
-    .map((e) => `- ${COSA_E_SUCCESSO[e.tipo]}${e.testo ? ` ${E.neutralizza(e.testo, { unaRiga: true })}` : ''}`);
+    .map((e) => `- ${COSA_E_SUCCESSO[e.tipo]}${testo(e) ? ` ${E.neutralizza(testo(e), { unaRiga: true })}` : ''}`);
   return righe.length ? E.imbusta({ tipo: 'TESTO_SALVATO', conIntestazione: true, testo: righe.join('\n') }) : '';
 }
 
 // Il turno di Filo nel filo (#869): messaggio e suggerimenti nascono dalla stessa chiamata.
-async function generaPerFiloParla({ eventi, fondi, precedente }) {
+// `scritto`: l'ora del messaggio precedente, che torna al modello solo se le scelte di privacy sono ancora quelle.
+async function generaPerFiloParla({ eventi, fondi, precedente, scritto }) {
   await FiloMem.gcTimers();
   const inputs = await gatherDashboardInputs({ openTabsCount: schedeWebAperte() });
   if (!inputs.canServe) return null;
-  inputs.payload = { ...inputs.payload, eventi: testoEventi(eventi), fondi: !!fondi };
-  const r = await generateDashboardFromInputs(inputs, { precedente: fondi ? precedente : null });
+  inputs.payload = { ...inputs.payload, eventi: await testoEventi(eventi, inputs.riserbo), fondi: !!fondi };
+  const r = await generateDashboardFromInputs(inputs, { precedente: fondi ? (inputs.riserbo.vale(scritto) ? precedente : '') : null });
   broadcastToTabs({ type: MSG.FILO_DASHBOARD_UPDATED, suggestions: r.suggestions, ts: r.ts });
   return r;
 }

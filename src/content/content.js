@@ -2075,6 +2075,39 @@
   // scrive il correttore: il fumetto del valore di un segnaposto dice le stesse (#1642).
   const perche = (s) => ({ segno: s.segno === 'errore' ? 'errore' : 'suggerimento', righe: SpellCheck.righeDelPerche(s) });
 
+  // «Controlla» su una parola (#1589.9): dove il livello di privacy chiede prima, aprire il menu non manda niente al
+  // modello, e questa icona sì, a menu aperto. `manda(anticipata)` chiede il controllo e dice com'è finito; `mostra(stato)`
+  // lo scrive nella riga. Dopo il clic l'icona resta al suo posto: un secondo clic non cade su quella accanto.
+  function controlloNelMenu({ manda, mostra }) {
+    const voce = { type: 'item', dinamica: true, verbo: 'controlla', label: '', onClick: null, tieneAperto: true };
+    let inCorso = false;
+    const clic = async () => {
+      if (inCorso) return;
+      inCorso = true;
+      mostra('attesa');
+      let esito = await manda(false);
+      // Il clic ha trovato in viaggio una domanda partita da sola, che non è andata al modello.
+      if (esito === 'aspetta') esito = await manda(false);
+      inCorso = false;
+      mostra(esito);
+    };
+    const offri = () => { voce.label = I18n.t('spell_controlla'); voce.onClick = clic; };
+    if (SpellCheck.aspettaIlClic?.()) offri();
+    return {
+      voce,
+      apri: async () => {
+        if (await manda(true) !== 'aspetta' || voce.label) return;
+        offri();
+        aggiornaFila();
+      },
+    };
+  }
+  const NOTE_DEL_CONTROLLO = { attesa: 'spell_controllo_attesa', fatto: 'spell_controllo_niente', senza_proposta: 'spell_errore_generico' };
+  const notaDelControllo = (stato, scritto, sopra = []) => ({
+    segno: 'suggerimento',
+    righe: [...sopra, { testo: I18n.t(NOTE_DEL_CONTROLLO[stato] || 'spell_controllo_fallito', String(scritto || '').trim()) }],
+  });
+
   // Su un errore (#1446): la correzione in cima, un clic; il perché; «Ignora»; «Aggiungi al dizionario» per una parola.
   // Un candidato ancora da giudicare mostra la proposta del dizionario e chiede il controllo rapido, che quando risponde
   // aggiorna la riga nel menu aperto.
@@ -2087,13 +2120,14 @@
     const mandate = unaParola(errore.segment) && !lingua ? SpellCheck.getNativeSuggestions(errore.segment) : [];
     let native = mandate.length ? mandate : (unaParola(errore.segment) ? SpellCheck.proposteDelBrowser(errore.segment, lingua) : []);
     let giudicato = null;
-    const proposta = (s) => (s.correzioni && s.correzioni.length ? s.correzioni[0] : (s.dubbio ? native[0] : undefined));
+    let nota = '';
+    const proposta =(s) => (s.correzioni && s.correzioni.length ? s.correzioni[0] : (s.dubbio ? native[0] : undefined));
     const etichetta = (s, c) => (c === '' ? I18n.t('spell_togli', s.segment.trim()) : c);
     const riga = (s) => {
       const c = proposta(s);
       return {
         hidden: false,
-        perche: perche(s),
+        perche: nota ? notaDelControllo(nota, s.segment, s.dubbio && nota !== 'fatto' ? perche(s).righe : []) : perche(s),
         label: c === undefined ? '' : etichetta(s, c),
         loading: false,
         onClick: c === undefined ? null : () => SpellCheck.correggi(editableEl, s, c),
@@ -2104,11 +2138,19 @@
     const ascolti = [];
     const segui = (fn) => { ascolti.push(fn); };
     let staccato = null;
+    let aggiorna = () => {};
+    const controllo = errore.dubbio ? controlloNelMenu({
+      manda: (anticipata) => {
+        const g = SpellCheck.giudicaOra(editableEl, errore, { anticipata });
+        if (anticipata && g && g.stato !== 'aspetta') contaAnticipoParola(g.stato === 'in_volo' ? 'in_volo' : 'assente');
+        return g ? g.esito : Promise.resolve('fallito');
+      },
+      mostra: (stato) => { if (!giudicato) { nota = stato; aggiorna(); } },
+    }) : null;
     const avvia = () => {
       if (staccato || !ascolti.length) return;
       staccato = SpellCheck.seguiSegno(editableEl, errore, (nuovo) => { if (nuovo && !nuovo.dubbio) for (const fn of ascolti) fn(nuovo); });
-      const giudizio = SpellCheck.giudicaOra(editableEl, errore);
-      if (giudizio) contaAnticipoParola(giudizio === 'in_volo' ? 'in_volo' : 'assente');
+      controllo?.apri();
     };
     if (!errore.dubbio && (errore.fonte === 'rapido' || errore.giudicatoDa === 'rapido')) {
       contaUsoDelCorrettore(ACTIONS.SPELLCHECK_SEMANTIC);
@@ -2120,7 +2162,8 @@
         onMount: (_root, update) => {
           let stacca = null;
           if (errore.dubbio) {
-            segui((nuovo) => { giudicato = nuovo; update(riga(nuovo)); });
+            aggiorna = () => update(riga(errore));
+            segui((nuovo) => { giudicato = nuovo; nota = ''; update(riga(nuovo)); });
             if (!mandate.length && !lingua && unaParola(errore.segment)) {
               stacca = SpellCheck.onNativeSuggestions(errore.segment, (sugg) => {
                 if (giudicato || !sugg || !sugg.length) return;
@@ -2133,6 +2176,7 @@
           return () => { if (staccato) staccato(); if (stacca) stacca(); };
         },
       },
+      ...(controllo ? [controllo.voce] : []),
       { type: 'item', label: I18n.t('spell_ocra_ignora'), onClick: () => SpellCheck.ignora(editableEl, errore) },
     ];
     // Un errore fisso resta un errore anche nel dizionario (#1447): la voce non farebbe niente.
@@ -2257,7 +2301,9 @@
     // «Correggi tutto» serve solo se c'è un altro errore oltre a questo, contato sul segno com'è quando la griglia si disegna.
     const correggibile = (s) => s && !s.dubbio && (s.segno === 'errore' || (s.tipo === 'segnaposto' && !s.cercando && s.correzioni?.length));
     const minimoCorreggi = () => 1 + [vivo.errore, vivo.suggerimento].filter(correggibile).length;
-    const items = await buildBaseItemsAt(editableEl, mouseEvent, { senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, {
+      senzaValuta: !!valutaQui, sito, minimoCorreggi, scritte: azioni, senzaControlla: !!(errore && errore.dubbio),
+    });
     // La griglia in cima, poi le proposte e le spiegazioni del segno.
     const griglia = items.findIndex((it) => it && it.type === 'row');
     items.splice(griglia + 1, 0, ...testo);
@@ -2266,9 +2312,11 @@
 
   // Una parola di una casella di una riga, che Filo non segna: le proposte del dizionario subito, e il controllo rapido
   // chiesto adesso, che quando dice che è un errore mette la sua correzione in cima. Se non è un errore la riga resta
-  // nascosta, o la proposta del dizionario se il dizionario non la conosce.
+  // nascosta, o la proposta del dizionario se il dizionario non la conosce. Dove il controllo aspetta un clic lo chiede
+  // «Controlla», e la riga dice sempre com'è finito.
   async function openSpellWordMenu(editableEl, wordCtx, mouseEvent, sito = null) {
-    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito });
+    const controllo = controlloNelMenu({ manda: (anticipata) => chiediIlGiudizio(anticipata), mostra: (stato) => mostraNota(stato) });
+    const items = await buildBaseItemsAt(editableEl, mouseEvent, { sito, scritte: [controllo.voce], senzaControlla: true });
     // Con la lingua del campo riconosciuta, le proposte del dizionario di Filo in quella lingua (#2756).
     const lingua = SpellCheck.linguaNelCampo ? SpellCheck.linguaNelCampo(editableEl, wordCtx.start) : '';
     let native = (!lingua && SpellCheck.getNativeSuggestions?.(wordCtx.word)) || [];
@@ -2281,12 +2329,21 @@
       esito('accettata');
       return SpellCheck.applyFix(editableEl, { start: wordCtx.start, end: wordCtx.end }, corr, { expectedSegment: wordCtx.word });
     };
+    let nota = '';
+    // Il perché del modello, dopo un clic su «Controlla»: la correzione può essere quella che il dizionario proponeva già.
+    let motivo = null;
     const riga = (corr, alts) => ({
-      hidden: !corr, label: corr || '', loading: false,
+      hidden: !corr && !nota, label: corr || '', loading: false,
+      ...(nota ? { perche: notaDelControllo(nota, wordCtx.word) } : motivo ? { perche: motivo } : {}),
       onClick: corr ? () => applyAt(corr) : null,
       subItems: buildRedSubItems(editableEl, wordCtx, corr || '', alts || [], true, esito),
     });
+    const mostraNota = (stato) => {
+      nota = stato === 'corretta' ? '' : stato;
+      if (nota) updateCorrection?.(riga(mostrata, altre));
+    };
     let mostrata = native[0] || '';
+    let altre = native.slice(1);
     items.unshift(
       { type: 'correction', ...riga(mostrata, native.slice(1)), onMount: (_root, update) => { updateCorrection = update; } },
       { type: 'separator', hidden: !mostrata },
@@ -2298,19 +2355,30 @@
     });
     if (mostrata) SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, 'nativo');
     // Qui il modello non aveva preparato niente: il controllo parte adesso.
-    if (SpellCheck.modelloErrori?.()) contaAnticipoParola('assente');
+    if (SpellCheck.modelloErrori?.() && !SpellCheck.aspettaIlClic?.()) contaAnticipoParola('assente');
 
     const mostra = (corr, alts, modello = 'nativo') => {
       if (!updateCorrection || !corr || corr === wordCtx.word) return;
       mostrata = corr;
-      updateCorrection(riga(corr, alts));
+      altre = alts || [];
+      updateCorrection(riga(corr, altre));
       SpellCheck.propostaMostrata?.(editableEl, 'ortografia', chiave, modello);
     };
     if (!mostrata && !lingua) {
       SpellCheck.onNativeSuggestions?.(wordCtx.word, (sugg) => { if (!mostrata && sugg?.length) mostra(sugg[0], sugg.slice(1)); });
     }
-    const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx);
-    if (giudizio && giudizio.errore && giudizio.correzione) mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
+    async function chiediIlGiudizio(anticipata) {
+      const giudizio = await SpellCheck.controlloSuRichiesta(editableEl, wordCtx, { anticipata });
+      if (!giudizio) return 'fallito';
+      if (giudizio.aspetta) return 'aspetta';
+      if (!giudizio.errore) return 'fatto';
+      if (!giudizio.correzione || giudizio.correzione === wordCtx.word) return 'senza_proposta';
+      nota = '';
+      if (!anticipata) motivo = perche({ segno: 'errore', fonte: 'rapido', motivo: giudizio.motivo });
+      mostra(giudizio.correzione, native.filter((p) => p !== giudizio.correzione), giudizio.modello);
+      return 'corretta';
+    }
+    controllo.apri();
   }
 
   // #843 — spegne Filo sul sito della scheda (anche dal menu di un riquadro: «questo sito» è quello che si sta visitando).
@@ -2353,7 +2421,7 @@
   // griglia per il loro verbo. Le icone delle azioni sulla pagina intera stanno nella barra laterale (#1246).
   function buildMenuItems({
     selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target = null,
-    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [],
+    senzaValuta = false, sito = null, mouse = null, minimoCorreggi = 1, scritte = [], senzaControlla = false,
   }) {
     // Il contesto lo decide lo stesso ramo che sceglie le spiegazioni, qui sotto.
     const contesto = {};
@@ -2361,7 +2429,7 @@
       selInfo, linkEl, imgEl, mediaEl, mediaUnder, imgUnder, linkUnder, layers, editable, clipboardHistory, target, senzaValuta,
       contesto,
     });
-    Object.assign(contesto, { mouse, minimoCorreggi });
+    Object.assign(contesto, { mouse, minimoCorreggi, senzaControlla });
     // Solo a chi ha un codice Red Team (#991), e in pausa (#896) solo se lo vede. Si richiede a ogni apertura: vale dalla successiva.
     refreshVoceAttacco();
     // Una voce della pagina che ripete il verbo di un'icona sulla stessa cosa (`dato`) resta scritta, sotto la griglia.
@@ -3013,7 +3081,7 @@
         const m = contesto.minimoCorreggi;
         const tutti = voceCorreggiTutti(campoDiFilo, (typeof m === 'function' ? m() : m) || 1);
         if (tutti) azioni.correggiTutti = { label: tutti.label, onClick: tutti.onClick };
-        const controlla = voceControlla(campoDiFilo);
+        const controlla = contesto.senzaControlla ? null : voceControlla(campoDiFilo);
         if (controlla) azioni.controlla = { label: controlla.label, onClick: controlla.onClick };
         const annulla = contesto.mouse ? voceAnnullaCorrezione(campoDiFilo, contesto.mouse) : null;
         if (annulla) azioni.annullaCorrezione = { label: annulla.label, onClick: annulla.onClick };

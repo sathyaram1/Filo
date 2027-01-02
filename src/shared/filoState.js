@@ -174,7 +174,9 @@
   // parte in sottofondo; il valore di adesso lo chiede il modello con computer(stato).
   // `finestra` e `schedaChat` (#413): le schede elencate sono quelle della finestra della chat, e la sua è segnata;
   // alla chat arrivano nell'ordine della barra, il solo in cui «la seconda» vuol dire quello che intende l'utente.
-  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null } = {}) {
+  // `titolo` (scheda → testo), `nascondi` (testo → testo, prima delle buste) e `dashboard`: la home decide come si chiama
+  // una scheda, quali nomi di file tace e se i suggerimenti di prima possono partire (homeRiservata.js).
+  async function assemble({ subito = false, sistema: conSistema = true, conversazioni = null, soloSiti = false, finestra = null, schedaChat = null, titolo = null, nascondi = (t) => t, dashboard } = {}) {
     const Mem = global.SN_FILO_MEMORY;
     const now = new Date();
     // Le due letture che possono far aspettare un turno (computer e settimana): i loro tempi vanno nella cronologia
@@ -186,7 +188,7 @@
       Mem.getSession(),
       Mem.listTimers(),
       Mem.listNotifications(),
-      Mem.getDashboardCache(),
+      dashboard === undefined ? Mem.getDashboardCache() : dashboard,
       cronometra('saldoMs', readSettimana({ subito })),
       readCambi(),
       conSistema ? cronometra('sistemaMs', readSistema({ subito })) : Promise.resolve(undefined),
@@ -194,7 +196,9 @@
       readSempreAperte(Mem),
       readPosta(),
     ]);
-    const tabs = schedaChat == null ? tabsLette : tabsLette.map((t) => (t.id === schedaChat ? { ...t, chat: true } : t));
+    const tabs = tabsLette.map((t) => ({
+      ...t, ...(titolo ? { title: titolo(t) } : {}), ...(schedaChat != null && t.id === schedaChat ? { chat: true } : {}),
+    }));
 
     const sessionInfo = session.sessionStartedAt
       ? {
@@ -226,7 +230,7 @@
         .map((t) => ({
           id: t.id,
           kind: t.kind || 'timer', // 'alarm' per le sveglie (#322)
-          label: t.label,
+          label: nascondi(t.label),
           // Assente = una volta sola. Serve all'agente per sapere a quale sveglia si riferisce.
           repeat: Array.isArray(t.repeat) && t.repeat.length ? t.repeat : null,
           endsAt: t.endsAt,
@@ -240,12 +244,13 @@
         id: n.id,
         ts: n.ts,
         kind: n.kind,
-        text: n.text,
+        text: nascondi(n.text),
         ageRel: formatRelativeTime(n.ts),
       })),
-      cambi: cambi ? { righe: cambi.righe || [], tolti: cambi.tolti || 0 } : null,
+      cambi: cambi ? { righe: (cambi.righe || []).map((r) => nascondi(r)), tolti: cambi.tolti || 0 } : null,
       conversazioni: Array.isArray(conversazioni) ? conversazioniRecenti(conversazioni, now.getTime()) : null,
-      dashboard: dashboardCache,
+      dashboard: dashboardCache && Array.isArray(dashboardCache.suggestions)
+        ? { ...dashboardCache, suggestions: dashboardCache.suggestions.map((s) => ({ ...s, text: nascondi(s.text) })) } : dashboardCache,
       settimana,
       sistema,
       avvisi: conSistema && global.SN_AVVISI_CENTRO_MAIN ? global.SN_AVVISI_CENTRO_MAIN.ultimi().slice(0, 8) : [],

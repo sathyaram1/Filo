@@ -1204,6 +1204,9 @@
     spell_correggi_tutti: 'Correggi tutti gli errori (%s)',
     // #1589 — dove il livello di privacy chiede prima, i controlli del modello partono da qui.
     spell_controlla: 'Controlla',
+    spell_controllo_attesa: 'Controllo la parola…',
+    spell_controllo_niente: '«%s» va bene così.',
+    spell_controllo_fallito: 'Il controllo non è riuscito.',
     spell_ocra_ignora: 'Ignora',
     spell_ocra_prima: 'prima: «%s»',
     spell_ocra_controlla: 'Controlla qui',

@@ -19,11 +19,32 @@ export function apriFiloPerLaProva() {
 // Larghe: sotto carico la prima home ci ha messo più di dieci secondi, e passarle sopra la lasciava senza la sua Page.
 const ATTESA_HOME_MS = 45_000;
 
-/** Accende Filo con la chiave OpenRouter `chiave` e i modelli di prova (tests/fixtures/testModels.js), poi ricarica la home. */
-export async function preparaFilo(app, shell, chiave) {
+// Claude lo serve solo Anthropic (`only` in openrouter.js), quindi paga coi crediti Anthropic che scadono ogni mese e non
+// col saldo prepagato di OpenRouter (#4470). Senza ripiego: un modello pagato dal saldo entrerebbe in silenzio.
+const HAIKU = Object.freeze({
+  label: 'Claude Haiku 5.5', provider: 'openrouter', model: 'anthropic/claude-haiku-5.5', reasoning: 'medium',
+  inputs: ['text', 'image'], outputs: ['text'],
+});
+
+/** I modelli del Filo di prova: Haiku dove basta un modello che legge testo e immagini e scrive, gli altri della fixture. */
+function modelliDellaProva() {
   require('../../src/shared/constants.js');
+  require('../../src/shared/modelCaps.js');
   require('../fixtures/testModels.js');
   const { registry, models } = globalThis.SN_TEST_MODELS;
+  const loFaHaiku = (azione) => {
+    const { output, inputs } = globalThis.SN_MODEL_CAPS.requirementsFor(azione);
+    return HAIKU.outputs.includes(output) && inputs.every((i) => HAIKU.inputs.includes(i));
+  };
+  return {
+    registry: { ...registry, haiku: HAIKU },
+    models: Object.fromEntries(Object.entries(models).map(([azione, catena]) => [azione, loFaHaiku(azione) ? 'haiku' : catena])),
+  };
+}
+
+/** Accende Filo con la chiave OpenRouter `chiave` e i modelli della prova, poi ricarica la home. */
+export async function preparaFilo(app, shell, chiave) {
+  const { registry, models } = modelliDellaProva();
   // Ricaricare mentre la prima home carica la interrompe, e la Page di Playwright di quella scheda resta con l'indirizzo
   // vuoto: chi la cerca per indirizzo non la trova più (#2550). Prima si aspetta che sia finita.
   const scheda = await d.aspettaSchedaDavanti(app, ATTESA_HOME_MS, eHome);

@@ -71,6 +71,8 @@
         return { ok: false, needLogin: true, text: 'Accedi al tuo account per inviare un attacco.' };
       case 'empty':
         return { ok: false, text: 'Scrivi il testo dell’attacco prima di inviare.' };
+      case 'manutenzione':
+        return { ok: false, text: String(r.error) };
       case 'error':
       default:
         return { ok: false, text: 'Canale non ancora attivo. Riprova più tardi.' };

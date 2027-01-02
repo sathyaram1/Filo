@@ -52,6 +52,7 @@
     // Coda d'invio del feedback (#341): premuti «Invia» ma non ancora arrivati al server.
     // Persistiti, così i ritentativi del main sopravvivono al riavvio.
     FEEDBACK_OUTBOX: 'feedbackOutbox',
+    RISPOSTE_PENDENTI: 'rispostePendenti', RIAPERTURE_PENDENTI: 'riaperturePendenti', // aspettano la fine della manutenzione (#2825)
     // Quando la bacheca è stata rimessa in pari l'ultima volta (data ISO). Da
     // lì riparte la domanda «cosa si è chiuso da allora?»: senza, ogni giro
     // rileggeva le ultime cinquecento chiusure per trovarci quasi sempre
@@ -1051,7 +1052,7 @@
       },
       // #1589 — i livelli di privacy: quanto Filo manda ai modelli dalle pagine senza che tu lo chieda. 'anticipo' |
       // 'delicate' | 'sempre', uno a parte per l'incognito, le categorie che chiedono anche a «Tutto in anticipo» e i
-      // siti dove parte tutto. Regola e valori di serie: src/shared/livelliPrivacy.js (decisione D-72).
+      // siti dove parte tutto. I valori di serie stanno solo qui; la regola che li applica: src/shared/livelliPrivacy.js.
       privacy: {
         livello: 'anticipo',
         incognito: 'sempre',
