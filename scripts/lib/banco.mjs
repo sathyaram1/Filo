@@ -155,10 +155,11 @@ export function riassumiNumero(chiave, a, b) {
 const arrotonda = (x, cifre = 0) => { const k = 10 ** cifre; return Math.round(x * k) / k; };
 
 /** Lo scenario intero da due passate: `ripetizioniA`/`B` sono liste di { chiave: valore }. PURA. */
-export function riassumiScenario(ripetizioniA, ripetizioniB) {
+export function riassumiScenario(ripetizioniA, ripetizioniB, soli) {
   const numeri = {};
   const instabili = [];
   for (const { chiave } of NUMERI) {
+    if (soli && !soli.includes(chiave)) continue;
     const r = riassumiNumero(chiave, (ripetizioniA || []).map((x) => x[chiave]), (ripetizioniB || []).map((x) => x[chiave]));
     if (!r) continue;
     numeri[chiave] = r;
