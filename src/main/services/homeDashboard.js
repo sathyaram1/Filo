@@ -74,7 +74,7 @@ async function gatherDashboardInputs({ openTabsCount = 0 } = {}) {
     // da qui escono messaggio e bottoni della home (#592.4).
     notifiche: notiList.length
       ? globalThis.SN_ESTERNO.imbusta({
-        tipo: 'TESTO_SALVATO',
+        tipo: 'VOCI_SALVATE',
         conIntestazione: true,
         testo: notiList.map((n) => globalThis.SN_ESTERNO.neutralizza(`- [${n.ts}] ${n.kind}: ${nascondi(n.text)}`, { unaRiga: true })).join('\n'),
       })
