@@ -18,6 +18,12 @@ const SALVA_MS = 3000;
 // Il silenzio dopo cui si ricomincia la richiesta: costa poco se il pezzo si può continuare, tutto il file se no.
 const SILENZIO_MS = 60_000;
 const SILENZIO_DA_CAPO_MS = 10 * 60_000;
+// Caduta la connessione si riprova subito: quasi sempre è stato un attimo. Se il sito tace, la riga dice che aspetta.
+const DOPO_CADUTA_MS = 500;
+const TACE_MS = 3000;
+// La pagina del clic si rilegge per ritrovarne il collegamento rinnovato: basta il suo testo, e non blocca il file.
+const PAGINA_MAX = 4 * 1024 * 1024;
+const PAGINA_MS = 30_000;
 // Oltre un giorno di rifiuti, a Filo aperto e rete presente, non è più un intoppo passeggero.
 const RIFIUTI_MAX_MS = 24 * 60 * 60_000;
 // Il disco non si riempie fino all'ultimo byte: il sistema e Filo devono poter scrivere.
