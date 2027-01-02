@@ -271,6 +271,7 @@ const PREPARA = {
 };
 
 module.exports = {
+  sePaga: { CLICCA: pagaSecondoIlGuardiano, SCRIVI_NELLA_PAGINA: pagaSecondoIlGuardiano },
   ELEMENTI_PAGINA: azioneGuarda,
   CLICCA: azioneClicca,
   SCRIVI_NELLA_PAGINA: azioneScrivi,
