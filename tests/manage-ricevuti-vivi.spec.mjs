@@ -5,6 +5,10 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { riduciAIcona, rialza } from './helpers/riduzione.mjs';
+import { schedaAperta, contoScheda } from './helpers/gestione.mjs';
+
+const conto = (page, t) => expect.poll(() => contoScheda(page, t), { timeout: 10_000 });
+const arrivi = (page, t) => expect.poll(() => page.evaluate((x) => !!(window.__mgTest.conto(x) || {}).arrivi, t));
 
 const URL = 'filo://manage/manage.html';
 
