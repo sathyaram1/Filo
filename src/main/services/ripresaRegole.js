@@ -14,7 +14,9 @@ function validatore({ etag = '', lastModified = '' } = {}) {
 }
 
 // `Accept-Encoding: identity`: il punto da cui riprendere si conta sui byte del file, non su quelli compressi.
-function intestazioni({ da = 0, etag = '', lastModified = '' } = {}) {
+// `compresso`: il sito lo dà solo compresso, qualunque cosa si chieda, e allora si chiede com'è: un punto non c'è.
+function intestazioni({ da = 0, etag = '', lastModified = '', compresso = false } = {}) {
+  if (compresso) return {};
   const h = { 'Accept-Encoding': 'identity' };
   const v = validatore({ etag, lastModified });
   if (da > 0 && v) { h.Range = `bytes=${da}-`; h['If-Range'] = v; }
