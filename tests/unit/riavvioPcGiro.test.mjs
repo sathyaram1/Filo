@@ -87,7 +87,7 @@ const FERMANO = {
   'un programma aperto': () => { c.finestre = [finestra('notepad')]; },
   'una copia in Esplora file': () => { c.stato = { copia: true }; },
   'una chiamata': () => { c.stato = { ascolta: true }; },
-  'un download di Filo': () => { c.lavori = ['uno scaricamento']; },
+  'un download di Filo': () => { c.perse = [SCARICA]; },
   'qualcosa che suona': () => { c.suona = true; },
   'un programma vicino all’orologio che lavora': () => { c.processi = [{ p: 7, a: 1, e: 'C:\\Nuvola\\nuvola.exe', c: 0, b: 60 * 1024 * 1024 }]; },
   'la batteria': () => { c.stato = { corrente: false }; },
