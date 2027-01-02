@@ -60,6 +60,10 @@
       bluetoothSondaggio: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home aperta.', Object.values(C.SONDAGGIO_BT)),
       bluetoothSondaggioFuori: scelta('Quanto spesso Filo cerca i dispositivi vicini con la home chiusa.', Object.values(C.SONDAGGIO_BT)),
       bluetoothAccesi: scelta('Cosa fa Filo quando un dispositivo conosciuto si accende.', Object.values(C.ACCESI_BT)),
+      'reteMigliore.attivo': siNo('Quando la rete Wi-Fi in uso va male, Filo passa da solo a una conosciuta che va meglio.'),
+      'reteMigliore.attesaS': numero('Da quanti secondi la rete va male quando Filo ne sceglie un\'altra.', limiti(RETE.attesaS), 5),
+      'reteMigliore.attesaChiamataS': numero('In chiamata, da quanti secondi non risponde più niente quando Filo cambia rete.', limiti(RETE.attesaChiamataS)),
+      'reteMigliore.storico': siNo('Filo ricorda sul computer come va ogni rete Wi-Fi: velocità, risposte e cadute, per ora del giorno.'),
       ...protette(USCITA, {
         batteriaSuggerimenti: 'Nell\'app Batteria un modello propone come farla durare, dai programmi e dai siti che consumano.',
       }),
