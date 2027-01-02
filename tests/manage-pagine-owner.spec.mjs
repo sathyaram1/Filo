@@ -65,15 +65,16 @@ test('da owner il menu Impostazioni non ha più Modelli predefiniti e il menu Ap
   expect(await vociDelMenu(app, shell, 'nav-apps')).toEqual(appDiTutti);
 });
 
-test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sulla sezione giusta', async ({ app, shell }) => {
+const aspettaAperta = (page, tab) => page.waitForFunction((t) => window.__mgTest && window.__mgTest.scheda() === t, tab, { timeout: 10_000 });
+
+test('i vecchi indirizzi di Modelli predefiniti e di Inviti e utenti aprono Gestione sull’app giusta', async ({ app, shell }) => {
   const casi = [
-    { url: 'filo://admin-defaults/admin-defaults.html', sezione: 'predefinite', tab: 'predefiniti', porta: '#sec-denied' },
-    { url: 'filo://credits/owner.html', sezione: 'utenti', tab: 'utenti', porta: '#ownerDenied' },
+    { url: 'filo://admin-defaults/admin-defaults.html', tab: 'predefiniti', porta: '#sec-denied' },
+    { url: 'filo://credits/owner.html', tab: 'utenti', porta: '#ownerDenied' },
   ];
   for (const c of casi) {
     const page = await apriIndirizzo(app, shell, c.url);
-    await expect(page.locator(`.mg-sezione--active[data-sezione="${c.sezione}"]`), c.url).toBeVisible();
-    await expect(page.locator(`.mg-tab--active[data-tab="${c.tab}"]`), c.url).toBeVisible();
+    await aspettaAperta(page, c.tab);
     await expect(page.locator(`#panel-${c.tab}`), c.url).toBeVisible();
     // La scheda ha risposto davvero: a chi non è owner dice che è dell'owner, invece di restare vuota.
     await expect(page.locator(c.porta), c.url).toBeVisible({ timeout: 10_000 });
