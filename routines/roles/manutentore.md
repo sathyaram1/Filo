@@ -23,10 +23,10 @@ tutto e la può togliere solo l'owner: nel dubbio, 2. Un feedback che spiega una
 `--sicurezza`, o alla chiusura il suo testo va nella bacheca pubblica.
 
 Le routine non restano mai senza lavori che valgono la pena. Quando quelli in fila che possono partire (`stato --fila`) non
-bastano più per un paio di giorni, al ritmo di fusioni di questi giorni, e nessun giro di lettura è già in corso (`giro`),
-lanciane uno (`giro lancia`; `giro lancia --catalogo` se a 1 non resta niente da giudicare). Quando l'esito è consegnato,
-applicalo (`giro applica <id>`): senza, non entra niente in fila. Il rischio opposto è una fila troppo lunga: si parte in
-ordine di ingresso, quindi ogni promosso in più fa aspettare ciò che l'owner aggiunge dopo. Con la fila piena non lanciare.
+bastano per un paio di giorni, al ritmo di fusioni attuale, e `giro` non ne mostra uno in corso, lancia un giro di lettura
+(`giro lancia`, con `--catalogo` se non resta niente da giudicare) e applicane l'esito consegnato (`giro applica <id>`).
+Con la fila piena non lanciare niente: si parte in ordine di ingresso, e ogni promosso in più fa aspettare ciò che l'owner
+aggiunge dopo.
 
 Al primo risveglio di ogni lunedì rivedi i modelli: `modelli novita` dice come. Il recap porta la spesa della settimana
 contro il budget e ogni cambio.
