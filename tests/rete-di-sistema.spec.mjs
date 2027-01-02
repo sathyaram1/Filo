@@ -22,6 +22,7 @@ async function reteAziendale() {
       richieste.push(r);
       res.on('close', () => { r.chiusa = !res.writableEnded; });
       if (req.url === '/appesa') { res.writeHead(200); res.write('inizio'); return; }
+      if (req.url === '/rotta') { res.writeHead(200); res.write('inizio'); setTimeout(() => req.socket.destroy(), 300); return; }
       if (!req.url.endsWith('/chat/completions')) { res.end(JSON.stringify({ data: [{ id: 'alfa/uno', name: 'Uno' }] })); return; }
       res.writeHead(200, { 'content-type': 'text/event-stream' });
       const pezzo = (t) => res.write(`data: ${JSON.stringify({ choices: [{ delta: { content: t } }] })}\n\n`);
