@@ -138,7 +138,8 @@
 .file-data, .file-peso { display: none; font-size: 12.5px; color: var(--dash-ink-mute); text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .file-elenco[data-ordine="data"] .file-data,
 .file-elenco[data-ordine="peso"] .file-peso { color: var(--dash-ink); }
-/* Il cerchietto che ne sceglie più d'uno: sta sull'angolo dell'icona, e si vede passandoci o se la riga è scelta. */
+/* Il cerchietto che ne sceglie più d'uno: sta sull'angolo dell'icona, e si vede passandoci, e sulle
+   scelte quando sono più d'una: con una sola la riga colorata lo dice già. */
 .file-scegli {
   position: absolute;
   top: 3px;
