@@ -99,7 +99,7 @@ test('gli spec si dividono alla pari, e uno lungo a pezzi solo se ogni sua prova
   const testi = { 'tests/lungo.spec.mjs': "test('x', () => {});", 'tests/insieme.spec.mjs': 'test.beforeAll(() => {});' };
   const parti = dividiSpec(['tests/b', 'tests/lungo', 'tests/insieme'], { tempi, testoDi: (f) => testi[f] || '' });
   const lanci = parti.flatMap((p) => p.lanci);
-  assert.deepEqual(lanci.filter((l) => l.includes('lungo')).sort(), [1, 2, 3, 4].map((i) => `--fully-parallel --shard=${i}/4 tests/lungo.spec.mjs`));
+  assert.deepEqual(lanci.filter((l) => l.includes('lungo')).sort(), [1, 2, 3, 4, 5].map((i) => `--fully-parallel --shard=${i}/5 tests/lungo.spec.mjs`));
   assert.equal(lanci.filter((l) => l.includes('insieme')).length, 1);
   assert.deepEqual([...new Set(parti.flatMap((p) => p.specs))].sort(), ['tests/b', 'tests/insieme', 'tests/lungo']);
   assert.deepEqual(dividiSpec([]), []);
