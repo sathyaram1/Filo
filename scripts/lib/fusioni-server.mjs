@@ -19,7 +19,7 @@ const SEGUITO_APP = { blocked: 'L5 l’ha fermata: la richiesta è nei Ricevuti'
 export async function fusioniServer(dep, { prova = false } = {}) {
   const lette = await dep.attese();
   const pratiche = Array.isArray(lette) ? lette : (lette && Array.isArray(lette.pratiche) ? lette.pratiche : []);
-  // Il server legge le corse di deploy.yml, quindi il file è su main e la spinta del PC lo accende: un deploy dal PC
+  // Il server legge le corse di deploy.yml, quindi il file è su main e pubblica lui: un deploy dal PC
   // correrebbe insieme al suo sulle stesse funzioni, anche prima del primo verde. Un rosso resta all'allarme.
   const daGitHub = !Array.isArray(lette) && !!(lette && lette.deployDaActions && typeof lette.deployDaActions === 'object');
   const fuse = [];
