@@ -420,7 +420,7 @@
               : t.active ? '' : `(davanti l'ultima volta: ${oraAssoluta(t.lastAccessed)}) `;
           if (t.delicata || soloSiti) {
             const sito = sitoDellaScheda(t.url);
-            elenco.push(`${i + 1}. ${focus}${t.delicata ? '[pagina delicata] ' : ''}${E.neutralizza(sito || 'sito', { unaRiga: true })}${rel}`);
+            elenco.push(`${i + 1}. ${focus}${t.delicata ? '[pagina delicata] ' : ''}${rel}${E.neutralizza(sito || 'sito', { unaRiga: true })}`);
             if (t.delicata && t.url) riservate.nascosti.push(pagina(t.url));
             return;
           }
