@@ -193,7 +193,7 @@ function completa(somme, { ore, guardiano, orePrima, guardianoPrima, prima, app 
       domande: cella(c('domande')), chiesto: rapporto(c('domande'), c('azioni')), si: rapporto(c('approvata'), c('risposte')),
       blocchi: rapporto(c('dopo_blocco:si'), c('giudizi:blocca')),
     };
-    riga.dettaglio = riga.celle.soloPagina ? [] : dettaglio(c, { C, G });
+    riga.dettaglio = riga.celle.soloPagina ? [] : dettaglio(c, { C, G, vuoto });
   }
   return { ...somme, interruzioni: { adesso: numeri(r), prima: numeri(rp), periodoPrima: prima, ...(guasto ? { guasto } : {}) } };
 }
