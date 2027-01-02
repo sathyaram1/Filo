@@ -767,7 +767,7 @@ export function creaMotore(dep, opzioni = {}) {
         salva(p);
       }
       if (serveDeploy(p, p.fileApp) && !p.fusa.deploy) {
-        // Con deploy.yml su main la spinta del server l'ha già pubblicata GitHub, e dopo l'app incorpora anche i suoi file:
+        // Con deploy.yml su main il server lo pubblica GitHub, e dopo l'app incorpora anche i suoi file:
         // un deploy dal PC correrebbe insieme al suo. Resta al PC un'app che cambia file incorporati senza una spinta dopo.
         const incorpora = (p.fileApp || []).some((f) => INCORPORATI_DAL_SERVER.includes(f));
         if (p.fusa.server && (!incorpora || p.serverDopoApp) && dep.pubblicaGitHub && await dep.pubblicaGitHub()) {
