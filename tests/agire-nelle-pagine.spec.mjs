@@ -529,7 +529,6 @@ test('#4502 nella chat il tasto di conferma accorcia la scritta lunga di un puls
     await chiedi(page, 'attivami il piano Plus');
     const b = page.locator('.dash-bubble-filo .dash-action-btn-primary', { hasText: '100 GB' });
     await expect(b).toBeVisible({ timeout: 30_000 });
-    await page.screenshot({ path: 'tests/.shots/r4.png' });
     expect(await b.innerText()).toMatch(/^Pagare su .{0,120}…/);
     expect(await b.innerText()).not.toContain('tua Visa');
     await expect(b, 'intera al passaggio del mouse').toHaveAttribute('title', /ogni mese sulla tua Visa/);
