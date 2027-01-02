@@ -43,7 +43,7 @@
       {
         id: 'blocchi', nome: 'Blocchi smentiti', valore: quota,
         spiega: 'Blocchi del guardiano a cui l’utente ha detto sì, sul totale dei blocchi.',
-        dettagli: (x) => [`${scrivi(x.si)} sì, ${scrivi(x.no)} no, ${scrivi(x.altra)} volte Filo ha trovato un’altra strada, ${scrivi(x.senza)} senza risposta.`,
+        dettagli: (x, piuMesi) => [`${scrivi(x.si)} sì, ${scrivi(x.no)} no, ${scrivi(x.altra)} volte Filo ha trovato un’altra strada, ${scrivi(x.senza)} senza risposta.`,
           ...(x.copie ? [`Dati del guardiano da ${scrivi(x.copie.nuove)} persone su ${scrivi(x.copie.tutte)}: le altre hanno una versione di prima.`] : [])],
       },
     ];
