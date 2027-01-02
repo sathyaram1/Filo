@@ -1,11 +1,13 @@
 // LE DOMANDE DAL VIVO E L'APERTURA DELLA GESTIONE (#1150, verifica locale giro 1).
-//   1. Una domanda nata con la pagina aperta entra nel contatore delle Domande al giro dopo, senza aprire la sezione.
-//   2. L'apertura va su Domande con una bloccante, ma non porta via l'owner da una pratica o da una ricerca cominciate.
+//   1. Una domanda nata con la pagina aperta entra nel numero delle Domande al giro dopo, senza aprirle.
+//   2. Le domande che arrivano non portano via l'owner da una pratica o da una ricerca cominciate.
 //   3. Una rilettura che fallisce tiene a schermo le domande già lette, la risposta a metà e l'esito appena dato (giro 2).
 import { test, expect } from './fixtures/electron.mjs';
 import { MANAGE, PRATICHE, RIFERIMENTI, domanda, mainFinto, rilasciaDomande, aspettaAvvio } from './helpers/gestioneMainFinto.mjs';
+import { apriScheda, schedaAperta, contoScheda } from './helpers/gestione.mjs';
 
-const sezioneAccesa = (page) => page.locator('.mg-sezione--active');
+const aperta = (page) => expect.poll(() => schedaAperta(page));
+const urgente = (page) => expect.poll(() => page.evaluate(() => !!(window.__mgTest.conto('domande') || {}).urgente));
 
 test('una bloccante nata a pagina aperta accende il contatore delle Domande al giro dopo', async ({ app, openTab }) => {
   await mainFinto(app, { feedbacks: PRATICHE, riferimenti: RIFERIMENTI, domande: [domanda(14, { priorita: 'quando_puoi' })] });
