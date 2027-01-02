@@ -65,13 +65,13 @@ function feedbacks() {
   const mezzogiorno = (n) => { const d = new Date(Date.now() - n * 864e5); d.setHours(12, 0, 0, 0); return d; };
   const fb = (seq, n, extra) => Object.assign({ _id: `a${seq}`, seq, subSeq: 0, createdAt: mezzogiorno(n).toISOString(), status: 'todo', name: 't', text: 'x' }, extra);
   return [
-    fb(1, 1, { mittenteClasse: 'utente' }),
-    fb(2, 1, { mittenteClasse: 'utente' }),
-    fb(3, 1, { mittenteClasse: 'owner' }),
+    fb(1, 1, { mittenteClasse: 'utente', priority: 3 }),
+    fb(2, 1, { mittenteClasse: 'utente', priority: 2 }),
+    fb(3, 1, { mittenteClasse: 'owner', priority: 0 }),
     fb(4, 1, { mittenteClasse: 'routine', mittenteRuolo: 'manutentore' }),
-    fb(5, 0, { mittenteClasse: 'routine', mittenteRuolo: 'prober' }),
-    fb(6, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(2).getTime(), fusioneSha: 'aaa' }),
-    fb(7, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(2).getTime() + 1000, fusioneSha: 'aaa' }),
+    fb(5, 0, { mittenteClasse: 'routine', mittenteRuolo: 'prober', priority: 1 }),
+    fb(6, 40, { mittenteClasse: 'utente', priority: 3, statusPublic: 'closed', fusoIl: mezzogiorno(2).getTime(), fusioneSha: 'aaa' }),
+    fb(7, 40, { mittenteClasse: 'utente', priority: 3, statusPublic: 'closed', fusoIl: mezzogiorno(2).getTime() + 1000, fusioneSha: 'aaa' }),
     fb(8, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(0).getTime(), fusioneSha: 'bbb' }),
     fb(9, 40, { mittenteClasse: 'utente', fusoIl: mezzogiorno(0).getTime() + 1000, fusioneSha: 'ccc' }),
   ];
