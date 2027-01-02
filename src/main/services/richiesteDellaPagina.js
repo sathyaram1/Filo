@@ -32,7 +32,7 @@ Cookies.osservaRichieste((d) => {
   if (!parlaColSito(d)) return;
   const s = seguite.get(d.webContentsId);
   s.aperte.add(d.id);
-  if (!/^(GET|HEAD|OPTIONS)$/i.test(String(d.method || 'GET'))) s.scritta = Date.now();
+  if (scrive(d)) s.scritta = Date.now();
 }, (d) => {
   if (parlaColSito(d)) seguite.get(d.webContentsId).aperte.delete(d.id);
 });
