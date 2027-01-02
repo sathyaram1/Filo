@@ -3330,8 +3330,9 @@
       lingua: linguaDelPezzo(testo, wordCtx.start, wordCtx.end),
     };
     let res;
-    try { res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta: true }); } catch (_) { return null; }
-    if (!res || !res.ok || typeof res.text !== 'string') return null;
+    try { res = await chiediERipeti(ACTIONS.SPELLCHECK_SEMANTIC, payload, { suRichiesta: true, anticipata }); } catch (_) { return null; }
+    const esito = esitoDi(res);
+    if (esito !== 'fatto') return esito === 'aspetta' ? { aspetta: true } : null;
     const { segni } = R().segniDaRisposta(res.text, testo, { fonte: 'rapido', nuovo: { start: wordCtx.start, end: wordCtx.end } });
     const trovato = segni.find((s) => s.start < wordCtx.end && s.end > wordCtx.start);
     const e = trovato && nellaSuaLingua(el)(trovato);
