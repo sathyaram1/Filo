@@ -70,6 +70,9 @@ export function erroriScenari(dati, passi) {
         else if (noti.size && !noti.has(p.passo)) errori.push(`${dove}, ${campo} ${j + 1}: passo sconosciuto «${p.passo}» (noti: ${[...noti].join(', ')})`);
       });
     }
+    if (s.numeri !== undefined && !(Array.isArray(s.numeri) && s.numeri.length && s.numeri.every((k) => PER_CHIAVE.has(k)))) {
+      errori.push(`${dove}: «numeri» vuole un elenco di chiavi fra ${[...PER_CHIAVE.keys()].join(', ')}`);
+    }
     // L'avvio è il gesto dello scenario di avvio, o il primo passo di «prima»: ogni ripetizione parte da un Filo nuovo.
     const primo = (s.prima && s.prima[0]) || (s.gesto && s.gesto[0]);
     if (primo && primo.passo !== 'avvio') errori.push(`${dove}: il primo passo deve essere «avvio»`);
