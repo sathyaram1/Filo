@@ -11,6 +11,7 @@
     {
       version: '0.3.81', date: '2027-01-02',
       features: [
+        { testo: 'Se il Wi-Fi va male, Filo passa da solo a una rete che conosci e che va meglio, e torna indietro se non lo è. Mai all\'hotspot del telefono, a una rete aperta o nuova; in chiamata solo se non risponde più niente. Col tasto destro su una rete, «Come va» ti dice quanto è veloce di solito e quando cade. Su Mac resta solo «Come va».', segnalazione: 4309, apri: 'filo://preferences/preferences.html#sec-rete' },
         { testo: 'Un download interrotto riparte da solo dal punto in cui era, se cade la rete, spegni il computer o chiudi Filo. Dove il sito non permette di riprendere, ricomincia da capo senza chiederti niente. Ti avvisa solo se serve qualcosa da te, come liberare spazio o rientrare nel tuo account.', segnalazione: 4307, apri: 'filo://downloads/downloads.html' },
       ],
       fixes: [
