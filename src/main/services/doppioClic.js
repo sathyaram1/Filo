@@ -280,7 +280,7 @@ async function daParole(ids, operazione = 'scegli') {
   const buone = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => T().riga(id)))];
   if (operazione === 'stato') {
     const s = await stato();
-    const righe = s.righe.filter((r) => !buone.length || buone.includes(r.id)).map((r) => `${T().riga(r.id).nome}: ${inParole(r.chi) || 'non si sa'}`);
+    const righe = s.righe.filter((r) => !buone.length || buone.includes(r.id)).map((r) => `${T().riga(r.id).nome}: ${T().inParole(r.chi) || 'non si sa'}`);
     return { ok: true, frase: `Chi apre i file col doppio clic adesso. ${righe.join('; ')}.` };
   }
   const acceso = operazione !== 'rimetti';
