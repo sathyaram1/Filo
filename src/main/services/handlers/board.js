@@ -110,7 +110,7 @@ module.exports = function register(on, ctx) {
         if (installazione && st === 403) return POSTO_NON_ATTIVO;
       } catch (_) { /* la verifica non è riuscita: resta la frase generica */ }
     }
-    return { ok: false, error: generico, ...(st === 429 || st >= 500 ? { riprovabile: true } : {}) };
+    return { ok: false, error: generico, ...(errorePasseggero(e, st) ? { riprovabile: true } : {}) };
   }
 
   async function inManutenzione(e, st = 404) {
