@@ -21,6 +21,7 @@ async function conSito(app, nome, modo, corpo) {
   const proxy = await fornitoreConPassword();
   const sito = await sitoDelFile(nome, modo);
   try {
+    await ripresaSpenta(app);
     await impostaFornitore(app, proxy.port);
     await corpo({ proxy, sito });
     // Niente è arrivato al sito senza passare dal fornitore.
