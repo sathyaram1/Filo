@@ -778,9 +778,11 @@ function frase() {
   return testoDaSolo();
 }
 function vista() {
-  const scade = visto.scade > _dip.adesso();
+  const ora = _dip.adesso();
+  const scade = visto.scade > ora;
+  const s = !vivo.fase && st && st.saltato;
   return {
-    fase: vivo.fase, frase: frase(), nota: vivo.fase === 'elenco' ? vivo.nota : '', scade,
+    fase: vivo.fase, guardo: vivo.guardo, frase: frase(), saltato: s ? R().testoSaltato(s, ora) : '', nota: vivo.fase === 'elenco' ? vivo.nota : '', scade,
     aperti: scade && !vivo.fase && visto.aperti.length ? `${visto.aperti.length > 1 ? 'Sono aperti' : 'È aperto'} ${R().inFila(visto.aperti)}.` : '',
     perche: visto.perche.length ? `Non lo faccio da solo perché ${R().inFila(R().perche(visto.perche, visto.aperti, visto.perse))}` : '',
     righe: vivo.fase === 'elenco' ? vivo.righe.map((r) => ({ ...r, ...(r.programma && (vivo.programmi.find((g) => g.chiave === r.id) || {}).resta ? { coda: 'non lo riapro', resta: true } : {}) })) : [],
