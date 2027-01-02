@@ -430,7 +430,7 @@
       // Una data d'arrivo che non si legge non cade in nessuna finestra, «Tutto»
       // compreso: si CONTA a parte, così la scheda può dirlo invece di far
       // sparire la segnalazione in silenzio (CLAUDE.md § Limiti). Il filtro per
-      // mittente vale anche qui: contarle tutte faceva dire «una segnalazione
+      // origine vale anche qui: contarle tutte faceva dire «una segnalazione
       // non ha una data leggibile» anche a chi stava guardando le sole persone,
       // con quella segnalazione mandata da una routine.
       if (ms(f && f.createdAt) == null) {
