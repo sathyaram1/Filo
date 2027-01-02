@@ -46,7 +46,7 @@ async function conScaricato({ app, openTab, testServer, nome, corpo }, fai) {
 const scaricati = (app, cosa) => app.evaluate(async (_e, cosa) => {
   const rq = process.mainModule.require;
   const DL = rq(rq('node:path').join(process.cwd(), 'src/main/services/downloads.js'));
-  if (cosa === 'apri') for (const r of DL._records.values()) await DL.open(r.id);
+  if (cosa === 'apri') for (const r of DL._records.values()) await DL.openFile(r.id);
   if (cosa === 'svuota') await DL.clearCompleted();
   return [...DL._records.values()].map((r) => `${r.filename} ${r.state}`);
 }, cosa);
