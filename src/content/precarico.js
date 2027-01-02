@@ -321,7 +321,7 @@
   // prodotto messo nel carrello) sparirebbe. Un link può mandare un modulo anche lui: i dati che partono annullano il clic.
   function suCliccato(e) {
     if (!pronta || !e.isTrusted) return;
-    const a = linkDi(e.composedPath ? e.composedPath()[0] : e.target);
+    const a = linkDi(e);
     if (a && a.href === pronta) dilloAllaPagina({ url: pronta, clic: true });
   }
   function suModuloMandato() {
