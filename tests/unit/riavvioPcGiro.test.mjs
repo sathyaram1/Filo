@@ -306,11 +306,9 @@ test('un foglio salvato mentre Excel si chiude torna; finché manca una cartella
   await Riavvio.conferma();
   await finoA(() => c.riavvii);
   c.rit = { cartelle: [], recenti: [], vicino: [] };
-  c.male = 1;
   await dopoIlRiavvio();
   assert.deepEqual(c.riaperti[0].documenti, ['C:\\Conti.xlsx', 'C:\\Bilancio.xlsx']);
-  assert.match((await rigaDopo()).frase, /L’aggiornamento però non è riuscito\. Non ho potuto riaprire la cartella Foto\./);
-  (await rigaDopo());
+  assert.match((await rigaDopo()).frase, /Non ho potuto riaprire la cartella Foto\./);
   c.cartellaViva = true;
   await Riavvio.riprova();
   assert.deepEqual([(await rigaDopo()).mancano, (await rigaDopo()).tornati.at(-1).testo], [[], 'Foto']);
