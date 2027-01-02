@@ -794,7 +794,7 @@
     // modello. In REPLACE_KEYS come bluetoothNomi.
     wifiNomi: {},
     // #4309 — il cambio automatico della rete e lo storico: regole e limiti in src/shared/reteMigliore.js. `wifiEscluse`:
-    // le reti a cui Filo non passa mai da solo, nome vero → true (in REPLACE_KEYS).
+    // le reti a cui Filo non passa mai da solo, nome vero → nome che si vede (in REPLACE_KEYS).
     reteMigliore: { attivo: true, attesaS: 30, attesaChiamataS: 6, storico: true },
     wifiEscluse: {},
     // #757 — le pagine che Filo legge da sé si aprono senza i login dell'utente ('senza') o coi suoi ('con').
