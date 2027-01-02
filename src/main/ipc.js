@@ -691,6 +691,7 @@ function registerIpcHandlers() {
       DaConfermare.togli(gettone);
       contaSe('confermaRisposta', gettone, 'approvata');
     }
+    if (v.cambiato && await v.cambiato()) { send('error', { message: `${require('./services/scriptGuardati').CAMBIATO} Premi di nuovo Invio.` }); return { ok: false, error: 'conferma' }; }
     // Come per i comandi di Filo (#1313): prima il cestino per ciò che il comando sostituirebbe, poi la fiducia data.
     const Fiducia = require('./services/terminaleFiducia');
     const prima = await Fiducia.primaDiLanciare(command, v.perimetro);
