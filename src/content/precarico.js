@@ -261,7 +261,7 @@
   }
 
   function adattoPagina(a) {
-    if (!pagina || fermo || spento() || !/^https?:/i.test(a.href) || giudizioDi(a) !== 'pagina' || !adatto(a)) return false;
+    if (!pagina || fermo || azioneInCorso || spento() || !/^https?:/i.test(a.href) || giudizioDi(a) !== 'pagina' || !adatto(a)) return false;
     if (pagina !== 'sempre' && R.reteARisparmio(navigator.connection)) return false;
     // Chi non vuole dire da dove si arriva lo dice qui: la vista nuova manderebbe la provenienza lo stesso.
     return !/(?:^|\s)noreferrer(?:\s|$)/i.test(a.getAttribute('rel') || '') && !a.hasAttribute('referrerpolicy')
