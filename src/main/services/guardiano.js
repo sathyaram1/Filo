@@ -81,10 +81,9 @@ async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ri
   return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : '') };
 }
 
-// Quanto è grave un'azione che il codice non riconosce (#4501) → il costo, o null se il modello non lo dice.
-async function ignota({ azione, fatti = [], segnale = null }) {
-  const v = await chiedi(G().componiIgnota({ azione, fatti }), G().leggiIgnota, segnale);
-  return v ? v.costo : null;
+// Quanto è grave un'azione che il codice non riconosce (#4501) → { costo, paga, motivo }, o null se il modello non lo dice.
+async function ignota({ azione, voci = [], fatti = [], segnale = null }) {
+  return chiedi(G().componiIgnota({ azione, voci, fatti }), G().leggiIgnota, segnale);
 }
 
 // Un ricordo misto (#4500): la parte che viene dall'utente, o '' se non ne resta. La riscrive chi non ha letto il testo ostile.
