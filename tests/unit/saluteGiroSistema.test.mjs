@@ -354,9 +354,9 @@ test('in chat: «togli Opera», «non toccare i driver», «fallo stasera»', as
   await chiedi({ operazione: 'lascia', gruppo: 'driver' });
   assert.equal((await St.getSettings()).salute.driver, false, 'vale anche per le volte dopo');
   assert.equal((await chiedi({ operazione: 'guarda' })).output.installa, 1);
-  await ultimo('proposta');
-  await new Promise((x) => setTimeout(x, 20));
-  const prima = (await messaggi()).length;
+  // I messaggi si scrivono dopo la risposta: uno in ritardo verrebbe contato come quello rimandato.
+  await finoA(async () => (await messaggi()).length === 3);
+  const prima = 3;
   assert.equal((await chiedi({ operazione: 'rimanda', minuti: 180 })).executed, true);
   await Salute.controlla();
   assert.equal((await messaggi()).length, prima);
