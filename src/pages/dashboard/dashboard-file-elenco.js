@@ -58,6 +58,7 @@
       const a = Math.min(voci.length, (Math.ceil((cima + host.clientHeight) / h) + IN_PIU) * c);
       const vivi = new Set();
       const largaUna = (larga() - SPAZIO * (c - 1)) / c;
+      host.classList.toggle('molti', scelti.size > 1);
       for (let i = da; i < a; i++) {
         const v = voci[i];
         vivi.add(v.p);
