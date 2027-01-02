@@ -63,7 +63,7 @@ for (const [cosa, codice, fonti] of [
 
 test('il finto «stai per chiudere» arriva alle pagine solo un attimo prima di chiudersi', async () => {
   let sentito = 0;
-  const pagine = { finestre: () => [finestra({}, { schedaCheAvvisa: async () => { sentito++; return null; } })] };
+  const pagine = { finestre: () => [finestra({}, { schedeCheAvvisano: () => { sentito++; return []; } })] };
   await con(pagine, {});
   assert.equal(sentito, 0);
   await con(pagine);
