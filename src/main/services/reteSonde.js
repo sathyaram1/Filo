@@ -188,6 +188,6 @@ function schede(interfacce = os.networkInterfaces()) {
 }
 
 module.exports = {
-  INTERNET, tocca, internet, nomi, inAscolto, permessa, posizioneLibera, router, trovaRouter, fisico, byteRicevuti, segnaleLinux, microfono, schede,
+  INTERNET, tocca, internet, nomi, inAscolto, ascolta, permessa, posizioneLibera, router, trovaRouter, fisico, byteRicevuti, segnaleLinux, microfono, schede,
   daRouteLinux, daRoutePrint, daRouteMac, fisicoDa, daNetstat, daNetstatMac, daDevLinux,
 };
