@@ -56,7 +56,7 @@ test('Automazioni: impostazioni e modelli di supporto in una pagina sola, subito
   const page = await apri(app, openTab);
 
   // La scheda a parte non c'è più: si modifica tutto da qui.
-  await expect(page.locator('.mg-tab[data-tab="models"]')).toHaveCount(0);
+  expect(await page.evaluate(() => window.SN_MANAGE_REVIEW.sezioneDiScheda('models'))).toBeNull();
   await apriScheda(page, 'automation');
   const pannello = page.locator('#panel-automation');
   await expect(pannello.locator('#mgSmEditor')).toBeVisible({ timeout: 5000 });
