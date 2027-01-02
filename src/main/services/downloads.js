@@ -42,9 +42,6 @@ const schedaDellaPagina = require('../schedaDellaPagina');
 // Tetto della cronologia: 200 è ampio per l'uso reale e non gonfia storage.json.
 const HISTORY_LIMIT = 200;
 
-// Stati non terminali: se li ritroviamo all'avvio (record salvato mentre un
-// download era in corso, poi l'app si è chiusa) il DownloadItem non esiste più,
-// quindi la voce va normalizzata a 'interrupted'.
 const { nonFinito, svuotabile } = require('../../shared/azioniScaricamento');
 const PrimoClic = require('./primoClicDelFile');
 const creaApri = require('./apriScaricati');
