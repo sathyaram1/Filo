@@ -275,7 +275,7 @@ async function indirette({ pkg, lock, ferme, adesso, semver, giudizio, accettati
     const g = await giudizio(dopo);
     if (g.ok) return { ...base, ...dopo, esito: 'pronta', cambiate: g.cambiate.length, versione: g.cambiate.map((c) => `${c.nome} ${c.versione}`).join(', ') };
     if (g.motivo === 'niente') return { ...base, esito: 'niente' };
-    if (!g.nome || esclusi.has(g.nome)) return { ...base, esito: g.motivo === 'libreria_nuova' ? g.motivo : 'non_riuscita', dettaglio: g.dettaglio };
+    if (!g.nome || esclusi.has(g.nome)) return { ...base, esito: ESITI[g.motivo] || 'non_riuscita', dettaglio: g.dettaglio };
     esclusi.add(g.nome);
   }
   return { ...base, esito: 'non_riuscita', dettaglio: 'troppe librerie da lasciare indietro' };
