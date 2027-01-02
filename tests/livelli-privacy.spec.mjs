@@ -323,6 +323,8 @@ test('in incognito, di serie, la descrizione del tasto destro aspetta il clic', 
   await nellaScheda(`(() => {
     const el = document.createElement('div');
     window.__sezione = el;
+    el.style.cssText = 'position:fixed;left:40px;top:240px;width:300px';
+    document.body.appendChild(el);
     SN_ACTIONS.buildInlineExplainImage(document.getElementById('foto')).onMount(el);
     return true;
   })()`);
