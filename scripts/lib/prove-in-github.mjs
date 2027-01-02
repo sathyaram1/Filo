@@ -6,7 +6,6 @@ import { execFileSync } from './lanci-nascosti.cjs';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sessioneCloud } from './sessione-cloud.mjs';
-import { SECONDI_PER_SPEC } from './tetto-controlli.mjs';
 
 const WORKFLOW = 'prove-ramo.yml';
 /** Il passo del workflow il cui rosso è una prova rossa; un rosso altrove è un guasto della macchina. */
