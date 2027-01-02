@@ -228,6 +228,22 @@ export const PASSI = {
     if (attendi) await p.locator(attendi).first().waitFor({ state: 'visible', timeout: TETTO });
   },
 
+  /** Una frase a velocità umana in `selettore`, a PC scarico e poi con tutti i core occupati: l'attesa di ogni lettera. */
+  async lettere(ctx, a) {
+    const testo = a.testo || 'domani mattina porto la macchina dal meccanico e poi ti chiamo ';
+    const p = dove(ctx, a);
+    const scarico = riassuntoLettere(await scriviMisurando(p, a.selettore, testo));
+    const libera = await occupaICore();
+    let carico;
+    try { carico = riassuntoLettere(await scriviMisurando(p, a.selettore, testo)); } finally { libera(); }
+    ctx.lettere = {
+      letteraMs: scarico.mediana, letteraPeggioreMs: scarico.peggiore,
+      letteraCaricoMs: carico.mediana, letteraCaricoPeggioreMs: carico.peggiore,
+      pezzi: { scarico: scarico.pezzi, carico: carico.pezzi },
+    };
+    console.log(`[banco] lettera: scarico ${scarico.mediana} ms (peggiore ${scarico.peggiore}), carico ${carico.mediana} ms (peggiore ${carico.peggiore}); pezzi [mediana, peggiore] ${JSON.stringify(ctx.lettere.pezzi)}`);
+  },
+
   /** La barra laterale aperta col suo motivo, finché il suo pannello ha le icone. */
   async barraLaterale(ctx, { motivo = 'clic' } = {}) {
     await ctx.app.evaluate(({ BrowserWindow }, m) => {
