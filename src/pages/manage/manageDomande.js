@@ -271,6 +271,7 @@
   // Un ordine scelto dal ⇅ (#2976) vale per tutte le schede e scioglie i gruppi: il gruppo è un blocco dell'ordine
   // predefinito. Il sort è stabile, quindi a parità resta l'ordine predefinito, come nei feedback.
   function blocchi(tab) {
+    if (tab === TROVATE) return trovate().ids.map(trova).filter(Boolean).map((d) => ({ priorita: '', gruppo: '', domande: [d] }));
     const base = blocchiPredefiniti(tab, diScheda(tab));
     if (ordine === 'smart') return base;
     const lista = base.flatMap((b) => b.domande);
