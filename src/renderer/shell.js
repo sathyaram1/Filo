@@ -1588,6 +1588,11 @@
             const { id, fai } = a.btAcceso;
             return { label: a.label, verbo: a.verbo, onClick: () => api.message({ type: 'bluetooth_acceso', id: String(id), fai: String(fai) }).catch(() => {}) };
           }
+          // #4487 — «Sì, sempre» e «Annulla» sul programma di un tipo di file: l'esito lo dice il main con un altro avviso.
+          if (a && a.doppioClic && !a.onClick) {
+            const { famiglia, fai } = a.doppioClic;
+            return { label: a.label, onClick: () => api.message({ type: 'doppio_clic_scegli', famiglia: String(famiglia), fai: String(fai) }).catch(() => {}) };
+          }
           // #1762 — «Salva» una password appena usata: qui passa solo quale proposta, la conferma la manda il main.
           if (a && a.credenziale && !a.onClick) {
             const { id, fai } = a.credenziale;

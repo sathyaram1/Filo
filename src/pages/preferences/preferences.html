@@ -656,6 +656,21 @@
       </div>
     </section>
 
+    <!-- #4487 — quali file del computer si aprono con Filo: le righe le fa preferences-doppioClic.js. -->
+    <section id="sec-doppio-clic">
+      <h2>Apri i file con Filo</h2>
+      <div id="doppioClicRighe" class="mem-box">
+        <label id="doppioClicTesti" class="mem-riga dc-riga"><input type="checkbox" id="editorCodicePredefinito" /></label>
+      </div>
+      <div class="sn-toggle-row dc-tipi" id="editorCodiceTipi" hidden>
+        <label title="Col doppio clic si aprono in Filo anche i Markdown (.md)."><input type="checkbox" id="editorCodiceMd" /><span>.md</span></label>
+        <label title="Col doppio clic si aprono in Filo anche i JSON."><input type="checkbox" id="editorCodiceJson" /><span>.json</span></label>
+        <label title="Col doppio clic si aprono in Filo anche i CSV."><input type="checkbox" id="editorCodiceCsv" /><span>.csv</span></label>
+        <label title="Col doppio clic si aprono in Filo anche i log."><input type="checkbox" id="editorCodiceLog" /><span>.log</span></label>
+        <label title="Col doppio clic si aprono in Filo anche i file di testo."><input type="checkbox" id="editorCodiceTxt" /><span>.txt</span></label>
+      </div>
+    </section>
+
     <section id="sec-archivi">
       <h2>Archivi</h2>
       <div class="sn-toggle-row">
@@ -964,20 +979,6 @@
             <input type="checkbox" id="lettoreSegui" />
             <span>Segui un log che cresce</span>
           </label>
-        </div>
-        <!-- #1435 — cambia il sistema: accesa registra Filo, spenta rimette i programmi di prima (associazioniCodice.js). -->
-        <div class="sn-toggle-row">
-          <label title="I file di codice del computer (.js, .py, .php e simili) si aprono in Filo con un doppio clic. Spento, tornano ad aprirsi coi programmi di prima.">
-            <input type="checkbox" id="editorCodicePredefinito" />
-            <span>Apri i file di codice con Filo</span>
-          </label>
-        </div>
-        <div class="sn-toggle-row" id="editorCodiceTipi" style="padding-left:24px;" hidden>
-          <label title="Col doppio clic si aprono in Filo anche i Markdown (.md)."><input type="checkbox" id="editorCodiceMd" /><span>.md</span></label>
-          <label title="Col doppio clic si aprono in Filo anche i JSON."><input type="checkbox" id="editorCodiceJson" /><span>.json</span></label>
-          <label title="Col doppio clic si aprono in Filo anche i CSV."><input type="checkbox" id="editorCodiceCsv" /><span>.csv</span></label>
-          <label title="Col doppio clic si aprono in Filo anche i log."><input type="checkbox" id="editorCodiceLog" /><span>.log</span></label>
-          <label title="Col doppio clic si aprono in Filo anche i file di testo."><input type="checkbox" id="editorCodiceTxt" /><span>.txt</span></label>
         </div>
       </section>
 
@@ -1868,6 +1869,9 @@
   <script src="preferences-funzioni.js"></script>
   <script src="preferences-intervista.js"></script>
   <script src="preferences-lettere.js"></script>
+  <script src="filo://shared/linguaggiCodice.js"></script>
+  <script src="filo://shared/tipiDiFile.js"></script>
+  <script src="preferences-doppioClic.js"></script>
   <script src="preferences-lettore.js"></script>
   <script src="preferences-posta.js"></script>
   <script src="preferences-schede.js"></script>

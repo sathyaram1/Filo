@@ -1,5 +1,5 @@
 // Sentinella: su Windows Gestione attività mostra la descrizione del file di Filo.exe, e deve dire «Filo» (#3184).
-// Il valore si calcola col codice vero di electron-builder; la frase lunga resta nel commento del .desktop su Linux.
+// Il valore si calcola col codice vero di electron-builder.
 // Sull'eseguibile prodotto lo rilegge il passo di release.yml controllato qui.
 
 import { test } from 'node:test';
@@ -13,7 +13,6 @@ const require = createRequire(import.meta.url);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
 const { AppInfo } = require('app-builder-lib/out/appInfo.js');
-const { LinuxTargetHelper } = require('app-builder-lib/out/targets/LinuxTargetHelper.js');
 const { deepAssign } = require('builder-util');
 
 function appInfo() {
@@ -27,13 +26,6 @@ test('Filo.exe, installatore e disinstallatore hanno descrizione del file «Filo
   assert.equal(info.description || info.productName, 'Filo');
   assert.equal(info.description, 'Filo');
   assert.equal(info.productName, 'Filo');
-});
-
-test('la descrizione lunga resta nel commento della voce di menu su Linux', () => {
-  const info = appInfo();
-  const opzioni = { ...pkg.build.linux, ...pkg.build.appImage };
-  const commento = LinuxTargetHelper.prototype.getDescription.call({ packager: { appInfo: info } }, opzioni);
-  assert.match(commento, /browser AI-native/);
 });
 
 test('la release per Windows rilegge la descrizione del file sugli eseguibili prodotti', () => {

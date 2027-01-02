@@ -217,6 +217,7 @@ function handleDroppedFile(file) {
   const percorso = percorsoDelFile(file);
   if (window.SN_TIPI_IMMAGINE?.eImmagine(file)) handleImageFile(file, percorso);
   else if (percorso) addPendingFile(percorso);
+  if (percorso) send({ type: MSG.DOPPIO_CLIC_PROPONI, percorsi: [percorso] }).catch(() => {});
 }
 // #870.1 — il riferimento di una carta com'è adesso: un timer non arriva fermo al momento del rilascio.
 function aggiornato(r) {

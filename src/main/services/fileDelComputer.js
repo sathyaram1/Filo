@@ -25,10 +25,7 @@ const VISIBILI = new Set([
 const TESTI_IN_SCHEDA = new Set(['txt', 'log', 'json', 'xml']);
 // Archivi e documenti firmati: la loro pagina è quella del contenuto (#3496).
 const CONTENITORI = Object.freeze(['zip', '7z', 'rar', 'p7m']);
-// I tipi per cui Filo si offre al sistema come programma che li apre (#2871): in una scheda, audio, video, fogli e
-// documenti nel loro lettore, i contenitori nella pagina del contenuto.
-const OFFERTI_AL_SISTEMA = Object.freeze(['html', 'htm', 'xhtml', 'pdf', 'svg', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'docx', 'odt',
-  ...AUDIO, ...VIDEO, ...globalThis.SN_FOGLIO_LETTURA.ESTENSIONI, ...CONTENITORI]);
+// I tipi per cui Filo si offre al sistema stanno in src/shared/tipiDiFile.js: un tipo che si apre qui va aggiunto lì.
 
 // Una pagina del computer si mostra senza rete: carica solo file della sua concessione (servi), così quello che riesce
 // a leggere non ha dove andare. Niente richieste di dati, worker né moduli inviati. I riquadri solo dalla concessione
@@ -375,7 +372,7 @@ function avvisaNonAperto(win, g) {
 async function lettoreDi(percorso, { inFilo = false } = {}) {
   const Fogli = require('./fogli');
   const no = (e) => ({ ok: false, motivo: 'altro', frase: 'Filo non riesce ad aprire questo file. Riprova.', ...e });
-  if (await Fogli.inFilo(percorso)) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
+  if (await Fogli.inFilo(percorso, { datoAFilo: inFilo })) return async (p, win, { avvisa = false } = {}) => ((await Fogli.apriInSchede([p], win, { avvisa })) ? { ok: true } : no());
   const Documenti = require('./documentiAperti');
   if (!Documenti.eDocumento(percorso) || !(inFilo || await Documenti.siApronoQui())) return null;
   return async (p, win, { avvisa = false } = {}) => {
@@ -489,5 +486,5 @@ async function apriNelLettore(percorso, win, opz) {
 // Un documento Word o LibreOffice: si legge nella sua pagina (#3494, documentiAperti.js).
 const diDocumento = (g) => !!(g && !g.ok && g.motivo === 'tipo' && require('./documentiAperti').eDocumento(g.percorso));
 
-module.exports = { lettoreDi, diDocumento, siMostra, PARTIZIONE, VISIBILI, OFFERTI_AL_SISTEMA, daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
+module.exports = { lettoreDi, diDocumento, siMostra, PARTIZIONE, VISIBILI, CONTENITORI,daSistemaInScheda, apriDalSistema, percorsoDi, indirizzoDi, titoloDelFile, giudica, diFoglio, nelLettore, perIlLettore, apriNelLettore, scrittoDallUtente, concedi, concessionePer, baseDi, baseDella, concessoDaLink, motivoDaLink, motivoNella, avvisaNonAperto, apriOAvvisa, preparaSessione, senzaConcessione,
   concessioneDi, permesso, inSessioneDiFile, fileDellErrore, riprovaDellErrore, motivoDelFileNonCaricato, apriDaUnClic, chiave, CSP_DOCUMENTO };

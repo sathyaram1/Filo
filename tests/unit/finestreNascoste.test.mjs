@@ -21,6 +21,7 @@ const FINESTRA_VOLUTA = {
   'src/main/services/riavvioPc/sistema.js': [1, 'riapre i programmi che la persona aveva aperti prima del riavvio'],
   'src/main/aggiornamentoDisco.js': [1, 'l\'installatore, che riapre Filo'],
   'src/main/services/portaPassword/browser.js': [1, 'apre il browser da cui l\'utente porta le password'],
+  'src/main/services/programmiWindows.js': [1, 'la finestra di Windows dove si sceglie con quale programma aprire il file'],
 };
 
 // Chi prende child_process intero: non lancia niente di suo.

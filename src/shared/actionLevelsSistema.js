@@ -272,10 +272,17 @@
       costo: 1,
       describe: () => 'Bloccare il computer',
     },
-    // Costo 1 (#2871): apre una pagina delle impostazioni del sistema, dove sceglie l'utente; niente cambia da solo.
+    // Costo 1 (#2871, #4487): su Windows apre una pagina del sistema, dove sceglie l'utente; su Mac e Linux cambia
+    // subito, e «rimetti» ridà il programma di prima. Chiedere chi apre cosa non costa.
     PROGRAMMA_PREDEFINITO: {
-      costo: 1,
-      describe: () => 'Aprire la scelta del programma per le pagine HTML',
+      costo: (a) => (a && a.operazione === 'stato' ? 0 : 1),
+      describe: (a) => {
+        const op = (a && a.operazione) || '';
+        if (op === 'stato') return 'Leggere chi apre i file col doppio clic';
+        const T = global.SN_TIPI_DI_FILE;
+        const quali = (Array.isArray(a && a.famiglie) ? a.famiglie : []).map((id) => T && T.riga(id)).filter(Boolean).map((r) => r.plurale).join(', ') || 'i file';
+        return op === 'rimetti' ? `Ridare ${quali} al programma di prima` : `Aprire ${quali} con Filo col doppio clic`;
+      },
     },
     // Costo 1 (#2373): la conferma è la scelta dello schermo, che fa sempre l'utente prima che parta qualunque traccia;
     // poi l'indicatore si vede, i file restano sul computer e «Scarta» li toglie. Fermarla non costa: si decide dopo.

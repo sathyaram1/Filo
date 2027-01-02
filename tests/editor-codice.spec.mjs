@@ -294,8 +294,10 @@ test('con la scelta spenta Filo non si registra come programma per i file di cod
   const scelta = prefs.locator('#editorCodicePredefinito');
   await expect(scelta).not.toBeChecked();
   expect(await registro()).toEqual([]);
-  await scelta.check();
+  // L'interruttore non si vede: si clicca la riga, che dice chi apre quei file.
+  await prefs.locator('#doppioClicTesti').click();
+  await expect(scelta).toBeChecked();
   await expect.poll(registro, { timeout: 5000 }).toEqual([true]);
-  await scelta.uncheck();
+  await prefs.locator('#doppioClicTesti').click();
   await expect.poll(registro, { timeout: 5000 }).toEqual([true, false]);
 });

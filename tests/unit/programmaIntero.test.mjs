@@ -14,12 +14,13 @@ const SERVIZI = join(import.meta.dirname, '..', '..', 'src', 'main', 'services')
 require(join(import.meta.dirname, '..', '..', 'src', 'shared', 'cmdClassify.js'));
 
 // Ogni avvio di programma dei moduli del terminale, con la sua cartella di lavoro, mentre il sistema si dice Windows.
-async function avviiSuWindows(fn) {
+async function avviiSuWindows(fn, nomi = ['terminal.js', 'shell.js']) {
   const chiamate = [];
-  const vero = { execFileSync: cp.execFileSync, spawn: cp.spawn, platform: Object.getOwnPropertyDescriptor(process, 'platform') };
+  const vero = { execFileSync: cp.execFileSync, execFile: cp.execFile, spawn: cp.spawn, platform: Object.getOwnPropertyDescriptor(process, 'platform') };
   cp.execFileSync = (file, args, opts) => { chiamate.push({ file, cwd: opts && opts.cwd }); return ''; };
+  cp.execFile = (file, args, opts, fine) => { chiamate.push({ file, cwd: opts && opts.cwd }); fine(null, '', ''); };
   cp.spawn = (file, args, opts) => { chiamate.push({ file, cwd: opts && opts.cwd }); throw new Error('finto'); };
-  const moduli = ['terminal.js', 'shell.js', 'programmaIntero.js'].map((f) => require.resolve(join(SERVIZI, f)));
+  const moduli = [...nomi, 'programmaIntero.js'].map((f) => require.resolve(join(SERVIZI, f)));
   for (const m of moduli) delete require.cache[m];
   Object.defineProperty(process, 'platform', { value: 'win32', configurable: true });
   try {
@@ -27,6 +28,7 @@ async function avviiSuWindows(fn) {
   } finally {
     Object.defineProperty(process, 'platform', vero.platform);
     cp.execFileSync = vero.execFileSync;
+    cp.execFile = vero.execFile;
     cp.spawn = vero.spawn;
     for (const m of moduli) delete require.cache[m];
   }
@@ -59,6 +61,25 @@ test('nel controllo di git, nei comandi di Filo e nel terminale nessun programma
   } finally {
     process.env.PATH = vecchioPath;
     togliCartella(base);
+  }
+});
+
+// #4487: aperto col doppio clic su una foto, Filo lavora nella cartella della foto.
+test('chi legge e cambia i programmi dei tipi di file non avvia mai reg, rundll32 o PowerShell per nome', async () => {
+  const prima = { PATH: process.env.PATH, SystemRoot: process.env.SystemRoot };
+  Object.assign(process.env, { PATH: '', SystemRoot: 'C:\\Windows' });
+  try {
+    const chiamate = await avviiSuWindows(async (Windows, Codice) => {
+      await Windows.scelte();
+      await Windows.programmi(['png']);
+      await Windows.scegliCon('C:\\Users\\u\\Downloads\\foto.jpg');
+      assert.equal((await Codice.esegui('reg.exe', ['query', 'HKCU'])).ok, true);
+      assert.equal((await Codice.esegui('inesistente.exe', [])).ok, false, 'non trovato: non si avvia niente');
+    }, ['programmiWindows.js', '../associazioniCodice.js']);
+    assert.deepEqual(chiamate.map((c) => win32.basename(c.file.replace(/\//g, '\\'))), ['reg.exe', 'powershell.exe', 'rundll32.exe', 'reg.exe']);
+    assert.deepEqual(chiamate.filter((c) => !assoluto(c.file)), []);
+  } finally {
+    for (const [k, v] of Object.entries(prima)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   }
 });
 

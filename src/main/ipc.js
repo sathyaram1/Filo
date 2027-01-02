@@ -412,9 +412,11 @@ function registerIpcHandlers() {
     const win = finestraDellaBarra(event.sender);
     if (!win) return;
     const F = require('./services/fileDelComputer');
-    for (const p of (Array.isArray(percorsi) ? percorsi : []).filter((x) => typeof x === 'string' && x).slice(0, 50)) {
+    const dati = (Array.isArray(percorsi) ? percorsi : []).filter((x) => typeof x === 'string' && x).slice(0, 50);
+    for (const p of dati) {
       try { await F.apriDaUnClic(win, F.indirizzoDi(p), { inFilo: true }); } catch (e) { console.warn('[Filo] file sulla fila', e?.message || e); }
     }
+    require('./services/doppioClic').proponi(dati, win);
   });
   // #1623.1 — una pagina ha cominciato a trascinare una sua immagine: chi la riceve in chat la scarica per conto suo.
   ipcMain.on('filo:trascino-immagine', (event, url) => {

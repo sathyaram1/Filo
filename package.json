@@ -99,7 +99,13 @@
     "win": {
       "target": "nsis",
       "artifactName": "Filo-Setup.${ext}",
-      "icon": "assets/icons/icon.ico"
+      "icon": "assets/icons/icon.ico",
+      "extraResources": [
+        {
+          "from": "assets/icons/tipi",
+          "to": "icone-tipi"
+        }
+      ]
     },
     "nsis": {
       "oneClick": true,
@@ -131,22 +137,40 @@
       "extendInfo": {
         "CFBundleDocumentTypes": [
           {
+            "CFBundleTypeName": "Foto",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.jpeg", "public.png", "com.compuserve.gif", "org.webmproject.webp", "public.avif", "com.microsoft.bmp", "public.svg-image", "com.microsoft.ico"]
+          },
+          {
+            "CFBundleTypeName": "Foto (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["jpg", "jpeg", "png", "gif", "webp", "avif", "bmp", "svg", "ico", "apng"]
+          },
+          {
+            "CFBundleTypeName": "Documento PDF",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.adobe.pdf"]
+          },
+          {
+            "CFBundleTypeName": "Documento PDF (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["pdf"]
+          },
+          {
             "CFBundleTypeName": "Video",
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
             "LSItemContentTypes": ["public.movie"]
           },
           {
-            "CFBundleTypeName": "Codice",
-            "CFBundleTypeRole": "Editor",
+            "CFBundleTypeName": "Video (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
-            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml", "public.comma-separated-values-text", "public.tab-separated-values-text", "com.apple.log", "public.plain-text"]
-          },
-          {
-            "CFBundleTypeName": "Codice (altre estensioni)",
-            "CFBundleTypeRole": "Editor",
-            "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "xml", "xsl", "xslt", "xsd", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "r", "dart", "csv", "tsv", "log", "txt", "text"]
+            "CFBundleTypeExtensions": ["mp4", "m4v", "webm", "ogv", "mov", "mkv", "avi", "wmv", "mpg", "mpeg", "m2ts", "3gp", "flv"]
           },
           {
             "CFBundleTypeName": "Audio",
@@ -161,10 +185,70 @@
             "CFBundleTypeExtensions": ["mp3", "m4a", "aac", "wav", "flac", "ogg", "oga", "opus", "weba"]
           },
           {
+            "CFBundleTypeName": "Pagina web",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["public.html", "public.xhtml"]
+          },
+          {
+            "CFBundleTypeName": "Pagina web (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["html", "htm", "xhtml"]
+          },
+          {
+            "CFBundleTypeName": "Documento",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["org.openxmlformats.wordprocessingml.document", "org.oasis-open.opendocument.text"]
+          },
+          {
+            "CFBundleTypeName": "Documento (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["docx", "odt", "docm", "dotx", "ott"]
+          },
+          {
+            "CFBundleTypeName": "Documento firmato",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["p7m"]
+          },
+          {
+            "CFBundleTypeName": "Foglio di calcolo",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["org.openxmlformats.spreadsheetml.sheet", "org.openxmlformats.spreadsheetml.sheet.macroenabled", "com.microsoft.excel.xls", "org.oasis-open.opendocument.spreadsheet", "public.comma-separated-values-text", "public.tab-separated-values-text"]
+          },
+          {
+            "CFBundleTypeName": "Foglio di calcolo (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["xlsx", "xlsm", "xls", "ods", "csv", "tsv"]
+          },
+          {
             "CFBundleTypeName": "Archivio",
             "CFBundleTypeRole": "Viewer",
             "LSHandlerRank": "Alternate",
-            "CFBundleTypeExtensions": ["zip", "7z", "rar", "p7m"]
+            "LSItemContentTypes": ["public.zip-archive", "org.7-zip.7-zip-archive", "com.rarlab.rar-archive"]
+          },
+          {
+            "CFBundleTypeName": "Archivio (altre estensioni)",
+            "CFBundleTypeRole": "Viewer",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["zip", "7z", "rar"]
+          },
+          {
+            "CFBundleTypeName": "Testo o codice",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "LSItemContentTypes": ["com.netscape.javascript-source", "public.python-script", "public.json", "public.xml", "public.css", "net.daringfireball.markdown", "public.shell-script", "public.c-source", "public.c-header", "public.c-plus-plus-source", "public.c-plus-plus-header", "com.sun.java-source", "public.swift-source", "public.php-script", "public.ruby-script", "public.perl-script", "public.yaml", "com.apple.log", "public.plain-text"]
+          },
+          {
+            "CFBundleTypeName": "Testo o codice (altre estensioni)",
+            "CFBundleTypeRole": "Editor",
+            "LSHandlerRank": "Alternate",
+            "CFBundleTypeExtensions": ["js", "mjs", "cjs", "jsx", "ts", "tsx", "mts", "cts", "py", "pyw", "pyi", "json", "jsonc", "json5", "webmanifest", "geojson", "vue", "svelte", "xml", "xsl", "xslt", "xsd", "plist", "csproj", "css", "scss", "sass", "less", "md", "markdown", "mdx", "sh", "bash", "zsh", "ksh", "fish", "ps1", "psm1", "psd1", "c", "h", "cpp", "cc", "cxx", "c++", "hpp", "hh", "hxx", "ino", "cs", "csx", "java", "kt", "kts", "swift", "go", "rs", "php", "phtml", "rb", "rake", "gemspec", "pl", "pm", "lua", "sql", "yml", "yaml", "toml", "ini", "cfg", "conf", "properties", "editorconfig", "gitignore", "gitattributes", "npmrc", "env", "r", "dart", "txt", "text", "log"]
           }
         ],
         "NSBluetoothAlwaysUsageDescription": "Filo usa il Bluetooth quando gli chiedi di accenderlo, di spegnerlo o di collegare un dispositivo.",
@@ -216,8 +300,8 @@
       "artifactName": "Filo-Linux.${ext}",
       "icon": "assets/icons/icon-1024.png",
       "category": "Network",
-      "mimeTypes": ["video/mp4", "video/webm", "video/quicktime", "video/x-matroska", "video/x-msvideo", "video/mpeg", "video/ogg", "video/3gpp", "video/x-ms-wmv", "video/x-flv"],
-      "description": "Filo — browser AI-native cross-device. Layer di interazione, non solo finestra.",
+      "mimeTypes": ["image/jpeg", "image/png", "image/gif", "image/webp", "image/avif", "image/bmp", "image/svg+xml", "image/vnd.microsoft.icon", "image/apng", "image/x-icon", "image/x-ms-bmp", "application/pdf", "video/mp4", "video/x-m4v", "video/webm", "video/ogg", "video/quicktime", "video/x-matroska", "video/x-msvideo", "video/x-ms-wmv", "video/mpeg", "video/mp2t", "video/3gpp", "video/x-flv", "audio/mpeg", "audio/mp4", "audio/aac", "audio/x-wav", "audio/flac", "audio/ogg", "audio/x-opus+ogg", "audio/webm", "audio/x-m4a", "audio/wav", "audio/x-flac", "audio/opus", "audio/x-vorbis+ogg", "text/html", "application/xhtml+xml", "application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.oasis.opendocument.text", "application/vnd.ms-word.document.macroEnabled.12", "application/vnd.openxmlformats-officedocument.wordprocessingml.template", "application/vnd.oasis.opendocument.text-template", "application/pkcs7-mime", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.ms-excel.sheet.macroEnabled.12", "application/vnd.ms-excel", "application/vnd.oasis.opendocument.spreadsheet", "text/csv", "text/tab-separated-values", "application/zip", "application/x-7z-compressed", "application/vnd.rar", "application/x-zip-compressed", "application/x-rar", "text/javascript", "text/x-typescript", "text/x-python", "application/json", "text/plain", "application/xml", "text/css", "text/markdown", "application/x-shellscript", "application/x-powershell", "text/x-csrc", "text/x-c++src", "text/x-csharp", "text/x-java", "text/x-kotlin", "text/x-swift", "text/x-go", "text/rust", "application/x-php", "application/x-ruby", "application/x-perl", "text/x-lua", "application/sql", "application/x-yaml", "application/toml", "text/x-ini", "text/x-r", "text/x-dart", "text/x-log", "application/javascript", "application/x-javascript", "application/x-typescript", "text/x-python3", "application/x-python", "text/xml", "text/x-scss", "text/x-sass", "text/x-markdown", "text/x-shellscript", "text/x-chdr", "text/x-c++hdr", "text/x-java-source", "text/x-rust", "text/x-php", "text/x-ruby", "text/x-perl", "text/x-sql", "application/yaml", "text/yaml"],
+      "description": "Filo",
       "desktop": {
         "entry": {
           "StartupWMClass": "Filo"

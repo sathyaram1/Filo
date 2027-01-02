@@ -1,15 +1,20 @@
-// Filo come programma predefinito per i file di codice (#1435), solo se l'utente lo accende (Preferenze o a parole):
-// spento non scrive niente nel sistema, e spegnendolo rimette i programmi di prima. Tre rami, uno per sistema; i tipi
-// stanno in src/shared/linguaggiCodice.js. Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md.
+// Filo come programma predefinito per i file di codice (#1435), solo se l'utente lo accende (Preferenze o a parole), e
+// spegnendolo tornano i programmi di prima. In «Apri con» Filo c'è comunque (aperturaDalSistema.js). Tre rami, uno per
+// sistema; i tipi stanno in src/shared/linguaggiCodice.js. Regole: patterns/mac-e-linux-si-rompono-in-silenzio.md.
 'use strict';
 
 const path = require('node:path');
 const os = require('node:os');
 const fs = require('node:fs');
 const { execFile } = require('node:child_process');
+const { programmaIntero } = require('./services/programmaIntero');
+require('../shared/linguaggiCodice.js');
+require('../shared/tipiDiFile.js');
 
 const PROGID = 'Filo.Codice';
 const DESKTOP = 'filo-codice.desktop';
+// La voce con cui Filo si offre per tutti gli altri tipi (aperturaDalSistema.js).
+const DESKTOP_APRI = 'filo-apri.desktop';
 const BUNDLE = 'ai.filo.desktop';
 const CHIAVE = 'sn_associazioni_codice';
 // Il ruolo «tutti» di LaunchServices (kLSRolesAll).
@@ -25,20 +30,21 @@ function regWindows(acceso, { eseguibile, argomenti = [], ext, precedenti = {} }
   const righe = ['Windows Registry Editor Version 5.00', ''];
   if (acceso) {
     const cmd = [eseguibile, ...argomenti].map((a) => `"${a}"`).join(' ');
-    righe.push(`[${CLASSI}\\${PROGID}]`, `@=${regStringa('File di codice')}`, '');
-    righe.push(`[${CLASSI}\\${PROGID}\\DefaultIcon]`, `@=${regStringa(`"${eseguibile}",0`)}`, '');
+    // Nome e icona del tipo li scrive aperturaDalSistema.js, con quelli delle altre famiglie.
     righe.push(`[${CLASSI}\\${PROGID}\\shell\\open\\command]`, `@=${regStringa(`${cmd} "%1"`)}`, '');
-    for (const e of ext) {
-      righe.push(`[${CLASSI}\\.${e}]`, `@=${regStringa(PROGID)}`, '');
-      righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=hex(0):`, '');
-    }
+    for (const e of ext) righe.push(`[${CLASSI}\\.${e}]`, `@=${regStringa(PROGID)}`, '');
   } else {
-    righe.push(`[-${CLASSI}\\${PROGID}]`, '');
+    // La classe resta: è l'offerta di aperturaDalSistema.js, che vale anche con la scelta spenta.
     for (const e of ext) {
-      righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=-`, '');
       const prima = precedenti[e];
       righe.push(`[${CLASSI}\\.${e}]`, prima ? `@=${regStringa(prima)}` : '@=-', '');
     }
+  }
+  // In «Apri con» una classe per tipo: un CSV ci sta già come foglio (aperturaDalSistema.js), e Filo comparirebbe due volte.
+  for (const e of ext) {
+    const f = globalThis.SN_TIPI_DI_FILE.famigliaDi(`.${e}`);
+    const altrove = !!f && f.progid !== PROGID;
+    if (acceso || altrove) righe.push(`[${CLASSI}\\.${e}\\OpenWithProgids]`, `${regStringa(PROGID)}=${altrove ? '-' : 'hex(0):'}`, '');
   }
   return righe.join('\r\n');
 }
@@ -51,15 +57,27 @@ function leggiRegQuery(stdout) {
 }
 
 // ── Linux: una voce .desktop nascosta e xdg-mime ────────────────────────────────────────────────────────────────
+const cartellaVoci = () => path.join(datiLinux(), 'applications');
+// La voce del pacchetto, scritta da chi integra i programmi a file solo (AppImageLauncher): ha già tutti i tipi, e
+// un'altra accanto mostrerebbe Filo due volte in «Apri con».
+const voceIntegrata = () => { try { return fs.readdirSync(cartellaVoci()).find((f) => /^(appimagekit_.*-)?filo\.desktop$/i.test(f)) || ''; } catch (_) { return ''; } };
+
 // Desktop Entry: un argomento con spazi va fra virgolette, dentro si proteggono " ` $ \ e il % si raddoppia.
 const desktopArg = (a) => `"${String(a).replace(/([\\"`$])/g, '\\$1').replace(/%/g, '%%')}"`;
+
+const datiLinux = (casa = os.homedir()) => (path.isAbsolute(process.env.XDG_DATA_HOME || '') ? process.env.XDG_DATA_HOME : path.join(casa, '.local', 'share'));
+// Il programma è un file solo: la sua icona sta fuori da lui, o il sistema non la trova.
+const iconaLinux = () => path.join(datiLinux(), 'icons', 'filo.png');
 
 function desktopLinux({ eseguibile, argomenti = [], mime }) {
   return [
     '[Desktop Entry]',
     'Type=Application',
     'Name=Filo',
-    'Comment=Apre in Filo i file di testo e di codice',
+    'Comment=Apre i file in Filo',
+    `Icon=${iconaLinux()}`,
+    // Cancellato il programma, la voce non compare più.
+    `TryExec=${eseguibile}`,
     `Exec=${[eseguibile, ...argomenti].map(desktopArg).join(' ')} %F`,
     'Terminal=false',
     'NoDisplay=true',
@@ -69,12 +87,13 @@ function desktopLinux({ eseguibile, argomenti = [], mime }) {
   ].join('\n');
 }
 
-// Toglie Filo da mimeapps.list: le righe che restano vuote se ne vanno, quelle degli altri programmi restano.
-function pulisciMimeapps(testo) {
+// Toglie una voce di Filo da mimeapps.list, per tutti i tipi o solo per `mime`: le righe che restano vuote se ne vanno,
+// quelle degli altri programmi restano.
+function pulisciMimeapps(testo, { voce = DESKTOP, mime = null } = {}) {
   return String(testo || '').split('\n').map((riga) => {
     const m = /^([^=#[]+)=(.*)$/.exec(riga);
-    if (!m || !m[2].includes(DESKTOP)) return riga;
-    const resto = m[2].split(';').filter((x) => x && x !== DESKTOP);
+    if (!m || !m[2].includes(voce) || (mime && !mime.includes(m[1].trim()))) return riga;
+    const resto = m[2].split(';').filter((x) => x && x !== voce);
     return resto.length ? `${m[1]}=${resto.join(';')};` : null;
   }).filter((r) => r !== null).join('\n');
 }
@@ -105,7 +124,7 @@ function piano(piattaforma, acceso, ctx) {
     return {
       passi: [
         { tipo: 'scrivi', percorso: file, contenuto: regWindows(acceso, { ...ctx, ext: t.ext }), codifica: 'utf16le' },
-        { tipo: 'esegui', file: 'reg', args: ['import', file] },
+        { tipo: 'esegui', file: 'reg.exe', args: ['import', file] },
         { tipo: 'togli', percorso: file },
       ],
     };
@@ -116,11 +135,12 @@ function piano(piattaforma, acceso, ctx) {
   if (piattaforma === 'linux') {
     const cartella = path.join(ctx.casa, '.local', 'share', 'applications');
     const voce = path.join(cartella, DESKTOP);
+    const integrata = ctx.integrata || '';
     if (acceso) {
       return {
         passi: [
-          { tipo: 'scrivi', percorso: voce, contenuto: desktopLinux({ ...ctx, mime: t.mime }) },
-          { tipo: 'esegui', file: 'xdg-mime', args: ['default', DESKTOP, ...t.mime] },
+          ...(integrata ? [] : [{ tipo: 'scrivi', percorso: voce, contenuto: desktopLinux({ ...ctx, mime: t.mime }) }]),
+          { tipo: 'esegui', file: 'xdg-mime', args: ['default', integrata || DESKTOP, ...t.mime] },
           { tipo: 'esegui', file: 'update-desktop-database', args: [cartella], facoltativo: true },
         ],
       };
@@ -128,12 +148,12 @@ function piano(piattaforma, acceso, ctx) {
     const perProgramma = {};
     for (const m of t.mime) {
       const p = ctx.precedenti && ctx.precedenti[m];
-      if (p && p !== DESKTOP) (perProgramma[p] = perProgramma[p] || []).push(m);
+      if (p && ![DESKTOP, DESKTOP_APRI, integrata].includes(p)) (perProgramma[p] = perProgramma[p] || []).push(m);
     }
     return {
       passi: [
         ...Object.entries(perProgramma).map(([p, mm]) => ({ tipo: 'esegui', file: 'xdg-mime', args: ['default', p, ...mm] })),
-        { tipo: 'pulisci', percorso: path.join(ctx.configurazione || path.join(ctx.casa, '.config'), 'mimeapps.list') },
+        { tipo: 'pulisci', percorso: path.join(ctx.configurazione || path.join(ctx.casa, '.config'), 'mimeapps.list'), voci: [{ voce: DESKTOP }, ...(integrata ? [{ voce: integrata, mime: t.mime }] : [])] },
         { tipo: 'togli', percorso: voce },
         { tipo: 'esegui', file: 'update-desktop-database', args: [cartella], facoltativo: true },
       ],
@@ -142,7 +162,10 @@ function piano(piattaforma, acceso, ctx) {
   return { passi: [] };
 }
 
-function esegui(file, args) {
+// Filo aperto col doppio clic su un file lavora nella cartella di quel file: su Windows nessun programma si avvia per nome.
+function esegui(nome, args) {
+  const file = programmaIntero(nome);
+  if (!file) return Promise.resolve({ ok: false, stdout: '', errore: `${nome} non trovato` });
   return new Promise((risolvi) => {
     try {
       execFile(file, args, { timeout: 15000, windowsHide: true, maxBuffer: 1024 * 1024 }, (err, stdout, stderr) => {
@@ -157,14 +180,15 @@ async function leggiPrecedenti(piattaforma, t) {
   const out = {};
   if (piattaforma === 'win32') {
     await Promise.all(t.ext.map(async (e) => {
-      const r = await esegui('reg', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
+      const r = await esegui('reg.exe', ['query', `HKCU\\Software\\Classes\\.${e}`, '/ve']);
       out[e] = r.ok ? leggiRegQuery(r.stdout) : null;
     }));
   } else if (piattaforma === 'linux') {
+    const mie = ['', DESKTOP, DESKTOP_APRI, voceIntegrata()];
     await Promise.all(t.mime.map(async (m) => {
       const r = await esegui('xdg-mime', ['query', 'default', m]);
       const v = r.ok ? r.stdout.trim() : '';
-      out[m] = v && v !== DESKTOP ? v : null;
+      out[m] = mie.includes(v) ? null : v;
     }));
   }
   return out;
@@ -188,7 +212,7 @@ async function applica(acceso, { prima = {}, t = tipi() } = {}) {
   // Le prove non cambiano il sistema di chi le lancia, e non lo leggono: il piano si scrive e basta.
   const prova = process.env.NODE_ENV === 'test';
   const precedenti = acceso && !prova ? await leggiPrecedenti(piattaforma, t) : (prima.precedenti || {});
-  const p = piano(piattaforma, acceso, { ...l, tipi: t, precedenti, temp: os.tmpdir(), casa: os.homedir(), configurazione: process.env.XDG_CONFIG_HOME || '' });
+  const p = piano(piattaforma, acceso, { ...l, tipi: t, precedenti, temp: os.tmpdir(), casa: os.homedir(), configurazione: process.env.XDG_CONFIG_HOME || '', integrata: !prova && piattaforma === 'linux' ? voceIntegrata() : '' });
   if (prova) {
     registro.push({ acceso, piattaforma, passi: p.passi.map((x) => ({ tipo: x.tipo, file: x.file, args: x.args && x.args.slice(0, 3), percorso: x.percorso })) });
     return { ok: true, precedenti };
@@ -203,7 +227,8 @@ async function applica(acceso, { prima = {}, t = tipi() } = {}) {
         await fs.promises.rm(passo.percorso, { force: true });
       } else if (passo.tipo === 'pulisci') {
         const prima = await fs.promises.readFile(passo.percorso, 'utf8').catch(() => null);
-        if (prima !== null && prima.includes(DESKTOP)) await fs.promises.writeFile(passo.percorso, pulisciMimeapps(prima));
+        const dopo = prima === null ? null : passo.voci.reduce((t, v) => pulisciMimeapps(t, v), prima);
+        if (dopo !== prima) await fs.promises.writeFile(passo.percorso, dopo);
       } else if (passo.tipo === 'esegui') {
         const r = await esegui(passo.file, passo.args);
         if (!r.ok && !passo.facoltativo) return { ok: false, motivo: 'comando', errore: `${passo.file}: ${r.errore}` };
@@ -245,12 +270,16 @@ function sincronizza(settings) {
     if (!r.ok) {
       if (r.motivo !== 'sviluppo') {
         avvisa(voluto
-          ? 'Non sono riuscito a rendere Filo il programma per i file di codice. Riprova dalle Preferenze, in Funzioni.'
-          : 'Non sono riuscito a rimettere i programmi di prima per i file di codice. Riprova dalle Preferenze, in Funzioni.');
+          ? 'Non sono riuscito a rendere Filo il programma per i file di codice. Riprova dalle Preferenze, in «Apri i file con Filo».'
+          : 'Non sono riuscito a rimettere i programmi di prima per i file di codice. Riprova dalle Preferenze, in «Apri i file con Filo».');
       }
       return r;
     }
     await storage.set({ [CHIAVE]: voluto ? { acceso: true, firma, tipi: t, precedenti: salvato.acceso ? salvato.precedenti || {} : r.precedenti || {} } : { acceso: false } });
+    require('./services/doppioClic').cambiato();
+    // I tipi passati a questa voce escono dall'altra, e tornano: Filo in «Apri con» si legge una volta sola. Si aspetta:
+    // un secondo cambio nel mezzo sembrerebbe un doppio clic rubato, e tornerebbe indietro.
+    if (process.platform === 'linux') await require('./aperturaDalSistema').sincronizza().catch(() => {});
     return { ok: true, fatto: true };
   });
   coda = giro.catch(() => {});
@@ -270,4 +299,4 @@ function avvia() {
   });
 }
 
-module.exports = { PROGID, DESKTOP, BUNDLE, CHIAVE, piano, lanciatore, esegui, regStringa, regWindows, desktopLinux, pulisciMimeapps, jxaMac, leggiRegQuery, sincronizza, avvia, registro };
+module.exports = { PROGID, DESKTOP, DESKTOP_APRI, BUNDLE, CHIAVE, RUOLI_TUTTI, cartellaVoci, voceIntegrata, datiLinux, iconaLinux, piano, lanciatore, esegui, regStringa, regWindows, desktopLinux, pulisciMimeapps, jxaMac, leggiRegQuery, sincronizza, avvia, registro };

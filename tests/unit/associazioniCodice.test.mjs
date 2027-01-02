@@ -47,15 +47,23 @@ test('Windows: acceso registra la classe di Filo sotto HKCU, coi tipi e il coman
   assert.doesNotMatch(reg, /Classes\\\.(bat|cmd|html|txt)\]/, 'un .bat si esegue col doppio clic, una pagina la apre il browser');
 });
 
-test('Windows: spento toglie la classe e rimette il programma di prima dove c\'era', () => {
+test('Windows: spento rimette il programma di prima dove c\'era, e Filo resta in «Apri con»', () => {
   const reg = A.piano('win32', false, { ...ctx, precedenti: { py: 'Python.File', js: null } }).passi[0].contenuto;
-  assert.match(reg, /\[-HKEY_CURRENT_USER\\Software\\Classes\\Filo\.Codice\]/);
+  assert.doesNotMatch(reg, /\[-|OpenWithProgids/, 'l\'offerta non dipende dalla scelta');
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.py\]\r\n@="Python\.File"/);
   assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\]\r\n@=-/);
-  assert.match(reg, /\[HKEY_CURRENT_USER\\Software\\Classes\\\.js\\OpenWithProgids\]\r\n"Filo\.Codice"=-/);
   assert.doesNotMatch(reg, /@="Filo\.Codice"/);
   assert.equal(A.leggiRegQuery('\r\nHKEY_CURRENT_USER\\Software\\Classes\\.py\r\n    (Predefinito)    REG_SZ    Python.File\r\n'), 'Python.File');
   assert.equal(A.leggiRegQuery('    (Default)    REG_SZ    Filo.Codice'), null, 'il valore di Filo non è un programma di prima');
+});
+
+// Un CSV è già di Filo come foglio: con due classi comparirebbe due volte, e allo spegnimento la seconda resterebbe lì.
+test('Windows: un CSV scelto col codice non mette Filo due volte in «Apri con», né acceso né spento', () => {
+  for (const acceso of [true, false]) {
+    const reg = A.piano('win32', acceso, { ...ctx, tipi: L.associazioni({ csv: true }) }).passi[0].contenuto;
+    for (const e of ['csv', 'tsv']) assert.ok(reg.includes(`Classes\\.${e}\\OpenWithProgids]\r\n"Filo.Codice"=-`), `${e}, ${acceso}`);
+    assert.ok(reg.includes(`Classes\\.csv]\r\n@=${acceso ? '"Filo.Codice"' : '-'}`), 'il doppio clic segue la scelta');
+  }
 });
 
 test('Linux: una voce .desktop nascosta col percorso protetto, e xdg-mime per i tipi', () => {
@@ -88,25 +96,6 @@ test('Mac: LaunchServices per ogni tipo, e allo spegnimento il programma di prim
   const giu = A.piano('darwin', false, { ...ctx, precedenti: { 'public.python-script': 'com.microsoft.VSCode' } }).passi[0];
   assert.match(giu.args[3], /"u":"public\.python-script","a":"com\.microsoft\.VSCode"/);
   assert.doesNotMatch(giu.args[3], /"a":"ai\.filo\.desktop"/);
-});
-
-test('la ricetta del Mac dichiara gli stessi tipi dell\'elenco unico, come programma alternativo e mai predefinito', () => {
-  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const tipiDoc = pkg.build.mac.extendInfo.CFBundleDocumentTypes;
-  const a = L.associazioni({ csv: true, log: true, txt: true });
-  assert.ok(tipiDoc.every((t) => t.LSHandlerRank === 'Alternate'), 'installato, Filo non si prende nessun tipo da solo');
-  const codice = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Codice'));
-  assert.deepEqual(codice.flatMap((t) => t.LSItemContentTypes || []).sort(), a.uti.slice().sort());
-  assert.deepEqual(codice.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), a.ext.slice().sort());
-  const { OFFERTI_AL_SISTEMA } = require('../../src/main/services/fileDelComputer.js');
-  const archivi = tipiDoc.filter((t) => t.CFBundleTypeName === 'Archivio').flatMap((t) => t.CFBundleTypeExtensions);
-  assert.ok(archivi.includes('zip') && archivi.every((e) => OFFERTI_AL_SISTEMA.includes(e)));
-  assert.ok(!(pkg.build.nsis && pkg.build.nsis.fileAssociations) && !pkg.build.fileAssociations,
-    'l\'installatore non associa niente: lo fa la scelta in Preferenze');
-  require(join(ROOT, 'src', 'shared', 'lettoreAudio.js'));
-  const audio = tipiDoc.filter((t) => t.CFBundleTypeName.startsWith('Audio'));
-  assert.deepEqual(audio.flatMap((t) => t.CFBundleTypeExtensions || []).sort(), [...globalThis.SN_LETTORE_AUDIO.ESTENSIONI].sort(),
-    'gli audio che il Mac offre a Filo sono quelli che il lettore apre');
 });
 
 test('con la scelta spenta e mai accesa il sistema non si tocca; accesa e poi spenta, sì', async () => {

@@ -57,7 +57,7 @@ module.exports = function register(on, ctx) {
     const v = Lettore.voce(id);
     const f = Lettore.fileDi(v);
     if (!f || !globalThis.SN_LETTORE_AUDIO.eAudio(f)) return { ok: false, frase: 'Questo audio non ha un file da aprire con un altro programma.' };
-    const errore = await require('electron').shell.openPath(f);
+    const errore = await require('../doppioClic').apriFuori(f);
     const r = errore ? { ok: false, frase: 'Il computer non ha un programma per aprire questo file.' } : { ok: true };
     if (!Lettore.eEffimera(id)) { try { require('../accaduti').fileAperto({ percorso: f }, r); } catch (_) {} }
     return r;

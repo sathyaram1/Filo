@@ -47,6 +47,7 @@ const DOMINI = [
   () => require('./sfondoHome'), // #2649 — l'immagine di sfondo della home scelta nelle Preferenze
   () => require('./fileCodice'), // #1435 — i file del computer aperti nella vista codice dell'Editor
   () => require('./foglio'), // #3495 — i fogli di calcolo aperti nel lettore
+  () => require('./doppioClic'), // #4487 — quali tipi di file si aprono con Filo, e la proposta di diventarne il programma
   () => require('./documento'), // #3494 — i documenti Word e LibreOffice aperti in Filo
   () => require('./contenuto'), // #3496 — gli archivi e i file che Filo non mostra
   () => require('./foto'), // #2347 — la foto da ritoccare aperta dal tasto destro, dietro un gettone

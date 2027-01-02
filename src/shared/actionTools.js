@@ -36,6 +36,8 @@
   const SFONDO = () => S({ enum: ['metti', 'alternative', 'carosello'] });
   const OGNI_GIRO = (modulo('SN_SFONDO_HOME', './sfondoHome.js') || { OGNI: [] }).OGNI.map((o) => o.id);
   const OGNI = () => S({ enum: OGNI_GIRO });
+  modulo('SN_LINGUAGGI_CODICE', './linguaggiCodice.js');
+  const TIPI_DI_FILE = (modulo('SN_TIPI_DI_FILE', './tipiDiFile.js') || { RIGHE: [] }).RIGHE.map((r) => r.id);
 
   // Ogni azione: lo strumento e il nome con cui il modello la chiama, una riga d'uso, i parametri (tipi soli) e i
   // campi obbligatori. `risultato`: l'esito torna al modello per intero, non come riga di conferma.
@@ -484,8 +486,8 @@
     },
     PROGRAMMA_PREDEFINITO: {
       via: ['computer', 'programma_predefinito'],
-      description: 'apre dove l\'utente sceglie Filo per aprire HTML, PDF e immagini col doppio clic.',
-      properties: {}, required: [],
+      description: 'quali tipi di file si aprono con Filo col doppio clic. scegli: Filo; rimetti: il programma di prima; stato: chi li apre adesso. Solo i tipi che l\'utente nomina; tipi: dentro testi, quelli nominati. Su Windows apre la pagina dove sceglie lui.',
+      properties: { operazione: S({ enum: ['scegli', 'rimetti', 'stato'] }), famiglie: LISTA(S({ enum: TIPI_DI_FILE })), tipi: LISTA(S({ enum: ['md', 'json', 'csv', 'log', 'txt'] })) }, required: ['operazione'],
     },
     REGISTRA_SCHERMO: {
       via: ['computer', 'registra'],

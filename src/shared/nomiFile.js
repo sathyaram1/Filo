@@ -143,5 +143,5 @@
     return percorsoLocale(s) || (inElenco === true && /^(?:[\\/]{2}[^\\/?.]|[a-z]:[\\/])/i.test(s));
   }
 
-  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, estensioneScritto, scomponi, tipoDi, pulisci, nonRiservato, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
+  global.SN_NOMI_FILE = { MAX_BASE, DOCUMENTI, SCRITTI, estensioneScritto, scomponi, tipoDi, pulisci, nonRiservato, nomeLibero, nomeSenzaSenso, nomeVisibile, percorsoLocale, fileDelBottone };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

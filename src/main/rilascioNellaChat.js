@@ -99,6 +99,7 @@ async function apriVideo(win, percorsi) {
   const FD = require('./services/fileDelComputer');
   let aperti = false;
   for (const p of percorsi) aperti = (await FD.apriDaUnClic(win, FD.indirizzoDi(p))).ok || aperti;
+  proponi(win, percorsi);
   return aperti;
 }
 
@@ -114,12 +115,21 @@ async function audio(win, percorsi) {
   if (suoi.length > AUDIO_MAX) {
     win.webContents.send('shell:toast', { text: `Aperti i primi ${AUDIO_MAX} audio di ${suoi.length}: gli altri della stessa cartella sono nella coda del lettore`, opts: { unica: 'rilascio-audio', tipo: 'audio_rilasciati' } });
   }
+  proponi(win, suoi);
 }
 
 // Dalla fila delle schede o dalla barra laterale. Audio e video vanno nel loro lettore. File senza neanche un'immagine:
 // l'utente li vuole aperti (#3494), con le regole di «Apri con». Torna se qualcosa è arrivato.
 async function consegna(win, tutte) {
   const arrivate = Array.isArray(tutte) ? tutte : [];
+  const esito = await smista(win, arrivate);
+  proponi(win, arrivate.map((v) => v && v.percorso));
+  return esito;
+}
+// Chi trascina un file in Filo forse lo vorrebbe sempre qui (#4487): una proposta sola, sopra ciò che si è aperto.
+const proponi = (win, percorsi) => require('./services/doppioClic').proponi(percorsi.filter((p) => typeof p === 'string' && p), win);
+
+async function smista(win, arrivate) {
   const daAprire = win ? arrivate.filter((v) => v && suoDelLettore(v.percorso)) : [];
   if (daAprire.length) await audio(win, daAprire.map((v) => v.percorso));
   const tabs = win && win._filoTabs;

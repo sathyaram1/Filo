@@ -149,7 +149,7 @@ module.exports = function register(on, ctx) {
     const Doc = require('../documentiAperti');
     if (!colProgramma && Doc.eDocumento(p)) return Doc.apriDaBottone(p, Doc.finestraPer(win));
     try {
-      const errore = await electron().shell.openPath(p);
+      const errore = await (colProgramma ? require('../doppioClic').apriFuori(p) : electron().shell.openPath(p));
       return errore ? { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' } : { ok: true };
     } catch (_) {
       return { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' };
