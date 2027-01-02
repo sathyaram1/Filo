@@ -48,6 +48,34 @@ test('molti file insieme: si tace il nome solo di quelli che vengono da dove Fil
   assert.equal(await raccontato({ testo: '', file: [referto, gatto], n: 9 }), 'un file da fascicolosanitario.gov.it, gatto.pdf e altri 7 file (9 in tutto)');
 });
 
+// La home manda nello stesso giro schede aperte, avvisi e ciò che Filo aveva già detto: il nome fermo non parte da nessuno.
+test('un file fermo non si nomina nelle schede né nei testi, e ciò che Filo ha scritto con altre scelte non torna al modello', async () => {
+  livello('anticipo');
+  const noti = [
+    { nomi: ['Referto_Mario_Rossi.pdf', 'scan_001.pdf'], da: await H.provenienza([SANITA]) },
+    { nomi: ['gatto.pdf'], da: await H.provenienza(['https://www.wikipedia.org/gatto.pdf']) },
+  ];
+  const prima = await H.riserbo(await D.filtroSicuro(), { noti });
+  const sito = 'un file da fascicolosanitario.gov.it';
+  const chiama = (r, url, title) => r.titolo({ url, title });
+  assert.equal(chiama(prima, 'filo://foglio/foglio.html?f=1', 'scan_001.pdf'), sito);
+  assert.equal(chiama(prima, 'file:///home/io/Referto_Mario_Rossi.pdf', 'Esito di Mario Rossi'), sito, 'il titolo di un PDF lo scrive chi l\'ha fatto');
+  assert.equal(chiama(prima, 'file:///home/io/gatto.pdf', 'Il gatto'), 'Il gatto');
+  assert.equal(chiama(prima, 'filo://options/options.html', 'Opzioni'), 'Opzioni');
+  assert.equal(prima.nascondi('Aperti Referto_Mario_Rossi.pdf, Referto_Mario_Rossi e gatto.pdf'), `Aperti ${sito}, ${sito} e gatto.pdf`);
+
+  const cache = { message: 'È arrivato il referto di Mario Rossi', suggestions: [], privacy: prima.privacy };
+  const uguale = await H.riserbo(await D.filtroSicuro(), { noti, cache });
+  assert.equal(uguale.cache, cache);
+  assert.equal(uguale.vale(new Date().toISOString()), true);
+  livello('sempre');
+  const dopo = await H.riserbo(await D.filtroSicuro(), { noti, cache, ora: new Date(Date.now() + 1000) });
+  assert.equal(dopo.cache, null);
+  assert.equal(dopo.vale(new Date().toISOString()), false);
+  assert.equal(dopo.nascondi('gatto.pdf'), 'un file da wikipedia.org');
+  assert.equal(chiama(dopo, 'filo://foto/foto.html?f=2', 'IMG_mare.jpg'), 'un file', 'di un file di cui non si sa niente');
+});
+
 test('delle pagine salvate: titolo e indirizzo dove parte tutto, il sito dove chiede, niente della rete di casa', async () => {
   livello('anticipo');
   const salvate = [
