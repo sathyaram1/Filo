@@ -790,10 +790,10 @@ async function main() {
         process.exit(1);
       }
     }
-    if (informative.length) {
+    if (nonFermano.length) {
       // Rossi noti su questa macchina (tests/rossi-noti.json): si vedono, non
       // fermano. Se uno diventa verde, è ora di toglierlo dall'elenco.
-      const ok = runSpecsALotti(informative, `Spec fra i rossi noti (${informative.length}, non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
+      const ok = runSpecsALotti(nonFermano, `Spec fra i rossi noti (${nonFermano.length},non bloccano; feedback #563)`, albero, memoria, corsa.fase, tetto);
       if (!tetto || !tetto.rimasti.length) {
         console.log(ok
           ? '\n(i rossi noti toccati sono verdi qui: valuta se toglierli da tests/rossi-noti.json)'
