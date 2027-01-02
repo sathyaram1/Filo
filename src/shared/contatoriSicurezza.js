@@ -141,7 +141,7 @@
   const TETTI = Object.freeze({
     sito_verdetto: [3600, 1700], sito_approfondito: [3800, 2300], avviso_scelta: [1500, 500], pagina_delicata: [2700, 1200],
     segreto_oscurato: [FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 54, FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 10],
-    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200], guardiano: [3300, 1400],
+    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200],
   });
 
   // ── L'ora, in memoria ─────────────────────────────────────────────────
