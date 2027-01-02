@@ -690,7 +690,7 @@ test('una voce del computer si chiama con gli stessi nomi dalla griglia e dalle 
 test('per il modello una voce del computer nascosta sta nel «+», e il suo posto è vuoto', () => {
   const l = conTutte();
   const d = C.descrivi(l, { visibili: { batteria: false } });
-  assert.equal(d.griglia[12], null);
+  assert.equal(d.griglia[13], null);
   assert.ok(!d.griglia.includes('Batteria'));
   assert.deepEqual(d.altro, ['Batteria']);
   // Senza nascoste la descrizione è quella di sempre; un nome che non è una voce del computer non sparisce.
