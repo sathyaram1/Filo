@@ -429,6 +429,8 @@ app.whenReady().then(async () => {
     // #4306 — gli avvisi al centro leggono il computer vero: nelle prove li accende chi li prova, con uno finto.
     if (process.env.NODE_ENV !== 'test' && !variabileDiProva('FILO_SMOKE')) {
       setTimeout(() => { require('./services/avvisiCentro').avvia().catch((e) => console.warn('[Filo] avvisi al centro non avviati:', e?.message || e)); }, 2000).unref?.();
+      // #4309 — la rete Wi-Fi che va male, e quella migliore a cui passare.
+      setTimeout(() => { try { require('./services/reteMiglioreComputer').avvia(); } catch (e) { console.warn('[Filo] rete migliore non avviata:', e?.message || e); } }, 5000).unref?.();
     }
   });
   try { require('./cancellaTutto').annuncia(); } catch (_) {}
