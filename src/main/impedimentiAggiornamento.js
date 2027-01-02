@@ -152,8 +152,8 @@ async function impedimento(fonti = FONTI, { ultimo = false } = {}) {
   return null;
 }
 
-// Tutto ciò che un riavvio del computer toglierebbe a Filo, nell'ordine di sopra: { codice, frase, passa, riga, scheda }. Con
-// `tornano` non conta il testo che Filo sa rimettere al suo posto. Le domande partono insieme: si aspetta la più lenta.
+// Tutto ciò che un riavvio del computer toglierebbe a Filo, nell'ordine di sopra: { codice, frase, passa, riga, titolo, scheda }.
+// Con `tornano` non conta il testo che Filo sa rimettere al suo posto. Le domande partono insieme: si aspetta la più lenta.
 async function impedimenti(fonti = FONTI, { ultimo = false, ...o } = {}) {
   const chiesti = CASI.filter((c) => c.riga && (ultimo || !c.ultimo));
   const risposte = await Promise.all(chiesti.map(async (c) => { const out = []; for await (const v of voci(c, fonti, o)) out.push(v); return out; }));
