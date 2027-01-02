@@ -288,8 +288,6 @@ function messaggiDi(chats) {
     }
     (c.messages || []).forEach((m, i) => {
       if (!m) return;
-      // Già risolta, anche per un archivio di prima del campo: chi rilegge non ha più le fonti della chat (#1508).
-      const classe = FC().classeDelMessaggio(m, c.fonti);
       out.push({
         chat: c.id,
         titolo: c.title || '',
@@ -305,7 +303,6 @@ function messaggiDi(chats) {
         ...(m.daModello ? { daModello: true } : {}),
         ...(m.role === 'user' && typeof m.osservata === 'string' && m.osservata ? { osservata: m.osservata } : {}),
         ...(m.role === 'user' && m.osservata && typeof m.osservataDove === 'string' && m.osservataDove ? { osservataDove: m.osservataDove } : {}),
-        ...(classe > 1 ? { classeLetta: classe } : {}),
         ...(Number(m.images) > 0 ? { images: Number(m.images) } : {}),
         ...(m.role === 'user' && m.rispostaA ? { rispostaA: citata(m) } : {}),
         ...(m.role === 'user' && m.seguito ? { seguito: true } : {}),
@@ -805,13 +802,10 @@ function esitiPerCompattare(m) {
   const viste = new Set();
   return { azioni: azioni.filter((a) => { if (!a || viste.has(a)) return false; viste.add(a); return true; }) };
 }
-// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte, con le fonti del testo di
-// altri che portano: senza, un titolo varrebbe come parola dell'utente (#3462).
+// Le cose successe scritte in testa a un messaggio dell'utente, se il tratto le ha già scritte.
 function preamboloPerCompattare(m) {
   const { eventi } = preamboli.get(FC().chiave(m)) || {};
-  if (!eventi || !eventi.testo) return { testo: '', fonti: [] };
-  const daAltri = (ev) => TV().daFuoriDi(ev).some((g) => g.testi.length);
-  return { testo: eventi.testo, fonti: (eventi.lista || []).filter(daAltri).map(globalThis.SN_ACTION_LEVELS.fonteDiAccaduto) };
+  return (eventi && eventi.testo) || '';
 }
 // Le cose successe che il modello ha davanti in testa ai messaggi dell'utente da `dal` (ms): quelle già scritte nel
 // preambolo più quelle che `componi` ci metterebbe adesso. → { perMessaggio, eventi, saltati } come inTestaAiMessaggi.

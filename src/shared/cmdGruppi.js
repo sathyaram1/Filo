@@ -766,6 +766,8 @@
 
     // Background / redirezioni / sostituzioni: non riconoscibili → 3.
     if (!seq && CHAIN_RE.test(mascherato)) {
+      const senza = P.senzaScritture(mascherato, c);
+      if (senza) return peggiore({ ...tre(MOTIVI.scriveFile), costo: 2, motivoCosto: MOTIVI.scriveFile }, classificaPiatta(rimettiSeparatori(senza), c));
       return P.costoDeiPezzi(mascherato.split(/&&|\|\||[;&|\r\n]/).map(rimettiSeparatori), c, tre(motivoDeiSegni(mascherato)));
     }
     return classifyOneDet(trimmed, c);

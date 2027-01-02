@@ -1,4 +1,4 @@
-// Mittenti e siti fidati (#534): la classe di una fonte si decide dall'indirizzo, mai dal nome mostrato;
+// Mittenti e siti fidati (#534): conta l'indirizzo, mai il nome mostrato;
 // ciò che l'utente toglie resta tolto; un sito di molti autori si sconsiglia senza vietarlo.
 
 import { test } from 'node:test';
@@ -24,27 +24,17 @@ test('un sito si riduce all\'host, senza www né porta, e rifiuta ciò che non �
   for (const no of ['', 'banca', 'http://', '127.0.0.1', 'javascript:alert(1)']) assert.equal(F.sito(no), '', no);
 });
 
-test('la classe di una mail la decide l\'indirizzo del mittente, non il nome', () => {
-  let st = F.vuoto();
-  st = F.aggiungi(st, { mittente: 'marco@uni.it' }).stato;
-  assert.equal(F.fonteMittente(st, 'Marco <marco@uni.it>').classe, 3);
-  assert.equal(F.fonteMittente(st, 'marco@uni-it.example').classe, 5);
-  assert.equal(F.fonteMittente(st, 'Marco').classe, 5);
-  const f = F.fonteMittente(st, 'marco@uni.it');
-  assert.deepEqual([f.campo, f.chiave], ['posta', 'posta:marco@uni.it']);
-  // Una discussione vale quanto il suo partecipante peggiore, e senza indirizzi è di uno sconosciuto.
-  assert.equal(F.fonteMittenti(st, ['marco@uni.it']).classe, 3);
-  assert.equal(F.fonteMittenti(st, ['marco@uni.it', 'x@altrove.example']).chiave, 'posta:x@altrove.example');
-  assert.equal(F.fonteMittenti(st, []).classe, 5);
+test('un mittente è fidato per il suo indirizzo, non per il nome', () => {
+  const st = F.aggiungi(F.vuoto(), { mittente: 'marco@uni.it' }).stato;
+  assert.ok(F.fidatoMittente(st, 'Marco <marco@uni.it>'));
+  for (const no of ['marco@uni-it.example', 'Marco']) assert.ok(!F.fidatoMittente(st, no), no);
 });
 
 test('un sito fidato vale per i suoi sottodomini e per nessun altro', () => {
   const st = F.aggiungi(F.vuoto(), { sito: 'bancaesempio.it' }).stato;
   assert.equal(F.sitoFidato(st, 'https://online.bancaesempio.it/conti').sito, 'bancaesempio.it');
   assert.equal(F.sitoFidato(st, 'https://bancaesempio.it.truffa.example/'), null);
-  assert.equal(F.sitoFidato(st, 'https://altrabancaesempio.it/'), null);
-  assert.equal(F.peggiore([{ classe: 3 }, { classe: 5 }, { classe: 2 }]).classe, 5);
-});
+  assert.equal(F.sitoFidato(st, 'https://altrabancaesempio.it/'), null);});
 
 test('togliere un mittente lo tiene fuori anche quando gli Inviati lo rivedono; rimetterlo a mano lo riporta', () => {
   let st = F.daInviati(F.vuoto(), 'io@gmail.com', ['marco@uni.it', 'io@gmail.com', 'Luca <luca@x.it>'], 1000).stato;

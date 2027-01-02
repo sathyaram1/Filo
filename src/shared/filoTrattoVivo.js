@@ -90,7 +90,7 @@
     return (Array.isArray(sezioni) ? sezioni : []).map((s) => String((s && s.dati) || '').trim()).filter(Boolean).join('\n');
   }
   // Gli ingressi di sezioniUtente che finiscono in un `dati`: chi ricompone il corpus delle uscite li passa tutti. La
-  // sentinella (tests/unit/perimetroUscite.test.mjs) li ricava dalle sezioni e li confronta con questo elenco.
+  // sentinella (tests/unit/usciteSegreti.test.mjs) li ricava dalle sezioni e li confronta con questo elenco.
   const INGRESSI_CON_DATI = Object.freeze(['stile', 'profilo', 'preferenze', 'espansioni', 'filo', 'files']);
 
   function quando(ts) {
@@ -521,7 +521,7 @@
   // decide daFuoriDi, la stessa regola del blocco di ogni messaggio. Oltre il tetto di un esito (SPEC-CONTESTO § Gli
   // esiti degli strumenti) si ferma e dice da dove riprendere. Regole: tests/unit/filoRiletto.test.mjs.
   const RILETTO_MAX_CARATTERI = 70000;
-  function rileggi({ da, a = null, chat = [], eventi = [], classeDelMessaggio = null, max = RILETTO_MAX_CARATTERI } = {}) {
+  function rileggi({ da, a = null, chat = [], eventi = [], max = RILETTO_MAX_CARATTERI } = {}) {
     const t0 = Date.parse(String(da ?? ''));
     if (!Number.isFinite(t0)) return { errore: '«da» non è un istante: scrivilo come 2026-11-12T20:24' };
     const t1 = a == null || a === '' ? t0 + 60 * 60 * 1000 : Date.parse(String(a));
@@ -534,10 +534,8 @@
         const t = dentro(m && m.ts);
         const testo = String((m && m.text) || '').replace(/\s+/g, ' ').trim();
         if (t == null || !testo) continue;
-        // Una risposta nata da testo di altri resta sospetta come quando la si rilegge con filo(cerca) (#1508).
-        const classe = typeof classeDelMessaggio === 'function' ? classeDelMessaggio(m, c.fonti) : 1;
         const chi = m.role !== 'user' ? 'Filo' : m.osservata ? `altri, nella scheda osservata ${m.osservata},` : 'utente';
-        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata), classe });
+        voci.push({ t, riga: `${chi} nella chat «${c.title || 'senza titolo'}» (id ${c.id}): ${testo}`, fuori: !!(m.esterno || m.daPagina || m.osservata) });
       }
     }
     const conTesto = (ev) => daFuoriDi(ev).some((g) => g.testi.length);
@@ -566,7 +564,6 @@
     return {
       da: new Date(t0).toISOString(), a: new Date(t1).toISOString(), testo: righe.join('\n'), righe: righe.length, totale: voci.length,
       ...(seguito ? { seguito } : {}), esterno: tenute.some((v) => v.fuori),
-      classeLetta: tenute.reduce((n, v) => Math.max(n, v.classe || 1), 1),
     };
   }
 

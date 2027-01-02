@@ -1273,18 +1273,16 @@ a.dash-riflessione-testo:hover, a.dash-riflessione-testo:focus-visible { color: 
 .dash-esiti-archiviati > .dash-ricordi { margin-top: 0; }
 .dash-imparato { display: flex; flex-wrap: wrap; gap: 4px 8px; max-width: 100%; opacity: 1; }
 .dash-ricordi .dash-imparato.dash-activity-row { color: var(--dash-ink-soft); }
-.dash-imparato-testo { min-width: 0; max-width: calc(100% - 24px); overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
+.dash-imparato-testo, .dash-fermo-testa { min-width: 0; max-width: calc(100% - 24px); overflow-wrap: anywhere; cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
 /* Icona e spazio fanno i 24 px tolti al testo: un pixel di più e una riga corta va a capo da sola. */
 .dash-imparato > .dash-activity-row-icon { flex: 0 0 16px; }
-.dash-imparato-testo:hover, .dash-imparato-testo:focus-visible { color: var(--dash-ink); }
+.dash-imparato-testo:hover, .dash-imparato-testo:focus-visible, .dash-fermo-testa:hover, .dash-fermo-testa:focus-visible { color: var(--dash-ink); }
 .dash-imparato-tolto > .dash-imparato-testo { opacity: 0.6; }
 .dash-imparato-errore { flex-basis: 100%; }
 .dash-imparato-campo {
   flex: 1 1 260px; min-width: 0; font: inherit; line-height: 1.35; resize: none; overflow: hidden; padding: 3px 8px;
   color: var(--dash-ink); background: transparent; border: 1px solid var(--dash-ink); border-radius: 8px;
 }
-.dash-fermo-testa { cursor: pointer; border-radius: 4px; transition: color calc(0.15s * var(--sn-motion, 1)) ease; }
-.dash-fermo-testa:hover, .dash-fermo-testa:focus-visible { color: var(--dash-ink); }
 .dash-fermo-corpo { flex-basis: 100%; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; padding-left: 22px; }
 .dash-fermo-voce { max-width: 100%; overflow-wrap: anywhere; user-select: text; }
 .dash-ricordi-altri { font: inherit; font-size: 12.5px; cursor: pointer; border: none; background: transparent; color: var(--dash-ink-soft); padding: 0 0 0 22px; }

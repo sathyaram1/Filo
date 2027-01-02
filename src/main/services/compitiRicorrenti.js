@@ -16,7 +16,6 @@ const Riflessione = () => require('./riflessione');
 const CHIAVE = globalThis.SN_CONST.STORAGE_KEYS.FILO_RICORRENTI;
 const COSTO_IGNOTO = 0.05;
 const RICERCHE_A_GIRO = 3;
-const CONTATTO = { classe: 5, campo: 'web', chiave: 'web:ricerca', motivo: 'ho cercato sul web per un tuo compito ricorrente' };
 
 // `chiama` e `stima` li dà chiamateModello.js, `annuncia` l'handler; il resto lo sostituiscono le prove.
 const _dip = {
@@ -206,7 +205,7 @@ async function webDi(nome, args, giro) {
   const action = nome === 'cerca' ? { type: 'CERCA_WEB', query: String(args.query || '') } : { type: 'LEGGI_PAGINA', url: String(args.url || ''), da: Number(args.da) || 0 };
   giro.passo(nome === 'cerca' ? 'Cerca sul web' : `Legge ${host(action.url) || 'una pagina'}`);
   const res = await _dip.esegui(action, {
-    via: 'riflessione', origine: 'automazione', ricorrente: true, fontiLette: [CONTATTO], contesto: giro.eseguite, parole: paroleDi(giro.compito),
+    via: 'riflessione', origine: 'automazione', ricorrente: true, contesto: giro.eseguite, parole: paroleDi(giro.compito),
     provenienza: giro.provenienza, segnale: giro.segnale,
   });
   const out = res && res.output;

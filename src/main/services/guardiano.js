@@ -1,4 +1,4 @@
-// Il guardiano (#4500): il secondo modello che giudica un indirizzo scritto da Filo o un ricordo prima che valga. Qui la
+// Il guardiano (#4500, #4501): il secondo modello che giudica un'azione, un indirizzo o un ricordo prima che valga. Qui la
 // chiamata, i due tentativi, la conversazione che vede e la Cronologia. Cosa entra nella richiesta: src/shared/guardiano.js.
 
 const { ACTIONS } = globalThis.SN_CONST;
@@ -68,7 +68,7 @@ function fattiComuni() {
   return out;
 }
 
-// → { esito: 'passa' | 'blocca' | 'muto', motivo }. `tipo`: 'indirizzo' o 'ricordo', per i contatori. `ripetuto`: un ricordo
+// → { esito: 'passa' | 'blocca' | 'muto', motivo }. `tipo`: 'azione', 'indirizzo' o 'ricordo', per i contatori. `ripetuto`: un ricordo
 // che aspettava già, il cui silenzio è già contato.
 async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ripetuto = false }) {
   const inizio = Date.now();
@@ -79,6 +79,12 @@ async function giudica({ azione, voci = [], fatti = [], tipo, segnale = null, ri
   if (!v) return { esito: 'muto', motivo: '' };
   for (const fn of ascoltatori) { try { fn(); } catch (_) {} }
   return { esito: v.esito, motivo: v.motivo || (v.esito === 'blocca' ? G().MOTIVO_MANCANTE : '') };
+}
+
+// Quanto è grave un'azione che il codice non riconosce (#4501) → il costo, o null se il modello non lo dice.
+async function ignota({ azione, fatti = [], segnale = null }) {
+  const v = await chiedi(G().componiIgnota({ azione, fatti }), G().leggiIgnota, segnale);
+  return v ? v.costo : null;
 }
 
 // Un ricordo misto (#4500): la parte che viene dall'utente, o '' se non ne resta. La riscrive chi non ha letto il testo ostile.
@@ -92,7 +98,13 @@ async function riscrivi({ azione, voci = [], motivo = '' }) {
 function voceDi(m) {
   if (!m) return null;
   if (m.role === 'user') {
-    if (m.osservata) return null;
+    if (m.osservata) {
+      return {
+        chi: 'programma',
+        testo: `Arriva un messaggio scritto da altri nella scheda ${JSON.stringify(String(m.osservata).slice(0, 200))}, che qui non vedi. L'utente ha `
+          + 'acceso l\'osservazione di quella scheda perché Filo faccia le richieste che arrivano lì.',
+      };
+    }
     return {
       chi: 'utente', testo: typeof m.propria === 'string' ? m.propria : String(m.text ?? ''),
       immagini: Number(m.images) || 0, ...(m.daModello ? { suggerito: true } : {}),
@@ -124,6 +136,6 @@ async function conversazione({ chatId = '', parole = '', azioni = [] } = {}) {
 }
 
 module.exports = {
-  giudica, riscrivi, conversazione, TETTO_MS,
+  giudica, ignota, riscrivi, conversazione, TETTO_MS,
   quandoRisponde: (fn) => { ascoltatori.add(fn); return () => ascoltatori.delete(fn); },
 };

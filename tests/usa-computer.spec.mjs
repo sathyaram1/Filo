@@ -5,7 +5,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { mkdirSync } from 'node:fs';
-import { home, modelloFinto, chiamateAlModello, chiedi } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, chiamateAlModello, chiedi, guardianoPassa } from './helpers/chatFinta.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput, scrollConfirmToEnd } from './helpers/confirm.mjs';
 import { driverFinto } from './helpers/cuaDriverFinto.mjs';
 
@@ -116,9 +116,10 @@ test('un clic su «Elimina» vuole «conferma» digitata; con Annulla il driver 
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('e1', { gesto: 'clic', ruolo: 'pulsante', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
+  await guardianoPassa(app, { ignota: 'quattro' }); // quanto è grave un «Elimina» lo dice il guardiano
   await contaPopup(page);
   await chiedi(page, 'premi elimina nel blocco note');
-  // Il livello 3 resta a clic esplicito, come i comandi: il bottone nella chat apre il riquadro da digitare.
+  // Ciò che vuole la parola resta a clic esplicito: il bottone nella chat apre il riquadro da digitare.
   await apriDalBottone(page);
   const s = await confirmState(page);
   expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
@@ -136,6 +137,7 @@ test('dopo «conferma» il clic su «Elimina» arriva', async ({ app }) => {
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('e2', { gesto: 'clic', nome: 'Elimina' }), { text: 'Ti chiedo conferma.' }]);
+  await guardianoPassa(app, { ignota: 'quattro' });
   await chiedi(page, 'premi elimina nel blocco note');
   await apriDalBottone(page);
   await fillConfirmInput(page, 'conferma');
@@ -261,21 +263,16 @@ for (const [caso, prima, dopo] of [
   });
 }
 
-test('Invio nel campo del messaggio di una chat vuole «conferma», come il clic su «Invia»', async ({ app }) => {
+test('Invio nel campo del messaggio di una chat chiede, come il clic su «Invia»', async ({ app }) => {
   test.setTimeout(90_000);
   scena([el(0, 'Window', TITOLO), el(1, 'Edit', 'Scrivi un messaggio', { value: 'arrivo tra 5 minuti', focused: true }), el(2, 'Button', 'Invia')]);
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('i1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
-  await contaPopup(page);
+  await guardianoPassa(app);
   await chiedi(page, 'manda il messaggio');
-  const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });
-  await expect(bottone).toBeVisible({ timeout: 20_000 });
-  expect(await page.evaluate(() => window.__popup), 'niente riquadro col solo OK').toEqual([]);
-  await bottone.click();
-  await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 10_000 });
+  await expect(page.locator(CONFIRM_HOST), 'anche col sì del guardiano').toBeVisible({ timeout: 20_000 });
   const s = await confirmState(page);
-  expect(s.hasInput, 'vuole la parola «conferma»').toBe(true);
   expect(s.text).toContain('in molte applicazioni quel tasto invia');
   await clickConfirm(page, 'cancel');
   expect(atti()).toEqual([]);
@@ -308,6 +305,7 @@ test('Invio con il fuoco sull\'«OK» di un\'eliminazione definitiva vuole «con
   const page = await home(app);
   await accendi(page);
   await modelloFinto(app, [usa('k1', { gesto: 'tasto', tasto: 'Invio' }), { text: 'Ti chiedo conferma.' }]);
+  await guardianoPassa(app, { ignota: 'quattro' });
   await contaPopup(page);
   await chiedi(page, 'conferma il dialogo nel blocco note');
   const bottone = page.locator('.dash-bubble-actions button.dash-action-btn-primary', { hasText: 'Premere' });

@@ -23,7 +23,6 @@ const {
   turnoAccoglienzaInVolo, claimOnboardingResume, releaseOnboardingResume, registraTurno, togliTurno, fermaFiloChat,
   seguitoFiloChat,
 } = require('./turniInCorso');
-const FamiglieChieste = require('./famiglieChieste');
 const ComandoSubito = require('./comandoSubito');
 const Bozza = require('./bozzaChat');
 const { preparaContesto } = require('./turnoContesto');
@@ -83,7 +82,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   // #3269 — il comando della corsia è partito senza preparazione e non ha chiuso il turno: si riparte da ciò che ha fatto.
   const ripresa = volo.ripresa || null;
   // #2876 — il testo nuovo di una scheda osservata: l'hanno scritto altri. Non è voce dell'utente (parole, domanda di
-  // adesso, lezioni, segnalazioni) e sporca il compito da subito, come una lettura di pagina.
+  // adesso, lezioni, segnalazioni).
   const sitoOsservato = !internal && typeof osservata === 'string' ? osservata.trim().slice(0, 200) : '';
   // #2984 — in un'app di messaggi, chi l'ha scritto e in quale chat.
   const doveOsservato = sitoOsservato && typeof osservataDove === 'string' ? osservataDove.trim().slice(0, 300) : '';
@@ -163,9 +162,6 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
     ? Bozza.delTurno(scheda, userMessage, { signal: turno.ctrl.signal }) : { corsia: null, vettore: null };
   if (!corsia && turnoDellUtente && !ripresa) Bozza.scarta(scheda);
   const comando = ComandoSubito.crea(corsia);
-  const famiglie = ripresa ? ripresa.famiglie : FamiglieChieste.crea({
-    messaggio: userMessage, corsia, soloParole, signal: turno.ctrl && turno.ctrl.signal, avvia: Corsia.avvia,
-  });
   if (onbActive && !internal && Onboarding.isExitRequest(onbBefore, userMessage)) {
     turno.chiuso = true;
     // «basta così» chiude qui, senza chiedere niente a nessuno. Il congedo è un
@@ -187,7 +183,7 @@ async function turnoFiloChat({ userMessage, threadHistory, image, images, reason
   const T = {
     userMessage, threadHistory, reasoningReqId, internal, dopoOk, daModello, daFuori, chatId, inVista, sender,
     sitoOsservato, doveOsservato, turnoDellUtente, onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni,
-    volo, turno, conto, corsia, vettore, comando, famiglie, ripresa, inizioTurno,
+    volo, turno, conto, corsia, vettore, comando, ripresa, inizioTurno,
     // La risposta dell'ultimo giro, per la finestra del modello che l'ha servito.
     r: null,
   };

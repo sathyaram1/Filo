@@ -4,11 +4,7 @@
 (function (global) {
   'use strict';
 
-  if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');
-  if (!global.SN_LIVELLI_FONTI && typeof require === 'function') require('./actionLevelsFonti.js');
-  const { cit, elenco, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
-  const { fonteDocumento } = global.SN_LIVELLI_FONTI;
-
+  if (!global.SN_LIVELLI_COMUNI && typeof require === 'function') require('./actionLevelsComuni.js');  const { cit, elenco, cartellaFotoFuori } = global.SN_LIVELLI_COMUNI;
   // Perché la cartella di CERCA_DOCUMENTI esce dal perimetro ('' se ci sta, o se si cerca nelle cartelle di sempre).
   // Si misura la cartella che la ricerca leggerà: `_cartella` la risolve il main come la risolve l'indice ('' = una di
   // serie o nessuna); senza, il nome pulito come lo pulisce lui (#1499).
@@ -88,7 +84,6 @@
     // Mette in chat il bottone del file e basta: ad aprirlo è il clic dell'utente (#947) → resta in chat, costo 0.
     APRI_FILE: {
       costo: 0,
-      campo: 'file',
       describe: (a) => {
         const f = String(a.percorso || a.path || '').trim();
         return f ? ['Mostrare in chat il file ', cit(f, true)] : 'Mostrare in chat un file';
@@ -96,17 +91,8 @@
     },
     // Rinominare file dell'utente (#950): si torna indietro con «Annulla», ma un programma che cercava il file
     // per nome non lo trova più → costo 2. L'elenco vecchio → nuovo lo prepara il main (`_proposte`), mai il modello.
-    // I nomi nuovi nascono dall'inizio dei file: tornano in chat come una lettura, anche in attesa dell'OK.
     RINOMINA_FILE: {
       costo: 2,
-      campo: 'file',
-      fonte: (a, out) => {
-        const pieno = (l) => Array.isArray(l) && l.length > 0;
-        if (!pieno(a && a._proposte) && !pieno(out.rinominati)) return null;
-        return (a && a._daScaricati === true) || out.scaricati === true
-          ? { classe: 5, campo: 'file', chiave: 'rinomina:scaricati', motivo: 'ho letto l\'inizio di file scaricati per dar loro un nome' }
-          : { classe: 4, campo: 'file', chiave: 'rinomina:file', motivo: 'ho letto l\'inizio dei tuoi file per dar loro un nome' };
-      },
       describe: (a) => elencoRinomine(a),
       describeDone: (a) => {
         const fatti = a && a._output && Array.isArray(a._output.rinominati) ? a._output.rinominati : null;
@@ -114,15 +100,10 @@
         return n === 1 ? 'Rinominato un file (si rimette com\'era con «Annulla»)' : `Rinominati ${n} file (si rimettono com'erano con «Annulla»)`;
       },
     },
-    // #1909 — cancellare un file del computer vuol dire spostarlo nel cestino: si rimedia, costo 2, e chiede sempre con
-    // un clic (fuori perimetro). Il «per sempre» non si recupera: costo 4. I file li trova il main (`_file`) prima del
-    // gate, mai il modello.
+    // #1909 — cancellare un file del computer vuol dire spostarlo nel cestino: si rimedia, costo 2. Il «per
+    // sempre» non si recupera: costo 4. I file li trova il main (`_file`) prima del gate, mai il modello.
     ELIMINA_FILE: {
       costo: (a) => (perSempre(a) ? 4 : 2),
-      campo: 'file',
-      dove: (a) => (perSempre(a) ? 'Senza «per sempre» Filo sposta i file nel cestino, da dove si svuotano a mano.' : ''),
-      perimetro: () => false,
-      perchePerimetro: 'Te lo chiedo sempre, prima di toccare i tuoi file.',
       describe: (a) => descriviEliminazione(a),
       // Senza i nomi: vengono dal disco, e questa frase torna al modello fuori dal recinto. Li dicono riga e bottone.
       describeDone: (a) => {
@@ -135,7 +116,6 @@
     // #1909.2 — il contrario di ELIMINA_FILE: non copre mai un altro file, e un «cancellalo» lo disfa.
     RIMETTI_FILE: {
       costo: 1,
-      campo: 'file',
       describe: (a) => {
         const nomi = [].concat((a && (a.percorsi ?? a.percorso ?? a.path ?? a.file ?? a.files)) ?? []).filter((x) => typeof x === 'string' && x.trim());
         if (!nomi.length) return 'Rimettere al suo posto l\'ultima cosa spostata nel cestino';
@@ -153,8 +133,6 @@
       // Mancava dal registro: senza una voce qui il dispatch rifiuta l'azione,
       // quindi la lettura on-demand dei documenti dell'editor non partiva mai.
       costo: 0,
-      campo: 'file',
-      fonte: (a, out) => (out.text ? fonteDocumento(a.fileId ?? a.id) : null),
       describe: (a) => {
         const id = a && (a.fileId ?? a.id ?? a.file);
         return id ? ['Leggere per intero un documento dell\'editor ', cit(String(id), true)] : 'Leggere per intero un documento dell\'editor';
@@ -168,18 +146,8 @@
       // nel contesto del modello. Una conferma a ogni documento sarebbe attrito
       // su una cosa che l'utente ha appena chiesto, e una conferma che si accetta
       // sempre smette di essere un controllo. Fuori dal perimetro di lettura
-      // (#587: altri dischi, file nascosti, profilo) costo 2, come `cat`. Quello che legge
-      // sporca il compito: classe 4, o 5 se il file è scaricato.
+      // (#587: altri dischi, file nascosti, profilo) costo 2, come `cat`.
       costo: (a) => (documentoFuori(a) ? 2 : 0),
-      campo: 'file',
-      fonte: (a, out) => {
-        if (!out.text) return null;
-        // La chiave del file aperto davvero la scrive il main (`chiaveFile`), come per un comando che lo legge (#2987).
-        const chiave = typeof out.chiaveFile === 'string' && out.chiaveFile.startsWith('file:') ? out.chiaveFile : `file:${out.documentRead || ''}`;
-        return out.scaricato
-          ? { classe: 5, campo: 'file', chiave, motivo: 'ho letto un file scaricato' }
-          : { classe: 4, campo: 'file', chiave, motivo: 'ho letto un documento dal tuo disco' };
-      },
       describe: (a) => {
         const p = a && (a.percorso ?? a.path ?? a.file ?? a.documento);
         const perche = documentoFuori(a);
@@ -190,16 +158,8 @@
     CERCA_DOCUMENTI: {
       // #947 — Filo cerca fra i documenti dell'utente per contenuto, nell'indice che tiene sul computer. Sola lettura
       // come LEGGI_DOCUMENTO: costo 0 nelle cartelle dell'elenco e nella cartella personale, 2 se la cartella chiesta
-      // sta fuori (#587). Gli squarci dei candidati sono testo di altri: sporcano il compito come un documento letto.
+      // sta fuori (#587).
       costo: (a) => (cartellaDocumentiFuori(a) ? 2 : 0),
-      campo: 'file',
-      fonte: (a, out) => {
-        const r = out && Array.isArray(out.risultati) ? out.risultati : [];
-        if (!r.length) return null;
-        return out.scaricato
-          ? { classe: 5, campo: 'file', chiave: `ricerca:${out.cercato || ''}`, motivo: 'ho letto pezzi di file scaricati' }
-          : { classe: 4, campo: 'file', chiave: `ricerca:${out.cercato || ''}`, motivo: 'ho letto pezzi dei documenti sul tuo disco' };
-      },
       describe: (a) => {
         const q = String((a && (a.cosa ?? a.query ?? a.testo)) || '').trim();
         // La cartella che si leggerà davvero, se il main l'ha risolta: «"/etc» del modello è /etc.
@@ -211,14 +171,10 @@
       },
     },
     // #3498 — le foto dell'utente vanno a un modello: `_daSola` lo decide il main (azioni/immagini.js) da autonomia, privacy,
-    // cartella e tetto. Senza, sta fuori dal perimetro: chiede sempre, anche dove un guardiano direbbe di sì.
+    // cartella e tetto. Senza, chiede sempre, anche dove un guardiano direbbe di sì.
     CERCA_FOTO: {
       costo: (a) => (a && a._daSola === true ? 1 : 2),
-      campo: 'file',
-      perimetro: (a) => !!a && a._daSola === true,
-      perchePerimetro: 'Te lo chiedo perché le foto uscirebbero dal computer.',
-      fonte: (a, out) => (Array.isArray(out.immagini) && out.immagini.length
-        ? { classe: 4, campo: 'file', chiave: 'file:foto', motivo: 'ho guardato fra le tue foto' } : null),
+      consenso: (a) => (a && a._daSola === true ? '' : 'Te lo chiedo perché le foto uscirebbero dal computer.'),
       describe: (a) => {
         const f = (a && a._foto) || {};
         const c = String((a && (a._cartella || a.cartella)) || '').trim();

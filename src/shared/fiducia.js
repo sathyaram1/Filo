@@ -1,4 +1,4 @@
-// Mittenti e siti fidati (#534): chi alza una fonte dalla classe 5 (autore ignoto) alla 3 (autore fidato, #530).
+// Mittenti e siti fidati (#534): accanto a ciò che legge da loro, Filo sa che l'utente se ne fida.
 // Logica pura sullo stato salvato; chi lo salva è src/main/services/fiduciaStore.js. Non decide se un'azione parte.
 // Regole: tests/unit/fiducia.test.mjs.
 
@@ -94,6 +94,7 @@
     return out;
   }
 
+  // Un mittente si riconosce dall'indirizzo, mai dal nome mostrato, che chiunque può scegliersi.
   function fidatoMittente(stato, addr) {
     const a = indirizzo(addr);
     return !!a && norm(stato).mittenti.some((m) => m.indirizzo === a);
@@ -104,32 +105,9 @@
     return norm(stato).siti.find((x) => sottoSito(h, x.sito)) || null;
   }
 
-  // La fonte nella forma di #530: { classe, campo, chiave, motivo }. Un mittente si riconosce dall'indirizzo,
-  // mai dal nome mostrato, che chiunque può scegliersi.
-  function fonteMittente(stato, addr) {
-    const a = indirizzo(addr);
-    const fidato = !!a && fidatoMittente(stato, a);
-    return {
-      classe: fidato ? 3 : 5,
-      campo: 'posta',
-      chiave: `posta:${a || 'sconosciuto'}`,
-      motivo: fidato ? `ho letto una mail di ${a}, mittente fidato` : `ho letto una mail di ${a || 'un mittente senza indirizzo'}`,
-    };
-  }
-
-  // La classe peggiore fra quelle lette: è lei che decide quanto il compito resta pulito.
-  function peggiore(fonti) {
-    let p = null;
-    for (const f of Array.isArray(fonti) ? fonti : []) {
-      if (f && Number.isInteger(f.classe) && (!p || f.classe > p.classe)) p = f;
-    }
-    return p;
-  }
-
-  // Una discussione ha più mittenti e non si sa di chi è l'anteprima: vale il peggiore, e senza indirizzi è di uno sconosciuto.
-  function fonteMittenti(stato, indirizzi) {
-    const l = Array.isArray(indirizzi) && indirizzi.length ? indirizzi : [''];
-    return peggiore(l.map((a) => fonteMittente(stato, a)));
+  // Una discussione ha più mittenti e non si sa di chi è l'anteprima: è fidata solo se lo sono tutti.
+  function fidatiTutti(stato, indirizzi) {
+    return Array.isArray(indirizzi) && !!indirizzi.length && indirizzi.every((a) => fidatoMittente(stato, a));
   }
 
   function aggiungi(stato, { mittente, sito: s, via = 'chat', ora = Date.now() } = {}) {
@@ -218,7 +196,7 @@
 
   global.SN_FIDUCIA = {
     MAX_VOCI, RILEGGI_INVIATI_MS, SITI_DI_MOLTI,
-    nomeVia, indirizzo, sito, hostDi, vuoto, normalizza, fidatoMittente, sitoFidato, fonteMittente, fonteMittenti, peggiore,
+    nomeVia, indirizzo, sito, hostDi, vuoto, normalizza, fidatoMittente, sitoFidato, fidatiTutti,
     aggiungi, togli, inviatiDaRileggere, daInviati, piattaformaDiMolti, motiviMoltiAutori, sconsiglio,
   };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

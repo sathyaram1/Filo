@@ -220,7 +220,7 @@
     return setter.build(rawVal, attuali, rawKey) || (segue && PAROLE_AMBIGUE.test(pianoChiave(rawVal)) ? ritorno(percorsi, setter.tornaDetto) : null);
   }
 
-  // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta, dove,
+  // Trova il setter giusto per una chiave e costruisce il partial. Ritorna { partial, label, costo, allenta,
   // risk, testo?, avviso?, avvisoUtente?, partenza? }; `attuali` = le impostazioni correnti, se note: senza, un cambio di rigore vale come abbassare.
   // Oppure { rifiuto, perModello? } se va rifiutato spiegando perché (`rifiuto` lo legge l'utente, `perModello` dice al
   // modello come rimediare), o null se chiave/valore non validi (il perché lo dà spiegaNonValida).
@@ -264,23 +264,8 @@
       ...(chiede ? { chiede: true } : {}),
       ...(avviso ? { avviso } : {}),
       ...(avvisoUtente ? { avvisoUtente } : {}),
-      dove: setter.dove || (finale === 4 ? doveAMano(setter) : ''),
       risk: setter.risk || '',
     };
-  }
-  // La strada a mano che il «no» del costo 4 dice dopo una lettura (#1312, #835.1): la pagina dove sta la voce.
-  // La pagina la sa il catalogo delle voci (src/shared/vociImpostazioni.js), una fonte sola.
-  const INDIRIZZO_PAGINA = Object.freeze({
-    preferences: 'filo://preferences/preferences.html', security: 'filo://security/security.html',
-    options: 'filo://options/options.html', altro: 'filo://options/altro.html',
-  });
-  function doveAMano(setter) {
-    const scrive = new Set(Array.isArray(setter && setter.scrive) ? setter.scrive.map(String) : []);
-    const voce = (global.SN_VOCI_IMPOSTAZIONI && global.SN_VOCI_IMPOSTAZIONI.voci ? global.SN_VOCI_IMPOSTAZIONI.voci() : [])
-      .find((v) => v.pagina && scrive.has(v.percorso));
-    return voce && INDIRIZZO_PAGINA[voce.pagina]
-      ? `Si cambia a mano nella pagina ${voce.titolo} (${INDIRIZZO_PAGINA[voce.pagina]}).`
-      : 'Si cambia a mano nelle impostazioni di Filo, dove sta la voce.';
   }
 
   // Perché una chiave o un valore non si applicano (buildPreferencePartial ha reso null): { rifiuto, perModello }.
@@ -332,8 +317,7 @@
 
   // Un pezzo di impostazioni scritto per intero, come l'annullo di un cambio (#1840): abbassa una difesa se uno dei freni
   // che tocca, giudicato dal suo setter come una richiesta in chat, la allenta. Un freno che non si sa giudicare la abbassa.
-  // La prima voce che `partial` allenterebbe: { setter }, { setter: null } se non si sa giudicare (vale allentata), o null.
-  function freniAllentati(partial, attuali) {
+  function allentaParziale(partial, attuali) {
     for (const s of PREF_SETTERS) {
       if (typeof s.allenta !== 'function' || !Array.isArray(s.scrive)) continue;
       for (const p of s.scrive) {
@@ -341,21 +325,14 @@
         const v = dentro(partial, percorso);
         if (v === undefined) continue;
         const r = Array.isArray(v) ? { partial, elenco: { percorso, op: 'sostituisci', voci: v } } : { partial };
-        try { if (s.allenta(r, attuali)) return { setter: s }; } catch (_) { return { setter: null }; }
+        try { if (s.allenta(r, attuali)) return true; } catch (_) { return true; }
       }
     }
-    return null;
-  }
-  function allentaParziale(partial, attuali) { return !!freniAllentati(partial, attuali); }
-  // La strada a mano per un cambio di più voci che toglie un freno («rimetti com'era», il ripristino di serie): '' se non ne toglie.
-  function doveSeAllenta(partial, attuali) {
-    const f = freniAllentati(partial, attuali);
-    if (!f) return '';
-    return (f.setter && f.setter.dove) || doveAMano(f.setter);
+    return false;
   }
 
   global.SN_PREF = {
-    buildPreferencePartial, allentaParziale, doveSeAllenta, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
+    buildPreferencePartial, allentaParziale, parsePrefBool, parseItalianNumber, PREF_SETTERS, lezioneDaAzione,
     applicaElenco, setterDi, setterDellaChiave, spiegaNonValida, chiedeLaPartenza, PARAMETRI_COLORE_TAB,
     SENZA_CHIAVE_PROPRIA, tonoDa, TONI_ETICHETTE, funzioneDetta, nomiDetti, doveModelloScelto,
   };

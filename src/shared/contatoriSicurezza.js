@@ -73,11 +73,12 @@
     'safebrowse_approfondimenti', 'link_accorciati', 'segreti_saturo', 'contatori_combinazioni', 'automatiche_precarico',
     'automatiche_traduzione', 'automatiche_schede']);
 
-  // Il guardiano (#4500): cosa ha giudicato, com'è finita e quanto si è aspettato; e quante volte, dopo un suo blocco, il
-  // ricordo l'ha salvato l'utente.
-  const GUARDATI = Object.freeze(['indirizzo', 'ricordo']);
+  // Il guardiano (#4500): cosa ha giudicato, com'è finita e quanto si è aspettato; e quante volte, dopo un suo blocco,
+  // l'utente ha detto sì. Un indirizzo bloccato non ha un sì.
+  const GUARDATI = Object.freeze(['azione', 'indirizzo', 'ricordo']);
   const ESITI_GUARDIANO = Object.freeze(['passa', 'blocca', 'muto']);
-  const SI_DOPO_BLOCCO = 'si_dopo_blocco:ricordo';
+  const SI_DOPO_BLOCCO = 'si_dopo_blocco';
+  const CON_UN_SI = Object.freeze(['azione', 'ricordo']);
 
   // Il nome di una funzione contata (#969) come lo tengono le regole: l'elenco lo tiene l'app, e cresce.
   const FORMA_FUNZIONE = '[a-z][a-z0-9-]{0,39}';
@@ -124,7 +125,7 @@
       case 'segreto_oscurato': return prodotto(TIPI_SEGRETO, funzioni());
       case 'uscita_fermata': return [...prodotto([CUSTODITO], TIPI_SEGRETO, VERBI), ...prodotto(REGOLE_SENZA_TIPO, VERBI)];
       case 'tetto_toccato': return [...TETTI_CODICE];
-      case 'guardiano': return [...prodotto(GUARDATI, ESITI_GUARDIANO, nomi(FASCE_DURATA)), SI_DOPO_BLOCCO];
+      case 'guardiano': return [...prodotto(GUARDATI, ESITI_GUARDIANO, nomi(FASCE_DURATA)), ...prodotto([SI_DOPO_BLOCCO], CON_UN_SI)];
       default: return [];
     }
   }
@@ -138,7 +139,7 @@
     segreto_oscurato: `${alternative(TIPI_SEGRETO)}[:]${FORMA_FUNZIONE}`,
     uscita_fermata: `(${CUSTODITO}[:]${alternative(TIPI_SEGRETO)}|${alternative(REGOLE_SENZA_TIPO)})[:]${alternative(VERBI)}`,
     tetto_toccato: alternative(TETTI_CODICE),
-    guardiano: `(${alternative(GUARDATI)}[:]${alternative(ESITI_GUARDIANO)}[:]${alternative(nomi(FASCE_DURATA))}|si_dopo_blocco[:]ricordo)`,
+    guardiano: `(${alternative(GUARDATI)}[:]${alternative(ESITI_GUARDIANO)}[:]${alternative(nomi(FASCE_DURATA))}|${SI_DOPO_BLOCCO}[:]${alternative(CON_UN_SI)})`,
   });
   const unite = (voce) => `^(${voce}(#${voce})*)?$`;
   const FORME = Object.freeze({
@@ -151,7 +152,7 @@
   const TETTI = Object.freeze({
     sito_verdetto: [3600, 1700], sito_approfondito: [3800, 2300], avviso_scelta: [1500, 500], pagina_delicata: [2700, 1200],
     segreto_oscurato: [FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 54, FUNZIONI_PREVISTE * TIPI_SEGRETO.length * 10],
-    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200], guardiano: [2200, 900],
+    uscita_fermata: [7200, 2900], tetto_toccato: [400, 200], guardiano: [3300, 1400],
   });
 
   // ── L'ora, in memoria ─────────────────────────────────────────────────
@@ -256,7 +257,7 @@
     if (!GUARDATI.includes(cosa) || !ESITI_GUARDIANO.includes(esito) || !f) return false;
     return piuUno(ora, 'guardiano', `${cosa}:${esito}:${f}`);
   }
-  const registraSiDopoIlBlocco = (ora) => piuUno(ora, 'guardiano', SI_DOPO_BLOCCO);
+  const registraSiDopoIlBlocco = (ora, cosa) => CON_UN_SI.includes(cosa) && piuUno(ora, 'guardiano', `${SI_DOPO_BLOCCO}:${cosa}`);
 
   // ── Il documento che esce: ricostruito dagli elenchi chiusi, mai copiato ───────────────────────────────────
   function contiPuliti(mappa, ammesse) {

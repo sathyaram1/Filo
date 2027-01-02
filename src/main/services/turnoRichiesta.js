@@ -9,7 +9,6 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { cancelliDelModello } = require('./broadcast');
 const { getEffectiveSettings, buildAttemptChain } = require('./impostazioniEffettive');
 const { ricordaLettoInChat, shellDeiComandi } = require('./porteUscita');
-const { segnaFonteLetta } = require('./autonomiaFonti');
 const { parteFissaChat } = require('./chiamateModello');
 const NovitaInArrivo = require('./novitaInArrivo');
 
@@ -30,7 +29,7 @@ async function componiRichiesta(T) {
   const {
     userMessage, internal, chatId, onbActive, onbBefore, imageList, cambiP, settingsChat, modelloChat, modelloPrimo, componiFilo,
     nascostiDi, ricordiP, memoriaNascosta, profilo, preferenze, espansioni, sezioniDelTurno, fileList, fileSummaries,
-    onboardingText, threadMessages, azioniViste, lettureGettoni, fontiLette, indiceDomanda, giaLetta, gettoniLetti,
+    onboardingText, threadMessages, azioniViste, lettureGettoni, indiceDomanda, giaLetta, gettoniLetti,
     origineImmagini, push, onToolCall, comando, ripresa,
   } = T;
 
@@ -190,7 +189,6 @@ async function componiRichiesta(T) {
     renderedActions.push(a);
     azioniViste.push(a);
     ricordaLettoInChat([a]);
-    await segnaFonteLetta(chatId, fontiLette, a);
   }
   // La domanda come la rende il tratto dei turni dopo (SPEC-CONTESTO: il tratto cresce solo in coda): le sezioni del
   // CONTESTO cambiate, i ricordi e le note sulle immagini si fissano qui, nel messaggio dell'utente; l'intervista vale

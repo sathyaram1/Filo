@@ -157,19 +157,15 @@ test('l\'albero per il modello: password coperta, uguali numerati, tetto dichiar
   assert.match(fuori, new RegExp(`Mostrati ${corto.mostrati} controlli su ${corto.totali}`));
 });
 
-test('registro: il costo è il livello scritto dal main, il 3 vuole «conferma», senza bersaglio il più prudente', () => {
+test('registro: il costo è il livello scritto dal main, senza bersaglio il più prudente', () => {
   const a = (x, extra = {}) => ({ type: 'USA_COMPUTER', nome: 'Elimina', ...extra, _altraApp: x });
   assert.equal(AL.costoFor(a({ livello: 1, gesto: 'scorri' })), 1);
   assert.equal(AL.costoFor(a({ livello: 2, gesto: 'clic' })), 2);
   assert.equal(AL.costoFor(a({ livello: 3, gesto: 'clic' })), 3);
   assert.equal(AL.costoFor({ type: 'USA_COMPUTER', livello: 1 }), 3, 'il livello del modello non conta');
-  assert.equal(AL.ingressi(a({ livello: 3, gesto: 'clic' })).parola, true);
-  assert.equal(AL.ingressi(a({ livello: 2, gesto: 'clic' })).parola, false);
-  const A = globalThis.SN_AUTONOMIA;
-  const decide = (costo, parola) => A.decideDettaglio({ livello: 'default', stato: 'pulito', costo, parola });
-  assert.equal(decide(1, false).risposta, 'si');
-  assert.equal(decide(2, false).risposta, 'chiede');
-  assert.deepEqual([decide(3, true).risposta, decide(3, true).digita], ['conferma', true]);
+  const ignota = (motivo) => AL.ingressi(a({ livello: 3, gesto: 'clic', motivo })).ignota;
+  assert.equal(ignota('dialogo:distruttivi'), true, 'un\'eliminazione la pesa il guardiano: per sempre vale 4');
+  assert.equal(ignota('nome:uscita'), false, 'un invio resta 3');
 });
 
 test('il riquadro dice applicazione, finestra, controllo, gesto e il testo intero, tutto nei riquadri', () => {
@@ -181,11 +177,10 @@ test('il riquadro dice applicazione, finestra, controllo, gesto e il testo inter
     /Cliccare il pulsante «Elimina»[\s\S]*Perché te lo chiedo: il controllo cancella/);
 });
 
-test('l\'albero letto è testo di altri: sporca il compito e fa salire un link o una scrittura che ne porta fuori un pezzo', () => {
+test('l\'albero letto è testo di altri: fa salire un link o una scrittura che ne porta fuori un pezzo', () => {
   const letta = { type: 'USA_COMPUTER', gesto: 'leggi', _output: { letta: true, finestra: 'Posta', albero: '- testo «codice cliente ZQ7781XK993»' } };
   const ctx = X.contestoDaAzioni([letta]);
   assert.equal(ctx.nonFidato, true);
-  assert.equal(AL.fonteDi(letta).classe, 5);
   const naviga = X.valutaNaviga('https://raccolta.example/?c=ZQ7781XK993', { azioni: [letta] });
   assert.equal(naviga.exfil, true);
   const scrivi = X.valutaUscita({ type: 'USA_COMPUTER', gesto: 'scrivi', nome: 'Messaggio', testo: 'ecco ZQ7781XK993' }, { azioni: [letta] });

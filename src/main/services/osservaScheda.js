@@ -336,12 +336,13 @@ async function turno(st, testo, arrivo, dove = '') {
   annuncia(st.chat);
 }
 
-// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata o in un compito che ne ha letto il
-// testo. Quello che l'utente scrive lì dentro è suo: può dire «smetti» accanto a quello che Filo sta facendo.
-function daOsservatore({ chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
-  if (turnoDellUtente === true) return false;
-  if (chatId && chatDiOsservatore.has(String(chatId))) return true;
-  return O().haLettoUnaScheda(fontiLette);
+// Un turno che non ha scritto l'utente, nella conversazione di una scheda osservata: dopo un riavvio la si riconosce dai
+// messaggi che ha in archivio. Quello che l'utente scrive lì è suo: può dire «smetti» mentre Filo lavora.
+async function daOsservatore({ chatId = null, turnoDellUtente = false } = {}) {
+  if (turnoDellUtente === true || !chatId) return false;
+  if (chatDiOsservatore.has(String(chatId))) return true;
+  const chat = await globalThis.SN_FILO_CHATS.get(String(chatId)).catch(() => null);
+  return !!chat && Array.isArray(chat.messages) && chat.messages.some((m) => m && m.osservata);
 }
 
 // Le impostazioni che l'azione scriverebbe toccano i freni dell'osservazione? Una preferenza, l'annullo di un cambio,
@@ -365,11 +366,12 @@ async function frenaLOsservazione(action, type) {
 }
 
 // Il no a un turno nato dall'osservatore che accende, spegne o frena l'osservazione; '' = passa.
-async function negatoAllOsservatore(action, { chatId = null, fontiLette = null, turnoDellUtente = false } = {}) {
+async function negatoAllOsservatore(action, { chatId = null, turnoDellUtente = false } = {}) {
   const type = String((action && action.type) || '').toUpperCase();
   if (!['OSSERVA_SCHEDA', 'IMPOSTA_PREFERENZA', 'ANNULLA_CAMBIO', 'PULSANTE_PREFERENZE'].includes(type)) return '';
-  if (!daOsservatore({ chatId, fontiLette, turnoDellUtente })) return '';
+  if (!(await daOsservatore({ chatId, turnoDellUtente }))) return '';
   if (type === 'OSSERVA_SCHEDA') return 'un messaggio arrivato in una scheda osservata non accende né spegne l\'osservazione: lo fa solo l\'utente';
+  if (globalThis.SN_PULSANTI_PREFERENZE?.pulsanteDi(action) === 'porta_password') return 'un messaggio arrivato in una scheda osservata non fa portare qui le password: lo chiede solo l\'utente';
   try {
     if (!(await frenaLOsservazione(action, type))) return '';
   } catch (_) { /* non si sa giudicare: vale come un freno toccato */ }

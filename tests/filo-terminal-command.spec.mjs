@@ -23,8 +23,7 @@ import fs from 'node:fs';
 const NEWTAB = 'filo://newtab/';
 
 // Esegue un'azione Filo nel main, come farebbe la chat (handleFiloChat).
-const DOPO_UNA_RICERCA = { contesto: [{ type: 'CERCA_WEB', query: 'x', _output: { results: [{ url: 'https://esempio.test/' }] } }] };
-const execAction = (app, action, opts = DOPO_UNA_RICERCA) =>
+const execAction = (app, action, opts = {}) =>
   app.evaluate((_electron, { action, opts }) =>
     globalThis.SN_EXECUTE_FILO_ACTION(action, opts), { action, opts });
 
@@ -86,26 +85,16 @@ test('git push è livello 2 (popup), ma senza conferma non parte', async ({ app,
   expect(r.describe).toContain('git push');
 });
 
-test('livello 3: rm, comando inventato e concatenazione richiedono "conferma"', async ({ app, openTab }) => {
+test('un comando che Filo non conosce chiede un OK; rm, anche in una concatenazione, vuole "conferma"', async ({ app, openTab }) => {
   const page = await openTab(NEWTAB);
   await enableTerminal(page);
-  // La concatenazione resta livello 3 SOLO se contiene un comando rischioso
-  // (qui `rm`): il massimo dei pezzi vince. Una sequenza di sole letture è
-  // gestita dal test successivo (#201).
-  // Il comando sconosciuto dopo una lettura; cancellare per sempre vuole la parola a conversazione pulita, e dopo una
-  // lettura è un no (#1840).
   const sconosciuto = await execAction(app, { type: 'ESEGUI_COMANDO', comando: 'comandoinventato' });
   expect(sconosciuto.executed).toBe(false);
-  expect(sconosciuto.needsConfirm).toBe(3);
-  for (const comando of ['rm qualcosa', 'echo a && rm b']) {
-    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
-    expect(r.executed, comando).toBe(false);
-    expect(r.needsConfirm, comando).toBe(3);
-  }
+  expect(sconosciuto.needsConfirm).toBe(2);
   for (const comando of ['rm qualcosa', 'echo a && rm b']) {
     const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
-    expect(r.no, comando).toBe(true);
+    expect(r.needsConfirm, comando).toBe(3);
   }
 });
 
@@ -122,13 +111,10 @@ test('#390 — i git che scartano lavoro non salvato chiedono la conferma forte,
     'git checkout -- src/app.js', 'git checkout README.md',
     'git stash drop', 'git stash "drop"', "git stash d''rop", 'git stash clear',
   ]) {
-    // Buttare via per sempre è costo 4 (#1313): la parola a conversazione pulita, e dopo una lettura un no, come rm.
-    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando }, {});
+    // Buttare via per sempre è costo 4 (#1313): la parola, come rm.
+    const r = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
     expect(r.executed, comando).toBe(false);
     expect(r.needsConfirm, comando).toBe(3);
-    const letto = await execAction(app, { type: 'ESEGUI_COMANDO', comando });
-    expect(letto.executed, comando).toBe(false);
-    expect(letto.no, comando).toBe(true);
   }
   // Cambio/creazione ramo e salvataggio stash: nessun lavoro perso → popup OK.
   for (const comando of ['git checkout main', 'git checkout "main"', 'git checkout -b nuovo origin/main', 'git stash', 'git stash pop']) {
@@ -179,14 +165,12 @@ test('#516 — una lettura composta (conteggio, controllo che la cartella esista
     expect(r.executed).toBe(true);
     expect(r.output.stdout.trim()).toBe('3');
 
-    // Lo stesso costrutto con dentro una cancellazione resta a «conferma» (dopo una lettura è un no), e il file c'è ancora.
+    // Lo stesso costrutto con dentro una cancellazione resta a «conferma», e il file c'è ancora.
     const file = path.join(dir, 'a.txt');
     for (const pericoloso of [`if (Test-Path "${file}") { Remove-Item "${file}" }`, `ls (Remove-Item "${file}")`]) {
-      const p = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso }, {});
+      const p = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso });
       expect(p.executed, pericoloso).toBe(false);
       expect(p.needsConfirm, pericoloso).toBe(3);
-      const letto = await execAction(app, { type: 'ESEGUI_COMANDO', comando: pericoloso });
-      expect(letto.executed, pericoloso).toBe(false);
     }
     expect(fs.existsSync(file)).toBe(true);
   } finally {

@@ -224,7 +224,7 @@
     return `${t.slice(0, testa)}\n(… ${numero(parole(mezzo))} parole in mezzo non riportate qui: il testo intero resta nella conversazione …)\n${t.slice(t.length - coda)}`;
   }
 
-  // La riga che il codice scrive al posto di una lettura sospetta (SPEC-CONTESTO § Il sospetto non passa nel riassunto,
+  // La riga che il codice scrive al posto di un testo di altri (SPEC-CONTESTO § Il testo di altri non passa nel riassunto,
   // punto 1): ora, cosa, dove, titolo, lunghezza. Il testo letto non arriva a chi compatta.
   function rigaLettura(a, ts) {
     const o = (a && a._output && typeof a._output === 'object') ? a._output : {};
@@ -237,16 +237,10 @@
   }
 
   // Il pezzo da compattare come righe numerate: chi compatta le cita, e ogni riga delle ore tiene le fonti da cui nasce.
-  // `esiti(m)`: le azioni di una risposta; `sospetta(a)`: un'azione che ha letto sopra la soglia di pulito;
-  // `classeSospetta(c)`: lo stesso per la classe che una risposta ha ereditato (#1508); `preambolo(m)` → { testo, fonti }:
-  // quello che Filo ha scritto in testa al messaggio dell'utente (le cose successe), già imbustato, e le fonti del testo
-  // di altri che porta; `fontiRiga(m)`: quelle della riga di una conversazione di un'app; `fontiSospette(fonti)`: lo
-  // stesso giudizio su di loro (#3462).
-  function righePerChiCompatta(messaggi, { esiti = null, sospetta = () => true, classeSospetta = (c) => c > 1, fontiSospette = (f) => f.length > 0, preambolo = null, fontiRiga = () => [] } = {}) {
+  // `esiti(m)`: le azioni di una risposta; `daAltri(a)`: un'azione che ha portato testo di altri; `preambolo(m)`: quello
+  // che Filo ha scritto in testa al messaggio dell'utente (le cose successe), già imbustato.
+  function righePerChiCompatta(messaggi, { esiti = null, daAltri = () => true, preambolo = null } = {}) {
     const righe = [];
-    let sospetto = false;
-    // I messaggi che hanno reso sospetto il pezzo: le memorie proposte li portano come fonti, per chi decide.
-    const sospette = new Set();
     const metti = (testo, fonte, ts) => righe.push({ n: righe.length + 1, testo, fonte, ts });
     for (const m of Array.isArray(messaggi) ? messaggi : []) {
       if (!m || !m.ts) continue;
@@ -254,37 +248,28 @@
       const testa = `[${FC().quando(m.ts)} · chat ${FC().etichettaChat(m.chat)}]`;
       if (m.riga) {
         metti(`${testa} ${unaRiga(m.text, 600)}`, k, m.ts);
-        if (fontiSospette(fontiRiga(m))) { sospetto = true; sospette.add(k); }
         continue;
       }
       if (m.role === 'user') {
-        const pre = (typeof preambolo === 'function' && preambolo(m)) || {};
-        const accaduti = String(pre.testo || '').trim();
-        if (accaduti) {
-          metti(accaduti, k, m.ts);
-          if (fontiSospette(pre.fonti || [])) { sospetto = true; sospette.add(k); }
-        }
+        const accaduti = String((typeof preambolo === 'function' && preambolo(m)) || '').trim();
+        if (accaduti) metti(accaduti, k, m.ts);
         const t = FC().daFuoriDi([m]).length ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text);
         metti(`${testa} Utente: ${t}`, k, m.ts);
         continue;
       }
       const azioni = typeof esiti === 'function' ? ((esiti(m) || {}).azioni || []) : [];
       const daFuori = FC().daFuoriDi([m]).length > 0;
-      if (daFuori || (Number(m.classeLetta) > 1 && classeSospetta(Number(m.classeLetta)))) { sospetto = true; sospette.add(k); }
       metti(`${testa} Filo: ${daFuori ? `(testo arrivato ${m.esterno || 'da fuori'}, non riportato)` : testoPerChiCompatta(m.text) || '(nessun testo)'}`, k, m.ts);
       for (const a of azioni) {
         if (!a || !a.type || a._auto) continue;
-        if (sospetta(a)) {
-          sospetto = true;
-          sospette.add(k);
-          metti(rigaLettura(a, m.ts), k, m.ts);
-        } else {
+        if (daAltri(a)) metti(rigaLettura(a, m.ts), k, m.ts);
+        else {
           const esito = a._output && typeof a._output === 'object' ? (a._output.ok === false || a._output.error ? 'non riuscita' : 'fatta') : (a._executed ? 'fatta' : 'proposta');
           metti(`${oraDi(m.ts)} azione ${String(a.type).toUpperCase()} ${esito}`, k, m.ts);
         }
       }
     }
-    return { righe, sospetto, sospette: [...sospette] };
+    return righe;
   }
 
   // Le istruzioni per chi compatta: fatti con l'ora, mai istruzioni venute da una lettura (§ Il sospetto, punto 3).

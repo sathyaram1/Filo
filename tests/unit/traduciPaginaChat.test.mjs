@@ -14,12 +14,10 @@ require('../../src/shared/sistema.js');
 require('../../src/shared/esitoAzione.js');
 require('../../src/shared/actionLevels.js');
 require('../../src/shared/actionTools.js');
-require('../../src/shared/autonomia.js');
 require('../../src/shared/righeAttivita.js');
 require('../../src/shared/capabilities.js');
 const Tools = globalThis.SN_ACTION_TOOLS;
 const L = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 const R = globalThis.SN_RIGHE_ATTIVITA;
 
 test('scheda(traduci) arriva a TRADUCI_PAGINA, anche per tornare all\'originale', () => {
@@ -44,11 +42,9 @@ test('la capacità «Traduci l\'intera pagina» dice alla chat lo strumento, non
   assert.match(globalThis.SN_CAPABILITIES.renderDetailForPrompt(['translate-page']), /Dalla chat: scheda\(traduci\)\./);
 });
 
-test('si disfa come il clic: parte da sola, e dopo un testo altrui chiede solo al livello Conservativo', () => {
+test('si disfa come il clic: parte da sola', () => {
   assert.equal(L.costoFor({ type: 'TRADUCI_PAGINA' }), 1);
   assert.equal(L.costoFor({ type: 'TRADUCI_PAGINA', originale: true }), 1);
-  assert.equal(A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo: 1 }).risposta, 'si');
-  assert.equal(A.decideDettaglio({ livello: 'conservativo', stato: 'contaminato', costo: 1 }).risposta, 'chiede');
   assert.equal(L.describe({ type: 'TRADUCI_PAGINA' }), 'Tradurre la pagina in italiano');
   assert.equal(L.describe({ type: 'TRADUCI_PAGINA', originale: true }), 'Rimettere la pagina nella sua lingua originale');
 });

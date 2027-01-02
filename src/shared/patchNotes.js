@@ -18,9 +18,11 @@
         { testo: 'La batteria che cala, le cuffie che si collegano, la rete che cade: un simbolo te lo dice al centro dello schermo, sopra qualunque programma, e sparisce da solo mentre continui a scrivere. Su Windows prende il posto dell\'avviso del 10% da chiudere a mano. Ogni voce si spegne in Preferenze.', segnalazione: 4306, apri: 'filo://preferences/preferences.html#sec-avvisi-centro' },
         { testo: 'Su qualunque sito comincia a scrivere senza cliccare niente: in basso compare la barra per chiedere a Filo con quello che scrivi. Invio manda, Esc chiude. I tasti che il sito usa restano suoi. Col tasto destro sulla barra la togli da un sito.', segnalazione: 4303, apri: 'filo://preferences/preferences.html#sec-scrivi-ovunque' },
         { testo: 'Filo si aggiorna quando il computer è fermo da 10 minuti e si riapre com\'era, con le stesse schede: niente più avviso da cliccare. Se hai un video, un testo non mandato, un modulo a metà o uno scaricamento in corso aspetta. Nelle Preferenze scegli dopo quanti minuti. La versione che hai si legge accanto a «Novità», nel menu Impostazioni.', segnalazione: 4296, apri: 'filo://preferences/preferences.html#sec-aggiornamenti' },
+        { testo: 'Filo fa da solo più cose che gli chiedi, anche dopo aver letto una pagina: cestina un file o installa un programma conosciuto senza una conferma. Il secondo modello ferma quello che non hai chiesto, e in chat leggi perché. «Automatico» ora manda e pubblica da solo. A ogni livello prima di pagare, cancellare per sempre o far uscire una password te lo chiede. Tolte la sezione «Cosa poteva fare Filo» e le regole per singola azione.', segnalazione: 4501, apri: 'filo://preferences/preferences.html#autonomia' },
       ],
       fixes: [
         { testo: 'Su Mac e Linux Filo legge più file di fila, o passa in rassegna una cartella con un comando di più righe, senza chiederti conferma. Se una delle righe cambia qualcosa te lo chiede ancora.', segnalazione: 2401 },
+        { testo: 'Un pulsante che Filo non riconosce non fa più comparire sempre una domanda: il secondo modello guarda cosa fa, e Filo chiede solo se resta il dubbio o se il pulsante paga, cancella o dà un accesso.', segnalazione: 4501 },
       ],
     },
     {

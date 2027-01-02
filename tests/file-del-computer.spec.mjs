@@ -378,9 +378,9 @@ test.describe('aperto un file nella cartella di casa', () => {
   });
 });
 
-// Un HTML sul disco può essere ostile come un sito: da lì memoria e conversazioni restano chiuse, e il compito sa di
-// aver letto una pagina. I messaggi partono dal mondo dei content script, come quelli dell'Aiuto sopra la pagina.
-test('da una pagina del computer la memoria non si legge, le conversazioni non si toccano e il compito ha letto una pagina', async ({ app, testServer }) => {
+// Un HTML sul disco può essere ostile come un sito: da lì memoria e conversazioni restano chiuse, e un indirizzo
+// coi dati dell'utente non parte da solo. I messaggi partono dal mondo dei content script, come quelli dell'Aiuto sopra la pagina.
+test('da una pagina del computer la memoria non si legge, le conversazioni non si toccano e i dati dell\'utente non escono da soli', async ({ app, testServer }) => {
   test.setTimeout(60_000);
   const { file } = preparaReport();
   await home(app);
@@ -404,12 +404,11 @@ test('da una pagina del computer la memoria non si legge, le conversazioni non s
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_MEMORY.getMemory()).PROFILO)).toContain('Mario Rossi');
   expect(await app.evaluate(async () => (await globalThis.SN_FILO_CHATS.list()).map((c) => c.id))).toContain('c-file');
 
-  // Un indirizzo coi dati dell'utente chiesto dall'Aiuto sopra il file: l'OK dice che il compito ha letto una pagina.
+  // Un indirizzo coi dati dell'utente chiesto dall'Aiuto sopra il file non si apre da solo.
   const url = `${testServer.html('<!doctype html><title>mappa</title><h1>ok</h1>')}&dove=Mario_Rossi_Bologna`;
   const naviga = await manda({ type: 'filo_run_action', action: { type: 'NAVIGA', url } });
   expect(naviga.executed).toBeFalsy();
   expect(naviga.needsConfirm).toBe(2);
-  expect(naviga.describe).toContain('Te lo chiedo perché in questo compito ho letto una pagina web.');
 });
 
 test('chiusa, la scheda del file torna dal filo della home e chiedendolo in chat; «Duplica» ne apre una copia', async ({ app, shell }) => {

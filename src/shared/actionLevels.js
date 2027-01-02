@@ -1,4 +1,4 @@
-// Registro delle azioni di Filo: per ognuna il COSTO di sbagliarla (0-4) e il CAMPO, statici, mai decisi dall'LLM.
+// Registro delle azioni di Filo: per ognuna il COSTO di sbagliarla (0-4), statico, mai deciso dall'LLM che la chiede.
 // Non decide se un'azione parte: gli ingressi li legge il dispatch e la risposta la dà SN_AUTONOMIA (#530).
 // Un'azione fuori registro o senza costo non parte: sentinella in tests/unit/autonomia.test.mjs.
 
@@ -8,7 +8,6 @@
   // Le voci stanno in un file per area, qui si uniscono; nelle pagine li caricano gli <script> prima di questo.
   const PEZZI = {
     SN_LIVELLI_COMUNI: './actionLevelsComuni.js',
-    SN_LIVELLI_FONTI: './actionLevelsFonti.js',
     SN_LIVELLI_SITI: './actionLevelsSiti.js',
     SN_LIVELLI_FILE: './actionLevelsFile.js',
     SN_LIVELLI_TEMPO: './actionLevelsTempo.js',
@@ -27,7 +26,6 @@
     cit, costoIndirizzo, piatto, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, alOriginale, traduzioneFatta,
     cartellaFotoFuori, modoSfondo, eIdImmagine, destinatari,
   } = global.SN_LIVELLI_COMUNI;
-  const { fonteDiAccaduto, fonteDellaConversazione, chiaveDiFile } = global.SN_LIVELLI_FONTI;
   const { spiegazioneComando, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando } = global.SN_LIVELLI_TERMINALE;
   const { LOTTO_ELIMINA, LOTTO_RINOMINA } = global.SN_LIVELLI_FILE;
   const { lezioneDellAccoglienza } = global.SN_LIVELLI_MEMORIA;
@@ -58,29 +56,6 @@
     return Number.isInteger(c) && c >= 0 && c <= 4 ? c : null;
   }
 
-  function campoFor(action) {
-    const entry = voce(action);
-    const c = entry ? valore(entry.campo, action) : null;
-    return typeof c === 'string' && c ? c : null;
-  }
-
-  // Cosa un'azione già fatta ha portato nel compito (la sua uscita `_output`): una fonte con la sua classe,
-  // o null se non ha letto niente di nuovo. Lo stato del compito si calcola da qui, mai dal modello.
-  // Testo venuto da fuori che un'azione riporta dal filo (#868: un esito di comando dato in chat, il nome di un file
-  // scaricato), da un ricordo, una ricerca o la finestra: sporca il compito come la lettura che era.
-  function fonteDaFuori(out) {
-    const l = Array.isArray(out.daFuori) ? out.daFuori.filter((x) => x && String(x.testo || '').trim()) : [];
-    if (!l.length) return null;
-    const FC = global.SN_FILO_CONTESTO || {};
-    const comando = FC.ESTERNO_COMANDO || "dall'output di un comando";
-    if (l.every((x) => x.fonte === comando)) return { classe: 4, campo: 'terminale', chiave: 'terminale:uscita', motivo: 'ho letto l\'uscita di un comando' };
-    // Il racconto che Filo scrive da sé ha la sua chiave: il costo 4 non lo conta (SN_AUTONOMIA.fontiPerCosto).
-    if (FC.ESTERNO_RACCONTO && l.every((x) => x.fonte === FC.ESTERNO_RACCONTO)) {
-      return { classe: 5, campo: 'web', chiave: 'filo:racconto', motivo: 'ho riletto un mio messaggio che racconta avvisi e download' };
-    }
-    return { classe: 5, campo: 'web', chiave: 'filo:da-fuori', motivo: 'ho letto un testo arrivato da fuori' };
-  }
-
   // Sola lettura: non cambiano niente e nessuna aspetta l'esito di un'altra, quindi il giro della chat le lancia insieme
   // (#1097.2); un turno muto dopo sole letture non ha detto niente all'utente (#557).
   const LETTURE = Object.freeze([
@@ -102,19 +77,11 @@
     try { return String(u(a) || '').trim() ? 'esterno' : ''; } catch (_) { return 'esterno'; }
   }
 
-  // Anche un'azione senza esito può aver portato testo nel compito (i nomi di una rinomina in attesa dell'OK).
-  function fonteDi(action) {
-    const entry = voce(action);
-    const out = action && action._output && typeof action._output === 'object' ? action._output : {};
-    let f = null;
-    if (entry && typeof entry.fonte === 'function') { try { f = entry.fonte(action, out) || null; } catch (_) { f = null; } }
-    const g = fonteDaFuori(out);
-    return g && (!f || g.classe > f.classe) ? g : f;
-  }
-
   // Gli ingressi del dispatch per SN_AUTONOMIA. `ctx.richiesta` = cosa ha scritto l'utente nel compito,
   // `ctx.impostazioni` = le impostazioni correnti (per sapere se una preferenza toglie un freno).
-  // Un segreto che uscirebbe è costo 4: `chiesta` dice se l'utente l'ha scritto lui (la porta delle uscite di #810).
+  // Un segreto che uscirebbe, un freno tolto (`difesa`) e un invio a molti valgono 4, qualunque sia il costo dell'azione.
+  // `consenso`: perché l'utente la concede ogni volta, in una frase. `ignota`: il codice non sa che cosa fa, e il costo lo rivede il guardiano,
+  // mai sotto `minimo`, quanto vale la parte che il codice riconosce.
   // `ctx.uscitaLetta` = { testo, valori }, i segreti già letti in un thread (pavimentoIsolato.js): valgono per quel testo.
   function testoInUscita(action) {
     const entry = voce(action);
@@ -126,34 +93,37 @@
     if (!entry || costo == null) return null;
     let segreto = '';
     let segreti = [];
-    let chiesta = true;
     const A = global.SN_AUTONOMIA;
     if (typeof entry.uscita === 'function' && A) {
-      let s = { tipo: '', scritto: false };
+      let s = { tipo: 'chiave', valori: [] };
       try {
         const testo = testoInUscita(action);
         const letta = ctx.uscitaLetta;
         s = A.segretoDettaglio(testo, { richiesta: ctx.richiesta || '', letti: letta && letta.testo === testo ? letta.valori : null });
-      } catch (_) { s = { tipo: 'chiave', scritto: false }; }
-      if (s.tipo) { segreto = s.tipo; chiesta = s.scritto; costo = A.COSTO_MAX; }
-      if (s.scritto && Array.isArray(s.valori)) segreti = s.valori;
+      } catch (_) { /* non si è potuto guardare: conta come una chiave */ }
+      if (s.tipo) { segreto = s.tipo; segreti = s.valori; }
     }
-    let difesa = false;
-    try { difesa = !!valore(entry.difesa, action, ctx); } catch (_) { difesa = true; }
-    // Un'azione che vuole la parola «conferma» a ogni livello, senza abbassare una difesa (#1295).
-    let parola = false;
-    try { parola = !!valore(entry.parola, action, ctx); } catch (_) { parola = true; }
-    // Un invio a molti (#2187): chi conosce l'azione dice a chi va, e un elenco che non si legge vale per molti.
+    // Un segreto che Filo ha letto e che l'azione porterebbe fuori: lo riconosce la porta delle uscite, mai l'LLM.
+    if (!segreto && action._segretoLetto) segreto = A ? A.tipoDiSegreto(action._segretoLetto) : 'chiave';
+    // Una regola che si rompe vale per la più stretta.
+    const vale = (campo) => { try { return !!valore(entry[campo], action, ctx); } catch (_) { return true; } };
+    const difesa = vale('difesa');
     let molti = false;
     try { molti = destinatari().molti(valore(entry.destinatari, action, ctx)); } catch (_) { molti = true; }
-    let dove = '';
-    try { dove = String(valore(entry.dove, action, ctx) || ''); } catch (_) { dove = ''; }
-    let dentroPerimetro = true;
-    try { dentroPerimetro = typeof entry.perimetro === 'function' ? !!entry.perimetro(action, ctx) : true; } catch (_) { dentroPerimetro = false; }
-    // La frase del popup quando chiede perché l'azione sta fuori dal perimetro: la dice chi conosce l'azione.
-    let perchePerimetro = '';
-    try { perchePerimetro = dentroPerimetro ? '' : String(valore(entry.perchePerimetro, action, ctx) || ''); } catch (_) { perchePerimetro = ''; }
-    return { costo, campo: campoFor(action), segreto, segreti, chiesta, difesa, parola, molti, dove, dentroPerimetro, perchePerimetro };
+    if (segreto || difesa || molti) costo = 4;
+    let consenso = 'Te lo chiedo sempre prima.';
+    try { consenso = String(valore(entry.consenso, action, ctx) || ''); } catch (_) { /* resta da chiedere */ }
+    const ignota = costo === 3 && vale('ignota');
+    let minimo = 0;
+    try { minimo = ignota ? Number(valore(entry.minimo, action, ctx)) || 0 : 0; } catch (_) { minimo = costo; }
+    return { costo, segreto, segreti, difesa, molti, consenso, ignota, minimo };
+  }
+
+  // Le righe che il programma sa per certo di questa azione, per il guardiano: mai parole del modello.
+  function fattiFor(action) {
+    const entry = voce(action);
+    if (!entry || typeof entry.fatti !== 'function') return [];
+    try { return entry.fatti(action).filter(Boolean); } catch (_) { return []; }
   }
 
   const riquadro = (p) => !!p && typeof p === 'object' && (Array.isArray(p.elenco) || p.citazione != null);
@@ -213,5 +183,5 @@
     return d.filter((p) => (typeof p === 'string' ? p : riquadro(p)));
   }
 
-  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, mostraLaCosa, costoFor, campoFor, fonteDi, fonteDiAccaduto, fonteDellaConversazione, testoInUscita, ingressi, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA, chiaveDiFile };
+  global.SN_ACTION_LEVELS = { citazione: cit, REGISTRY, LETTURE, diSolaLettura, natura, TERMINALI, parlaDaSe, mostraLaCosa, costoFor, testoInUscita, ingressi, fattiFor, describe, describeParts, motivoFor, cartellaInFrase, partiDelComando, percheDelComando, avvisoDelComando, piatto, describeDone, describeDoneParts, firmaModifica, spiegazioneComando, stileDellAccoglienza, lezioneDellAccoglienza, indirizzoDi, ricercaImmaginiDi, descrizioneImmagineDi, eIdImmagine, cartellaFotoFuori, costoIndirizzo, cosaAccount, alOriginale, traduzioneFatta, LOTTO_ELIMINA, LOTTO_RINOMINA };
 })(typeof globalThis !== 'undefined' ? globalThis : self);

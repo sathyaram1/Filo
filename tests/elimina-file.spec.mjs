@@ -1,5 +1,5 @@
-// #1909 — «cancella il file X» sposta il file nel cestino del sistema dopo un clic, anche dopo una lettura e mai col
-// riquadro da scrivere; «per sempre» vuole la parola «conferma»; un comando del terminale che cancella senza cestino è un
+// #1909 — «cancella il file X» sposta il file nel cestino del sistema dopo un clic, mai col riquadro
+// da scrivere (da solo, quando il guardiano lo lascia passare: guardiano.spec.mjs); «per sempre» vuole la parola «conferma»; un comando del terminale che cancella senza cestino è un
 // «per sempre». Il modello è finto: chiama lo strumento col percorso che gli darebbe l'utente.
 import { test, expect } from './fixtures/electron.mjs';
 import { CONFIRM_HOST, confirmState, clickConfirm, fillConfirmInput } from './helpers/confirm.mjs';
@@ -27,8 +27,9 @@ function togliDalCestino(nome) {
 }
 const elimina = (id, args) => ({ toolCalls: [{ id, name: 'ELIMINA_FILE', arguments: JSON.stringify(args) }] });
 
-test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un clic, e lì si ritrova', async ({ app }) => {
+test('a Prudente «cancella il file in Download» lo sposta nel cestino dopo un clic, e lì si ritrova', async ({ app }) => {
   test.setTimeout(90_000);
+  await livelloAutonomia(app, 'conservativo');
   const dir = cartellaInCasa('filo-cestino-');
   const nome = `bolletta luce ${Date.now()}.pdf`;
   const file = join(dir, nome);
@@ -44,7 +45,6 @@ test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un c
     expect(s.text).toContain(nome);
     expect(s.text).toContain(dir);
     expect(s.text).toContain('Lo ritrovi nel cestino, se vuoi rimetterlo al suo posto.');
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
     mkdirSync(SHOTS, { recursive: true });
     await page.screenshot({ path: join(SHOTS, 'elimina-file-cestino.png') });
     expect(existsSync(file), 'prima del clic il file è ancora al suo posto').toBe(true);
@@ -58,39 +58,6 @@ test('a Normale «cancella il file in Download» lo sposta nel cestino dopo un c
   } finally {
     await ripristina(app);
     togliDalCestino(nome);
-  }
-});
-
-test('dopo aver letto una pagina, «cancella X» chiede col riquadro leggero, mai con quello da scrivere', async ({ app, testServer }) => {
-  test.setTimeout(90_000);
-  const url = testServer.html('<!doctype html><title>blog</title><p>Una pagina qualunque.</p>');
-  const dir = cartellaInCasa('filo-cestino-letto-');
-  const nome = `appunti ${Date.now()}.txt`;
-  const file = join(dir, nome);
-  writeFileSync(file, 'appunti');
-  const page = await home(app);
-  await app.evaluate(() => { globalThis.SN_LETTURA_PAGINE._dip.scarica = (u, o) => fetch(u, o); });
-  try {
-    await modelloFinto(app, [
-      { toolCalls: [{ id: 'p1', name: 'LEGGI_PAGINA', arguments: JSON.stringify({ url }) }] },
-      { text: 'Letta.' },
-      elimina('e1', { percorsi: [file] }),
-      { text: 'Fine.' },
-    ]);
-    await chiedi(page, `leggi ${url}`);
-    await expect(page.locator('.dash-bubble').filter({ hasText: 'Letta.' })).toBeVisible({ timeout: 15_000 });
-    await chiedi(page, `cancella ${nome}`);
-    await expect(page.locator(CONFIRM_HOST)).toBeVisible({ timeout: 15_000 });
-    const s = await confirmState(page);
-    expect(s.hasInput, 'dopo una lettura il cestino chiede, ma non vuole la parola').toBe(false);
-    expect(s.text).toContain('Spostare nel cestino questo file:');
-    expect(s.text).toContain(nome);
-    expect(s.text).toContain('Te lo chiedo sempre, prima di toccare i tuoi file.');
-    expect(s.text).not.toContain('proposta');
-    await clickConfirm(page, 'cancel');
-    expect(existsSync(file), 'annullato, il file resta').toBe(true);
-  } finally {
-    await ripristina(app);
   }
 });
 
@@ -150,7 +117,7 @@ test('una cartella dice quanti elementi contiene; fuori dalla cartella personale
   expect(vuoto.output.saltati[0].perche).toBe('non c\'è');
 });
 
-test('un comando del terminale che cancella senza cestino vuole la parola «conferma» anche a compito pulito', async ({ app }) => {
+test('un comando del terminale che cancella senza cestino vuole la parola «conferma»', async ({ app }) => {
   const dir = cartellaInCasa('filo-rm-');
   const file = join(dir, 'prova.txt');
   writeFileSync(file, 'x');

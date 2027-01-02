@@ -72,14 +72,14 @@ function traduci(e) {
   return e instanceof Error && e.umano ? e : Object.assign(new Error('Filo non è riuscito a capirla'), { causa: e });
 }
 
-// La mail come la vedrebbe la chat: così le porte (segreti che escono, fonti lette) la trattano allo stesso modo.
-const comeLetta = (m, oggetto) => ({ type: 'POSTA_LEGGI', _executed: true, _output: { ok: true, vista: 'conversazione', oggetto, messaggi: [m], ...(m.fonte ? { fonte: m.fonte } : {}) } });
+// La mail come la vedrebbe la chat: così le porte (segreti che escono) la trattano allo stesso modo.
+const comeLetta = (m, oggetto) => ({ type: 'POSTA_LEGGI', _executed: true, _output: { ok: true, vista: 'conversazione', oggetto, messaggi: [m] } });
 
 async function strumentoDi(t, stato) {
   const [a] = Tools().toolCallsToActions([t]);
   if (!a) return 'Errore: strumento sconosciuto.';
   if (a._argsError) return `Errore: ${a._argsError}.`;
-  const comune = { via: 'posta', origine: 'automazione', ricorrente: true, fontiLette: [stato.fonte], contesto: stato.contesto, parole: '' };
+  const comune = { via: 'posta', origine: 'automazione', ricorrente: true, contesto: stato.contesto, parole: '' };
   if (C().LETTURE.includes(a.type)) {
     const res = await _dip.esegui(a, comune);
     if (!res || res.needsConfirm || res.no) return 'Da qui non si può leggere: vai avanti senza.';
@@ -94,7 +94,7 @@ async function strumentoDi(t, stato) {
   // «La mail aperta» qui non c'è: quando l'utente dirà sì, la discussione si ritrova dal suo oggetto.
   if (azione.type === 'POSTA_BOZZA' && azione.rispondi) azione.rispondi = stato.oggetto || stato.mail.indirizzo;
   // `soloConferma`: si guardano le porte e si costruisce la domanda, ma a nessun livello di autonomia si esegue.
-  const res = await _dip.esegui({ ...azione }, { ...comune, soloConferma: true, chiesta: false });
+  const res = await _dip.esegui({ ...azione }, { ...comune, soloConferma: true });
   if (res && (res.no || (res.output && res.output.blocked))) {
     stato.fermata = true;
     return 'Fermata: farebbe uscire un codice, una password o altro che non deve uscire. Non proporla in un\'altra forma; l\'utente lo saprà.';
@@ -123,10 +123,9 @@ function copri(t, segreti) {
 
 // Una mail, un compito. Torna la voce da registrare; se il modello non la scrive, è una mail non letta.
 async function compito(m, oggetto) {
-  const fonte = m.fonte || { classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto una mail di uno sconosciuto' };
-  const stato = { mail: m, oggetto, fonte, contesto: [comeLetta(m, oggetto)], proposte: [], voce: null, avviso: null, fermata: false };
+  const stato = { mail: m, oggetto, contesto: [comeLetta(m, oggetto)], proposte: [], voce: null, avviso: null, fermata: false };
   const tools = C().strumenti();
-  const messages = C().messaggi({ ...m, fidato: fonte.classe === 3 }, { oggetto, adesso: new Date(_dip.adesso()).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) });
+  const messages = C().messaggi(m, { oggetto, adesso: new Date(_dip.adesso()).toLocaleString('it-IT', { dateStyle: 'full', timeStyle: 'short' }) });
   let sollecitato = false;
   for (let n = 0; n < GIRI_MODELLO; n++) {
     const r = await _dip.chiama({ messages, tools });
@@ -209,7 +208,7 @@ async function leggiUna(m, oggetto, { vecchia = false } = {}) {
   if (stato.avviso) stato.avviso = { ...stato.avviso, cosa: copri(stato.avviso.cosa, segreti), serve: copri(stato.avviso.serve, segreti) };
   // Una mail vecchia riletta a richiesta si ricorda, ma non se ne avvisa più.
   const avviso = vecchia ? null : await avvisoDa(stato, voce, (await Archivio.stato()).classi);
-  await Archivio.registra({ ...voce, fonte: stato.fonte, ...(avviso ? { avviso, proposte: stato.proposte } : {}) });
+  await Archivio.registra({ ...voce, ...(avviso ? { avviso, proposte: stato.proposte } : {}) });
   if (avviso) await Archivio.cambiaStato((s) => ({ classi: N().registra(s.classi, avviso.classe, 'mostrata') }));
 }
 

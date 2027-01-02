@@ -345,9 +345,8 @@ async function generateDashboardFromInputs(inputs, { precedente = null } = {}) {
   return { message, suggestions, ts: new Date().toISOString(), ...(linkDaConfermare.length ? { linkDaConfermare } : {}), ...(senzaVerdetto ? { senzaVerdetto } : {}) };
 }
 
-// La home legge testo di altri (titoli di schede e di pagine salvate, notifiche, conversazioni, cose successe): per la
-// porta è un compito contaminato (#1505). Un indirizzo che compare in schede, salvate o cronologia si apre; uno composto
-// dal modello chiede l'OK, e un codice letto lì non esce. `parole` = quello che l'utente ha scritto, che può uscire.
+// La home legge testo di altri (titoli di schede e di pagine salvate, notifiche, conversazioni, cose successe):
+// un indirizzo che compare in schede, salvate o cronologia si apre (#1505); uno composto dal modello chiede l'OK, e un codice letto lì non esce. `parole` = quello che l'utente ha scritto, che può uscire.
 function contestoDellaHome(inputs) {
   const p = (inputs && inputs.payload) || {};
   // La memoria c'è perché le lezioni, scritte anche da chat che avevano letto una pagina, ora stanno lì (#1565).

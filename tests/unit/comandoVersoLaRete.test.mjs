@@ -19,7 +19,7 @@ const WIN = { win: true, maiuscole: true, cwd: 'C:\\Users\\u', home: 'C:\\Users\
 const SHELL = { bash: SH, powershell: { ...WIN, shell: 'powershell' }, cmd: { ...WIN, shell: 'cmd' } };
 const leggi = (comando, ctx = SH) => A.leggi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
 const oltre = (comando, { ctx = SH, domanda = '' } = {}) => X.valutaUscita({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }, { azioni: [], domanda }).oltre || '';
-const fonte = (comando, ctx = SH) => AL.fonteDi({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx, _output: { stdout: 'risposta' } });
+const inRete = (comando, ctx = SH) => X.comandoInRete({ comando, _perimetro: ctx });
 
 test('un sito che non si sa leggere si dichiara, in ogni shell: gruppi di curl, nomi che non sono di un computer', () => {
   for (const [nome, ctx] of Object.entries(SHELL)) {
@@ -99,12 +99,11 @@ test('i numeri e i file di un comando qualunque non sono siti', () => {
 
 test('un nome di programma di rete conta solo dove lancia un programma', () => {
   for (const comando of ['cat ~/.ssh/config', 'ls ping', 'cat ping', 'grep -r host src/', 'rg curl', 'git commit -m "curl e ping"', 'git submodule status','tar czf x.tgz ping']) {
-    assert.equal(X.comandoInRete({ comando, _perimetro: SH }), false, comando);
-    assert.notEqual((fonte(comando) || {}).chiave, 'web:comando', comando);
+    assert.equal(inRete(comando), false, comando);
   }
   for (const comando of ['ping a.example', '/usr/bin/curl x', 'sudo curl x', 'echo x | xargs curl', 'time ping x', 'H=x.example; curl $H', 'bash -c "curl x"',
     'git -C progetto pull raccolta.example:p', 'git --no-pager fetch raccolta.example:p', 'git -c a.b=c clone raccolta.example:p']) {
-    assert.equal(fonte(comando).chiave, 'web:comando', comando);
+    assert.equal(inRete(comando), true, comando);
   }
 });
 
@@ -136,7 +135,7 @@ test('un curl che la shell lancia si vede anche quando le virgolette sembrano co
         const dove = `${nome}${ctx ? '' : ' (shell ignota)'}: ${comando}`;
         assert.ok(l.indirizzi.some((u) => u.startsWith(`http://${SITO}`)), dove);
         assert.equal(l.rete, true, dove);
-        if (ctx) assert.equal(fonte(comando, ctx).chiave, 'web:comando', dove);
+        if (ctx) assert.equal(inRete(comando, ctx), true, dove);
       }
     }
   }

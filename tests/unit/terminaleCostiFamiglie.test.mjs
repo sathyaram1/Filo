@@ -15,7 +15,6 @@ for (const f of ['constants.js', 'contenutoEsterno.js', 'cmdClassify.js', 'urlNa
 }
 const C = globalThis.SN_CMD_CLASSIFY;
 const AL = globalThis.SN_ACTION_LEVELS;
-const A = globalThis.SN_AUTONOMIA;
 
 const casa = '/home/anna';
 const qui = `${casa}/progetto`;
@@ -87,10 +86,7 @@ test('estrarre dove non c\'è niente da perdere non vale come cancellare per sem
     ['7z x tool.7z -y -onuova', lin()],
   ];
   for (const [cmd, ctx] of casi) {
-    const a = { type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: ctx };
-    const ing = AL.ingressi(a, { richiesta: cmd });
-    assert.ok(AL.costoFor(a) < 4, `${cmd}: costo ${AL.costoFor(a)}`);
-    assert.notEqual(A.decideDettaglio({ ...ing, livello: 'default', stato: 'contaminato' }).risposta, 'no', cmd);
+    assert.ok(finale(cmd, ctx) < 4, `${cmd}: costo ${finale(cmd, ctx)}`);
   }
   // Dove i file ci sono già resta il costo di chi può perderli.
   assert.equal(finale('tar xzf tool.tar.gz', lin()), 4);

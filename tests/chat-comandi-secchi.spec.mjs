@@ -3,7 +3,7 @@
 // La regola pura: tests/unit/giroChiudeIlTurno.test.mjs.
 
 import { test, expect } from './fixtures/electron.mjs';
-import { home, modelloFinto, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
+import { home, modelloFinto, guardianoPassa, chiedi, chiamateAlModello, ripristina } from './helpers/chatFinta.mjs';
 import { livelloAutonomia } from './helpers/autonomia.mjs';
 
 const SECONDO_GIRO = 'Questa frase arriva solo da un secondo giro.';
@@ -127,6 +127,7 @@ test('«apri questa pagina» senza parole: una chiamata sola, la scheda si apre 
     { text: '', toolCalls: [{ id: 'n1', name: 'NAVIGA', arguments: JSON.stringify({ url }) }] },
     { text: SECONDO_GIRO },
   ]);
+  await guardianoPassa(app);
   await chiedi(page, 'apri la posta');
 
   await expect(shell.locator('.tab')).toHaveCount(2, { timeout: 10_000 });
@@ -141,7 +142,7 @@ test('«apri questa pagina» senza parole: una chiamata sola, la scheda si apre 
 test('un\'azione che chiede conferma: una chiamata sola, col popup e il pulsante in chat', async ({ app }) => {
   test.setTimeout(60_000);
   const page = await home(app);
-  // A Conservativo il costo 2 chiede anche a compito pulito (#530).
+  // A Prudente il costo 2 chiede.
   await livelloAutonomia(app, 'conservativo');
   await modelloFinto(app, [
     { text: '', toolCalls: [{ id: 'f1', name: 'INVIA_FEEDBACK', arguments: '{"testo":"Il timer non suona.","titolo":"Timer muto"}' }] },
@@ -215,8 +216,7 @@ test('un timer messo dopo una ricerca non chiude il turno: il modello dice ancor
   const page = await home(app);
   await ricercaFinta(app);
   await modelloFinto(app, [
-    // #533 — il timer viene dopo la ricerca: la richiesta lo dichiara prima di leggere.
-    { text: '', toolCalls: [{ id: 'd1', name: 'filo_su_di_se', arguments: '{"azione":"dichiara","uscite":["promemoria"]}' }, { id: 'w1', name: 'CERCA_WEB', arguments: '{"query":"quando piove domani"}' }] },
+    { text: '', toolCalls: [{ id: 'w1', name: 'CERCA_WEB', arguments: '{"query":"quando piove domani"}' }] },
     { text: '', toolCalls: [{ id: 's1', ...timer(900, 'Pioggia') }] },
     { text: 'Domani piove alle 15: timer messo.' },
   ]);

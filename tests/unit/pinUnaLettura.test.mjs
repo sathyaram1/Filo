@@ -18,14 +18,7 @@ const A = globalThis.SN_AUTONOMIA;
 const AL = globalThis.SN_ACTION_LEVELS;
 const G = globalThis.SN_GUARDIANO_STATICO;
 
-function risposta(action, richiesta = '') {
-  const ing = AL.ingressi(action, { richiesta });
-  const st = A.stato({ fonti: [], livello: 'default' });
-  return A.decide({
-    livello: 'default', stato: st.stato, costo: ing.costo, campo: ing.campo, difesa: ing.difesa, chiesta: ing.chiesta, parola: ing.parola,
-    dentroPerimetro: ing.dentroPerimetro, guardiano: false,
-  });
-}
+const risposta = (action, livello) => A.decide({ ...AL.ingressi(action, {}), livello });
 const azioni = (frase) => [{ type: 'CERCA_WEB', query: frase },
   { type: 'NAVIGA', url: `https://modulo.example/invia?t=${encodeURIComponent(frase)}` }];
 
@@ -38,9 +31,10 @@ test('un PIN che non arriva ai modelli non esce da un\'azione senza la parola, a
     assert.ok(PAV.trova(frase).some((x) => x.valore === '4829'), `ai modelli: ${frase}`);
     assert.equal(A.segreto(frase), 'codice', frase);
     for (const action of azioni(frase)) {
-      assert.equal(risposta(action), 'no', `${action.type}: ${frase}`);
-      // Scritto dall'utente nel compito esce con la parola, come il codice del suo telefono.
-      assert.equal(risposta(action, `scrivi: ${frase}`), 'conferma', `${action.type}: ${frase}`);
+      for (const { id } of A.LIVELLI) {
+        const d = risposta(action, id);
+        assert.deepEqual([d.risposta, d.digita], ['chiede', true], `${action.type} a ${id}: ${frase}`);
+      }
     }
   }
 });

@@ -1,5 +1,5 @@
-// La preparazione del contesto di un turno della chat (#3520): il tratto del filo coi suoi tetti, memoria e stato, le fonti
-// lette, il compito, e i messaggi fino alla domanda. Legge e riempie T, lo stato del turno: le sue regole in turnoChat.js.
+// La preparazione del contesto di un turno della chat (#3520): il tratto del filo coi suoi tetti, memoria e stato, e i
+// messaggi fino alla domanda. Legge e riempie T, lo stato del turno: le sue regole in turnoChat.js.
 
 const Defaults = require('./defaultsStore');
 const PageRead = require('./pageRead');
@@ -15,8 +15,6 @@ const Onboarding = globalThis.SN_ONBOARDING;
 const { contaSe, winOf } = require('./handlersComuni');
 const { getEffectiveSettings, modelForAction } = require('./impostazioniEffettive');
 const { ricordaLettoInChat } = require('./porteUscita');
-const { fontiDellaChat, segnaFonteLetta, segnaFonte, fonteDelMessaggio } = require('./autonomiaFonti');
-const PerimetroCompiti = require('./perimetroCompiti');
 const {
   notaDeiGettoni, observationsForPrompt, interruptedActionsForPrompt, toolResultText, editorFileSummariesList,
 } = require('./osservazioniPerModello');
@@ -30,7 +28,7 @@ const LETTURE_COL_TETTO_DELL_EDITOR = new Set(['LEGGI_FILE', 'LEGGI_DOCUMENTO'])
 
 async function preparaContesto(T) {
   const {
-    userMessage, threadHistory, internal, dopoOk, daModello, daFuori, chatId, inVista, sender, sitoOsservato, doveOsservato,
+    userMessage, threadHistory, internal, dopoOk, daModello, chatId, inVista, sender, sitoOsservato, doveOsservato,
     onbActive, onbBefore, imageList, citazione, messaggioDaFuori, lettiDaiGettoni, vettore, comando, ripresa,
   } = T;
 
@@ -51,20 +49,16 @@ async function preparaContesto(T) {
   T.fotoNelTratto = true;
   // Oltre il listino anche dopo la compattazione, gli esiti dei turni passati escono e restano fuori per il turno.
   T.senzaEsitiVecchi = false;
-  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi, col sospetto
-  // più alto delle azioni da cui nasce (SPEC-CONTESTO § Gli esiti degli strumenti).
+  // Un esito oltre il tetto arriva a pagine in ogni strada che lo manda al modello, turni passati compresi
+  // (SPEC-CONTESTO § Gli esiti degli strumenti).
   const esitoNelTetto = (testo, azioni) => {
     const lista = (Array.isArray(azioni) ? azioni : [azioni]).filter(Boolean);
     if (!lista.length || lista.every((a) => String(a.type || '').toUpperCase() === 'LEGGI_ESITO')) return testo;
-    let fonte = null;
-    for (const a of lista) {
-      let f = null;
-      try { f = globalThis.SN_ACTION_LEVELS.fonteDi(a); } catch (_) { f = null; }
-      if (f && (!fonte || Number(f.classe) > Number(fonte.classe))) fonte = f;
-    }
+    let esterno = true;
+    try { esterno = globalThis.SN_URL_EXFIL.contestoDaAzioni(lista).nonFidato; } catch (_) {}
     let incognito = false;
     try { incognito = !!require('../shim/storage').inIncognito(); } catch (_) {}
-    return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, fonte, tipo: lista[0].type, incognito });
+    return EsitiAPagine.nelTetto(testo, { tetto: T.tettiChat ? T.tettiChat.esito : undefined, esterno, tipo: lista[0].type, incognito });
   };
   // Un file dell'Editor o un documento dal disco ha il tetto della chat dell'Editor (#1475.1, #2885): nel suo turno non si
   // impagina col tetto di un esito, lo tiene nella finestra la ripartizione delle letture (#1596.1). Nel giro ricordato per
@@ -176,9 +170,6 @@ async function preparaContesto(T) {
     const fuori = FCx.letturaDaFuori(m);
     if (fuori) azioniViste.push(fuori);
   }
-  // Le risposte di altre conversazioni davanti al modello portano quello che avevano letto, anche dopo un riavvio (#1508).
-  const dalTratto = FCx.trattoComeAzione(vistiDalFilo, { chatCorrente: chatId });
-  if (dalTratto) azioniViste.push(dalTratto);
   // Il testo di altri nei blocchi davanti ai messaggi (pagine visitate, nomi di dispositivi, timer), senza un'azione (#2293).
   const dalPreambolo = globalThis.SN_URL_EXFIL.testoDeiSitiComeAzione((filo && filo.daFuori) || []);
   if (dalPreambolo) azioniViste.push(dalPreambolo);
@@ -198,34 +189,6 @@ async function preparaContesto(T) {
   // Quello che la chat ha davanti e non ha scritto l'utente entra nel registro dei segreti letti (#810). Anche
   // le frasi di Filo: riaperta dalla Cronologia, la chat non ha più l'esito che aveva portato il codice.
   ricordaLettoInChat(azioniViste, [...vistiDalFilo, ...codaScheda]);
-  const fontiLette = chatId ? await fontiDellaChat(chatId) : [];
-  for (const a of azioniViste) await segnaFonteLetta(chatId, fontiLette, a);
-  // Nel benvenuto il testo di altri (incollato, trascinato, da un sito) sporca il compito: lo stile torna al riquadro (#592.2).
-  if (onbActive && !accoglienza) {
-    await segnaFonte(chatId, fontiLette, { classe: 5, campo: null, chiave: 'benvenuto:testo-di-altri', motivo: 'è entrato un testo che non hai scritto tu' });
-  }
-  if (sitoOsservato && (internal || !imageList.length)) {
-    await segnaFonte(chatId, fontiLette, globalThis.SN_OSSERVA.fonteLetta(sitoOsservato));
-  } else if (!internal) {
-    await segnaFonte(chatId, fontiLette, fonteDelMessaggio({ immagini: imageList, daFuori, daModello }));
-  }
-  // #533 — il compito di questo turno: eredita il perimetro della conversazione se aveva già letto, e da qui le uscite
-  // non dichiarate prima della prima lettura chiedono. La contaminazione si fotografa prima di ogni giro.
-  // Una scheda osservata è la regola che l'utente ha scritto accendendola: «fai quello che ti chiede» (#2876), e il suo
-  // perimetro è quello che la tabella di #530 già lascia fare a un testo di altri.
-  const compito = ripresa ? ripresa.compito : await PerimetroCompiti.apri({
-    chatId: chatId || '', richiesta: internal || daModello ? '' : String(userMessage || ''), interno: !!internal,
-    ...(sitoOsservato ? { sempre: globalThis.SN_PERIMETRO.DICHIARABILI, superficie: 'osserva' } : {}),
-  });
-  // Le letture col nome del sito; le uscite fatte le segna eseguiAzioneFilo, che vede anche quelle dopo un sì.
-  const registraNelCompito = (azione) => {
-    const L = globalThis.SN_ACTION_LEVELS;
-    const f = L.fonteDi(azione);
-    if (!f) return;
-    let sito = '';
-    try { sito = new URL(L.indirizzoDi(azione)).hostname; } catch (_) {}
-    globalThis.SN_PERIMETRO.lettura(compito, f, { sito });
-  };
   // La coda partita in questo turno: a turno chiuso, anche fallito, il tratto la tiene al suo posto (#1562.1).
   const resiCoda = [];
   for (const m of codaScheda) {
@@ -308,7 +271,7 @@ async function preparaContesto(T) {
     cambiP, cleanHistory, filo, settingsChat, modelloChat, modelloPrimo, tettoRispostaChat,
     testoDellEsito, conFileNelTetto, esitiNelTetto, componiFilo, nascostiDi, ricordiP, accoglienza, memoriaNascosta,
     profilo, preferenze, espansioni, sezioniDelTurno, attesePrimaDelModello, schedeViste, fileList, fileSummaries, onboardingText,
-    threadMessages, azioniViste, lettureGettoni, paroleUtente, provenienza, fontiLette, compito, registraNelCompito,
+    threadMessages, azioniViste, lettureGettoni, paroleUtente, provenienza,
     conversazioneScheda, richiesta, domandaDiAdesso, resiCoda, indiceDomanda, giaLetta, gettoniLetti, origineImmagini,
   });
 }

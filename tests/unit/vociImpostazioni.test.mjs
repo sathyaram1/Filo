@@ -204,8 +204,6 @@ test('sentinella: ogni voce delle pagine si cambia dalla chat, e la chiave la sc
 // #835 — Filo cambia QUALSIASI impostazione: una foglia di DEFAULT_SETTINGS senza una chiave di IMPOSTA_PREFERENZA che
 // la scriva sta qui col suo perché. Un oggetto vuoto (themeTokens, modelRegistry) è una foglia; «x.» vale per tutto x.
 const FUORI_DALLA_CHAT = {
-  'autonomia.manopole': 'le manopole dei campi arrivano con la posta (#530): finché non c\'è, nessuna pagina le mostra e nessun lavoro le legge',
-  'autonomia.fonti': 'la fiducia nelle singole fonti arriva con la posta (#530): finché non c\'è, nessuna pagina la mostra e nessun lavoro la sposta',
   modelRegistry: 'il registro dei modelli si cura nella pagina Modelli: cambiarlo dalla chat aspetta una decisione dell\'owner',
   defaultModelTests: 'sono le misure del pulsante «Prova» (latenza, velocità), non una scelta: le scrive la prova',
   'pricing.': 'i prezzi dei modelli servono ai conti e nessuna pagina li scrive',
@@ -620,7 +618,7 @@ test('#1117: il livello di autonomia ha la sua voce in Preferenze, si legge col 
   assert.equal(voce.chiave, 'autonomia');
   assert.equal(voce.conferma, true);
   assert.ok(V.PAGINE.preferences.gruppi.autonomia === 'autonomia.livello', 'la voce sta sulla sezione #autonomia di Preferenze');
-  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'default']]) {
+  for (const [salvato, atteso] of [[undefined, 'default'], ['conservativo', 'conservativo'], ['automatico', 'automatico'], ['yolo', 'automatico']]) {
     const info = A.infoLivello(atteso);
     const { righe } = V.righePerModello({ autonomia: { livello: salvato } }, { cerca: 'su che livello di autonomia sei?' });
     const riga = righe.find((r) => r.startsWith('- livello di autonomia'));

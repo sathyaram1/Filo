@@ -55,6 +55,7 @@
   <script src="filo://shared/pagineFilo.js"></script>
   <script src="filo://shared/cambi.js"></script>
   <script src="filo://shared/menuImpostazioni.js"></script>
+  <script src="filo://shared/spiegazioni.js"></script>
   <script src="filo://shared/filoFinestraModello.js"></script>
   <script src="filo://shared/paroleDellUtente.js"></script>
   <script src="filo://shared/filoContesto.js"></script>
@@ -283,10 +284,9 @@
 
     <section id="autonomia">
       <h2 id="autonomiaTitolo">Autonomia di Filo</h2>
-      <p class="sn-muted">Filo fa da solo quello che può disfare. Quando legge cose scritte da altri, fa meno. Tu scegli con un livello quanto si fida.</p>
       <div class="sn-cookie-modes" id="autonomiaLivelli" role="radiogroup" aria-labelledby="autonomiaTitolo"></div>
-      <p class="sn-muted" id="autonomiaLetture"></p>
       <p class="sn-muted" id="autonomiaSempre"></p>
+      <p class="sn-muted" id="autonomiaSpento" hidden></p>
       <span id="autonomiaHint" class="sn-saved-indicator" aria-live="polite">Salvato</span>
     </section>
 
@@ -496,7 +496,7 @@
         </label>
       </div>
       <h3 class="fid-gruppo">Mittenti fidati <span class="fid-conto" id="fidatiMittentiConto"></span></h3>
-      <p class="sn-muted">Le loro mail non contano come scritte da uno sconosciuto. Ci sono gli indirizzi a cui hai scritto, che Filo trova nella cartella Inviati di Gmail, e quelli che segni tu.</p>
+      <p class="sn-muted">Quando legge una loro mail, Filo sa che ti fidi di chi l'ha scritta. Ci sono gli indirizzi a cui hai scritto, che Filo trova nella cartella Inviati di Gmail, e quelli che segni tu.</p>
       <div id="fidatiMittenti" class="mem-box fid-box"></div>
       <form class="fid-aggiungi" id="fidatiMittenteForm" autocomplete="off">
         <input type="text" id="fidatiMittenteNuovo" placeholder="indirizzo@esempio.it" aria-label="Indirizzo da segnare come fidato" />
@@ -504,7 +504,7 @@
       </form>
       <p class="fid-errore" id="fidatiMittenteErrore" hidden></p>
       <h3 class="fid-gruppo">Siti fidati <span class="fid-conto" id="fidatiSitiConto"></span></h3>
-      <p class="sn-muted">Quello che Filo legge in questi siti non conta come scritto da uno sconosciuto. Va bene per un sito con un autore solo, come quello della tua banca.</p>
+      <p class="sn-muted">Quando legge una loro pagina, Filo sa che ti fidi di quel sito. Va bene per un sito con un autore solo, come quello della tua banca.</p>
       <div id="fidatiSiti" class="mem-box fid-box"></div>
       <form class="fid-aggiungi" id="fidatiSitoForm" autocomplete="off">
         <input type="text" id="fidatiSitoNuovo" placeholder="bancaesempio.it" aria-label="Sito da segnare come fidato" />

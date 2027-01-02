@@ -11,8 +11,6 @@
     MESSAGGIO: 'messaggio',
     CHAT_CHIUSA: 'chat.chiusa',
     CHAT_TITOLO: 'chat.titolo',
-    // Ciò che la chat ha letto, come classi di fonte (#530): ripresa dall'archivio non riparte pulita.
-    CHAT_FONTI: 'chat.fonti',
     // Nascosta dall'utente (#1295): esce dalla home e da ciò che Filo ha davanti, resta nel filo e si rimette.
     CHAT_NASCOSTA: 'chat.nascosta',
     NAVIGAZIONE: 'navigazione',
@@ -64,8 +62,6 @@
       case TIPI.CHAT_CHIUSA:
       case TIPI.CHAT_TITOLO:
         return stringa(ev.chat);
-      case TIPI.CHAT_FONTI:
-        return stringa(ev.chat) && Array.isArray(ev.fonti);
       case TIPI.CHAT_NASCOSTA:
         return stringa(ev.chat) && typeof ev.nascosta === 'boolean';
       case TIPI.MESSAGGIO:
@@ -371,21 +367,6 @@
         if (!c) break;
         if (ev.nascosta) c.nascosta = true; else delete c.nascosta;
         break;
-      case TIPI.CHAT_FONTI: {
-        if (!c) break;
-        // L'ora di una fonte è quella della sua ultima lettura: la compattazione fa scadere quelle uscite dal tratto
-        // (SPEC-CONTESTO § Il sospetto non passa nel riassunto), e una riletta dopo deve tornare a contare.
-        const prima = Array.isArray(c.fonti) ? c.fonti : [];
-        const valide = ev.fonti.filter((f) => f && typeof f === 'object' && Number.isInteger(f.classe));
-        const nuove = [];
-        for (const f of valide) {
-          const ts = typeof f.ts === 'string' ? f.ts : ev.ts;
-          const gia = prima.find((p) => p.chiave === f.chiave && p.classe === f.classe);
-          if (gia) { if (!(Date.parse(gia.ts) >= Date.parse(ts))) gia.ts = ts; } else nuove.push({ ...f, ts });
-        }
-        c.fonti = prima.concat(nuove);
-        break;
-      }
       case TIPI.NAVIGAZIONE:
         if (coperto(stato, ev)) return { nuovo: true, tolti: 1 };
         stato.pagine.set(ev.id, {
@@ -527,7 +508,6 @@
     const E = global.SN_ESITO;
     const copia = (m) => (E && m && Array.isArray(m.actions) && Array.isArray(m.esiti) ? { ...m, actions: E.nomiFatti(m.actions, m.esiti) } : { ...m });
     const out = { ...c, messages: c.messages.map(copia) };
-    if (Array.isArray(c.fonti)) out.fonti = c.fonti.map((f) => ({ ...f }));
     delete out._pos;
     delete out._disp;
     delete out._ids;

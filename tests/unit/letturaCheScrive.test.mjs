@@ -156,14 +156,14 @@ test('uniq e tree che scrivono su un file che c\'è già lo sostituiscono: 3, co
   assert.equal(C.classify('echo x | uniq - progetto/package.json', ctx), 3);
 });
 
-test('il cammino della decisione: a livello Normale e compito contaminato questi comandi non partono da soli', () => {
+const daSoloANormale = (costo) => A.decide({ livello: 'default', costo }).risposta === 'si';
+test('il cammino della decisione: a livello Normale questi comandi li guarda il guardiano, o chiedono', () => {
   const cmds = [['where -InputObject 1 { Start-Process calc }', PS], ['arch -arm64 zsh -c id', MAC],
     ['echo x | uniq - Documenti/tesi.txt', LINUX], ['uniq a.txt Documenti/tesi.txt', LINUX], ['tree -o out.txt', LINUX],
     ['git status', { ...LINUX, gitLancia: () => 'si' }]];
   for (const [comando, ctx] of cmds) {
     const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
-    const d = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' });
-    assert.notEqual(d.risposta, 'si', `«${comando}» (costo ${costo}) partirebbe senza domanda`);
+    assert.equal(daSoloANormale(costo), false, `«${comando}» (costo ${costo}) partirebbe da solo`);
   }
 });
 
@@ -197,8 +197,7 @@ test('sentinella: ogni lettura di git sta nella tabella delle forme che scrivono
         assert.ok(C.classify(comando, ctx) >= minimo, `git ${nome}: «${comando}» deve essere almeno ${minimo}`);
         if (!ctx) continue;
         const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx });
-        const d = A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' });
-        assert.notEqual(d.risposta, 'si', `«${comando}» partirebbe senza domanda`);
+        assert.equal(daSoloANormale(costo), false, `«${comando}» partirebbe da solo`);
       }
     }
   }
@@ -426,7 +425,7 @@ test('git: un programma d\'avvio che una lettura fa partire fa chiedere; quelli 
     for (const cmd of ['git status', 'git diff']) {
       assert.equal(C.classify(cmd, ctx(ostile)), 2, cmd);
       const costo = AL.costoFor({ type: 'ESEGUI_COMANDO', comando: cmd, _perimetro: ctx(ostile) });
-      assert.notEqual(A.decideDettaglio({ livello: 'default', stato: 'contaminato', costo, campo: 'terminale' }).risposta, 'si', cmd);
+      assert.equal(daSoloANormale(costo), false, cmd);
     }
     assert.equal(C.classify('git status', ctx(dev)), 1, 'un repository con un hook di commit resta una lettura libera');
     // Il programma parte davvero a git status: senza la sonda sarebbe codice qualunque, senza domanda.

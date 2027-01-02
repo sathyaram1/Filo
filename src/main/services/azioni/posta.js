@@ -51,16 +51,12 @@ async function azionePosta(action, { sender }) {
     out.messaggi = out.messaggi.slice(-MAX_MAIL).map((m) => (m && typeof m.testo === 'string' && m.testo.length > MAX_TESTO_MAIL
       ? { ...m, testo: m.testo.slice(0, MAX_TESTO_MAIL), troncato: true } : m));
   }
-  // La classe della lettura è quella del mittente peggiore: un fidato non copre uno sconosciuto nella stessa pagina.
-  const peggiore = F().peggiore([...(out.messaggi || []), ...(out.righe || [])].map((x) => x && x.fonte));
-  if (peggiore) out.fonte = peggiore;
   if (Array.isArray(out.fidatiNuovi) && out.fidatiNuovi.length) broadcastToFiloPages({ type: MSG.FIDUCIA_CAMBIATA });
   // La bozza pronta è un risultato su cui l'utente agisce (la va a rileggere): in chat è un bottone.
   return { executed: out.ok === true, kept: type === 'POSTA_BOZZA' && out.ok === true, output: out };
 }
 
 // La memoria del giro in sottofondo (#535): non apre la scheda, e risponde anche a giro spento.
-const SCONOSCIUTA = Object.freeze({ classe: 5, campo: 'posta', chiave: 'posta:?', motivo: 'ho letto la memoria della posta' });
 async function azioneMemoria(action) {
   const Archivio = require('../postaArchivio');
   const query = String(action.query ?? '').trim();
@@ -70,7 +66,6 @@ async function azioneMemoria(action) {
     ok: true, memoria: true, query, totale: voci.length, nonLette: nonLette.length,
     inCorso: g.cercando || !!(g.coda && !g.coda.finito), testo: globalThis.SN_POSTA_MEMORIA.sezioneChat(voci, { domanda: query }),
   };
-  if (voci.length) output.fonte = F().peggiore(voci.map((v) => v.fonte || SCONOSCIUTA));
   return { executed: true, kept: false, output };
 }
 

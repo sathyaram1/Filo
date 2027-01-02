@@ -1,9 +1,8 @@
 // Il banco della corsia veloce (#3178): le domande VERE del catalogo (src/shared/corsiaVeloce.js) sui casi etichettati
 // di scripts/lib/casi-corsia.json, a uno o più modelli a decisioni via OpenRouter. Chiama modelli veri: si lancia a
 // richiesta, mai fra le prove. Stampa e non scrive niente. Chi cambia il catalogo lo rilancia e mette l'esito nel report.
-// Le domande sul turno (#3269, src/shared/domandeTurno.js) viaggiano nella stessa chiamata e hanno i casi loro. `--parole`
-// prova un modello linguistico sulle famiglie, come fa la chat quando il classificatore non c'è.
-// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95] [--parole <modello>]
+// Le domande sul turno (#3269, src/shared/domandeTurno.js) viaggiano nella stessa chiamata e hanno i casi loro.
+// Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -22,8 +21,7 @@ const D = globalThis.SN_DOMANDE_TURNO;
 const K = globalThis.SN_CONST;
 
 export const CASI = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-corsia.json'), 'utf8'));
-// `ricordi`: serve (true), non serve (false), va bene tutto (null). `chiede`: le famiglie chieste; `anche`: quelle che
-// una persona direbbe chieste a sua volta, e non contano né come giuste né come sbagliate.
+// `ricordi`: serve (true), non serve (false), va bene tutto (null).
 export const CASI_TURNO = JSON.parse(fs.readFileSync(path.join(qui, 'lib', 'casi-domande-turno.json'), 'utf8'));
 // `manca` e `basta`: [messaggio, azioni fatte], secondo che dopo quelle azioni resti o no qualcosa di chiesto (#3760).
 // `domande`: chiedono solo una risposta, e l'azione fatta ha cambiato qualcosa; `mostrate`: l'azione ha mostrato la cosa cercata (#2593.1).
@@ -53,31 +51,15 @@ async function conRitento(fn) {
   return { r: null, errore };
 }
 
-// Le domande sul turno, caso per caso. `leggiCaso(caso)` → { cercaRicordi, famiglie, ms, probabilita }: il classificatore,
-// o il modello linguistico (che dei ricordi non sa niente: `cercaRicordi` null).
-async function bancoTurno(modello, leggiCaso, casi = CASI_TURNO) {
+// La domanda sui ricordi, caso per caso.
+export async function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
   const righe = [];
   for (const caso of casi) {
-    const { r, errore } = await conRitento(() => leggiCaso(caso));
-    righe.push(r ? { ...caso, ...r } : { ...caso, errore: errore || 'nessuna risposta' });
+    const { r, errore } = await conRitento(() => chiedi(modello, D.richiesta(caso.m)));
+    righe.push(r ? { ...caso, cercaRicordi: D.leggi(r.answers).ricordi, ms: r.ms, costoUsd: r.costoUsd,
+      probabilita: globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers.r_ricordi) } : { ...caso, errore: errore || 'nessuna risposta' });
   }
   return { modello, righe };
-}
-export function turnoDi(modello, chiedi, { casi = CASI_TURNO } = {}) {
-  return bancoTurno(modello, async (caso) => {
-    const r = await chiedi(modello, D.richiesta(caso.m));
-    const p = (k) => globalThis.SN_MANAGE_SEARCH.probabilityOf(r.answers[k]);
-    const { ricordi: cercaRicordi, famiglie } = D.leggi(r.answers);
-    return { cercaRicordi, famiglie: famiglie || [], ms: r.ms, costoUsd: r.costoUsd, probabilita: Object.fromEntries(['r_ricordi', ...Object.keys(D.FAMIGLIE).map((f) => `f_${f}`)].map((k) => [k, p(k)])) };
-  }, casi);
-}
-export function paroleDi(modello, scrivi, { casi = CASI_TURNO } = {}) {
-  return bancoTurno(modello, async (caso) => {
-    const r = await scrivi(modello, D.prompt(caso.m));
-    const famiglie = D.leggiTesto(r.testo);
-    if (!famiglie) throw new Error(`risposta non leggibile: ${r.testo.slice(0, 100)}`);
-    return { cercaRicordi: null, famiglie, ms: r.ms, costoUsd: r.costoUsd };
-  }, casi);
 }
 
 // Quante cose chiede il messaggio, come lo decide la chat: il classificatore dove è sicuro, se no la regola sulle parole.
@@ -161,22 +143,15 @@ export function resocontoTurno({ modello, righe }) {
   const fatte = righe.filter((x) => !x.errore);
   const out = [`-- domande sul turno, ${modello}: risposte ${fatte.length}/${righe.length} --`];
   for (const x of righe.filter((y) => y.errore)) out.push(`  SENZA RISPOSTA «${x.m}»: ${x.errore.slice(0, 200)}`);
-  const conP = (x, k) => (x.probabilita && x.probabilita[k] != null ? ` (${x.probabilita[k].toFixed(3)})` : '');
-  if (fatte.some((x) => x.cercaRicordi != null)) {
-    const serve = fatte.filter((x) => x.ricordi === true);
-    const nonServe = fatte.filter((x) => x.ricordi === false);
-    const persi = serve.filter((x) => !x.cercaRicordi);
-    out.push(`ricordi: sì giusti ${serve.length - persi.length}/${serve.length}, sì inutili ${nonServe.filter((x) => x.cercaRicordi).length}/${nonServe.length}`);
-    for (const x of persi) out.push(`  RICORDO PERSO «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
-    for (const x of nonServe.filter((y) => y.cercaRicordi)) out.push(`  RICORDO INUTILE «${corto(x.m)}»${conP(x, 'r_ricordi')}`);
-    const lunghi = fatte.filter((x) => x.m.length > C.MAX_MESSAGGIO).map((x) => x.ms).filter(Number.isFinite);
-    if (lunghi.length) out.push(`  messaggi oltre ${C.MAX_MESSAGGIO} caratteri: ${lunghi.length}, tempo mediano ${sec(quantile(lunghi, 0.5))}`);
-  }
-  const attese = fatte.flatMap((x) => x.chiede.map((f) => ({ x, f })));
-  const torto = fatte.flatMap((x) => x.famiglie.filter((f) => !x.chiede.includes(f) && !(x.anche || []).includes(f)).map((f) => ({ x, f })));
-  out.push(`famiglie: sì giusti ${attese.filter(({ x, f }) => x.famiglie.includes(f)).length}/${attese.length}, sì sbagliati ${torto.length}`);
-  for (const { x, f } of torto) out.push(`  SÌ SBAGLIATO «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
-  for (const { x, f } of attese.filter((y) => !y.x.famiglie.includes(y.f))) out.push(`  mancata «${x.m}» → ${f}${conP(x, `f_${f}`)}`);
+  const conP = (x) => (x.probabilita != null ? ` (${x.probabilita.toFixed(3)})` : '');
+  const serve = fatte.filter((x) => x.ricordi === true);
+  const nonServe = fatte.filter((x) => x.ricordi === false);
+  const persi = serve.filter((x) => !x.cercaRicordi);
+  out.push(`ricordi: sì giusti ${serve.length - persi.length}/${serve.length}, sì inutili ${nonServe.filter((x) => x.cercaRicordi).length}/${nonServe.length}`);
+  for (const x of persi) out.push(`  RICORDO PERSO «${corto(x.m)}»${conP(x)}`);
+  for (const x of nonServe.filter((y) => y.cercaRicordi)) out.push(`  RICORDO INUTILE «${corto(x.m)}»${conP(x)}`);
+  const lunghi = fatte.filter((x) => x.m.length > C.MAX_MESSAGGIO).map((x) => x.ms).filter(Number.isFinite);
+  if (lunghi.length) out.push(`  messaggi oltre ${C.MAX_MESSAGGIO} caratteri: ${lunghi.length}, tempo mediano ${sec(quantile(lunghi, 0.5))}`);
   const ms = fatte.map((x) => x.ms).filter(Number.isFinite);
   const costi = fatte.map((x) => x.costoUsd).filter(Number.isFinite);
   out.push(`tempo: mediana ${sec(quantile(ms, 0.5))}, 90% ${sec(quantile(ms, 0.9))}`
@@ -207,30 +182,12 @@ function chiamataVera(chiave) {
   };
 }
 
-function scritturaVera(chiave) {
-  return async (model, messages) => {
-    const t0 = performance.now();
-    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${chiave}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model, messages, max_tokens: 300, reasoning: { enabled: false }, provider: { ignore: IGNORA, zdr: true, sort: 'latency' }, usage: { include: true } }),
-    });
-    const corpo = await res.text();
-    const ms = Math.round(performance.now() - t0);
-    if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}: ${corpo.slice(0, 300)}`), { status: res.status });
-    const j = JSON.parse(corpo);
-    const costo = Number(j.usage && j.usage.cost);
-    return { testo: String(j.choices?.[0]?.message?.content || ''), ms, costoUsd: Number.isFinite(costo) ? costo : null };
-  };
-}
-
 async function main() {
   const arg = process.argv.slice(2);
   const opzione = (nome) => { const i = arg.indexOf(nome); return i >= 0 ? arg.splice(i, 2)[1] : null; };
   const soglia = opzione('--soglia');
-  const aParole = opzione('--parole');
   const modelli = arg;
-  if (!modelli.length && !aParole) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95] [--parole <modello>]'); process.exit(1); }
+  if (!modelli.length) { console.error('Uso: node scripts/banco-corsia.mjs <modello> [<modello> …] [--soglia 0,95]'); process.exit(1); }
   const chiave = process.env.AGENT_BENCH_OPENROUTER_KEY || process.env.OPENROUTER_API_KEY
     || leggiEnv(path.join(ROOT, 'tests', 'agent', '.env')).OPENROUTER_KEY;
   if (!chiave) { console.error('Manca la chiave di OpenRouter (OPENROUTER_API_KEY, o OPENROUTER_KEY in tests/agent/.env).'); process.exit(2); }
@@ -245,7 +202,6 @@ async function main() {
     }));
     for (const [b, t, c] of lotto) console.log(`${resoconto(b)}\n${resocontoTurno(t)}\n${resocontoCose(c)}\n`);
   }
-  if (aParole) console.log(resocontoTurno(await paroleDi(aParole, scritturaVera(chiave))));
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

@@ -419,6 +419,7 @@
     if (v.senzaEffetto && v.esito === FALLITO) out.senzaEffetto = true;
     if (v.azione && v.conferma) { out.azione = v.azione; out.conferma = v.conferma; }
     if (v.ridisegno) out.ridisegno = v.ridisegno;
+    if (v.fermata && typeof v.fermata === 'object') out.fermata = { azione: String(v.fermata.azione || '').slice(0, MAX_AZIONE), motivo: String(v.fermata.motivo || '').slice(0, MAX_RIGA) };
     if (typeof v.alPostoDi === 'string' && /^[0-9a-f]{8}$/.test(v.alPostoDi)) out.alPostoDi = v.alPostoDi;
     if (idConferma(v.alla)) out.alla = v.alla;
     if (v.turno) out.turno = v.turno;
@@ -505,7 +506,8 @@
     const d = String(domanda ?? (c && c.domanda) ?? '');
     const parti = partiDellaConferma(c && c.parti, testo);
     const id = idConferma(c.id);
-    return { livello, testo, ...(id ? { id } : {}), ...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
+    const guardiano = typeof c.guardiano === 'string' ? c.guardiano.slice(0, 1000) : '';
+    return { livello, testo, ...(id ? { id } : {}), ...(guardiano ? { guardiano } : {}),...(parti ? { parti } : {}), ...(/^[a-z]{1,12}$/.test(d) ? { domanda: d } : {}) };
   }
   // Riaperta, la domanda torna coi suoi riquadri: solo le forme del popup, e solo se dicono il testo salvato accanto.
   function partiDellaConferma(parti, testo) {
@@ -624,6 +626,7 @@
   function azioneRiaperta(v) {
     if (!v || typeof v !== 'object' || !TIPO.test(String(v.type || ''))) return null;
     const type = v.type;
+    if (v.fermata) return { type, _executed: false, _output: { blocked: 'guardiano', azione: v.fermata.azione, motivo: v.fermata.motivo, riga: v.parti || [v.riga] } };
     const fatta = v.esito !== FALLITO && v.esito !== CHIESTO;
     // Dopo un no il bottone torna come in diretta: chi ci ripensa non deve richiederlo a Filo (#1685.2).
     const rifiutata = soloNo(v) ? { _rifiutata: true } : {};
@@ -635,6 +638,7 @@
         _confirm: {
           level: v.conferma.livello, text: v.conferma.testo,
           ...(v.conferma.id ? { id: v.conferma.id } : {}), ...(v.conferma.parti ? { parti: v.conferma.parti } : {}),
+          ...(v.conferma.guardiano ? { guardiano: v.conferma.guardiano } : {}),
         },
         ...(v.conferma.domanda ? { _domanda: v.conferma.domanda } : {}),
       };
@@ -669,7 +673,8 @@
   function voceArchivio(x) {
     if (!x || typeof x !== 'object') return null;
     const type = String(x.type || '').toUpperCase();
-    if (!TIPO.test(type)) return null;
+    // Le chat di prima del guardiano tengono la dichiarazione delle uscite: non era un passo del lavoro.
+    if (!TIPO.test(type) || type === 'DICHIARA_USCITE') return null;
     const giaFatta = valido(x.esito) && !Object.keys(x).some((k) => k.startsWith('_'));
     if (giaFatta) {
       const salvata = comeInDiretta({ ...x, type });
@@ -684,7 +689,7 @@
         evento: type === 'EVENTO_CALENDARIO' && x.esito === PROPOSTO && x.evento ? eventoDi(x.evento) : null,
         partita: x.esito === FALLITO && x.partita === true, riprova: x.esito === FALLITO && x.riprova === true,
         no: x.esito === FALLITO && x.no === true, senzaEffetto: x.senzaEffetto === true,
-        trascritto: x.trascritto, autore: x.autore, ...segnalazioneDi(type, x, true),
+        trascritto: x.trascritto, autore: x.autore, fermata: x.fermata, ...segnalazioneDi(type, x, true),
         ...(generica ? {} : bottoneDi(x, type, x.azione, x.conferma)),
         ridisegno: generica || !x.ridisegno ? null : ridisegnoRiletto(type, x.ridisegno), alPostoDi: x.alPostoDi, alla: x.alla,
         turno: typeof x.turno === 'string' && x.turno.length <= 40 && !Number.isNaN(Date.parse(x.turno)) ? x.turno : '',
@@ -694,13 +699,16 @@
     if (x._auto) return null;
     const o = x._output || {};
     if (o.blocked === 'segreto') return senzaVuoti({ type: 'FERMATA', esito: FALLITO, riga: breve(o.frase || '', MAX_RIGA) });
-    // L'indirizzo fermato dal guardiano (#4500): la riga della diretta, e l'indirizzo nel perché.
+    const L = global.SN_ACTION_LEVELS;
+    // Fermati dal guardiano: la riga della diretta. Di un indirizzo (#4500) il perché è l'indirizzo; di un'azione (#4501)
+    // restano il testo intero e il motivo, che la riga apre.
     if (o.blocked === 'guardiano') {
       const r = rigaDelDiario(x);
       const d = r && r.parti ? rigaDellaDomanda({ text: r.text, parti: r.parti }) : { riga: (r && r.text) || '', parti: null };
-      return senzaVuoti({ type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true, motivo: breve(o.url || '', MAX_MOTIVO), ridisegno: ridisegnoDi(x) });
+      const voce = { type, esito: FALLITO, riga: breve(d.riga, MAX_RIGA), parti: d.parti, senzaEffetto: true };
+      return senzaVuoti(o.url ? { ...voce, motivo: breve(o.url, MAX_MOTIVO), ridisegno: ridisegnoDi(x) }
+        : { ...voce, fermata: { azione: L ? L.describe(x) : '', motivo: o.motivo } });
     }
-    const L = global.SN_ACTION_LEVELS;
     // Un no alla conferma è un esito: chi rilegge sa che l'utente ha rifiutato, e il modello non la ripropone (#1373). Al
     // bottone o al pannello che chiede col suo `_domanda` (#1685.5).
     if ((x._confirm || x._domanda) && x._rifiutata) {
@@ -801,7 +809,10 @@
   }
   // Tutte, senza tetto: un turno con cento letture le racconta tutte.
   function vociArchivio(lista) {
-    return (Array.isArray(lista) ? lista : []).map(voceArchivio).filter(Boolean);
+    const l = Array.isArray(lista) ? lista : [];
+    const R = righe();
+    const ferme = R ? new Set(R.fermateRimaste(l)) : null;
+    return l.filter((a) => !ferme || !R.fermataDalGuardiano(a) || ferme.has(a)).map(voceArchivio).filter(Boolean);
   }
 
   // Un sì o un no dato al bottone dopo il turno prende il posto della voce aperta nella risposta che l'aveva proposta

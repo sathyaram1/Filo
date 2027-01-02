@@ -370,11 +370,6 @@
       const { immagini, riferimenti } = allegati;
       const schede = gettoni ? gettoni.schede() : [];
       // Un riferimento trascinato porta il testo intero dell'elemento, che può citare altri: conta come incollato.
-      if (testoDiAltri || immagini.length || riferimenti.length) {
-        try {
-          Promise.resolve(chrome.runtime.sendMessage({ type: MSG.FILO_AIUTO_TESTO_DI_ALTRI, immagini: !testoDiAltri && !riferimenti.length })).catch(() => {});
-        } catch (_) {}
-      }
       const incollato = testoDiAltri || riferimenti.length > 0;
       testoDiAltri = false;
       ta.value = '';
@@ -1903,18 +1898,21 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
     history.push({ role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_COLLEGAMENTO, perCronologia: true }), kind: 'action' });
   }
   let fermataDetta = false;
-  function fermata(frase, catena = null) {
+  const SEGUITO_FERMATA = 'Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai';
+  function fermata(frase, catena = null, nota = NOTA_FERMATA, seguito = SEGUITO_FERMATA) {
     logFermata(frase);
     if (fermataDetta) {
-      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota: NOTA_FERMATA, perCronologia: true }), kind: 'action' });
+      Insieme.metti(history, catena && catena.domanda, { role: 'user', content: PROMPTS.turnoAutomaticoAiuto({ nota, perCronologia: true }), kind: 'action' });
       return;
     }
     fermataDetta = true;
-    prossimoPasso({
-      catena,
-      userAction: `${NOTA_FERMATA}. Procedi ora con il JSON normale (highlight / choices / text / status) usando solo ciò che già sai`,
-      preActionUrl: urlPrimaDelPasso(),
-    }, 50, epoca);
+    prossimoPasso({ catena, userAction: seguito ? `${nota}. ${seguito}` : nota, preActionUrl: urlPrimaDelPasso() }, 50, epoca);
+  }
+  // Un'azione fermata dal guardiano (#4501): il motivo lo leggono l'utente e il modello, che se serve la richiama.
+  function fermataDalGuardiano(label, o) {
+    const motivo = String(o.motivo || '').trim().replace(/^(?:L'|(?:Il|Lo|La|Un|Una|Non) )/, (s) => s.toLowerCase());
+    fermata(`${label}: non fatta${motivo ? `, ${motivo}` : ''}`, null,
+      `l'azione che avevi chiesto è ${PROMPTS.azioneFermata(o).replace(/\.$/, '')}`, '');
   }
 
   // Quello che l'utente ha scritto qui: il main lascia uscire un codice scritto da lui (#810).
@@ -1950,12 +1948,16 @@ img { width: 48px; height: 48px; border-radius: 8px; object-fit: cover; display:
       fermata(res.output.frase || `${label}: fermata`);
       return false;
     }
+    if (res.output && res.output.blocked === 'guardiano') {
+      fermataDalGuardiano(label, res.output);
+      return false;
+    }
 
     // Livello ≥ 2: il main non ha eseguito e manda la spiegazione per il popup; solo dopo l'OK
     // l'azione riparte, riclassificata di nuovo nel main.
     if (res.needsConfirm) {
       const Conferma = global.SN_CONFERMA_AZIONE;
-      const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '' };
+      const opts = { title: 'Filo chiede conferma', text: res.describe || '', parti: res.parti, avviso: res.avviso || '', guardiano: res.guardiano || '' };
       // #1664 — le immagini date all'Aiuto che la segnalazione indica, in miniatura come nella chat della home: partono
       // quelle tenute, e il main le accetta solo se erano già arrivate al modello con un messaggio dell'utente.
       const AS = global.SN_ALLEGATI_SEGNALAZIONE;

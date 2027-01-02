@@ -4,6 +4,7 @@
 
 import { test, expect } from './fixtures/electron.mjs';
 import { newtabPage, configureModel, copione } from './helpers/copione.mjs';
+import { guardianoPassa } from './helpers/chatFinta.mjs';
 
 const EDITOR = 'filo://editor/editor.html';
 const PASSI = [
@@ -17,6 +18,7 @@ const tema = (app) => app.evaluate(async () => (await globalThis.SN_STORAGE.getS
 async function lavoroFatto(app, page) {
   await configureModel(app);
   await copione(app, PASSI);
+  await guardianoPassa(app);
   await page.locator('#input').fill('metti il tema scuro e aprimi gli orari dei treni');
   await page.locator('#sendBtn').click();
   const blocco = page.locator('.dash-activity').last();

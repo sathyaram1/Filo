@@ -214,8 +214,9 @@ test('ESEGUI_COMANDO (#146.6): il costo dipende dal comando, classificato dal re
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd ..' }), 0);
   // ma un `cd` con metacaratteri (sostituzione/concatenazione) no: dentro c'è una cancellazione per sempre, 4.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'cd $(rm -rf x)' }), 4);
-  // Modifica recuperabile → 2 (popup); le dipendenze del progetto lanciano i loro programmi → 3.
-  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 2);
+  // Modifica recuperabile → 2; ciò che arriva ad altri, e le dipendenze che lanciano i loro programmi → 3.
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'mkdir nuova' }), 2);
+  assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'git push' }), 3);
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'npm install' }), 3);
   // Cancellare senza cestino → 4, come ELIMINA_FILE per sempre (#1840); non riconosciuto → 3.
   assert.equal(AL.costoFor({ type: 'ESEGUI_COMANDO', comando: 'rm -rf build' }), 4);
@@ -543,20 +544,4 @@ test('il volume di un programma, un\'uscita e il microfono si nominano nella fra
   assert.equal(D({ muto: true }), 'Mettere muto il computer');
   assert.equal(D({ muto: false }), 'Togliere il muto al computer');
   assert.equal(D({ passo: -10 }), 'Abbassare il volume del computer');
-});
-
-// #1840: dopo una lettura un cancellare per sempre è un no, e il no deve dire all'utente dove farlo a mano.
-test('ogni cancellare per sempre dice la strada a mano che resta all\'utente', () => {
-  const senza = [];
-  let visti = 0;
-  for (const type of Object.keys(AL.REGISTRY)) {
-    for (const a of [{ type }, { type, per_sempre: true }]) {
-      const i = AL.ingressi(a, {});
-      if (!i || i.costo !== 4 || i.segreto) continue;
-      visti++;
-      if (!String(i.dove || '').trim()) senza.push(JSON.stringify(a));
-    }
-  }
-  assert.ok(visti >= 5, `trovati solo ${visti} cancellare per sempre`);
-  assert.deepEqual(senza, []);
 });

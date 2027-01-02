@@ -1,5 +1,5 @@
 // I nomi scelti da altri nelle righe di azioni e avvisi (#3462): ogni tipo di avviso dichiara se la sua frase ne porta
-// uno, e ogni parola di `nomiDi` ha il suo peso e la sua fonte. Senza, un nome varrebbe come parola dell'utente.
+// uno, e ogni parola di `nomiDi` ha la sua fonte. Senza, un nome varrebbe come parola dell'utente.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -11,7 +11,6 @@ for (const f of ['constants', 'contenutoEsterno', 'capabilities', 'actionLevels'
 }
 const A = globalThis.SN_FILO_ACCADUTI;
 const TV = globalThis.SN_TRATTO_VIVO;
-const { fonteDiAccaduto } = globalThis.SN_ACTION_LEVELS;
 
 // Gli avvisi le cui parole le scrive tutte Filo: numeri, indirizzi di siti, frasi fisse. Prima di aggiungerne uno si
 // guarda la sua frase: se ripete un titolo, un nome di file, di rete o di dispositivo va in AVVISI_COI_NOMI.
@@ -46,17 +45,13 @@ test('ogni tipo di avviso dice se la sua frase porta un nome scelto da altri', (
 test('la domanda di salvare un indirizzo può ripetere un campo compilato dal sito: pesa come testo di una pagina (#1762)', () => {
   const ev = { tipo: 'notifica', testo: 'Salvo l\'indirizzo Via Roma 1, Forlì. Parole del sito?', nomiDi: A.nomiNellAvviso('dati_salvati') };
   assert.deepEqual(TV.daFuoriDi(ev), [{ testi: [ev.testo], fonte: 'dalle pagine visitate' }]);
-  assert.equal(fonteDiAccaduto(ev).campo, 'web');
 });
 
-test('ogni parola di `nomiDi` ha un peso suo e una fonte per le uscite, nell\'azione e nell\'avviso', () => {
+test('ogni parola di `nomiDi` ha una fonte per le uscite, nell\'azione e nell\'avviso', () => {
   for (const k of Object.values(A.AVVISI_COI_NOMI)) assert.ok(A.NOMI_DI.includes(k), `${k} non è fra i nomi di altri`);
-  const ignota = fonteDiAccaduto({ tipo: 'azione', nomiDi: '?' }).chiave;
   for (const nomiDi of A.NOMI_DI) {
     const azione = { tipo: 'azione', nome: 'X', parametri: { a: 'parola chiesta' }, esito: { eseguita: true, fatto: 'Fatto su «evil»' }, nomiDi };
     const avviso = { tipo: 'notifica', testo: 'Ecco «evil»', nomiDi };
-    assert.notEqual(fonteDiAccaduto(azione).chiave, ignota, `${nomiDi}: manca in fonteDiAccaduto`);
-    assert.deepEqual(fonteDiAccaduto(avviso), fonteDiAccaduto(azione));
     for (const ev of [azione, avviso]) {
       const [g] = TV.daFuoriDi(ev);
       assert.ok(g.testi.some((t) => t.includes('evil')), `${nomiDi}: il nome non esce come testo di altri`);
@@ -83,15 +78,6 @@ test('l\'azione porta il nome di altri solo se la sua riga lo mostra', () => {
   assert.equal(di({ nome: 'BLUETOOTH', parametri: { nome: 'Cuffie' }, esito: {} }), 'bluetooth');
   assert.equal(di({ nome: 'WIFI', parametri: { collega: true }, esito: {}, esitoSistema: { ok: true, nome: 'Casa' } }), 'wifi');
   assert.equal(di({ nome: 'VOLUME', parametri: { livello: 40 }, esito: {}, esitoSistema: { ok: true, volume: 40 } }), '');
-  // Un nome mai usato pesa come uno sconosciuto anche quando si rilegge fra le cose successe (#3848).
-  for (const [nome, chiave, segno] of [['WIFI', 'rete', 'nuova'], ['BLUETOOTH', 'dispositivo', 'nuovo']]) {
-    for (const ok of [true, false]) {
-      const nomiDi = di({ nome, parametri: { nome: 'Bar' }, esito: {}, esitoSistema: { ok, [chiave]: 'Bar', [segno]: true } });
-      assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi }).classe, 5, `${nome} ${ok}`);
-      const noto = di({ nome, parametri: { nome: 'Casa' }, esito: {}, esitoSistema: { ok, [chiave]: 'Casa' } });
-      assert.equal(fonteDiAccaduto({ tipo: 'azione', nomiDi: noto }).classe, 3, `${nome} ${ok}`);
-    }
-  }
   for (const k of ['programma', 'uscita', 'microfono']) {
     assert.equal(di({ nome: 'VOLUME', parametri: { [k]: 'evil' }, esito: {} }), 'volume', k);
     assert.equal(di({ nome: 'VOLUME', parametri: {}, esito: {}, esitoSistema: { ok: true, [k]: 'evil' } }), 'volume', k);

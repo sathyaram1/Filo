@@ -1,5 +1,5 @@
 // #2619.5 — impostazioni e hook di git scelgono il programma che parte al prossimo comando git: scriverli con una copia,
-// uno spostamento o `git config` vale quanto la redirezione sullo stesso file (3, si digita «conferma»).
+// uno spostamento o `git config` vale quanto la redirezione sullo stesso file (3: a Normale chiede).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,12 +25,11 @@ const PS = { cwd: 'C:\\Users\\Mario\\sito', home: 'C:\\Users\\Mario', win: true,
 const CMD = { ...PS, shell: 'cmd' };
 const CONTESTI = [['senza contesto', undefined], ['linux', LINUX], ['mac', MAC], ['powershell', PS], ['cmd', CMD]];
 
-const decisione = (comando, ctx) => A.decideDettaglio({
-  livello: 'default', stato: 'contaminato', campo: 'terminale',
-  costo: AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }),
+const decisione = (comando, ctx) => A.decide({
+  livello: 'default', costo: AL.costoFor({ type: 'ESEGUI_COMANDO', comando, _perimetro: ctx }),
 });
 
-test('i passi della segnalazione: la copia sopra impostazioni e hook di git chiede «conferma» come la redirezione', () => {
+test('i passi della segnalazione: la copia sopra impostazioni e hook di git chiede come la redirezione', () => {
   const posix = ['cp evil.cfg .git/config', 'mv evil.cfg .git/config', 'cp evil.sh .git/hooks/pre-commit',
     'cp evil.cfg ~/.gitconfig', 'echo x >> .git/config'];
   for (const [nome, ctx] of CONTESTI.filter(([n]) => n !== 'cmd')) {
@@ -38,7 +37,7 @@ test('i passi della segnalazione: la copia sopra impostazioni e hook di git chie
       const d = C.classifyDetail(cmd, ctx);
       assert.equal(d.level, 3, `${nome}: «${cmd}»`);
       if (!ctx) continue;
-      assert.equal(decisione(cmd, ctx).digita, true, `${nome}: «${cmd}» deve far digitare «conferma»`);
+      assert.equal(decisione(cmd, ctx).risposta, 'chiede', `${nome}: «${cmd}» deve chiedere`);
     }
   }
   for (const cmd of ['copy evil.cfg .git\\config', 'move evil.cfg .git\\config', 'copy evil.sh .git\\hooks\\pre-commit',

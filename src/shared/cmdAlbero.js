@@ -186,12 +186,16 @@
       const file = testoDellaParola(parola);
       if ((op === '>&' || op === '<&') && file !== null && /^(?:\d+-?|-)$/.test(file)) continue;
       if (op === '<&') det = peggiore(det, TRE);
+      // `/dev/tcp/host/porta` non è un file: bash si collega.
+      else if (/\/dev\/+(?:tcp|udp)\//.test(file === null ? r.testo : file)) det = peggiore(det, tre(MOTIVI.rete));
       else if (op === '<') {
-        // `/dev/tcp/host/porta` non è un file: bash si collega.
-        if (/\/dev\/+(?:tcp|udp)\//.test(file === null ? r.testo : file)) det = peggiore(det, tre(MOTIVI.rete));
-        else if (r.ignoto || usaUltimo(r.testo)) det = peggiore(det, due(MOTIVI.ignoto));
+        if (r.ignoto || usaUltimo(r.testo)) det = peggiore(det, due(MOTIVI.ignoto));
         else for (const c of st.cands) det = peggiore(det, P.classifyOneDet(`cat ${r.testo.replace(/^-/, './-')}`, c));
-      } else if (file === null || !P.eDispositivo(file, st.cands[0])) det = peggiore(det, tre(MOTIVI.scriveFile));
+      } else if (file === null || !P.eDispositivo(file, st.cands[0])) {
+        // Scrivere un file costa 2 quando si sa dove, e quando non è git a leggerlo (#4501).
+        const nota = file !== null && st.cands.every((c) => P.metaNota(file, c) && !P.toccaIlCuoreDiGit(`cat ${parola.scritta}`, c));
+        det = peggiore(det, { ...tre(MOTIVI.scriveFile), ...(nota ? { costo: 2, motivoCosto: MOTIVI.scriveFile } : {}) });
+      }
     }
     return det;
   }
@@ -560,24 +564,6 @@
     }).reduce(peggiore);
   }
 
-  // La riga come sequenza di tubi, per chi ne legge l'uscita: [[comando, …], …], null se ha altro che comandi e `if`.
-  function tubiPosix(cmd, c) {
-    if (letture(cmd, c).length > 1) return null;
-    const out = [];
-    const semplice = (n) => n.tipo === 'semplice' && n.parole.length && !n.assegna.length
-      && n.rimandi.every((r) => r.op.startsWith('>') && r.parola && /^(?:\d+|\/dev\/null)$/.test(testoDellaParola(r.parola) || '') && (r.op === '>&') === /^\d+$/.test(testoDellaParola(r.parola)))
-      && n.parole.every((p) => p.pezzi.every((x) => x.tipo !== 'sostituzione'));
-    const scorri = (lista) => lista.every((v) => {
-      if (v.tubo.length === 1 && v.tubo[0].tipo === 'se' && !v.tubo[0].rimandi.length) {
-        return !spostano([v]) && listeDi(v.tubo[0]).every(scorri);
-      }
-      if (v.sfondo || !v.tubo.every(semplice)) return false;
-      out.push(v.tubo.map((n) => inChiaro(prepara(n, statoDa(c)).raw)));
-      return true;
-    });
-    try { return scorri(leggiPosix(cmd, { dash: !!c.senzaAnsi })) ? out : null; } catch (e) { if (e instanceof NonSiLegge) return null; throw e; }
-  }
-
   // L'albero della riga in ogni sua lettura, coi posti dei suoi commenti; null al posto di una che non si legge.
   const alberi = (cmd, c) => letture(cmd, c).map((cc) => alberoDi(cmd, cc));
   function alberoDi(cmd, cc) {
@@ -800,6 +786,6 @@
   // Una voce per lettura della riga, null dove non si legge.
   const comandiInFila = (cmd, c) => alberi(cmd, c).map((lista) => lista && inFila(lista));
 
-  Object.assign(P, { pezziPosix, misuraPosix, tubiPosix, comandiScritti, senzaCommentiPosix, righeDeiComandi, scrittureDi, senzaTesti, testiScritti, inFila, comandiInFila,
+  Object.assign(P, { pezziPosix, misuraPosix, comandiScritti, senzaCommentiPosix, righeDeiComandi, scrittureDi, senzaTesti, testiScritti, inFila, comandiInFila,
     alberi, listeDi, comandiDi, ovunque, paroleDi, listeNelle, soloTesto, nomina, testoDi });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
