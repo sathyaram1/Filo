@@ -14,6 +14,7 @@ const TestoPagina = require('./testoPagina');
 const ContatoriFinestra = require('../services/contatoriFinestra');
 const ContatoriSicurezza = require('../services/contatoriSicurezza');
 require('../../shared/tabColor');
+require('../../shared/aspettoSchede');
 const { compareRainbow } = globalThis.SN_TAB_COLOR;
 const { riquadroArrivato } = require('../services/riquadroArrivato');
 const { suRichiesta } = require('../services/suRichiesta');
