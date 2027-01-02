@@ -1559,7 +1559,8 @@
       else if (msg.type === MSG.CARTE_HOME_CAMBIATE && msg.layout) {
         layout = C.normalizza(msg.layout);
         disegna();
-        // Chiesta a parole: la stessa strada per tornare indietro del tasto destro.
+        // Chiesta a parole: le stesse strade per tornare indietro del tasto destro.
+        if (msg.aParole || msg.tornate) mossaAParole();
         if (msg.tornate && TORNATE[msg.tornate.tipo] && document.visibilityState === 'visible') avvisaTornate(msg.tornate.tipo, msg.tornate.prima, '');
       }
       else if (msg.type === MSG.DOWNLOADS_UPDATED) ricaricaDownloadsPresto();
