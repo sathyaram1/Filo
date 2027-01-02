@@ -103,6 +103,16 @@
         return a._titolo ? `Ritirata la segnalazione ${a._num ? `#${a._num} ` : ''}«${a._titolo}»` : 'Ritirata una segnalazione';
       },
     },
+    // Scartare si annulla con un gesto. Approvare non passa di qui: il sì è il clic dell'utente (#4505).
+    IN_SOSPESO: {
+      costo: (a) => (a && (a.scarta || a.rimetti) ? 1 : 0),
+      describe: (a) => (a && (a.scarta || a.rimetti)
+        ? [a.scarta ? 'Scartare ' : 'Rimettere in attesa ', cit(a._titolo || 'una riga')]
+        : 'Guardare cosa aspetta te e cosa è stato fermato'),
+      describeDone: (a) => (a && (a.scarta || a.rimetti)
+        ? `${a.scarta ? 'Scartata' : 'Rimessa in attesa'}${a._titolo ? `: «${a._titolo}»` : ' una riga'}`
+        : 'Guardato cosa aspetta te e cosa è stato fermato'),
+    },
     ONBOARDING: {
       // Filo tiene il conto della micro-intervista di benvenuto (#524): spunta
       // le cose che ha scoperto o detto e dichiara quando l'intervista è
