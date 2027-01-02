@@ -750,6 +750,7 @@
     perCanaleSistema,
     percorsoInFrase,
     contieneMarcatura,
+    iniziDelleVoci,
     promemoria,
     LIMITI: { MAX_CHARS },
     RIGA_TAGLIO,
