@@ -9,9 +9,13 @@
   // in attesa partono nella forma di adesso; le copie vecchie mandano ancora v2 e v1, e le regole le accettano. La
   // chat e l'agente (#1463) hanno un documento loro per la stessa ora: nel primo le regole non hanno più posto (il
   // motore valuta al più mille espressioni per scrittura, e l'ora ne usa quasi tutte).
-  const VERSIONE = 3;
-  const VERSIONE_GIORNO = 1;
-  const VERSIONE_CHAT = 4;
+  // Versioni, forme e lettura di usi, errori e spesa: le stesse del server, in contatoriLettura.js.
+  if (!global.SN_CONTATORI_LETTURA && typeof require === 'function') require('./contatoriLettura.js');
+  const {
+    VERSIONE, VERSIONE_GIORNO, VERSIONE_CHAT, VERSIONE_CHIAMATE, ERRORI, FASCE, NOMI_FASCE, ORIGINI_SPESA, CENTOMILLESIMI,
+    N, F7, MOD, alternative, forma, formaModello, USO_FORMA, MISURA_FORMA, ERRORI_FORMA, USO_RE, MISURA_RE, ERRORI_RE,
+    fasceLette, leggiUso, leggiMisura, leggiErrori, vociModello, leggiAttese,
+  } = global.SN_CONTATORI_LETTURA;
   const COLLEZIONE = 'contatori-giornalieri';
   // Le misure delle chiamate ai modelli (#1464) partono in un documento a parte, con lo stesso id dell'ora: le regole
   // dell'ora sono già vicine al tetto di mille espressioni che Firestore valuta per scrittura.
