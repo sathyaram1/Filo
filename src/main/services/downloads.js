@@ -1073,7 +1073,7 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
       // riparte davvero non deve vedere allarmi inutili.
       if (!inAttesa) rec.state = 'progressing';
       // Il sito ha rifiutato, o un «Riprova» non ha preso un byte: niente da aspettare, si dice subito.
-      const chiudi = () => { finalize('interrupted'); try { item.cancel(); } catch (_) {} };
+      const chiudi = () => finalize('interrupted');
       if (!recv && rifiuto()) { chiudi(); return; }
       if (!recv && !rec._resumeTimer) setTimeout(() => { if (!rec._final && rec._resumeTimer && (rec._rifatto || rifiuto())) chiudi(); }, ESITO_DEL_SITO_MS);
       armInterruptGrace();
