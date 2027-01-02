@@ -149,7 +149,6 @@ async function ripensa({ id, proposta: quale }) {
   await Archivio.aggiorna(id, { proposte: r.proposte.map((x) => (x.id === quale ? { ...x, stato: 'attesa' } : x)) });
   const vivo = await conAvviso(id);
   if (chiusiDalloScarto.delete(id) && vivo && vivo.avviso.stato === 'chiuso') await segna(vivo, 'attesa');
-  Archivio.annuncia();
   return { ok: true };
 }
 
