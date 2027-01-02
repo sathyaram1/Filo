@@ -172,8 +172,8 @@
     const cols = A.colonne(giorni, A.APERTI, (g) => A.apertiDi(fotoDi(g)));
     const ha = (k) => cols.some((c) => c.voci && c.voci.some((v) => v.key === k && v.n));
     const spiega = {
-      fila: 'I lavori che il manutentore ha messo in ordine: le routine li prendono da lì',
-      fuori: 'Nessuno li ha ancora messi in fila: le routine non li prendono da soli',
+      fila: 'La fila è l\'ordine in cui le routine prendono i lavori',
+      fuori: 'Aperti che nell\'ordine delle routine non ci sono',
     };
     const divisi = giorni.some((g) => { const x = A.apertiDi(fotoDi(g)); return x && x.fila != null; });
     const voci = A.APERTI.filter((v) => v.key !== 'interi' || ha('interi'))
