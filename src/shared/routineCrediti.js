@@ -128,8 +128,8 @@
     const quanto = oltre ? (usd === null ? '' : ` (${dollari(usd)})`) : sett === null ? '' : ` (${dollari(sett)}${routine})`;
     const parti = [`${pct(s.pct)} della settimana${oltre ? ', oltre la stima' : ''}${quanto}${numero(s.limite) === null ? '' : `, limite ${pct(s.limite)}`}`];
     if (s.prova === true) parti.push('un lavoro alla volta');
-    if (p !== null && !oltre) {
-      const resta = Math.max(0, (numero(s.limite) === null ? 100 : numero(s.limite)) - p);
+    const resta = restaDi(s);
+    if (resta !== null) {
       const usdResta = usdDi(resta);
       parti.push(`resta ${pct(resta)}${usdResta === null ? '' : ` (${dollari(usdResta)})`}`);
     }
