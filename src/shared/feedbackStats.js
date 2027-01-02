@@ -416,8 +416,8 @@
     var perCreatore = Object.create(null);
     var perCreatoreTutti = Object.create(null);
     var idsPerCreatoreTutti = Object.create(null);
-    // Le routine, per ruolo (`mittenteRuolo`): il dettaglio della classe che ne ha uno.
-    var perRuoloRoutine = Object.create(null);
+    // Dentro ogni origine quanti ne ha aperti ogni autore: si legge passando sulla sua riga.
+    var autoriPerOrigine = Object.create(null);
     var attesePresa = [];
     var attesePresaIds = [];
     var senzaData = 0;
