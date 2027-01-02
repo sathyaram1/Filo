@@ -513,7 +513,7 @@ test('aperto dalla linguetta o cliccato sul vuoto, il pannello formatta il testo
 });
 
 // Chi scrive in un campo del pannello ci sta lavorando anche col mouse sul foglio: il pannello resta, la tastiera pure.
-test('aperto dalla striscia, si scrive in Cerca col mouse sul foglio: il pannello resta aperto e le lettere vanno nel campo', async ({ openTab }) => {
+test('aperto dalla linguetta, si scrive in Cerca col mouse sul foglio: il pannello resta aperto e le lettere vanno nel campo', async ({ openTab }) => {
   const ed = await apriEditor(openTab);
   await ed.click('#doc');
   await ed.keyboard.type('il gatto e il cane e il topo');
