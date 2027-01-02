@@ -44,6 +44,10 @@ export function allarmi({ esito, nome = '', tipo = 'ordinario', versione = '', p
       titolo: `${chi} ha un difetto di sicurezza e nessuna versione corretta`,
       corpo: `Nessuna versione pubblicata di ${nome}${da} corregge il difetto.\n\nDa fare: capire se Filo passa dal codice difettoso. Se sì, farne a meno o chiudere la strada; se no, accettare l'avviso in \`scripts/librerie-ferme.json\` (\`avvisiAccettati\`) col motivo.`,
     },
+    android: {
+      titolo: `Android: le librerie di ${nome} hanno un difetto di sicurezza noto`,
+      corpo: `Le scarica la costruzione dell'app Android: ${prima.join(', ')}.\n\nDa fare: capire se finiscono nell'app o servono solo a costruirla, e se Filo passa dal codice difettoso. Se sì, alzare la versione in \`android/gradle/libs.versions.toml\` e rifare le impronte (\`patterns/android-si-costruisce-senza-rete.md\`). Se no, accettare gli avvisi in \`scripts/librerie-ferme.json\` (\`avvisiAccettati\`) col motivo.`,
+    },
     rifiutata: {
       titolo: `Il server non ha fuso l'aggiornamento di ${chi}`,
       corpo: `Le prove di ${nome} ${versione}${da} sono verdi, ma il server ha rifiutato la fusione: ${dettaglio}.\n\nDa fare: capire perché lo script e il server non sono d'accordo (la regola è una, \`src/shared/librerie.js\`), e ${applica}.`,
