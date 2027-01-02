@@ -1912,15 +1912,6 @@ function openFolder(id, scope = '', opts = {}) {
 function cancel(id, scope = '') {
   const rec = recordIn(id, scope);
   if (!rec) return { ok: true };
-  // «Annulla» mentre un «Riprova» aspetta ancora la risposta del server: il tentativo non parte (riprovaRitirata).
-  if (rec._riprovaTimer) {
-    clearTimeout(rec._riprovaTimer); rec._riprovaTimer = null;
-    rec.state = 'cancelled';
-    rec.endedAt = new Date().toISOString();
-    persist();
-    broadcast('error', rec);
-    return { ok: true };
-  }
   const item = liveItems.get(id);
   if (item) { try { item.cancel(); } catch (_) {} return { ok: true }; }
   const manual = liveManual.get(id);
