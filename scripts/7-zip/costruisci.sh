@@ -1,18 +1,21 @@
 #!/usr/bin/env bash
 # 7-Zip ufficiale in WebAssembly, impacchettato come libreria npm (filo-7-zip). Parte dalla ricetta pubblica di
 # 7z-wasm (github.com/use-strict/7z-wasm), senza la sua patch: il codice di 7-Zip resta quello di Igor Pavlov, intero.
-# Lo lancia .github/workflows/sette-zip.yml. Uso: costruisci.sh <versione, es. 26.06> <revisione della ricetta> <cartella di uscita>
+# Lo lancia .github/workflows/sette-zip.yml. Uso: costruisci.sh <versione, es. 26.06> <cartella di uscita>
 
 set -euo pipefail
 
 VERSIONE=$1
-REVISIONE=$2
-mkdir -p "$3"
-USCITA=$(cd "$3" && pwd)
+mkdir -p "$2"
+USCITA=$(cd "$2" && pwd)
 QUI=$(cd "$(dirname "$0")" && pwd)
-[[ "$VERSIONE" =~ ^[0-9]{2}\.[0-9]{2}$ && "$REVISIONE" =~ ^r[0-9]+$ ]] || { echo "versione o revisione non valida"; exit 2; }
+[[ "$VERSIONE" =~ ^[0-9]{2}\.[0-9]{2}$ ]] || { echo "versione non valida: $VERSIONE"; exit 2; }
 
-# Il compilatore sta a un commit, non a un nome che si sposta: stessa versione, stessi byte.
+# Si alza a ogni cambio di questa cartella: un file già pubblicato con lo stesso nome non si sostituisce.
+RICETTA=r1
+
+# Il compilatore sta a un commit, non a un nome che si sposta: la stessa ricetta dà gli stessi byte, e chiunque può
+# rifarla e confrontare l'impronta.
 EMSDK_VERSIONE=4.0.10
 EMSDK_COMMIT=62a853cd3b3134398ce85cde8bb5cbb2ef0194cb
 
