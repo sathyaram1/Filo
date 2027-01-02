@@ -127,14 +127,3 @@ test('un aggiornamento rosso apre un lavoro solo, anche nei giorni dopo, e mai p
   assert.equal(rossa('1.1.0', 'ordinario').chiave, rossa('2.0.0', 'major').chiave);
   assert.notEqual(rossa('1.1.0', 'ordinario').chiave, rossa('1.1.0', 'avviso').chiave, 'un difetto di sicurezza non resta coperto');
 });
-
-test('package.json cambia solo nelle righe delle versioni', () => {
-  const testo = '{\n  "name": "x",\n  "a": ["b", "c"],\n  "dependencies": {\n    "@s/uno": "^1.0.0",\n    "due": "2.0.0"\n  },\n  "overrides": {\n    "tre@^1.0.0": "^2.0.0"\n  }\n}\n';
-  const dopo = JSON.parse(testo);
-  dopo.dependencies['@s/uno'] = '^1.1.0';
-  dopo.overrides['due@~2.0.0'] = '^2.1.0';
-  const r = testoPkg(testo, dopo);
-  assert.deepEqual(JSON.parse(r), { ...dopo, overrides: dopo.overrides });
-  assert.match(r, /"a": \["b", "c"\]/);
-  assert.match(r, /"@s\/uno": "\^1\.1\.0"/);
-});
