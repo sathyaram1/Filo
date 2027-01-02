@@ -128,7 +128,7 @@ function crea(nome) {
   }
 
   function azzera() {
-    voci = []; lette = null; giro = null; inVolo = null; manda = null; esito = () => {}; riprovaMs = RIPROVA_MS;
+    voci = []; lette = null; giro = null; inVolo = null; manda = null; esito = () => {}; ritirata = () => {}; riprovaMs = RIPROVA_MS;
     if (timer) clearTimeout(timer);
     timer = null;
   }
