@@ -270,7 +270,7 @@
       const cards = [];
       for (const res of results || []) {
         const fb = feedbackConId(res.id);
-        if (fb) cards.push(resultCard(fb, res));
+        if (fb) cards.push(resultCard(fb, opts && opts.numero ? { ...res, sotto: doveSta(fb) } : res));
       }
       const keep = new Set(cards);
       for (const child of Array.from(mgList.children)) if (!keep.has(child)) child.remove();
