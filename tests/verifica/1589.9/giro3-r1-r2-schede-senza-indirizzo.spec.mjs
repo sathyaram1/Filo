@@ -4,6 +4,7 @@
 
 import { test, expect } from '../../fixtures/electron.mjs';
 import { home } from '../../helpers/chatFinta.mjs';
+import { menuDi } from '../../helpers/menuContestuale.mjs';
 
 const SANITA = 'fascicolosanitario.regione-di-prova.test';
 test.use({ hostInPiu: [SANITA] });
