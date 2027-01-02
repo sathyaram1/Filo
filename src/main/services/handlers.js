@@ -256,9 +256,7 @@ async function eseguiAzioneFilo(action, {
   }
   if (daChiedere && confirmed && !hasBespokeConfirm) {
     contaSe('confermaRisposta', pendingConfirmKey(sender, action), 'approvata', { tipo: type, info: contati });
-    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});
-    if (bloccateChieste.delete(pendingConfirmKey(sender, action))) require('./contatoriSicurezza').misura('siDopoIlBlocco', 'azione');
-  }
+    ConsiglioAutonomia.risposta(pendingConfirmKey(sender, action), 'approvata').catch(() => {});  }
   if (!confirmed) {
     if (!daChiedere) contaSe('confermaDecisa', type, contati, 'automatica');
     // Il pannello chiede lui: la risposta della persona arriva da lì (dashboard-attivita-schede.js, `chiediSecondoRegola`).
