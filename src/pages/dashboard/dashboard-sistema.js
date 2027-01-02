@@ -661,7 +661,7 @@
       parti: [bt ? 'Il computer dimentica' : 'Il computer dimentica la rete', { citazione: chi },
         bt ? 'Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.' : 'Per ricollegarti servirà di nuovo la password. Si cancella anche lo storico di come va.'],
       text: bt ? `Il computer dimentica «${chi}». Per usarlo di nuovo andrà riabbinato, col dispositivo pronto ad abbinarsi.`
-        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password.`,
+        : `Il computer dimentica la rete «${chi}». Per ricollegarti servirà di nuovo la password. Si cancella anche lo storico di come va.`,
       okLabel: 'Dimentica',
     }) : false;
     if (!ok) return null;
