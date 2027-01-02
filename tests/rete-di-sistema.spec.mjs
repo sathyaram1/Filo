@@ -52,7 +52,7 @@ test('un certificato che conosce solo il computer: la chiamata arriva, una volta
   const rete = await reteAziendale();
   try {
     await fidatoDalSistema(app);
-    const esito = await app.evaluate(async ({ session }, { scrivi, appesa }) => {
+    const esito = await app.evaluate(async ({ session }, { scrivi, appesa, rotta }) => {
       await session.defaultSession.cookies.set({ url: scrivi, name: 'sessione', value: 'del-browser', secure: true });
       const r = await fetch(scrivi, { method: 'POST', headers: { Authorization: 'Bearer chiave', 'Content-Type': 'application/json' }, body: '{"a":1}' });
       const testo = await r.text();
