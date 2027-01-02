@@ -207,7 +207,7 @@ test('«Non mi convince» a server in manutenzione: dice che aspetta il server, 
   await page.screenshot({ path: 'tests/.shots/risolta-manutenzione.png' });
 });
 
-test('archiviata: nessun riquadro, e«Le tue segnalazioni» la dice chiusa col motivo', async ({ app, openTab }) => {
+test('archiviata: nessun riquadro, e «Le tue segnalazioni» la dice chiusa col motivo', async ({ app, openTab }) => {
   const page = await laHome(app);
   await semina(app, [{ _id: 'fbArchiviata', status: 'archived', name: 'Un doppione', seq: 804, userNote: '' }]);
   await riapri(page);
