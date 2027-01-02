@@ -145,11 +145,12 @@ async function suLinux({ forza = false } = {}) {
   const contenuto = Codice.desktopLinux({ ...l, mime });
   if (process.env.NODE_ENV === 'test') { registro.push({ contenuto, forza }); return { ok: true, fatto: true }; }
   const voce = path.join(cartellaVoci(), Codice.DESKTOP_APRI);
-  const firma = impronta(contenuto);
-  if (fs.existsSync(voce) && (await salvata()) === firma) return { ok: true, fatto: false };
+  const integrata = Codice.voceIntegrata();
+  const firma = impronta(integrata ? `${integrata}\n${T.perLinux()}` : contenuto);
+  if ((integrata || fs.existsSync(voce)) && (await salvata()) === firma) return { ok: true, fatto: false };
   const Doppio = require('./services/doppioClic');
-  const prima = await Doppio.predefinitiLinux(mime);
-  try {
+  const prima = integrata ? await primaDellaVoce(mime) : await Doppio.predefinitiLinux(mime);
+  if (!integrata) try {
     await fs.promises.mkdir(cartellaVoci(), { recursive: true });
     await fs.promises.mkdir(path.dirname(Codice.iconaLinux()), { recursive: true });
     await fs.promises.writeFile(Codice.iconaLinux(), await fs.promises.readFile(path.join(__dirname, '..', '..', 'assets', 'icons', 'icon-256.png')));
