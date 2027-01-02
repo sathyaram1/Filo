@@ -93,7 +93,7 @@ test('una pratica fermata al cancello arriva in Aspettano da sola, anche con l\'
   // Aperta, l'arrivo è visto: il segno se ne va.
   await arrivata.click();
   await expect(arrivata).not.toHaveClass(/mg-item--arrivata/);
-  await expect(page.locator('.mg-tab[data-tab="waiting"]')).not.toHaveClass(/mg-tab--arrivi/);
+  await arrivi(page, 'waiting').toBe(false);
 });
 
 test('arrivata In coda: il punto sta nella riga del titolo, che resta all\'altezza delle altre schede', async ({ openTab }) => {
