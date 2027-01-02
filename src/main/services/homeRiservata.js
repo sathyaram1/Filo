@@ -89,9 +89,39 @@ async function fileNoti(di = null) {
 const SCHEDA_DI_UN_FILE = /^(?:file:|filo:\/\/(?:documento|foto|audio|foglio|contenuto)\/|filo:\/\/editor\/codice\.html)/i;
 const senzaEstensione = (n) => n.slice(0, n.length - path.extname(n).length);
 
+// Il file che una scheda mostra, o '' se non ne mostra uno. Il titolo di un PDF o di un HTML lo scrive chi ha fatto il
+// file: il nome sta nell'indirizzo.
+function fileDellaScheda({ url = '', title = '' } = {}) {
+  if (!SCHEDA_DI_UN_FILE.test(String(url || ''))) return '';
+  if (/^file:/i.test(url)) { try { const n = decodeURIComponent(new URL(url).pathname.split('/').pop()); if (n) return n; } catch (_) {} }
+  return String(title || '').replace(/ — Filo$/, '');
+}
+const siChiama = (f, nome) => f.nomi.some((n) => n === nome || senzaEstensione(n) === nome);
+
+// Di questi scaricamenti, quelli di cui una scheda mostra il file, o uno aperto da dentro l'archivio.
+async function inUnaScheda(scaricamenti, schede) {
+  const aperti = schede.map(fileDellaScheda).filter(Boolean);
+  if (!aperti.length) return [];
+  const noti = (await fileNoti(scaricamenti)).map((f) => ({ ...f, nomi: f.nomi.filter(Boolean).map(String) }));
+  const loro = new Set(noti.filter((f) => aperti.some((n) => siChiama(f, n))).map((f) => f.origine));
+  return scaricamenti.filter((r) => loro.has(r));
+}
+
+// Come si cerca un file dentro un testo: col nome intero, e senza estensione solo se non può essere un numero, una data o
+// una parola qualunque («2027.zip», «documento.pdf»). Il nome lo sceglie il sito.
+const inconfondibile = (n) => n.length > 3 && /\p{L}/u.test(n) && /[\s_\-\d]/.test(n);
+function comeSiNomina(nome) {
+  const base = senzaEstensione(nome);
+  return [
+    ...(/\.\d*[a-z][a-z0-9]*$/i.test(nome) || inconfondibile(nome) ? [nome] : []),
+    ...(base !== nome && inconfondibile(base) ? [base] : []),
+  ];
+}
+
 // La regola unica di tutto ciò che la home manda da sola. Ne escono: come si chiama una scheda, come si riscrive un testo
 // dove un file fermo è nominato, e cosa resta di ciò che Filo aveva già scritto da solo. Quest'ultimo può dire con altre
 // parole ciò che adesso non può partire: scritto con scelte di privacy diverse, non torna al modello.
+// `nascondi` va su ogni testo PRIMA della busta: dopo, un file chiamato «DATI_PAGINA.csv» cancellerebbe le marcature.
 // `cache`: l'ultima home scritta, che ricorda con che scelte e da quando valgono (`privacy`).
 async function riserbo(filtro, { cache = null, noti = null, ora = new Date() } = {}) {
   const file = (noti || await fileNoti()).map((f) => ({ nomi: f.nomi.filter(Boolean).map(String), da: f.da }));
