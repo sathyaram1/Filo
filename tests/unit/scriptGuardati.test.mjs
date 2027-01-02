@@ -28,7 +28,7 @@ const CASA = cartellaTemporanea('filo-prova-script-');
 const SCARICATI = join(CASA, 'Downloads');
 fs.mkdirSync(join(CASA, 'clone', 'scripts'), { recursive: true });
 fs.mkdirSync(SCARICATI);
-after(() => fs.rmSync(CASA, { recursive: true, force: true }));
+after(() => togliCartella(CASA));
 const scrivi = (nome, testo) => { fs.writeFileSync(join(CASA, nome), testo); return join(CASA, nome); };
 
 const PASSA = { esito: 'passa', motivo: '', grave: false };
