@@ -177,7 +177,8 @@ class SessioneSchede {
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
     return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
-      ...(storie.some(Boolean) ? { storie } : {}), ...(caselle.some(Boolean) ? { caselle } : {}), activeIndex };
+      ...(storie.some(Boolean) ? { storie } : {}), ...(caselle.some(Boolean) ? { caselle } : {}),
+      ...(conversazioni.some(Boolean) ? { conversazioni } : {}), activeIndex };
   }
 
   _sessionKey() {
