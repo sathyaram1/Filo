@@ -256,7 +256,10 @@
     return s.famiglia ? FAMIGLIE.indexOf(s.famiglia) : -1;
   }
 
+  // Tema e colori in vigore in una pagina di Filo, per `icona`.
+  const daPagina = () => ({ token: global.SN_PAGE_BOOTSTRAP?.tokenSalvati?.() || {}, scuro: global.document.documentElement.dataset.snTheme === 'dark' });
+
   global.SN_ASPETTO_SCHEDE = Object.freeze({
-    FAMIGLIE, PAGINE, TIPI_FILE, segno, icona, iconaPagina, iniziale, nome, fondoFamiglia, acceso, pagineDi, posto, tipoDelFile,
+    FAMIGLIE, PAGINE, TIPI_FILE, daPagina, segno, icona, iconaPagina, iniziale, nome, fondoFamiglia, acceso, pagineDi, posto, tipoDelFile,
   });
 })(typeof globalThis !== 'undefined' ? globalThis : self);
