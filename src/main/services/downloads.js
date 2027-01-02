@@ -1204,6 +1204,7 @@ function beginManual({ url, filename, totalBytes, scope, servedFrom, webContents
     persist();
     broadcast('progress', rec);
     rec._sblocca(true);
+    // Un video rifatto dopo un riavvio porta il sì con sé.
   };
   liveManual.set(id, { cancel: requestCancel, rispondi });
   persist();
