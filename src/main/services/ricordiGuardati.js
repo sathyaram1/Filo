@@ -377,7 +377,7 @@ let coda = Promise.resolve();
 const inFila = (fn) => { const r = coda.then(fn, fn); coda = r.catch(() => {}); return r; };
 
 // → { ok, voce } o { ok: false, error }: la frase che la riga mostra.
-const mossa = ({ chat, id, cosa, testo = '' }) => inFila(async () => {
+const mossa = ({ chat, id, cosa, testo = '', prima = null }) => inFila(async () => {
   const trovata = await trova(chat, id);
   if (!trovata || !Object.hasOwn(GESTI, cosa)) return { ok: false, error: 'Non trovo più questo ricordo.' };
   let nuovo = '';
