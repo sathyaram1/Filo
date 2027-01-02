@@ -111,5 +111,5 @@ test('un episodio nuovo si ridice, e la barra ancora aperta se ne va quando il c
   await auth.getByRole('button', { name: 'Apri Automazioni' }).click();
   await expect.poll(() => app.windows().some((x) => { try { return x.url().startsWith('filo://manage/'); } catch (_) { return false; } }), { timeout: 15_000 }).toBe(true);
   const gestione = app.windows().find((x) => x.url().startsWith('filo://manage/'));
-  await expect(gestione.locator('.mg-tab--active[data-tab="automation"]')).toHaveCount(1, { timeout: 15_000 });
+  await gestione.waitForFunction(() => window.__mgTest && window.__mgTest.scheda() === 'automation', null, { timeout: 15_000 });
 });
