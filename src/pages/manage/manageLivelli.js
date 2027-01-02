@@ -7,7 +7,7 @@
 
   function init(pagina) {
     const {
-      mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, senderLabel, sendToMain, formatDateTime,
+      mgForme, mgClasse, mgSideBody, FORME_SVG, TAB_LABELS, FB, MR, origineTesto, autoreTesto, sendToMain, formatDateTime,
       opzioniLivelli, feedbacksColNumero, apriFeedbackDi, opzioniFusioni, loadMergeApprovals, ridisegnaPannelloAperto,
       formatDate, daysAgo, apriMenu, statoLeggibile, segnoFermataHtml, fiduciaSegnoHtml, startCardEvaluating,
       stopCardEvaluating, openDetail, opzSezioni, ACTION_TITLE, TITOLO_CORREZIONE, applyAction, leggiSegno,
