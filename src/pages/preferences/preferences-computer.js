@@ -121,6 +121,7 @@
     $('schermoFotoAssistente').addEventListener('change', persist);
     $('fogliInFilo').addEventListener('change', persist);
     $('nomiSensatiScaricamenti').addEventListener('change', persist);
+    $('scaricamentiRiprendi').addEventListener('change', persist);
     $('archiviInFilo').addEventListener('change', persist);
     $('archiviLeggiDentro').addEventListener('change', persist);
     $('altreAppEnabled').addEventListener('change', persist);
