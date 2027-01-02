@@ -301,7 +301,7 @@ const CS_WLAN_COMANDI = String.raw`
           }
         }
       } finally { WlanCloseHandle(h, IntPtr.Zero); }
-      return out;
+      return profili;
     }
 
     // #2096 — il profilo si toglie da ogni interfaccia che lo conosce; Confermato se almeno una l'ha tolto.
