@@ -13,6 +13,7 @@ import { risolviFeedback } from './lib/pratica-locale.mjs';
 import { motiviDiLettura, noteFidateDaCampi, rigaRiservato, rigaSporco } from './lib/biglietto-locale.mjs';
 import { inBusta } from './lib/busta.mjs';
 import '../src/shared/feedbackThread.js';
+import '../src/shared/mittenti.js';
 import '../src/shared/feedbackPublicKey.js';
 import '../src/shared/feedbackCrypto.js';
 import '../src/shared/feedbackClientIdHash.js';
@@ -25,6 +26,7 @@ import { atteseDaCampo, rigaAttesa, statiInRete } from './lib/stati-attese.mjs';
 const FS = globalThis.SN_FB_STATUS;
 const MR = globalThis.SN_MANAGE_REVIEW;
 const TH = globalThis.SN_FEEDBACK_THREAD;
+const MT = globalThis.SN_MITTENTI;
 const FB = globalThis.SN_FEEDBACK;
 const IMG = globalThis.SN_FEEDBACK_IMAGE;
 // La diagnosi (#2117) qui non si chiede: la scrive anche chi crea un feedback anonimo, e questa lettura la usa il
@@ -112,8 +114,8 @@ export function mittenteInParole(fb) {
   if (MR.isProvenLocalSender(fb)) return /^local:/i.test(String(fb.clientId || '')) ? 'una sessione locale' : 'l’owner';
   // #913: il sì dell'owner non cambia chi l'ha scritto, e il testo resta un dato.
   const approvato = MR.isLocalApproved && MR.isLocalApproved(fb) ? ', approvato dall’owner come lavoro locale' : '';
-  const k = TH && TH.authorKind ? TH.authorKind(fb || {}) : 'user';
-  return (k === 'user' || k === 'filo' ? 'un utente' : `un’automazione (${k})`) + (approvato ? ` (${approvato.slice(2)})` : '');
+  // Un nome riservato senza prova (#912) per chi legge il testo è un utente, anche quando l'origine lo conta fra i collaudi.
+  return (MT.diProcesso(fb) ? `un’automazione (${MT.autoreDi(fb)})` : 'un utente') + (approvato ? ` (${approvato.slice(2)})` : '');
 }
 
 /** Un pezzo scritto da altri, fra delimitatori che il testo non può imitare. PURA. */

@@ -37,7 +37,7 @@ test('la finestra: senza inizio parte dal primo dato, non va oltre oggi, oltre i
   assert.ok(lunga.troppi > A.GIORNI_MAX && lunga.giorni.length === 0);
 });
 
-test('arrivi per giorno e origine: le sei classi chieste, il resto in «altro», il filtro per mittente vale', () => {
+test('arrivi per giorno e origine: le tre origini, il filtro per origine vale', () => {
   const g = '2026-12-09T10:00:00';
   const fbs = [
     { createdAt: g, mittenteClasse: 'utente' },
@@ -54,9 +54,9 @@ test('arrivi per giorno e origine: le sei classi chieste, il resto in «altro»,
   const giorni = ['2026-12-08', '2026-12-09'];
   const a = A.arrivi(fbs, giorni, []);
   assert.deepEqual({ ...a['2026-12-08'] }, {}, 'un giorno senza arrivi è zero, non dato mancante');
-  assert.deepEqual({ ...a['2026-12-09'] }, { utenti: 2, owner: 1, sessione_locale: 1, routine: 1, manutentore: 1, audit: 2, altro: 1 });
-  const soloPersone = A.arrivi(fbs, giorni, ['owner']);
-  assert.deepEqual({ ...soloPersone['2026-12-09'] }, { owner: 1 });
+  assert.deepEqual({ ...a['2026-12-09'] }, { utenti: 2, tu: 2, routine: 5 });
+  const soloTu = A.arrivi(fbs, giorni, ['tu']);
+  assert.deepEqual({ ...soloTu['2026-12-09'] }, { tu: 2 });
 });
 
 test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla barra apre: stesso conto, stesso filtro', () => {
@@ -68,12 +68,12 @@ test('gli arrivi portano gli id di chi è arrivato, quelli che il clic sulla bar
     { _id: 'vecchio', createdAt: '2026-12-01T10:00:00', mittenteClasse: 'utente' },
   ];
   const ids = A.arriviIds(fbs, ['2026-12-09'], []);
-  assert.deepEqual({ ...ids['2026-12-09'] }, { utenti: ['u1', 'u2'], owner: ['o1'] });
+  assert.deepEqual({ ...ids['2026-12-09'] }, { utenti: ['u1', 'u2'], tu: ['o1'] });
   assert.equal('2026-12-01' in ids, false, 'un giorno fuori finestra non c\'è');
-  assert.deepEqual({ ...A.arriviIds(fbs, ['2026-12-09'], ['owner'])['2026-12-09'] }, { owner: ['o1'] });
+  assert.deepEqual({ ...A.arriviIds(fbs, ['2026-12-09'], ['tu'])['2026-12-09'] }, { tu: ['o1'] });
   // Il conto delle barre è la lunghezza di questi elenchi, non un conto a parte.
   const conti = A.arrivi(fbs, ['2026-12-09'], []);
-  assert.deepEqual({ ...conti['2026-12-09'] }, { utenti: 2, owner: 1 });
+  assert.deepEqual({ ...conti['2026-12-09'] }, { utenti: 2, tu: 1 });
 });
 
 test('un anno sotto il cento resta quello scritto: giorni, etichette e arrivi', () => {

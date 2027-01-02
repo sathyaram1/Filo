@@ -8,8 +8,8 @@
     const {
       TAB_LABELS, mgList, mgListLoading, mgListEmpty, mgArchiveFilter, FILA, FUSIONI, MR, filaConPosti, FB, arrivate,
       LIVELLI, DOMANDE, openDetail, sezioniAttendibili, statoLeggibile, annullaRidisegno, nuovoPassaggio, reflectSortBtn,
-      mostraSezioni, aggiornaFiltroFiducia, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
-      caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, authorIconHtml, esc,
+      mostraSezioni, aggiornaFiltroFiducia, aggiornaFiltroOrigini, applySortMode, setListHead, updateTabCounts, opzSezioni, ordineInVigore,
+      caricaAttesiFuori, loadHitCap, updateReevalBar, updateAlignedBar, updateFidatiBar, parolaOrigineHtml, esc,
       segnoFermataHtml, statePublicHtml, localBadgeHtml, ritiratoBadgeHtml, attesaBadgeHtml, domandaBadgeHtml,
       priorityDotsHtml, fiduciaSegnoHtml, sicurezzaSegnoHtml, fermoRestaLocale, workStateHtml, setManageMsg,
       disegnaNatiFidati,
@@ -57,6 +57,7 @@
         if (mgArchiveFilter) mgArchiveFilter.hidden = true;
         if (FILA) FILA.mostraSelettore(false);
         aggiornaFiltroFiducia(null);
+        aggiornaFiltroOrigini(null);
         pagina.currentList = applySortMode(window.SN_MEMO_GESTIONE.piuRecentiPrima(pagina.allFeedbacks));
         mgListEmpty.textContent = TAB_EMPTY.inbox;
         setListHead(SENZA_SEZIONI_LABEL, pagina.dataLoaded ? pagina.currentList.length : null);
@@ -70,8 +71,8 @@
       const isArchived = pagina.currentTab === 'archived';
       if (mgArchiveFilter) mgArchiveFilter.hidden = !isArchived;
 
-      // Sottoinsieme della tab corrente, ordinato (logica pura condivisa). La fiducia si filtra dopo con la stessa
-      // funzione che conta le schede: la lista di prima serve al numero sul suo tasto.
+      // Sottoinsieme della tab corrente, ordinato (logica pura condivisa). Fiducia e origine si filtrano dopo, con la
+      // stessa funzione che conta le schede: la lista di prima serve ai numeri sui loro tasti.
       let base;
       if (isArchived) {
         // OFF = solo i feedback `archived`; ON = tutti i preferiti ⭐ (ogni stato).
@@ -94,9 +95,12 @@
           mgListEmpty.textContent = `Nessun feedback fermo a ${pagina.livelliScelti.slice().sort().map((l) => l.toUpperCase()).join(' o ')}.`;
         }
       }
-      pagina.currentList = MR.filtraFiducia(base, pagina.soloNonFidate);
-      if (pagina.soloNonFidate && base.length && !pagina.currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
-      aggiornaFiltroFiducia(base);
+      const M = window.SN_MITTENTI;
+      const diOrigine = M.filtraOrigini(base, pagina.originiScelte);
+      pagina.currentList = MR.filtraVista(base, pagina.filtriVista);
+      if (pagina.soloNonFidate && diOrigine.length && !pagina.currentList.length) mgListEmpty.textContent = 'Qui sono tutte fidate.';
+      aggiornaFiltroFiducia(diOrigine);
+      aggiornaFiltroOrigini(MR.filtraFiducia(base, pagina.soloNonFidate));
 
       // La Fila a fila accesa mostra un posto alla volta (#3114): il selettore conta le righe di ogni posto, la testa
       // dice il nome di quello scelto.
@@ -108,6 +112,11 @@
         pagina.currentList = v.lista;
         nomeVoce = v.nome;
         mgListEmpty.textContent = v.vuota;
+      }
+      // Una lista che il filtro dell'origine ha svuotato lo dice: «Nessun feedback ricevuto» sarebbe falso.
+      if (pagina.originiScelte.length && base.length && !diOrigine.length) {
+        const nomi = M.ORIGINI.filter((o) => pagina.originiScelte.includes(o.key)).map((o) => o.label);
+        mgListEmpty.textContent = `Qui non c’è niente con origine ${nomi.join(' o ')}.`;
       }
 
       // Override di ordinamento scelto dall'owner dal menu contestuale (tasto
@@ -227,7 +236,7 @@
         + (arrivata ? ' — arrivata qui mentre la pagina era aperta' : '')
         + (ripartenze ? ` · rientrato in coda ${ripartenze} volt${ripartenze === 1 ? 'a' : 'e'}` : '');
       const rowHtml = `
-        ${authorIconHtml(fb)}
+        ${parolaOrigineHtml(fb)}
         ${num ? `<span class="mg-item-num">#${esc(num)}</span>` : ''}
         ${leggibile ? segnoFermataHtml(fb) : ''}
         ${sicurezzaSegnoHtml(fb)}

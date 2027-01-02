@@ -136,7 +136,11 @@
         : null;
       const scelta = MR.sezioneDiApertura({ domande: d && d.lette ? d.domande : null, ricevuti, ultima: leggiSezione() });
       // Si apre sui Ricevuti per quello che c'è dentro: a filtri spenti, o un blocco nuovo resterebbe nascosto.
-      if (scelta.scheda === 'inbox' && pagina.livelliScelti.length) { pagina.livelliScelti = []; renderList(); }
+      if (scelta.scheda === 'inbox' && (pagina.livelliScelti.length || pagina.originiScelte.length)) {
+        pagina.livelliScelti = [];
+        pagina.originiScelte = [];
+        renderList();
+      }
       const giaQui = scelta.sezione === pagina.sezioneAttiva && schedaPerSezione[pagina.sezioneAttiva] === scelta.scheda
         && document.querySelector(`.mg-tab--active[data-tab="${scelta.scheda}"]`);
       if (!giaQui) selectTab(scelta.scheda, { apertura: true });

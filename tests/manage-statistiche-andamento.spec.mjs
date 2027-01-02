@@ -120,13 +120,13 @@ test('#3115 — le quattro serie hanno le altezze attese, e un giorno senza foto
   expect(due.segmenti[0].title).toMatch(/^\d+\/\d+\/\d{4}\nPriorità 3: 4 \(50%\)\nAperti: 8$/);
   expect((await col(page, 'priorita', 0)).segmenti[0].title).toContain('nella fila del manutentore: 2');
 
-  // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'audit; gli altri giorni a zero hanno la tacca.
+  // Arrivi: ieri 4 (due utenti, l'owner, il manutentore), oggi uno dell'esploratore; gli altri giorni a zero hanno la tacca.
   const ieri = await col(page, 'arrivi', 1);
   expect([ieri.totale, ieri.altezza]).toEqual([4, 100]);
-  expect(ieri.segmenti.map((s) => [s.voce, s.n])).toEqual([['utenti', 2], ['owner', 1], ['manutentore', 1]]);
+  expect(ieri.segmenti.map((s) => [s.voce, s.n])).toEqual([['utenti', 2], ['tu', 1], ['routine', 1]]);
   expect(ieri.segmenti[0].title).toContain('Utenti: 2 (50%)');
   const oggi = await col(page, 'arrivi', 0);
-  expect([oggi.totale, oggi.altezza, oggi.segmenti[0].voce]).toEqual([1, 25, 'audit']);
+  expect([oggi.totale, oggi.altezza, oggi.segmenti[0].voce]).toEqual([1, 25, 'routine']);
   const vuoto = await col(page, 'arrivi', 10);
   expect([vuoto.vuota, vuoto.totale, vuoto.zero]).toEqual([false, 0, true]);
 
@@ -224,7 +224,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(page.locator('#mgFsDrillList')).toContainText('#1');
   await expect(page.locator('#mgFsDrillList')).toContainText('#2');
 
-  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'audit.
+  // Sopra la barra, nella colonna, si apre il giorno intero: oggi uno dell'esploratore.
   const box = await colonna(oggi).boundingBox();
   await colonna(oggi).click({ position: { x: Math.max(0, box.width / 2 - 0.5), y: 3 } });
   await expect(righe).toHaveCount(1);
@@ -232,7 +232,7 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(page.locator('#mgFsDrillList')).toContainText('#5');
 
   // Il tasto destro sopra un'origine offre anche il giorno intero, e tutte e due le cose si aprono.
-  await colonna(ieri).locator('.mg-and-seg[data-voce="owner"]').click({ button: 'right' });
+  await colonna(ieri).locator('.mg-and-seg[data-voce="tu"]').click({ button: 'right' });
   const voci = (await menuDi(page).vociScritte()).join('\n');
   expect(voci).toContain('Mostra la segnalazione contata');
   expect(voci).toContain('Mostra tutte le arrivate quel giorno (4)');
@@ -261,13 +261,11 @@ test('#3115 — un giorno degli arrivi si apre sulle segnalazioni che conta: col
   await expect(colonna(vuoto)).not.toHaveAttribute('role', 'button');
 });
 
-test('#3115 — il filtro per mittente vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
+test('#3115 — il filtro per origine vale anche per l\'elenco che apre un giorno', async ({ openTab }) => {
   const page = await openTab(URL);
   await prepara(page);
   await mostra(page);
-  // La pasticca del mittente dell'owner, qualunque nome abbia nella barra.
-  const kind = await page.evaluate((f) => window.SN_FEEDBACK_STATS.creatoreDi(f), feedbacks()[2]);
-  await page.locator(`[data-fs-creator="${kind}"]`).click();
+  await page.locator('[data-fs-creator="tu"]').click();
   const ieri = await page.evaluate(() => window.SN_FEEDBACK_ANDAMENTO.giornoDi(Date.now() - 864e5));
   await expect(page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`)).toHaveAttribute('data-totale', '1');
   await page.locator(`[data-and="arrivi"] .mg-and-col[data-giorno="${ieri}"]`).click();

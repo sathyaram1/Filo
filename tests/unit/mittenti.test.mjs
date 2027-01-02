@@ -90,6 +90,52 @@ test('la provenienza per chi giudica un’emergenza è solo testo: il tetto lo d
   assert.equal(p('anon-1').testo, 'un utente');
 });
 
+test('ogni classe e ogni ruolo hanno una riga, e quindi una sola delle tre origini', () => {
+  assert.deepEqual(M.ORIGINI.map((o) => o.label), ['Utenti', 'Tu', 'Routine']);
+  const chiavi = M.ORIGINI.map((o) => o.key);
+  // Una classe o un ruolo nuovo senza riga arriva qui: gli va data un'origine e un autore in mittenti.js.
+  assert.deepEqual(Object.keys(M.AUTORI).sort(), M.CLASSI.filter((c) => c !== 'routine').sort());
+  assert.deepEqual(Object.keys(M.AUTORI_ROUTINE).sort(), [...M.RUOLI, M.RUOLO_IGNOTO].sort());
+  for (const [origine, autore] of [...Object.values(M.AUTORI), ...Object.values(M.AUTORI_ROUTINE)]) {
+    assert.ok(chiavi.includes(origine) && autore, `${origine} / ${autore}`);
+  }
+});
+
+test('l’origine e l’autore di un feedback, dalla classe scritta o dal mittente dei vecchi', () => {
+  for (const [doc, origine, autore] of [
+    [{ mittenteClasse: 'utente' }, 'utenti', 'utente'],
+    [{ clientId: 'anon-1', parentId: 'padre' }, 'utenti', 'utente, riapertura dalla bacheca'],
+    [{ clientId: 'filo:chat' }, 'utenti', 'Filo, per conto di un utente'],
+    [{ clientId: 'auto:complaint', senderProof: 'admin' }, 'utenti', 'Filo, per conto dell\'owner'],
+    [{ clientId: 'owner:x', senderProof: 'admin' }, 'tu', 'owner'],
+    [{ clientId: 'owner:x', senderProof: 'admin', parentId: 'padre' }, 'tu', 'owner, riapertura dalla bacheca'],
+    [{ clientId: 'owner:filo:chat', senderProof: 'admin' }, 'tu', 'owner, scritto da Filo'],
+    [{ clientId: 'local:claude', senderProof: 'admin' }, 'tu', 'sessione sul PC'],
+    [{ mittenteClasse: 'routine', mittenteRuolo: 'risposta' }, 'tu', 'lavoro nato da una tua risposta'],
+    [{ mittenteClasse: 'routine', mittenteRuolo: 'manutentore', parentId: 'padre' }, 'routine', 'manutentore'],
+    [{ clientId: 'routine:residuo', senderProof: 'server' }, 'routine', 'residuo di una verifica'],
+    [{ clientId: 'agent:costruzione', senderProof: 'server' }, 'routine', 'allarme del server'],
+    // «Tu» vuole la prova: il nome da solo resta di un utente.
+    [{ clientId: 'owner:x' }, 'utenti', 'utente'],
+    [{ clientId: 'local:claude' }, 'utenti', 'utente'],
+    // Provenienza che non si ricostruisce: lo si dice.
+    [{}, 'routine', 'autore sconosciuto'],
+    [null, 'routine', 'autore sconosciuto'],
+    [{ clientId: 'FENC1:AbCdEf' }, 'routine', 'autore sconosciuto'],
+    [{ clientId: '[cifrato — chiave privata non configurata]' }, 'routine', 'autore sconosciuto'],
+  ]) {
+    assert.deepEqual([M.origineDi(doc), M.autoreDi(doc)], [origine, autore], JSON.stringify(doc));
+  }
+});
+
+test('il filtro per origine: niente scelto è tutto, più voci si sommano, una voce di prima non svuota la lista', () => {
+  const lista = [{ mittenteClasse: 'utente' }, { mittenteClasse: 'owner' }, { mittenteClasse: 'server' }, {}];
+  assert.equal(M.filtraOrigini(lista, []).length, 4);
+  assert.equal(M.filtraOrigini(lista, ['prober']).length, 4);
+  assert.deepEqual(M.filtraOrigini(lista, ['utenti', 'tu']), lista.slice(0, 2));
+  assert.deepEqual(M.filtraOrigini(lista, ['routine']), lista.slice(2));
+});
+
 test('il modulo non parla di permessi: nessuna fiducia, nessun gruppo dell\'automatica', () => {
   const src = readFileSync(join(ROOT, 'src', 'shared', 'mittenti.js'), 'utf8').replace(/\/\/[^\n]*/g, '');
   assert.doesNotMatch(src, /fiducia|fidato|autoApprove|attack|spam/);
