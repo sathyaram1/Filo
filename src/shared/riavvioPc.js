@@ -136,6 +136,8 @@
   const piatto = (t) => String(t || '').normalize('NFC').toLowerCase().trim();
   const nomeFile = (p) => String(p || '').split(/[\\/]/).pop();
   const senzaEst = (n) => n.replace(/\.[^.\\/]{1,8}$/, '');
+  // Uno script aperto per leggerlo, riaperto, potrebbe partire: dal doppio clic di Windows o da un interprete.
+  const siRiapre = (p) => !global.SN_ESEGUIBILI.eEseguibile(nomeFile(p));
   /**
    * Il file aperto in una finestra, dal suo titolo («*Conti.xlsx - Excel») e dai documenti recenti di Windows (i più
    * nuovi prima). '' se non si riconosce: il programma torna senza documento, e l'elenco lo dice.
