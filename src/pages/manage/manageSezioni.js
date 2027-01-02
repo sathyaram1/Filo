@@ -9,7 +9,7 @@
       MR, schedaPerSezione, LIST_TABS, DOMANDE_TABS, mgDetail, mgDetailEmpty, mgActions, mgManage, mgOwnerBar, DOMANDE,
       mgTabs, mgSezioni, mgNoSections, closeSearch, salvaFraseAutomatico, collassaFrase, closeSidebar, renderList,
       updateSezioniCounts, apriFeedbackDi, descriviFeedbackDi, apriBozza, impostaSoloNonFidate, sezioniAttendibili,
-      opzSezioni,
+      opzSezioni, aggiornaDomandeNominate,
     } = pagina;
 
     const SEZIONE_KEY = 'filo_manage_sezione';
