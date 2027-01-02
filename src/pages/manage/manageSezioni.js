@@ -51,9 +51,9 @@
       S.imposta(tab);
       if (!apertura) S.ricorda(tab);
 
-      const lista = !!elenco || tab === 'cerca' || LIST_TABS.includes(tab);
+      const lista = !!elenco || (tab === 'cerca' && !fraDomande) || LIST_TABS.includes(tab);
       const panelId = lista ? 'panel-list'
-        : (DOMANDE_TABS.includes(tab) ? 'panel-domande' : (NUOVE.includes(tab) || scritta(tab) ?'panel-app' : `panel-${tab}`));
+        : (fraDomande || DOMANDE_TABS.includes(tab) ?'panel-domande' : (NUOVE.includes(tab) || scritta(tab) ?'panel-app' : `panel-${tab}`));
       document.querySelectorAll('.mg-panel').forEach((p) => p.classList.toggle('mg-panel--active', p.id === panelId));
       if (lista) {
         pagina.currentTab = elenco ? 'elenco' : tab;
