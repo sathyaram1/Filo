@@ -36,6 +36,8 @@ const no = (motivo, extra = {}) => ({ ok: false, motivo, frase: FRASI[motivo] ||
 function risolvi(v) {
   const DR = require('../documentRead');
   const s = typeof v === 'string' ? v : '';
+  // Un percorso preso dall'elenco è esatto: la pulizia di quelli scritti a mano toglierebbe uno spazio vero in coda.
+  if (path.isAbsolute(s) && !s.includes('\u0000')) { const q = path.resolve(s); return DR.percorsoDiRete(s) || DR.percorsoDiRete(q) ? null : q; }
   const p = DR.percorsoDelFile(s);
   return p || (p === null ? null : '');
 }
