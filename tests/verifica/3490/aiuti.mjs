@@ -15,6 +15,7 @@ export function pdf(pagine) {
   pagine.forEach(({ w = 595, h = 842, testi = [], nota = null, link = [] }, i) => {
     const corpo = testi.map(([x, y, s, t]) => `BT 0 g /F1 ${s} Tf ${x} ${y} Td ${scritta(t)} Tj ET`).join(' ');
     const note = nota ? [`<< /Type /Annot /Subtype /Text /Rect [${nota.posto.join(' ')}] /Contents ${scritta(nota.testo)} /T (Giulia) /C [1 1 0] /F 4 /P ${id(i)} 0 R >>`] : [];
+    for (const [a, b, c, d, p] of link) note.push(`<< /Type /Annot /Subtype /Link /Rect [${a} ${b} ${c} ${d}] /Border [0 0 0] /Dest [${id(p - 1)} 0 R /XYZ 0 800 0] >>`);
     o[id(i)] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${w} ${h}] /Contents ${id(i) + 1} 0 R /Resources << /Font << /F1 3 0 R >> >> /Annots [${note.join(' ')}] >>`;
     o[id(i) + 1] = `<< /Length ${corpo.length} >>\nstream\n${corpo}\nendstream`;
   });
