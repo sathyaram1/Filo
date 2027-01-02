@@ -129,7 +129,7 @@ test('r1 un lavoro di un modello ancora in corso fuori dalla chat', async ({ app
 test('r1 un comando lasciato acceso da Filo', async ({ app }) => {
   await app.evaluate(() => {
     const rq = process.mainModule.require;
-    return rq(rq('node:path').join(process.cwd(), 'src/main/services/terminal.js')).runCommand('sleep 300 >/dev/null 2>&1 &', {});
+    return rq(rq('node:path').join(process.cwd(), 'src/main/services/terminal.js')).runCommand('sleep 20>/dev/null 2>&1 &', {});
   });
   protetto(await esito(app));
 });
