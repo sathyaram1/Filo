@@ -257,8 +257,7 @@ test('il BIOS ha un sì a parte: mai sotto «Sistema tutto», mai senza corrente
   // «Non propormelo più» spegne il BIOS, non la salute del computer.
   Salute._azzera();
   await Disco.remove(['filo_salute']);
-  await Salute.proponi({ chiesto: true, gruppo: 'bios' });
-  const m2 = await ultimo('bios');
+  const m2 = await messaggioDi(await Salute.proponi({ chiesto: true, gruppo: 'bios' }));
   await Salute.rifiuta(m2.salute.id, { sempre: true });
   const { salute } = await St.getSettings();
   assert.deepEqual([salute.bios, salute.acceso], [false, true]);
