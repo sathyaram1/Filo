@@ -95,11 +95,79 @@
   }
 
   /**
-   * Il giudizio intero. `fatti(nome, versione)` → { quando, integrity, vulnerabile } dal registro pubblico, per le
-   * versioni nuove e per quelle che sostituiscono. → { ok: true, cambiate } o { ok: false, motivo, dettaglio }. PURA.
+   * Gli avvisi di sicurezza del registro su coppie [nome, versione]. `leggi(url, corpo?)` → JSON. Il registro risponde
+   * solo con gli avvisi che toccano le versioni chieste, quindi se ne chiede una per nome alla volta.
+   * → Map 'nome@versione' → [id GHSA], solo per chi ne ha.
+   */
+  async function avvisi(coppie, leggi, accettati = []) {
+    const giri = [];
+    for (const [nome, versione] of coppie) {
+      let giro = giri.find((g) => !(nome in g) || g[nome][0] === versione);
+      if (!giro) { giro = {}; giri.push(giro); }
+      giro[nome] = [versione];
+    }
+    const trovati = new Map();
+    for (const giro of giri) {
+      const r = oggetto(await leggi(`${REGISTRO}-/npm/v1/security/advisories/bulk`, giro));
+      for (const [nome, lista] of Object.entries(r)) {
+        const id = (Array.isArray(lista) ? lista : []).map(idAvviso).filter((x) => !accettati.includes(x));
+        if (id.length && giro[nome]) trovati.set(`${nome}@${giro[nome][0]}`, id);
+      }
+    }
+    return trovati;
+  }
+
+  /** L'id pubblico di un avviso, dal suo indirizzo: il titolo lo scrive chiunque, e qui non si ripete. PURA. */
+  function idAvviso(a) {
+    const m = /GHSA(-[23456789cfghjmpqrvwx]{4}){3}$/.exec(String((a && a.url) || ''));
+    return m ? m[0] : `npm-${Number(a && a.id) || 0}`;
+  }
+
+  /** La versione ufficiale di 7-Zip da quella del pacchetto: 26.6.0 → 26.06. PURA. */
+  const ufficiale = (v) => String(v).split('.').slice(0, 2).map((n) => n.padStart(2, '0')).join('.');
+
+  /** Quando è uscita una versione di 7-Zip e se ha una falla nota (il registro dei CVE). Il registro muto vale «no». */
+  async function fattiSetteZip(versione, leggi) {
+    const v = ufficiale(versione);
+    const uscita = oggetto(await leggi(`https://api.github.com/repos/ip7z/7zip/releases/tags/${v}`));
+    let falle = null;
+    try { falle = await leggi(`https://services.nvd.nist.gov/rest/json/cves/2.0?noRejected&virtualMatchString=cpe:2.3:a:7-zip:7-zip:${v}`); } catch (_) { /* vale l'attesa */ }
+    return { quando: uscita.published_at || '', vulnerabile: Number(oggetto(falle).totalResults) > 0 };
+  }
+
+  /**
+   * Ciò che `giudica` deve sapere delle versioni nuove e di quelle che sostituiscono, chiesto ai registri pubblici.
+   * `improntaSetteZip(c)` → l'impronta dei byte all'indirizzo di 7-Zip, di cui nessun registro risponde.
+   */
+  async function raccogli(cambiate, leggi, { improntaSetteZip, accettati = [] } = {}) {
+    const note = new Map();
+    const npm = cambiate.filter((c) => c.nome !== SETTE_ZIP);
+    const male = await avvisi(npm.flatMap((c) => [c.versione, ...c.prima].map((v) => [c.nome, v])), leggi, accettati);
+    const schede = new Map();
+    for (const c of npm) {
+      if (!schede.has(c.nome)) schede.set(c.nome, oggetto(await leggi(REGISTRO + c.nome.replace('/', '%2f'))));
+      const s = schede.get(c.nome);
+      for (const v of [c.versione, ...c.prima]) {
+        note.set(`${c.nome}@${v}`, {
+          quando: oggetto(s.time)[v] || '',
+          integrity: String(oggetto(oggetto(oggetto(s.versions)[v]).dist).integrity || ''),
+          vulnerabile: male.has(`${c.nome}@${v}`),
+        });
+      }
+    }
+    for (const c of cambiate.filter((x) => x.nome === SETTE_ZIP)) {
+      for (const v of [c.versione, ...c.prima]) note.set(`${c.nome}@${v}`, await fattiSetteZip(v, leggi));
+      note.get(`${c.nome}@${c.versione}`).integrity = await improntaSetteZip(c);
+    }
+    return (nome, versione) => note.get(`${nome}@${versione}`) || null;
+  }
+
+  /**
+   * Il giudizio intero. `fatti(nome, versione)` → { quando, integrity, vulnerabile }, da `raccogli`.
+   * → { ok: true, cambiate } o { ok: false, motivo, dettaglio, nome? }. PURA.
    */
   function giudica({ primaPkg, dopoPkg, primaLock, dopoLock, fatti, adesso }) {
-    const no = (motivo, dettaglio) => ({ ok: false, motivo, dettaglio });
+    const no = (motivo, dettaglio, nome) => ({ ok: false, motivo, dettaglio, ...(nome ? { nome } : {}) });
     const { cambiate, nuove, problemi } = confronta(primaLock, dopoLock);
     const fuori = [...soloVersioni(primaPkg, dopoPkg).map((x) => `package.json cambia ${x}`), ...problemi];
     if (fuori.length) return no('fuori_regola', fuori.join('; '));
