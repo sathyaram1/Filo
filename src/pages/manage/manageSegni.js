@@ -6,7 +6,7 @@
 
   function init(pagina) {
     const {
-      FILA, MR, mgList, FORME_SVG, AUTHOR_META, TH, opzSezioni, esc, renderList, sendToMain, formatDateTime,
+      FILA, MR, mgList, FORME_SVG, opzSezioni, esc, renderList, sendToMain, formatDateTime,
       feedbackConId,
     } = pagina;
 
