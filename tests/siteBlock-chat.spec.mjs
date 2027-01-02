@@ -7,6 +7,11 @@ import { home, modelloFinto as soloModelloFinto, guardianoPassa, chiamateAlModel
 import { aspettaFinestra } from './fixtures/electron.mjs';
 import { nelloStrato, paginaDelloStrato } from './helpers/riquadri.mjs';
 
+// Gli indirizzi di qui li scrive il modello finto: senza un guardiano che risponde l'apertura aspetterebbe un OK (#4500).
+async function modelloFinto(app, giri) {
+  await soloModelloFinto(app, giri);
+  await guardianoPassa(app);
+}
 const naviga = (url, id = 'n1', extra = {}) => ({ id, name: 'NAVIGA', arguments: JSON.stringify({ url, etichetta: 'pagina', ...extra }) });
 const risposteAlModello = async (app, giro) => JSON.stringify(((await chiamateAlModello(app))[giro] || []).filter((m) => m && m.role !== 'system'));
 const suBloccato = async (app) => (await schede(app)).filter((u) => u.includes('blocked.test'));
