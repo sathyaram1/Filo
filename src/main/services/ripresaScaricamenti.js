@@ -185,7 +185,13 @@ module.exports = function creaRiprese(D) {
   function finito(rec) { rec._r = null; senzaFinestra.delete(rec); libera(rec); salva(); }
 
   // ─── stati ────────────────────────────────────────────────────────────────
-  function racconta(rec, tipo = 'progress') { D.persist(); salva(); D.broadcast(tipo, rec); }
+  function libera(rec) { try { require('./cookies').sessioneLiberata(rec._sessione); } catch (_) {} }
+  function racconta(rec, tipo = 'progress') {
+    D.persist();
+    salva();
+    if (!INTERE.has(rec.state)) libera(rec);
+    D.broadcast(tipo, rec);
+  }
   const azzera = (rec) => { rec.causa = ''; rec.manca = 0; rec.attesa = null; rec._alle = 0; rec.nota = ''; rec.endedAt = null; rec.paused = false; };
 
   function aspetta(rec, motivo, { fraMs, chiesto = false } = {}) {
