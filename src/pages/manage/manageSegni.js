@@ -133,12 +133,8 @@
     // Una sessione firma il segno col suo mittente (`local:claude`), l'owner con l'email: il mittente si legge come in testata.
     function chiHaMessoIlSegno(by) {
       const s = String(by || '').trim();
-      if (s === 'owner') return AUTHOR_META.owner.label;
-      if (/^[a-z]+:/i.test(s) && TH && TH.authorKind) {
-        const m = AUTHOR_META[TH.authorKind(s)];
-        if (m) return m.label;
-      }
-      return s;
+      const firma = { clientId: s, senderProof: 'admin' };
+      return window.SN_MITTENTI.diProcesso(firma) ? window.SN_MITTENTI.autoreDi(firma) : s;
     }
 
     return {
