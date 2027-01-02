@@ -272,7 +272,7 @@
   }
 
   global.SN_RIAVVIO_PC = {
-    PREDEFINITA, LIMITI, MOTIVI, CONTO_S, ATTESA_RISPOSTA_MS, AVVISO_ORA_MS, TITOLO,
+    LIMITI, MOTIVI, CONTO_S, ATTESA_RISPOSTA_MS, AVVISO_ORA_MS, TITOLO,
     normalizza, motivi, mancaSoloTempo, dopoPiuTardi, daDire, alLavoro, prossimaSveglia, documentoDi, siRiapre, programmi, codaDi, conSalvati, daRiaprire, nomeFile,
     giornoDi, domani, finoADomani, oraDi, quandoDetto, inFila, perche, titoloCarta, testoFatto,
   };
