@@ -122,8 +122,8 @@ test('chi parla con Filo nomina uno strumento a parole', () => {
 
 test('le regolazioni del pannello: limiti della barra, lucchetto spento di serie', () => {
   assert.deepEqual(C.DEFAULT_SETTINGS.pannelloDestro, { spinta: true, attesaMs: 250, uscitaMs: 400, striscia: true, cartellino: true, sporge: 20, da: 65, bloccato: false });
-  assert.deepEqual(C.opzioniPannelloDestro({ attesaMs: 1, uscitaMs: 99999, bloccato: true, striscia: false }),
-    { spinta: true, attesaMs: 100, uscitaMs: 5000, striscia: false, bloccato: true });
+  assert.deepEqual(C.opzioniPannelloDestro({ attesaMs: 1, uscitaMs: 99999, bloccato: true, striscia: false, sporge: 99, da: 1 }),
+    { spinta: true, attesaMs: 100, uscitaMs: 5000, striscia: false, cartellino: false, sporge: 36, da: 40, bloccato: true });
   assert.deepEqual(C.opzioniPannelloDestro('rotto'), C.DEFAULT_SETTINGS.pannelloDestro);
   require(join(ROOT, 'src', 'shared', 'preferences.js'));
   const Pref = globalThis.SN_PREF;
