@@ -588,7 +588,7 @@ test('rapporti --spesa: lo stesso comando scritto in modi diversi è una voce so
     ['git diff origin/main...HEAD --stat', 'git diff origin/main...HEAD --stat'],
     ['git add -A && git commit -m "x"', 'git add -A'],
     ['grep -n "a|b" src/a.js | head', 'grep -n "a|b" a.js'],
-    ['sed -n 10,20p /tmp/filo-lavori/1/scripts/a.mjs', 'sed -n 10,20p a.mjs'],
+    ['sed -n 10,20p /tmp/filo-lavori/1/scripts/a.mjs', 'sed -n Np a.mjs'],
     ['sleep 200', 'sleep N'],
     ['| ciao', '| ciao'],
     ['', '(senza testo)'],
