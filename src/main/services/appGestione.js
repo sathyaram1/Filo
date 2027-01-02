@@ -37,7 +37,7 @@ function crea({
   const inScrittura = new Map();    // id app → true: il modello la sta scrivendo
   const annulli = [];
   let giroIn = null;
-  let ancora = false;
+  const daPreparare = [];
   let classe = null;                // il giro di classificazione in corso: { ferma: AbortController }
   let inciampo = '';
   const tentativi = new Map();
