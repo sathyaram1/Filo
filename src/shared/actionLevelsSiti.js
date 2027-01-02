@@ -358,7 +358,7 @@
       uscita: (a) => String((a && (a.testo ?? a.text)) ?? ''),
       describe: (a) => {
         const b = (a && a._bersaglio) || {};
-        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [cit(b.etichetta)] : []),
+        return [b.scelta ? 'Scegliere ' : 'Scrivere ', cit(String((a && a.testo) ?? '')), b.etichetta ? ' nel campo ' : ' in un campo', ...(b.etichetta ? [citBreve(b.etichetta)] : []),
           ...(b.sito ? [' su ', cit(b.sito, true)] : []),
           ...(b.genere === 'ignoto' ? ['\n\nNon so cosa cambia questa scelta.'] : []),
           ...(b.genere === 'invio' && b.verbo ? [`\n\nÈ una scelta che può ${b.verbo.toLowerCase()} qualcosa.`] : []),
