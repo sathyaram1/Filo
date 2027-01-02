@@ -936,13 +936,11 @@ function onWillDownload(item, webContents, scope = '', ses = null, piuFile = '',
   let primo = url;
   let chain = [];
   try { const c = item.getURLChain(); if (Array.isArray(c) && c[0]) { chain = c; primo = c[0]; } } catch (_) {}
-  // Una copia di «Ri-scarica» prende pagina e paese dalla voce da cui è rifatta.
+  // Un «Salva file» dal menu: nome e provenienza sono quelli del collegamento.
   const origine = prendiCopia(scope, primo);
-  const dalMenu = (origine && origine._dalMenu) || null;
-  if (dalMenu) origine._presentata = PrimoClic.daPresentare(chain.concat(url), dalMenu.referer);
-  const eraPagina = origine && !dalMenu ? require('./riprovaConPagina').eraPagina(origine) : null;
+  if (origine) origine._presentata = PrimoClic.daPresentare(chain.concat(url), origine._dalMenu.referer);
   const paginaInvece = !!origine && require('./riprovaConPagina').paginaAlPosto({
-    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), eraPagina, puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
+    tipo: item.getMimeType(), disposizione: item.getContentDisposition(), puoPresentarla: PrimoClic.qualcosaDaPresentare(origine._presentata),
   });
   const arrivato = item.getFilename() || nomeNellIndirizzo(url);
   const filename = safeName((paginaInvece && nomeChiesto(origine))
