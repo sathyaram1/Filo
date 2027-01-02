@@ -118,4 +118,4 @@ function crea({ rest, fetchFn, adesso, log, C, M, G }) {
   return { somme, sommeTempi };
 }
 
-module.exports = { crea };
+module.exports = { crea, ATTESA_RETE_MS, PAGINA_LETTURA, TETTO_PAGINE };
