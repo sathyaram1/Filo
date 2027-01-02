@@ -41,7 +41,7 @@
     const stato = MR && MR.normalizeStatus ? String(MR.normalizeStatus(fb).status || '') : String(fb.status || '');
     const num = fb.seq ? `${fb.seq}${fb.subSeq ? `.${fb.subSeq}` : ''}` : '';
     const fusoIl = ms(fb.fusoIl);
-    const out = {
+    return {
       id: String(fb._id || ''), numero: num, titolo: titoloDi(fb), testo: String(fb.text || ''),
       arrivato: ms(fb.createdAt), aggiornato: ms(fb.updatedAt), risolto: ms(fb.resolvedAt),
       fuso: fusoIl, fusione: fusoIl ? String(fb.fusioneSha || fb._id || '') : '',
