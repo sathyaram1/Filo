@@ -155,15 +155,15 @@ module.exports = function register(on, ctx) {
       return { ok: false, errore: 'sistema', frase: 'Il computer non ha un programma per aprire questo file' };
     }
   }
-  on(MSG.FILE_MOSTRA_CARTELLA, soloFilo(async (msg) => {
+  on(MSG.FILE_MOSTRA_CARTELLA, soloFilo(async (msg, sender) => {
     const p = await percorsoDi(msg);
     if (!p) return senza(p);
-    if (esiste(p)) { try { electron().shell.showItemInFolder(p); return { ok: true }; } catch (_) {} }
-    // Il file non c'è più ma la cartella sì: la si mostra, non la si apre. Su Mac aprire una cartella .app lancia il
-    // programma, e il percorso può averlo scritto un modello.
+    const Apri = require('../cartelle/apri');
+    const win = sender && sender.win;
+    if (esiste(p)) { try { await Apri.mostra(p, win); return { ok: true }; } catch (_) {} }
     const dir = path.dirname(p);
     try {
-      if (fs.statSync(dir).isDirectory()) { electron().shell.showItemInFolder(dir); return { ok: true, mancaIlFile: true }; }
+      if (fs.statSync(dir).isDirectory()) { await Apri.cartella(dir, win); return { ok: true, mancaIlFile: true }; }
     } catch (_) {}
     return { ok: false, errore: 'non_trovato', frase: 'Né il file né la sua cartella ci sono più' };
   }));
