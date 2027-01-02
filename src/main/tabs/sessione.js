@@ -173,6 +173,7 @@ class SessioneSchede {
     // Indietro e Avanti tornano dopo un riavvio (#2886.3).
     const storie = kept.map((t) => this._storiaDaConservare(t));
     const caselle = kept.map((t) => this.casellaDaConservare(t));
+    const conversazioni = kept.map((t) => TitoloHome.daConservare(t));
     let activeIndex = kept.findIndex((t) => t.id === this.activeId);
     if (activeIndex < 0) activeIndex = 0;
     return { tabs, colors, aperte, pagine, ignote, usate, ids, audio, letture, visioni, bloccate, ...(basi.some(Boolean) ? { basi } : {}),
