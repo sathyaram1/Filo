@@ -315,7 +315,7 @@
     }
 
     // ── le eliminate, in fondo all'elenco ──
-    const coda = nodo('div', 'gp-gruppo ga-eliminate');
+    const codaEliminate = nodo('div', 'gp-gruppo ga-eliminate');
     function disegnaEliminate() {
       const via = app.filter((a) => a.eliminata).sort((x, y) => y.eliminata - x.eliminata);
       coda.hidden = !via.length;
