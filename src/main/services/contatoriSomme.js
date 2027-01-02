@@ -4,6 +4,8 @@
 
 'use strict';
 
+const NOMI_AZIONI = require('./contatoriNomiAzioni');
+
 // Sotto questa soglia di copie una cella dice «meno di 5»: con pochi tester, un numero è il comportamento di uno di loro.
 const SOGLIA_COPIE = 5;
 // Tre anni, detto col numero a chi chiede di più: oltre, anche una colonna al mese non si legge più.
