@@ -327,6 +327,11 @@
       livello: 1,
     },
     batteriaSuggerimenti: { nome: 'suggerimenti dell\'app Batteria', valore: ATTIVI, livello: 1 },
+    'appFile.attiva': { nome: 'app File', valore: ATTIVA, livello: 1 },
+    'appFile.cercaScrivendo': { nome: 'ricerca dei file mentre scrivi, nell\'app File', valore: ATTIVA, livello: 1 },
+    'appFile.miniature': { nome: 'miniature da sole nelle cartelle di foto e video', valore: ATTIVE, livello: 1 },
+    'appFile.nomi': { nome: 'proposta «Dagli un nome che si capisce»', valore: ATTIVA, livello: 1 },
+    'appFile.clicAllarga': { nome: 'app File a tutta scheda al clic su un file', valore: ATTIVA, livello: 1 },
     'aiutoCommenti.enabled': { nome: 'lettura dei commenti della pagina nell\'Aiuto', valore: ATTIVA, livello: 1 },
     'commentiTutti.modo': {
       nome: 'raccolta di tutti i commenti di una pagina',
