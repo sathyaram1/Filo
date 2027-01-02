@@ -376,8 +376,14 @@ function script({ PS_INIZIO, SH_INIZIO, psCompila }) {
       'wifi-dimentica': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
   $e = [FiloWlan.Wlan]::Dimentica([string]$env:FILO_SIS_RETE)
 ` + esitoWlan,
-      // #4309 — le reti che l'utente paga a consumo: Filo non ci passa da solo.
-      'wifi-consumo': PS_INIZIO + String.raw`try {
+      // #4309 — di ogni rete salvata, se si paga a consumo e com'è protetto il profilo: decidono dove Filo non va da solo.
+      // La scansione non basta: chiunque può trasmettere lo stesso nome con una password.
+      'wifi-profili': PS_INIZIO + psCompila(CS_WLAN) + String.raw`try {
+  foreach ($p in [FiloWlan.Wlan]::Salvati()) {
+    $a = ''
+    try { $a = [string]([xml]$p[1]).WLANProfile.MSM.security.authEncryption.authentication } catch {}
+    Dice 'protezione' ($a + ':' + $p[0])
+  }
   $info = [Windows.Networking.Connectivity.NetworkInformation,Windows.Networking.Connectivity,ContentType=WindowsRuntime]
   foreach ($p in @($info::GetConnectionProfiles())) {
     if (-not $p.IsWlanConnectionProfile) { continue }
