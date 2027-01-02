@@ -368,6 +368,8 @@ async function eseguiGiri(T) {
     if (!riparti) {
       turno.chiuso = !fermato;
       togliTurno(reasoningReqId, turno);
+      // Solo adesso si sa se un'azione fermata dal guardiano è tornata o ha lasciato il posto a un'altra (#4508).
+      require('./contatoriGuardiano').misura('finita', renderedActions);
     }
     if (T.filo && typeof T.filo.fissaCoda === 'function') T.filo.fissaCoda(resiCoda);
   }
