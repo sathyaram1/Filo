@@ -1420,42 +1420,20 @@ function sessioneDi(rec) {
 const nomeChiesto = (rec) => (rec && (rec._nome || rec.nomeOriginale || rec.filename)) || '';
 const nomeNellIndirizzo = (u) => { try { return decodeURIComponent(new URL(u).pathname.split('/').pop() || ''); } catch (_) { return ''; } };
 
-// Chiave ambito+indirizzo → voci che aspettano il loro will-download. Un tentativo che non parte entro il tempo torna
-// «non riuscito», con «Riprova» di nuovo.
-const riprove = new Map();
-const RIPROVA_MS = 30_000;
-const chiaveRiprova = (scope, url) => `${scope || ''}\n${url}`;
+// Chiave ambito+indirizzo → le voci da cui nascono le copie («Ri-scarica», «Salva file») che aspettano il loro
+// will-download: la copia ne prende pagina e paese.
+const copie = new Map();
+const COPIA_MS = 30_000;
+const chiaveCopia = (scope, url) => `${scope || ''}\n${url}`;
 
-// Un «Riprova» annullato o tolto dall'elenco prima che il server rispondesse: quel will-download non scende.
-function riprovaRitirata(scope, item) {
-  let url = '';
-  try { const c = item.getURLChain(); url = (Array.isArray(c) && c[0]) || item.getURL(); } catch (_) { return false; }
-  const k = chiaveRiprova(scope, url);
-  const coda = riprove.get(k);
-  if (!coda || !coda.length) return false;
-  if (!coda[0].id) return false;
-  const rec = records.get(coda[0].id);
-  if (rec && rec.state === 'progressing' && rec._riprovaTimer) return false;
-  coda.shift();
-  if (!coda.length) riprove.delete(k);
-  return true;
-}
-
-// Una voce della coda è { id, origine }: `id` la riga che riparte («Riprova»), vuoto per una copia («Ri-scarica»), che
-// nasce nuova ma prende pagina e paese da `origine`. Torna { vecchia, origine } o null.
-function prendiRiprova(scope, url) {
-  const k = chiaveRiprova(scope, url);
-  const coda = riprove.get(k);
+function prendiCopia(scope, url) {
+  const k = chiaveCopia(scope, url);
+  const coda = copie.get(k);
   if (!coda || !coda.length) return null;
-  const { id, origine } = coda.shift();
-  if (!coda.length) riprove.delete(k);
-  if (!id) return { vecchia: null, origine };
-  const vecchia = records.get(id);
-  if (!vecchia) return null;
-  if (vecchia._riprovaTimer) { clearTimeout(vecchia._riprovaTimer); vecchia._riprovaTimer = null; }
-  return { vecchia, origine: vecchia };
+  const voce = coda.shift();
+  if (!coda.length) copie.delete(k);
+  return voce.origine;
 }
-const accoda = (scope, url, voce) => { const k = chiaveRiprova(scope, url); riprove.set(k, (riprove.get(k) || []).concat(voce)); return k; };
 
 let rifaiStreaming = null;
 function quandoRiprovaStreaming(fn) { rifaiStreaming = typeof fn === 'function' ? fn : null; }
