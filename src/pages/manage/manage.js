@@ -221,7 +221,7 @@
     renderChannelLog, toast, openLightbox, closeLightbox, refreshFromRemote, startLive, stopLive, segnaArrivi,
     listaOccupata, rimandaLista, ridisegnaListaPresto, ridisegnaSeInArrivo, rerenderAfterLive, idsDaSeguire, leggiTutti,
     loadData, segnoFermataHtml, fiduciaSegnoHtml, rispostaOfferta, pannelloRisposta, applyAction, renderList,
-    apriDomandaDelFeedback, selectTab, schedaAttiva, sceltaApertura, mostraNelFiltro, impostaSoloNonFidate, countText,
+    apriDomandaDelFeedback, selectTab, mostraUnaLista, accendiGriglia, mostraNelFiltro, impostaSoloNonFidate, countText,
     updateSezioniCounts, reflectSortBtn, loadSortMode, caricaLocali, updateReevalBar, alignedFeedbacks,
     startCardEvaluating, stopCardEvaluating, runSearch, injectSearchIcons, apriMenu, leggiSegno, disegnaSegnoMittente,
     verdictByName, openDetail, setManageMsg, openSidebar, closeSidebar, segnaForma,
