@@ -9,6 +9,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, wri
 import { createServer as createHttpServer, request as httpRequest } from 'node:http';
 import { menuDi } from './helpers/menuContestuale.mjs';
 import { cartellaTemporanea, togliCartella } from './helpers/percorsi.mjs';
+import { ripresaSpenta } from './helpers/ripresaSpenta.mjs';
 
 const require = createRequire(import.meta.url);
 const SHOTS = join(process.cwd(), 'tests', '.shots');
