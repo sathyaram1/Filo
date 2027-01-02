@@ -43,7 +43,6 @@ const salva = (files) => storage.set({ [CHIAVE]: { files: files.slice(0, MAX_ELE
  */
 async function doveVa(percorso, { datoAFilo = false } = {}) {
   if (!L() || !L().eFoglio(percorso)) return '';
-  if (datoAFilo) return 'lettore';
   let acceso = true;
   try {
     const s = await require('./impostazioniEffettive').getEffectiveSettings();
