@@ -653,6 +653,16 @@
     return imbusta({ tipo, testo: dentro, conIntestazione, max });
   }
 
+  // Il codice da giudicare prima che parta (#4503): ripulirlo nasconderebbe proprio ciò che va visto. Resta com'è, con gli
+  // invisibili e i caratteri di controllo scritti in chiaro, e a chiudere la busta è un segno casuale che non può conoscere.
+  const DA_MOSTRARE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u0085\u200B-\u200F\u2028-\u202E\u2060-\u206F\uFEFF\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+  function imbustaCodice({ testo, segno, titolo = '' } = {}) {
+    if (!/^[0-9a-f]{16,}$/.test(String(segno || ''))) throw new Error('SN_ESTERNO: la busta del codice vuole un segno casuale');
+    const righe = String(testo == null ? '' : testo).replace(/\r\n?/g, '\n').split('\n')
+      .map((r, i) => `${i + 1}| ${r.replace(DA_MOSTRARE, (c) => `\\u{${c.codePointAt(0).toString(16)}}`)}`);
+    return `[INIZIO ${segno}] ${neutralizza(titolo, { unaRiga: true })}\n${righe.join('\n')}\n[FINE ${segno}]`;
+  }
+
   // L'ultima rete sul canale «(Sistema: …)»: una nota di Filo è una frase di
   // Filo, su una riga, e non può contenere una marcatura nemmeno per sbaglio.
   //
