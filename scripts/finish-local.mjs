@@ -742,7 +742,7 @@ async function main() {
     const inGithub = proveInGithub({
       checkOnly, repo: repoDaRemoto(git(['remote', 'get-url', 'origin']).out), branch, sha: shaProvato, blocking, informative,
       verdi: memoria ? memoria.verdi : new Set(), tempi, dir: albero.dir, cartella: tmpdir(),
-      spingi: () => (git(['ls-remote', 'origin', `refs/heads/${branch}`]).out.startsWith(shaProvato) ? '' : spedisciIlRamo({ branch, cur: shaProvato, principale })),
+      spingi: () => spedisciPerLeProve(branch, shaProvato),
     });
     if (inGithub) process.on('exit', inGithub.chiudi);
     else console.log(`\n${stimaDelLancio([blocking, informative], memoria && memoria.verdi, tetto ? tetto.minuti : 0, { android: provaAndroid, androidPronto, tempi }).testo}`);
