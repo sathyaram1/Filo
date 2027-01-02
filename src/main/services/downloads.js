@@ -1528,10 +1528,11 @@ function riscarica(id, scope = '') {
 // Una copia che il server non fa mai partire non deve restare in coda a marcare il prossimo clic sullo stesso file.
 // Torna come toglierla.
 function accodaCopia(scope, indirizzo, origine) {
-  const voce = { id: '', origine };
-  const k = accoda(scope, indirizzo, voce);
-  const togli = () => { const coda = riprove.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) riprove.delete(k); };
-  setTimeout(togli, RIPROVA_MS).unref?.();
+  const voce = { origine };
+  const k = chiaveCopia(scope, indirizzo);
+  copie.set(k, (copie.get(k) || []).concat(voce));
+  const togli = () => { const coda = copie.get(k); const i = coda ? coda.indexOf(voce) : -1; if (i >= 0) coda.splice(i, 1); if (coda && !coda.length) copie.delete(k); };
+  setTimeout(togli, COPIA_MS).unref?.();
   return togli;
 }
 
