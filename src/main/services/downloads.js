@@ -1485,10 +1485,17 @@ async function rifacimento(rec) {
   const ses = uscita.ses;
   if (!ses || typeof ses.downloadURL !== 'function') return { errore: 'Non sono riuscito a far ripartire lo scaricamento' };
   if (rec._perConto) {
-    require('./riprovaConPagina').riprova({
-      id: riusa, scope, ses, indirizzo, pagina: rec._pagina, nome: nomeChiesto(rec), paese: uscita.paese || rec.paese || null, perConto: rec._perConto,
-      eraPagina: require('./riprovaConPagina').eraPagina(rec),
-    });
+    const nome = nomeChiesto(rec);
+    const copia = {
+      id: uuid(), filename: nome, url: indirizzo, mime: rec.mime || '', totalBytes: 0, receivedBytes: 0, state: 'progressing', savePath: '',
+      startedAt: new Date().toISOString(), endedAt: null, paused: false, canResume: false, exe: !!rec.exe, site: rec.site || '', siteUncertain: !!rec.siteUncertain,
+      servedBy: '', ...(uscita.paese || rec.paese ? { paese: uscita.paese || rec.paese } : {}), _scope: scope, _sessione: ses, _pagina: rec._pagina, _primo: indirizzo,
+      _perConto: rec._perConto, _nome: nome, _eraPagina: require('./riprovaConPagina').eraPagina(rec), _partitoDavanti: utenteDavanti(),
+    };
+    records.set(copia.id, copia);
+    broadcast('start', copia);
+    Riprese.riparti(copia);
+    annunciaPartenza(copia, null);
     return { conPagina: true };
   }
   // Non rinominare `session`: la suite del server cerca questo nome (#3718).
