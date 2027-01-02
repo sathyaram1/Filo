@@ -30,8 +30,8 @@ test('un .rar e un .7z con la password si estraggono', async () => {
   assert.equal(rar.ok && readFileSync(rar.percorso, 'utf8'), 'dal rar', rar.frase);
   const chiuso = await archivio(join(dir, 'segreto.7z'), { 'uno.txt': 'dal 7z' }, ['-pgiusta', '-mhe=on']);
   assert.equal((await estrai(chiuso)).ok, false);
-  const aperta = await estrai(chiuso, { password: 'giusta' });
-  assert.equal(aperta.ok && readFileSync(join(aperta.percorso, 'uno.txt'), 'utf8'), 'dal 7z', aperta.frase);
+  const aperta = await Estrazione.estrai({ ...aperto(chiuso), password: 'giusta' }, { confermato: true });
+  assert.equal(aperta.ok && readFileSync(aperta.percorso, 'utf8'), 'dal 7z', aperta.frase);
 });
 
 test('un nome che prova a uscire dalla cartella resta dentro', async () => {
