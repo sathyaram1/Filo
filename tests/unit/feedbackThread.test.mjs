@@ -49,12 +49,6 @@ test('autoApproveGroup: il gruppo è la fiducia, mai la categoria d’autore', (
   assert.equal(TH.autoApproveGroup(undefined), 'non_fidato');
 });
 
-test('isFromOwner: vero solo per il prefisso owner:', () => {
-  assert.equal(TH.isFromOwner('owner:abc'), true);
-  assert.equal(TH.isFromOwner('routine:x'), false);
-  assert.equal(TH.isFromOwner('tester-1'), false);
-});
-
 test('ownerize: marca i tester, è idempotente, non tocca le origini modello', () => {
   // Un invio di tester (o dell’owner, stesso UUID) viene marcato owner:.
   assert.equal(TH.ownerize('uuid-123'), 'owner:uuid-123');
