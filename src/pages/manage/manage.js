@@ -199,7 +199,7 @@
     'caricaLocali', 'fermoRestaLocale', 'workStateHtml', 'aggiungiDichiara',
     'updateReevalBar', 'alignedFeedbacks', 'updateAlignedBar', 'updateFidatiBar', 'startCardEvaluating',
     'stopCardEvaluating',
-    'openSearch', 'closeSearch', 'runSearch', 'fotoRicerca', 'rimettiRicerca', 'injectSearchIcons',
+    'openSearch', 'closeSearch', 'runSearch', 'scriviECerca', 'fotoRicerca', 'rimettiRicerca', 'injectSearchIcons',
     'fiduciaScritta', 'titoloFiducia', 'titoloTogliFiducia', 'reflectFiducia', 'impostaFiducia',
     'sicurezzaSegnoHtml', 'segnoSullaRiga', 'voceSicurezza', 'reflectSicurezza',
     'caricaAttesiFuori', 'testoStatiAttese','attesaBadgeHtml', 'reflectAttese', 'accodaAttese', 'apriCasellaAttese',
