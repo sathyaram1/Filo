@@ -254,7 +254,7 @@ export const CAMPI_DELLA_RIGA = Object.freeze([
   'userNote', 'priority', 'guasto', 'loop', 'name', 'json',
   'segnala', 'senza-push', 'senza-rapporto', 'role', 'stop', 'biglietto', 'ticket', 'domanda', 'forza',
   'feedback', 'piano', 'pagina', 'fusione', 'doppione-di', 'motivo', 'processo', 'oltre-tetto', 'prova', 'consegna', 'ripresa', 'se-ripetuta', 'parziale',
-  'nota', ...CAMPI_PERIZIA,
+  'nota', 'sicurezza', ...CAMPI_PERIZIA,
 ]);
 
 // Le consegne che scrivono il report sul feedback, le sole a cui la prova da utente si allega (#2539; il server ha lo stesso elenco).
