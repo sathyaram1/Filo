@@ -3,6 +3,7 @@
 // SN_FEEDBACK.updateStatus con la cifratura); finti solo la sessione e la risposta di Firestore.
 
 import { test, expect } from './fixtures/electron.mjs';
+import { contoScheda } from './helpers/gestione.mjs';
 
 const MANAGE = 'filo://manage/manage.html';
 
