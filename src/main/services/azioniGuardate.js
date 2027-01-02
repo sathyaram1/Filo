@@ -80,7 +80,7 @@ function conScript(action, { decisione, origine, e, letto, conta }) {
   const chiede = () => ({ decisione: { ...daChiedere(decisione, origine, { esito: v.esito, testo: inizio }), digita: decisione.digita || v.grave === true } });
   if (v.esito !== 'blocca' || costoMax || senzaUtente(origine) || contaBlocco(conta) > 1) return chiede();
   const riga = Script.rigaDelBlocco(action, v.motivo);
-  return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: inizio, ...(riga ? { riga } : {}) } } };
+  return { fermo: { executed: false, kept: false, output: { blocked: 'guardiano', motivo: inizio, ...(riga || {}) } } };
 }
 
 // Il guardiano degli indirizzi (indirizziGuardati.js) non ha risposto: l'utente decide, e il giudizio non si ripete.
