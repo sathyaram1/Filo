@@ -4,6 +4,7 @@
 
 (function (global) {
   'use strict';
+  if (!global.SN_NUMERI && typeof require === 'function') require('./numeri.js');
 
   const insieme = (s) => new Set(s.split(/\s+/).filter(Boolean));
   const TIPI = {
