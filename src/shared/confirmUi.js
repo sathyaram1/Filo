@@ -471,6 +471,8 @@
           r.classList.add('sn-confirm-quote-riga');
           r.title = r.textContent;
         }
+        // Accorciato da chi scrive la domanda: l'intero si legge all'hover.
+        if (typeof x.intero === 'string') r.title = x.intero;
         q.appendChild(r);
       }
       el.appendChild(q);
