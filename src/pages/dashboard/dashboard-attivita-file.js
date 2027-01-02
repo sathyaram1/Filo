@@ -110,7 +110,6 @@
     });
     btn.addEventListener('dragend', (e) => contaFineTrascinamento(e, 'file_da_chat'));
     menuDelFile(btn, a, { disegna, locale: true });
-    return btn;
   }
   function menuDelFile(btn, a, { disegna = null, locale = false } = {}) {
     const R = window.SN_RINOMINA_UI;
