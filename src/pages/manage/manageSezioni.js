@@ -33,11 +33,14 @@
     // Filo `panel-app`; ogni altra ha `panel-<nome>`.
     // `opts.apertura`: la vista con cui la pagina si apre, che non si ricorda e da cui non si torna indietro.
     // `opts.elenco`: { titolo, ids() }, i feedback dietro un numero dell'app `tab`, nella lista di Filo.
+    // `opts.fra`: 'domande' o 'feedback', dove cerca la lente; senza, nelle domande se si parte da lì (#2976.1).
     function selectTab(app, opts = {}) {
       const tab = vistaDi(app);
       if (!MR.sezioneDiScheda(tab) && !NUOVE.includes(tab) && !scritta(tab)) return false;
       const { apertura = false, indietro = false, elenco = null } = opts;
-      const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco;
+      const daDomande = !apertura && !!pannelloAperto() && pannelloAperto().id === 'panel-domande';
+      const fraDomande = !!DOMANDE && tab === 'cerca' && !elenco && (opts.fra ? opts.fra === 'domande' : daDomande);
+      const cambia = tab !== S.attiva() || !!elenco || !!pagina.elenco || (pagina.searchMode && fraDomande !== daDomande);
       if (!apertura && !indietro && cambia && S.attiva()) {
         pila.push(foto());
         if (pila.length > INDIETRO) pila.shift();
