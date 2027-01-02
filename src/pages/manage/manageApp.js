@@ -161,7 +161,7 @@
       if (avanzamento) return avanzamento;
       if (aggiorno) return '…';
       if (senzaRete()) return 'senza rete';
-      return pagina.dataLoaded && live.okAt() ? D.quando(live.okAt()) : '—';
+      return pagina.dataLoaded && live.okAt() ? D.quandoBreve(live.okAt()) : '—';
     }
     function spiegaAggiornato() {
       const k = pagina.copiaSulPc;
