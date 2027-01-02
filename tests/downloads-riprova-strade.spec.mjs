@@ -166,7 +166,7 @@ test('«Riprova» che il sito rifiuta anche presentando la pagina: la riga dice 
     if (u.pathname === '/pagina') { res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); res.end(pagina('/protetto/bolletta.pdf')); return; }
     const ref = String(req.headers.referer || '');
     visti.push(ref);
-    // Senza la pagina: rifiutato (il nuovo tentativo di Chromium). Con la pagina: occupato finché non si apre.
+    // Senza la pagina: rifiutato. Con la pagina: occupato finché non si apre.
     if (ref !== paginaUrl) { res.writeHead(403, { 'Content-Type': 'text/plain' }); res.end('solo dalla pagina'); return; }
     if (!aperto) { res.writeHead(503, { 'Content-Type': 'text/plain' }); res.end('occupato'); return; }
     res.writeHead(200, { 'Content-Type': 'application/pdf', 'Content-Length': PDF.length, 'Content-Disposition': 'attachment; filename="bolletta.pdf"' });
