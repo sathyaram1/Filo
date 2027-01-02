@@ -132,6 +132,7 @@
 
     return {
       leggiTutti, loadData, ridisegnaDettaglioAperto,
+      get inLettura() { return letture > 0; },
       get caricoIncompleto() { return caricoIncompleto; },
       set caricoIncompleto(v) { caricoIncompleto = v; },
     };
