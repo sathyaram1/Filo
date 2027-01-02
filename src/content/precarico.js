@@ -24,16 +24,38 @@
     return R;
   }
 
-  function linkDi(el) {
-    for (let n = el; n && n !== document; n = n.parentNode || n.host) {
+  // Il percorso dell'evento entra nei componenti della pagina (shadow DOM) e passa dai loro <slot>, che la catena dei
+  // genitori salta: un link può stare solo lì.
+  function linkDi(e) {
+    for (const n of e.composedPath()) {
       if (n.nodeType === 1 && (n.localName === 'a' || n.localName === 'area') && typeof n.href === 'string' && n.href) return n;
     }
     return null;
   }
 
+  // Ciò che il link dice a chi guarda. In un componente il testo può stare fuori dal link (<slot>) o in un altro
+  // componente dentro di lui: senza, un «Esci» passerebbe per un link senza nome.
+  function scrittoIn(n) {
+    if (n.nodeType === 3) return n.data;
+    if (n.localName === 'style' || n.localName === 'script') return '';
+    if (n.localName === 'img') return n.getAttribute('alt') || '';
+    const figli = n.shadowRoot ? n.shadowRoot.childNodes
+      : n.localName === 'slot' && n.assignedNodes({ flatten: true }).length ? n.assignedNodes({ flatten: true }) : n.childNodes;
+    let out = '';
+    for (const f of figli) {
+      if (f.nodeType === 1 || f.nodeType === 3) out += scrittoIn(f);
+      if (out.length > LIMITI.TESTO_LINK * 5) break;
+    }
+    return out;
+  }
+  function testoDi(a) {
+    const semplice = a.getRootNode() === document && ![...a.querySelectorAll('*')].some((n) => n.shadowRoot);
+    return semplice ? a.textContent : scrittoIn(a);
+  }
+
   function daGiudicare(a) {
     const pezzi = (xs) => xs.filter(Boolean).map((t) => t.slice(0, LIMITI.TESTO_LINK)).join(' ');
-    const testo = pezzi([a.getAttribute('aria-label'), a.getAttribute('title'), a.textContent]);
+    const testo = pezzi([a.getAttribute('aria-label'), a.getAttribute('title'), testoDi(a)]);
     // Un link d'uscita fatto di sola icona si riconosce spesso solo dalla classe o dall'id.
     const classi = pezzi([a.id, a.getAttribute('class')]);
     return { href: a.href, rel: a.getAttribute('rel'), download: a.hasAttribute('download'), target: a.getAttribute('target'), testo, classi };
