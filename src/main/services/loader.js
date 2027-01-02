@@ -59,6 +59,7 @@ require(path.join(SHARED, 'fotoModifiche.js')); // #3489 — le modifiche a una 
 require(path.join(SHARED, 'datiPersonali.js')); // #3489 — dove stanno i dati personali in una foto: tipi noti e riquadri
 require(path.join(SHARED, 'limiteFile.js')); // #3489 — il peso massimo e i formati scritti accanto al campo di un sito
 require(path.join(SHARED, 'linguaggiCodice.js')); // #1435 — i tipi dei file di codice: vista codice e associazioni
+require(path.join(SHARED, 'tipiDiFile.js')); // #4487 — i tipi che Filo apre e offre al sistema: DOPO linguaggiCodice
 require(path.join(SHARED, 'foglioLettura.js')); // #3495 — quali file apre il lettore dei fogli (li legge la sua pagina)
 // "Il cursore è in un campo di testo?": la regola che decide se Ctrl/Cmd+Z
 // annulla o torna indietro. La barra dei menu la manda a valutare nelle pagine
