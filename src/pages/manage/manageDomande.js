@@ -417,9 +417,15 @@
       }
       for (const d of b.domande) nuove.push(riga(d, scheda, gruppo));
     }
-    // La riga sotto il puntatore, o col fuoco, resta dov'è anche se ne arriva o se ne chiude una più su.
+    // La riga sotto il puntatore, o col fuoco, resta dov'è anche se ne arriva o se ne chiude una più su. Una ricerca nuova
+    // no: è un'altra lista, e si guarda dalla prima.
     const PAG = window.SN_FEEDBACK_LIVE_PAGINA;
-    if (PAG && typeof PAG.alSuoPosto === 'function') PAG.alSuoPosto({ lista, voci: '.mg-domanda', scorre: listaCheScorre }, () => rimetti(lista, nuove));
+    if (ricerca && ricerca.nuova) {
+      ricerca.nuova = false;
+      rimetti(lista, nuove);
+      lista.parentElement.scrollTop = 0;
+      lista.scrollTop = 0;
+    } else if (PAG && typeof PAG.alSuoPosto === 'function') PAG.alSuoPosto({ lista, voci: '.mg-domanda', scorre: listaCheScorre }, () => rimetti(lista, nuove));
     else rimetti(lista, nuove);
   }
 
