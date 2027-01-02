@@ -1447,7 +1447,8 @@
   // quella accanto.
   function tieniFerme(g) {
     if (!g || !activeMenu || !activeMenu.root.contains(g)) return;
-    const sinistra = (el) => el.getBoundingClientRect().left;
+    // Dal centro: l'icona premuta in quel momento è rimpicciolita.
+    const sinistra = (el) => { const q = el.getBoundingClientRect(); return q.left + (q.width - el.offsetWidth) / 2; };
     activeMenu.root.style.minWidth = `${activeMenu.root.offsetWidth}px`;
     for (const r of g.querySelectorAll('.sn-menu-row:not([hidden])')) {
       const prima = [...r.children].find((b) => !b.hidden);
